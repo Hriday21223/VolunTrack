@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { MapPin, Calendar as CalIcon, Users, Flag, X, Bell, BellRing, ChevronDown, Bookmark, BookmarkCheck, Search, Share2, List, Map as MapIcon, Loader2, IdCard, FileSignature } from 'lucide-react'
+import { MapPin, Calendar as CalIcon, Users, Flag, X, Bell, BellRing, ChevronDown, Bookmark, BookmarkCheck, Search, Share2, List, Map as MapIcon, Loader2, IdCard, FileSignature, Video } from 'lucide-react'
 import { addDays, format, nextSaturday, isSaturday, isSunday } from 'date-fns'
 import { ACTIVITY_CATEGORIES, categoryColor } from '@/lib/categories.js'
 import AddToCalendar from '@/components/AddToCalendar.jsx'
@@ -728,6 +728,11 @@ export default function Opportunities() {
                       <Flag className="w-3 h-3" />{' '}{tr('Report')}
                     </button>
                   </p>
+                  {approved && t.is_online && t.has_meeting_link && (
+                    <Link to={`/online/${encodeURIComponent(t.id)}`} className="btn-primary btn-sm inline-flex items-center gap-1 mt-2">
+                      <Video className="w-4 h-4" aria-hidden="true" /> {tr('Open my join page')}
+                    </Link>
+                  )}
                   {approved && t.phone && (
                     <p className="text-xs text-emerald-400 mt-1 font-medium">{tr('Contact:')}{' '}{t.phone}</p>
                   )}

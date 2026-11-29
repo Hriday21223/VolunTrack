@@ -47,6 +47,7 @@ import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProble
 import { SPOTS_USED_SQL, SIGNUP_SPOTS_SQL, spotsUsed, readGuests, groupTooBigMessage } from '../spots.js'
 import { readWaiverText, readWaiverAgreement, saveWaiverAgreement, hashWaiverToken, WAIVER_STATUS_SQL } from '../taskWaivers.js'
 import { readShifts, saveShifts, chooseShift, capacityFor, taskShifts, SHIFTS_JSON_SQL, shiftText } from '../taskShifts.js'
+import { readMeetingUrl, readTimeZone, taskJoinWindow } from '../taskJoin.js'
 import { emergencyContactsFor } from '../emergencyContacts.js'
 import { recordLogEvent } from '../logHistory.js'
 
@@ -2982,6 +2983,14 @@ router.post('/public-tasks', limiter, requireDb, requireAuth(), async (req, res)
     lat.value = null
     lng.value = null
   }
+  // Private meeting link for an online task (#1075), and the organizer's time zone.
+  const meetingUrl = readMeetingUrl(isOnline ? req.body.meetingUrl : null)
+  if (!meetingUrl.ok) return res.status(400).json({ error: meetingUrl.error })
+  const timeZone = readTimeZone(req.body.timeZone)
+  if (!timeZone.ok) return res.status(400).json({ error: timeZone.error })
+  if (meetingUrl.value && !time && !(Array.isArray(req.body.shifts) && req.body.shifts.length)) {
+    return res.status(400).json({ error: 'Add a start time, so the join page knows when to open.' })
+  }
   if (!title || !description || !location || !date) return res.status(400).json({ error: 'Title, description, location, and date required.' })
   if (!phone) return res.status(400).json({ error: 'Phone number is required so volunteers can reach you.' })
   if (!isValidDateString(date)) return res.status(400).json({ error: 'Enter the date as YYYY-MM-DD.' })
@@ -3065,6 +3074,9 @@ router.post('/public-tasks', limiter, requireDb, requireAuth(), async (req, res)
           [id, title, description, location, day, time || null, Number(slotsTotal) || 1, req.auth.sub, creatorName, rows[0].email, phone, lat.value, lng.value, importantInfo || null, category.value,
             minAge, isOnline, wheelchair, accessNote, isOutdoor, meetingPoint, dayOfContact, allowGuests, orgId, waiver.value ?? null, youngNeedParent, minStay.value, seriesId, serviceSchoolId],
         )
+        if (meetingUrl.value || timeZone.value) {
+          await client.query('UPDATE public_tasks SET meeting_url = $2, time_zone = $3 WHERE id = $1', [id, meetingUrl.value, timeZone.value])
+        }
         // Each week of a series gets its own copy of the shifts.
         if (shiftsIn.shifts) {
           const saved = await saveShifts(client, id, shiftsIn.shifts.map((sh) => ({ ...sh, id: null })))
@@ -3137,7 +3149,7 @@ router.get('/public-tasks', limiter, requireDb, authenticate, async (req, res) =
       `SELECT * FROM (
         SELECT t.id, t.title, t.description, t.location, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.slots_total, t.status, t.category,
                t.creator_name, t.latitude, t.longitude, ${distExpr}, t.created_at,
-               t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.cover_photo_id,
+               t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.cover_photo_id, (t.meeting_url IS NOT NULL) AS has_meeting_link,
                ${userId ? PROVABLY_TOO_YOUNG_SQL('t', '$1') : 'false'} AS my_too_young,
                ${userId ? `COALESCE(t.organization_id IS NOT NULL AND t.organization_id = (SELECT s.organization_id FROM users mu JOIN schools s ON s.id = mu.school_id WHERE mu.id = $1), false)` : 'false'} AS for_my_schools,
                ${userId ? `COALESCE(t.service_school_id IS NOT NULL AND t.service_school_id = (SELECT su.school_id FROM users su WHERE su.id = $1), false)` : 'false'} AS school_service_day,
@@ -3532,7 +3544,7 @@ router.get('/public-tasks/saved', limiter, requireDb, requireAuth('student'), as
     const { rows } = await query(
       `SELECT t.id, t.title, t.description, t.location, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.slots_total, t.status, t.category,
               t.creator_name, t.latitude, t.longitude, NULL AS distance, t.created_at,
-              t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.cover_photo_id,
+              t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.cover_photo_id, (t.meeting_url IS NOT NULL) AS has_meeting_link,
               ${PROVABLY_TOO_YOUNG_SQL('t', '$1')} AS my_too_young,
               ${SPOTS_USED_SQL('t.id')} AS slots_filled,
               (SELECT COUNT(*) FROM public_task_signups WHERE task_id = t.id AND status = 'waitlisted') AS waitlist_count,
@@ -5540,7 +5552,7 @@ async function emailKioskPinToParents(userId, task, pin) {
 async function notifySignupDecision(taskId, userId, decision) {
   try {
     const { rows } = await query(
-      `SELECT t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.location, t.creator_name, t.important_info, t.is_online, u.email, u.name, u.language, u.under_13
+      `SELECT t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.location, t.creator_name, t.important_info, t.is_online, (t.meeting_url IS NOT NULL) AS has_meeting_link, u.email, u.name, u.language, u.under_13
          FROM public_tasks t, users u
         WHERE t.id = $1 AND u.id = $2`,
       [taskId, userId],
@@ -5573,6 +5585,8 @@ async function notifySignupDecision(taskId, userId, decision) {
             et(lang, 'The organizer approved your signup.'),
             ...(pin ? [et(lang, 'Your check-in PIN for this event: {pin}', { pin }), et(lang, 'Enter it on the organizer’s kiosk when you arrive and again when you leave. Don’t share this code with anyone: it checks you in and logs your hours.')] : []),
             ...(row.important_info ? [row.important_info] : []),
+            // Online with a meeting link (#1075): the join page, never the link itself.
+            ...(row.is_online && row.has_meeting_link ? [et(lang, 'To join the online meeting, open your join page in VolunTrack: {link} The Join button appears 10 minutes before the start, and joining checks you in.', { link: `${frontendBase()}/online/${encodeURIComponent(taskId)}` })] : []),
           ]
           : [emailHi(lang, row.name), et(lang, 'The organizer could not take your signup for this one. Other opportunities are listed in VolunTrack.')],
         task: row,
@@ -5697,6 +5711,23 @@ router.patch('/public-tasks/:id', limiter, requireDb, requireAuth(), async (req,
         values.push(text)
       }
       sets.push(`${column} = $${values.length}`)
+    }
+
+    // Online meeting link (#1075): private, shown on approved volunteers' join
+    // page. Gone when the task goes back to in person.
+    if (req.body.meetingUrl !== undefined && onlineAfter) {
+      const m = readMeetingUrl(req.body.meetingUrl)
+      if (!m.ok) return res.status(400).json({ error: m.error })
+      values.push(m.value)
+      sets.push(`meeting_url = $${values.length}`)
+    } else if (!onlineAfter && rows[0].is_online) {
+      sets.push('meeting_url = NULL')
+    }
+    if (req.body.timeZone !== undefined) {
+      const z = readTimeZone(req.body.timeZone)
+      if (!z.ok) return res.status(400).json({ error: z.error })
+      values.push(z.value)
+      sets.push(`time_zone = $${values.length}`)
     }
 
     if (sets.length === 0 && !shiftsIn) return res.status(400).json({ error: 'Nothing to change.' })
@@ -6463,7 +6494,7 @@ router.get('/public-tasks/mine', limiter, requireDb, requireAuth(), async (req, 
   try {
     const { rows } = await query(
       `SELECT t.id, t.title, t.description, t.location, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.slots_total, t.status, t.category, t.phone, t.important_info, t.latitude, t.longitude, t.created_at,
-              t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.meeting_point, t.day_of_contact, t.cover_photo_id, t.allow_guests,
+              t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.meeting_point, t.day_of_contact, t.cover_photo_id, t.allow_guests, t.meeting_url, t.time_zone,
               t.waiver_text,
               ${SPOTS_USED_SQL('t.id')} AS slots_filled,
               ${SHIFTS_JSON_SQL('t.id')} AS shifts,
@@ -6894,12 +6925,81 @@ async function deliverThanks(task, people, message) {
 // List tasks the current user signed up for (as a participant), with their
 // signup + attendance status. Unlike GET /public-tasks, this isn't limited to
 // status = 'open' — closed/past tasks still show so attendance stays visible.
+// ── Online tasks: the join page (#1075) ───────────────────────────────────
+// /online/:taskId in the app. Only an approved volunteer of an online task
+// with a meeting link. GET is the countdown; POST, inside the window, gives
+// the meeting link and checks them in (like a first QR scan).
+async function loadJoin(taskId, userId) {
+  const { rows } = await query(
+    `SELECT t.id, t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.time_zone, t.is_online, t.meeting_url, t.status,
+            t.creator_name, t.location, s.id AS signup_id, s.status AS signup_status, s.checked_in_at, sh.start_time AS shift_start, sh.end_time AS shift_end
+       FROM public_tasks t
+       JOIN public_task_signups s ON s.task_id = t.id AND s.user_id = $2
+       LEFT JOIN public_task_shifts sh ON sh.id = s.shift_id
+      WHERE t.id = $1`,
+    [taskId, userId],
+  )
+  return rows[0] || null
+}
+
+function joinProblem(row) {
+  if (!row) return { status: 404, error: 'You haven’t signed up for this task.' }
+  if (!row.is_online || !row.meeting_url) return { status: 404, error: 'This task has no online meeting.' }
+  if (row.signup_status !== 'approved') return { status: 403, error: 'The organizer hasn’t approved your sign-up yet.' }
+  if (row.status === 'cancelled') return { status: 410, error: 'This task was cancelled.' }
+  return null
+}
+
+const joinShape = (win) => (win ? { opensAt: win.opensAt, closesAt: win.closesAt, startsAt: win.startsAt, state: win.state } : null)
+
+router.get('/public-tasks/:id/join', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const row = await loadJoin(req.params.id, req.auth.sub)
+    const problem = joinProblem(row)
+    if (problem) return res.status(problem.status).json({ error: problem.error })
+    const win = taskJoinWindow({ date: row.date, time: row.time, timeZone: row.time_zone, shiftStart: row.shift_start, shiftEnd: row.shift_end })
+    res.set('Cache-Control', 'no-store')
+    return res.json({
+      title: row.title, date: row.date, time: row.shift_start || row.time, timeZone: row.time_zone, organizer: row.creator_name,
+      checkedInAt: row.checked_in_at, serverNow: new Date().toISOString(), join: joinShape(win),
+    })
+  } catch (error) {
+    console.error('task join page failed:', error)
+    return res.status(500).json({ error: 'Could not load the join page.' })
+  }
+})
+
+router.post('/public-tasks/:id/join', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const row = await loadJoin(req.params.id, req.auth.sub)
+    const problem = joinProblem(row)
+    if (problem) return res.status(problem.status).json({ error: problem.error })
+    const win = taskJoinWindow({ date: row.date, time: row.time, timeZone: row.time_zone, shiftStart: row.shift_start, shiftEnd: row.shift_end })
+    if (!win || win.state !== 'open') {
+      return res.status(409).json({ error: win?.state === 'over' ? 'This meeting has ended.' : 'It isn’t time to join yet.', join: joinShape(win) })
+    }
+    if (!row.checked_in_at) {
+      const { rows: done } = await query(
+        `UPDATE public_task_signups SET checked_in_at = now(), checkin_method = 'online', attendance_status = 'present', attendance_marked_at = now()
+          WHERE id = $1 AND checked_in_at IS NULL RETURNING checked_in_at`,
+        [row.signup_id],
+      )
+      if (done.length > 0) tellParentsOfAttendance(req.auth.sub, { id: row.id, title: row.title }, 'in')
+    }
+    res.set('Cache-Control', 'no-store')
+    return res.json({ meetingUrl: row.meeting_url })
+  } catch (error) {
+    console.error('task join failed:', error)
+    return res.status(500).json({ error: 'Could not open the meeting. Try again.' })
+  }
+})
+
 router.get('/public-tasks/signups/mine', limiter, requireDb, requireAuth(), async (req, res) => {
   try {
     const { rows } = await query(
       // The organizer's email only reaches volunteers they approved — it is who
       // those students ask to sign off their hours on the task.
-      `SELECT t.id, t.title, t.location, t.latitude, t.longitude, t.is_online, t.is_outdoor, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.creator_name, t.status AS task_status,
+      `SELECT t.id, t.title, t.location, t.latitude, t.longitude, t.is_online, t.is_outdoor, (t.meeting_url IS NOT NULL) AS has_meeting_link, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.creator_name, t.status AS task_status,
               CASE WHEN s.status = 'approved' THEN t.creator_email END AS creator_email,
               -- Day-of details (#438), approved volunteers only.
               CASE WHEN s.status = 'approved' THEN t.meeting_point END AS meeting_point,

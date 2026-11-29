@@ -277,6 +277,39 @@ const T6 = {
   "修了証と署名済みの活動記録（イベント、日付、開始・終了時刻、時間）を PDF で添付しています。ダウンロードして印刷できます。"
  ]
 }
+const K7 = ["To join the online meeting, open your join page in VolunTrack: {link} The Join button appears 10 minutes before the start, and joining checks you in."]
+const T7 = {
+ "es": [
+  "Para unirte a la reunión en línea, abre tu página para unirte en VolunTrack: {link} El botón Unirme aparece 10 minutos antes del inicio, y al unirte quedas registrado."
+ ],
+ "vi": [
+  "Để tham gia cuộc họp trực tuyến, hãy mở trang tham gia của bạn trong VolunTrack: {link} Nút Tham gia xuất hiện 10 phút trước khi bắt đầu, và khi tham gia bạn sẽ được điểm danh."
+ ],
+ "zh": [
+  "要参加线上会议，请在 VolunTrack 中打开你的加入页面：{link} “加入”按钮会在开始前 10 分钟出现，加入即完成签到。"
+ ],
+ "hi": [
+  "ऑनलाइन मीटिंग में शामिल होने के लिए VolunTrack में अपना जॉइन पेज खोलें: {link} जॉइन बटन शुरू होने से 10 मिनट पहले दिखता है, और जॉइन करते ही आपकी हाज़िरी लग जाती है।"
+ ],
+ "ar": [
+  "للانضمام إلى الاجتماع عبر الإنترنت، افتح صفحة الانضمام الخاصة بك في VolunTrack: {link} يظهر زر الانضمام قبل البدء بعشر دقائق، والانضمام يسجّل حضورك."
+ ],
+ "pt": [
+  "Para entrar na reunião online, abra sua página de entrada no VolunTrack: {link} O botão Entrar aparece 10 minutos antes do início, e ao entrar sua presença é registrada."
+ ],
+ "fr": [
+  "Pour rejoindre la réunion en ligne, ouvre ta page pour rejoindre dans VolunTrack : {link} Le bouton Rejoindre apparaît 10 minutes avant le début, et rejoindre enregistre ta présence."
+ ],
+ "bn": [
+  "অনলাইন মিটিংয়ে যোগ দিতে VolunTrack-এ আপনার জয়েন পেজ খুলুন: {link} শুরু হওয়ার ১০ মিনিট আগে জয়েন বোতাম দেখা যাবে, আর যোগ দিলেই আপনার উপস্থিতি নথিভুক্ত হবে।"
+ ],
+ "ru": [
+  "Чтобы подключиться к онлайн-встрече, откройте свою страницу входа в VolunTrack: {link} Кнопка «Подключиться» появится за 10 минут до начала, и подключение отметит вас как пришедшего."
+ ],
+ "ja": [
+  "オンラインミーティングに参加するには、VolunTrack の参加ページを開いてください：{link} 「参加する」ボタンは開始の10分前に表示され、参加するとチェックインされます。"
+ ]
+}
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -285,5 +318,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K4.map((k, i) => [k, T4[lang][i]])),
     ...Object.fromEntries(K5.map((k, i) => [k, T5[lang][i]])),
     ...Object.fromEntries(K6.map((k, i) => [k, T6[lang][i]])),
+    ...Object.fromEntries(K7.map((k, i) => [k, T7[lang][i]])),
   }]),
 )

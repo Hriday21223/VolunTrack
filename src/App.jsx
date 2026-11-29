@@ -70,6 +70,7 @@ const ReviewUs = lazy(() => import('@/pages/ReviewUs.jsx'))
 const MyTasks = lazy(() => import('@/pages/MyTasks.jsx'))
 const Kiosk = lazy(() => import('@/pages/Kiosk.jsx'))
 const Attendance = lazy(() => import('@/pages/Attendance.jsx'))
+const TaskJoin = lazy(() => import('@/pages/TaskJoin.jsx'))
 const Status = lazy(() => import('@/pages/Status.jsx'))
 const VerifyHours = lazy(() => import('@/pages/VerifyHours.jsx'))
 const SupervisorInbox = lazy(() => import('@/pages/SupervisorInbox.jsx'))
@@ -218,6 +219,7 @@ function Shell() {
           <Route path="/my-tasks"    element={<Protected roles={ROUTE_ROLES['/my-tasks']}><MyTasks /></Protected>} />
           <Route path="/kiosk/:taskId" element={<Protected roles={ROUTE_ROLES['/kiosk']}><Kiosk /></Protected>} />
           <Route path="/attendance"  element={<Protected roles={ROUTE_ROLES['/attendance']}><Attendance /></Protected>} />
+          <Route path="/online/:taskId" element={<Protected roles={ROUTE_ROLES['/attendance']}><TaskJoin /></Protected>} />
           <Route path="/admin/:tab?"  element={<AdminProtected><Admin /></AdminProtected>} />
           <Route path="/school/dashboard/:tab?/:sub?" element={<Protected roles={ROUTE_ROLES['/school/dashboard']}><SchoolDashboard /></Protected>} />
           <Route path="/school/flyer"  element={<Protected roles={ROUTE_ROLES['/school/flyer']}><SchoolFlyer /></Protected>} />

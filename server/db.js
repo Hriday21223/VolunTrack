@@ -781,6 +781,11 @@ export async function initSchema() {
   try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS young_need_parent BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE public_task_signups ADD COLUMN IF NOT EXISTS parent_coming_name TEXT`) } catch {}
   try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS is_online BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // Online tasks (#1075): the organizer's private meeting link (never in a
+  // list; approved volunteers get it from their join page) and the time zone
+  // the task's date and time are in, for the join page's countdown.
+  try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS meeting_url TEXT`) } catch {}
+  try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS time_zone TEXT`) } catch {}
   try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS wheelchair_accessible TEXT NOT NULL DEFAULT 'unknown'`) } catch {}
   try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS accessibility_note TEXT`) } catch {}
 
