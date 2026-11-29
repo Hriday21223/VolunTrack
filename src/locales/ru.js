@@ -3364,6 +3364,8 @@ export default {
   "Office hours": "Часы работы",
   "Follow along": "Следите за нами",
   "Message sent! We'll be in touch.": "Сообщение отправлено! Мы свяжемся с вами.",
+  "Thanks for the report! We're on it and will fix it as soon as we can.": "Спасибо за сообщение об ошибке! Мы уже занимаемся этим и исправим как можно скорее.",
+  "Thanks for the idea! We'll review it and let you know.": "Спасибо за идею! Мы её рассмотрим и сообщим тебе.",
   "Get started free": "Начать бесплатно",
   "Track your hours with VolunTrack": "Учитывайте часы с VolunTrack",
   "Free for students. Log hours in a minute, see your goal, and export a report when it’s due.": "Бесплатно для учеников. Записывайте часы за минуту, следите за целью и выгружайте отчёт к сроку.",

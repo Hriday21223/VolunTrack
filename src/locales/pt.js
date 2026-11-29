@@ -3364,6 +3364,8 @@ export default {
   "Office hours": "Horário de atendimento",
   "Follow along": "Acompanhe",
   "Message sent! We'll be in touch.": "Mensagem enviada! Entraremos em contato.",
+  "Thanks for the report! We're on it and will fix it as soon as we can.": "Obrigado pelo relato! Já estamos cuidando disso e vamos corrigir o quanto antes.",
+  "Thanks for the idea! We'll review it and let you know.": "Obrigado pela ideia! Vamos analisá-la e te avisaremos.",
   "Get started free": "Comece grátis",
   "Track your hours with VolunTrack": "Registre suas horas com o VolunTrack",
   "Free for students. Log hours in a minute, see your goal, and export a report when it’s due.": "Grátis para alunos. Registre horas em um minuto, veja sua meta e exporte um relatório quando o prazo chegar.",
