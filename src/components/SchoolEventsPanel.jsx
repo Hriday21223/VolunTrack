@@ -1,12 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { CalendarDays, Plus, Pencil, Trash2, ExternalLink, Link2, Presentation, ScanLine } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Card from '@/components/Card.jsx'
 import { EVENT_TIME_ZONES, utcToZoned, isUpcoming } from '@schoolEvents'
 
 // Loaded only when opened, with the PowerPoint maker behind it (#1069).
 const EventSlidesPreview = lazy(() => import('@/components/EventSlidesPreview.jsx'))
-// The check-in screen, with the camera scanner (#1071).
-const EventCheckinPanel = lazy(() => import('@/components/EventCheckinPanel.jsx'))
 
 // Admin → Invites → Events for schools (#995). Sessions VolunTrack runs for
 // school staff and organizations. The public /events page and the banner on
@@ -38,7 +37,6 @@ export default function SchoolEventsPanel() {
   const [msg, setMsg] = useState(null)
   const [confirmId, setConfirmId] = useState(null)
   const [slidesFor, setSlidesFor] = useState(null)
-  const [checkinFor, setCheckinFor] = useState(null)
 
   const load = useCallback(async () => {
     try {
@@ -202,7 +200,7 @@ export default function SchoolEventsPanel() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
-                    {ev.signupInApp && <button type="button" onClick={() => setCheckinFor(ev)} className="btn-primary btn-sm inline-flex items-center gap-1"><ScanLine className="w-3.5 h-3.5" aria-hidden="true" /> Check-in · {ev.checkedIn || 0}/{ev.signedUp || 0}</button>}
+                    {ev.signupInApp && <Link to={`/events/checkin/${encodeURIComponent(ev.id)}`} className="btn-primary btn-sm inline-flex items-center gap-1" title="Opens the check-in page (best on a phone at the door)"><ScanLine className="w-3.5 h-3.5" aria-hidden="true" /> Check-in · {ev.checkedIn || 0}/{ev.signedUp || 0}</Link>}
                     <button type="button" onClick={() => setSlidesFor(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Presentation className="w-3.5 h-3.5" aria-hidden="true" /> Slides</button>
                     {ev.published && <a href={`/events?id=${encodeURIComponent(ev.id)}`} target="_blank" rel="noopener noreferrer" className="btn-ghost btn-sm inline-flex items-center gap-1"><ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> View</a>}
                     {ev.published && <button type="button" onClick={() => copyLink(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> {copied === ev.id ? 'Copied' : 'Copy link'}</button>}
@@ -221,11 +219,6 @@ export default function SchoolEventsPanel() {
             })}
           </ul>
         )
-      )}
-      {checkinFor && (
-        <Suspense fallback={null}>
-          <EventCheckinPanel event={checkinFor} onClose={() => { setCheckinFor(null); load() }} />
-        </Suspense>
       )}
       {slidesFor && (
         <Suspense fallback={null}>

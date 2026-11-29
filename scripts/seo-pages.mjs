@@ -22,6 +22,8 @@ export const DISALLOWED_PATHS = [
   '/y/',
   // An event ticket (#1071): the link is the ticket.
   '/events/ticket',
+  // The admin's door screen (#1076).
+  '/events/checkin/',
   '/handover',
   '/admin-invite',
   '/s/',

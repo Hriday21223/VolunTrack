@@ -29,10 +29,12 @@ function countdownText(ms) {
 
 // Online events (#1073): counts down to the join window, then a Join button
 // that asks the server for the meeting link (and records them as joined).
-function JoinBox({ ticket, join, skew, onChanged }) {
+function JoinBox({ ticket, join, skew, onChanged, checkedInAt }) {
   const [now, setNow] = useState(() => Date.now() + skew)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  // After Join: the meeting link, shown with "you're checked in" (#1076).
+  const [joined, setJoined] = useState(null)
   const opensAt = new Date(join.opensAt).getTime()
   const early = join.state === 'early' && now < opensAt
 
@@ -54,13 +56,26 @@ function JoinBox({ ticket, join, skew, onChanged }) {
       const res = await fetch(`${apiUrl}/events/ticket/${encodeURIComponent(ticket)}/join`, { method: 'POST' })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) { onChanged(); throw new Error(body.error || 'Could not open the meeting. Try again.') }
-      window.location.assign(body.joinUrl)
+      // Joining checks them in (server side). Say so, then open the meeting.
+      setJoined({ url: body.joinUrl, at: new Date().toISOString() })
+      setBusy(false)
+      setTimeout(() => window.location.assign(body.joinUrl), 2500)
     } catch (e) {
       setErr(e.message)
       setBusy(false)
     }
   }
 
+  if (joined) {
+    return (
+      <div className="mt-5 rounded-2xl bg-emerald-500/20 ring-2 ring-emerald-400 px-4 py-5" role="status">
+        <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-300" aria-hidden="true" />
+        <p className="mt-2 text-xl font-bold">You’re checked in automatically</p>
+        <p className="mt-1 text-sm text-[#cfe0d6]">Opening the meeting now…</p>
+        <a href={joined.url} className="btn-primary inline-flex items-center gap-2 mt-4"><Video className="w-4 h-4" aria-hidden="true" /> Open the meeting</a>
+      </div>
+    )
+  }
   if (join.state === 'over') {
     return <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-[#A9C2B4]">This session has ended. Thanks for signing up!</p>
   }
@@ -75,7 +90,15 @@ function JoinBox({ ticket, join, skew, onChanged }) {
   }
   return (
     <div className="mt-5">
-      <button type="button" onClick={go} disabled={busy} className="btn-primary px-8 py-3 text-lg inline-flex items-center gap-2"><Video className="w-5 h-5" aria-hidden="true" /> {busy ? 'Opening…' : 'Join now'}</button>
+      {checkedInAt && (
+        <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-4 py-1.5 text-emerald-200 text-sm font-semibold">
+          <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> You’re checked in ({new Date(checkedInAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })})
+        </p>
+      )}
+      <div>
+      <button type="button" onClick={go} disabled={busy} className="btn-primary px-8 py-3 text-lg inline-flex items-center gap-2"><Video className="w-5 h-5" aria-hidden="true" /> {busy ? 'Opening…' : checkedInAt ? 'Join again' : 'Join now'}</button>
+      </div>
+      {!checkedInAt && <p className="mt-2 text-xs text-[#A9C2B4]">Joining checks you in automatically.</p>}
       {err && <p role="alert" className="mt-2 text-sm text-red-200">{err}</p>}
     </div>
   )
@@ -137,7 +160,7 @@ export default function EventTicket() {
             <h1 className="mt-2 text-2xl font-bold leading-tight">{ev.title}</h1>
             <p className="mt-1 text-[#A9C2B4]">for {data.firstName}</p>
             {online ? (
-              data.join && <JoinBox ticket={ticket} join={data.join} skew={skew} onChanged={load} />
+              data.join && <JoinBox ticket={ticket} join={data.join} skew={skew} onChanged={load} checkedInAt={data.checkedInAt} />
             ) : (
             <>
             <div className="mt-5 inline-block rounded-2xl bg-white p-3">
