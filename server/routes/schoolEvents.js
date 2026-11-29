@@ -1,4 +1,5 @@
 import express from 'express'
+import bcrypt from 'bcryptjs'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
@@ -354,9 +355,32 @@ router.post('/admin/:id/registrations/:rid/resend', limiter, requireDb, requireA
   }
 })
 
-// POST /api/events/admin/:id/checkin/undo { registrationId }
+// POST /api/events/admin/:id/checkin/undo { registrationId, pin } — needs the
+// admin's own unlock PIN (Settings), so a mis-tap at the door can't undo a
+// check-in (#1078). Five wrong PINs in 15 minutes lock Undo for that admin.
+const undoFails = new Map() // admin id → { n, since }
+const UNDO_MAX_FAILS = 5
+const UNDO_WINDOW_MS = 15 * 60 * 1000
+
 router.post('/admin/:id/checkin/undo', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const pin = String(req.body?.pin || '')
+  const me = req.auth.sub
+  const f = undoFails.get(me)
+  if (f && Date.now() - f.since < UNDO_WINDOW_MS && f.n >= UNDO_MAX_FAILS) {
+    return res.status(423).json({ error: 'Too many wrong PINs. Undo is locked for 15 minutes.' })
+  }
   try {
+    const { rows: me1 } = await query('SELECT unlock_pin_hash FROM users WHERE id = $1', [me])
+    const hash = me1[0]?.unlock_pin_hash
+    if (!hash) return res.status(400).json({ error: 'Set an unlock PIN in Settings first. Undo asks for it.', needsPinSetup: true })
+    if (!/^[0-9]{4,8}$/.test(pin) || !(await bcrypt.compare(pin, hash))) {
+      const cur = f && Date.now() - f.since < UNDO_WINDOW_MS ? f : { n: 0, since: Date.now() }
+      cur.n += 1
+      undoFails.set(me, cur)
+      const left = UNDO_MAX_FAILS - cur.n
+      return res.status(left > 0 ? 400 : 423).json({ error: left > 0 ? `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong PINs. Undo is locked for 15 minutes.' })
+    }
+    undoFails.delete(me)
     const { rowCount } = await query(
       `UPDATE school_event_registrations SET checked_in_at = NULL, checked_in_by = NULL, checked_in_how = NULL
         WHERE id = $1 AND event_id = $2`,
