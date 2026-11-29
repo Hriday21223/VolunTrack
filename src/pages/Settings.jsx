@@ -628,7 +628,9 @@ export default function Settings() {
       } catch {}
     })()
     loadLinkedParents()
-  }, [user?.role])
+    // Per account, not per render: the loader is a new function every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.role])
 
   // Leaving a family link needs a one-time code from that parent's Family
   // dashboard (#833). leavingParent = { id, pin, error, busy } while open.
@@ -673,7 +675,9 @@ export default function Settings() {
   useEffect(() => {
     if (user?.role !== 'parent') return
     loadLinkedChildren()
-  }, [user?.role])
+    // Per account, not per render: the loader is a new function every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.role])
 
   const generateChildLinkCode = async () => {
     setChildLinkBusy(true)

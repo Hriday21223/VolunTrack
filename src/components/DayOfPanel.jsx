@@ -2,15 +2,11 @@ import { useState } from 'react'
 import { MapPin, Phone, Clock3, XCircle } from 'lucide-react'
 import { format } from 'date-fns'
 import { tr } from '@/lib/i18n.js'
+import { lateLabel } from '@/lib/lateLabel.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const ETAS = [10, 20, 30]
 
-// "Running late (~20 min)" — 30 means "30 or more".
-export function lateLabel(eta) {
-  if (eta == null) return tr('Running late')
-  return tr('Running late (~{n} min)', { n: Number(eta) >= 30 ? '30+' : eta })
-}
 
 // Day-of details on an Attendance row (#438). The server sends the meeting
 // point and contact only to approved volunteers; on the task's own day (the

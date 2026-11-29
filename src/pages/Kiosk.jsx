@@ -4,7 +4,8 @@ import { isNativeApp } from '@/lib/platform.js'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Lock, LogIn, LogOut, CheckCircle, Delete } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
-import CheckinJob, { hasJobs } from '@/components/CheckinJob.jsx'
+import CheckinJob from '@/components/CheckinJob.jsx'
+import { hasJobs } from '@/lib/checkinJobs.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })

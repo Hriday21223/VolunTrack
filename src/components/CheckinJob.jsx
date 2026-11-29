@@ -1,9 +1,9 @@
 import { ClipboardList } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import { hasJobs } from '@/lib/checkinJobs.js'
 
 // "Your job right now" (#759): the job a volunteer claimed or was given, and
 // the organizer's note for everyone, shown when they check in.
-export const hasJobs = (jobs) => Boolean(jobs?.job || jobs?.everyone)
 
 export default function CheckinJob({ jobs, tone = 'dark' }) {
   if (!hasJobs(jobs)) return null

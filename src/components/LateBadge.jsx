@@ -1,5 +1,5 @@
 import { Clock3 } from 'lucide-react'
-import { lateLabel } from '@/components/DayOfPanel.jsx'
+import { lateLabel } from '@/lib/lateLabel.js'
 
 // "Running late (~20 min)" next to a volunteer on My Tasks (#438). The server
 // sends late_at only on the task's day.

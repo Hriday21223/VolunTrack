@@ -6,7 +6,8 @@ import Card from '@/components/Card.jsx'
 import { useData } from '@/hooks/useData.jsx'
 import { tr } from '@/lib/i18n.js'
 import ScanCheckinButton from '@/components/ScanCheckinButton.jsx'
-import CheckinJob, { hasJobs } from '@/components/CheckinJob.jsx'
+import CheckinJob from '@/components/CheckinJob.jsx'
+import { hasJobs } from '@/lib/checkinJobs.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')

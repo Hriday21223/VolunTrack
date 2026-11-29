@@ -31,7 +31,8 @@ import { useAuth } from '@/hooks/useAuth.jsx'
 import { MAX_SEARCH_LENGTH, cleanSearch, taskMatchesSearch, taskShareUrl } from '@/lib/taskSearch.js'
 import { organizerPath } from '@/lib/organizerProfile.js'
 
-import FreeTimesFilter, { useFreeTimes } from '@/components/FreeTimesFilter.jsx'
+import FreeTimesFilter from '@/components/FreeTimesFilter.jsx'
+import { useFreeTimes } from '@/hooks/useFreeTimes.js'
 import { taskFitsFreeTimes } from '@/lib/freeTimes.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 

@@ -280,6 +280,8 @@ export default function SchoolDashboard() {
   useEffect(() => {
     if (!user) return
     loadData()
+    // Reload when the account changes; loadData is a new function every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 
   const loadMessages = async () => {

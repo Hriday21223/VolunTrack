@@ -114,6 +114,8 @@ export default function SpotlightTour({ storageKey, steps }) {
       window.removeEventListener('scroll', update, true)
       observer.disconnect()
     }
+    // `step` is derived from stepIndex, which is listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, stepIndex, dismissed])
 
   if (dismissed || !step || !ready || !rect) return null

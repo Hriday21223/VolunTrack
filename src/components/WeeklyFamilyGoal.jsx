@@ -10,7 +10,7 @@ const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
 
 // Counted hours dated this week (Mon–Sun), up to today.
-export function hoursThisWeek(logs) {
+function hoursThisWeek(logs) {
   const start = format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd')
   const end = format(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 6), 'yyyy-MM-dd')
   const today = format(new Date(), 'yyyy-MM-dd')
