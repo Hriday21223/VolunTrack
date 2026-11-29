@@ -303,6 +303,13 @@ export function workerShouldRun(now, due = nextDueAt, lastSweep = lastSweepAt) {
 
 let worker = null
 let running = false
+// Re-reads which retries are due, e.g. after the database came back from
+// being down at start-up (server/dbInit.js).
+export function refreshWebhookQueue() {
+  if (!worker) return
+  refreshNextDue().catch((e) => console.error('webhook queue refresh failed:', e.message))
+}
+
 export function startWebhookWorker() {
   if (worker || !hasDatabase()) return
   lastSweepAt = Date.now()
