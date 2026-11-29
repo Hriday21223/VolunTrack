@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Plus, Pencil, Trash2, ExternalLink, Link2 } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { CalendarDays, Plus, Pencil, Trash2, ExternalLink, Link2, Presentation } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { EVENT_TIME_ZONES, utcToZoned, isUpcoming } from '@schoolEvents'
+
+// Loaded only when opened, with the PowerPoint maker behind it (#1069).
+const EventSlidesPreview = lazy(() => import('@/components/EventSlidesPreview.jsx'))
 
 // Admin → Invites → Events for schools (#995). Sessions VolunTrack runs for
 // school staff and organizations. The public /events page and the banner on
@@ -32,6 +35,7 @@ export default function SchoolEventsPanel() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const [confirmId, setConfirmId] = useState(null)
+  const [slidesFor, setSlidesFor] = useState(null)
 
   const load = useCallback(async () => {
     try {
@@ -181,6 +185,7 @@ export default function SchoolEventsPanel() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => setSlidesFor(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Presentation className="w-3.5 h-3.5" aria-hidden="true" /> Slides</button>
                     {ev.published && <a href={`/events?id=${encodeURIComponent(ev.id)}`} target="_blank" rel="noopener noreferrer" className="btn-ghost btn-sm inline-flex items-center gap-1"><ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> View</a>}
                     {ev.published && <button type="button" onClick={() => copyLink(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> {copied === ev.id ? 'Copied' : 'Copy link'}</button>}
                     <button type="button" onClick={() => edit(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit</button>
@@ -198,6 +203,11 @@ export default function SchoolEventsPanel() {
             })}
           </ul>
         )
+      )}
+      {slidesFor && (
+        <Suspense fallback={null}>
+          <EventSlidesPreview event={slidesFor} onClose={() => setSlidesFor(null)} />
+        </Suspense>
       )}
     </Card>
   )
