@@ -26,7 +26,7 @@ export const AREA_IDS = Object.keys(AREAS)
 
 // Admin panel tab → the area it needs.
 export const TAB_AREA = {
-  inbox: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites',
+  inbox: 'inbox', feedback: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites',
   incidents: 'incidents', reports: 'reports', settings: 'settings', users: 'users', api: 'api', blueprint: 'blueprint',
 }
 

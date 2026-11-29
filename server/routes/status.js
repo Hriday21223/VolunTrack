@@ -7,7 +7,7 @@ import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { uid, generateToken } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, emailHealthSnapshot, refreshEmailHealth } from '../email.js'
 import { escapeHtml } from '../html.js'
-import { hasIssueFiling, createIncidentIssue, closeIncidentIssue, parseIncidentMarker } from '../github.js'
+import { hasIssueFiling, createIncidentIssue, closeIncidentIssue, parseIncidentMarker, parseFeedbackMarker } from '../github.js'
 import authRouter from './auth.js'
 import schoolRouter from './school.js'
 import embedRouter from './embed.js'
@@ -802,6 +802,29 @@ export async function handleGithubWebhook(req, res) {
   if (!issue?.html_url) return res.status(200).send('OK')
 
   try {
+    // A bug report or feature request we filed (#1065): closing the issue marks
+    // it fixed on /status, reopening it marks it open again. Matched by its
+    // marker or its URL, and never treated as an incident.
+    const feedbackId = parseFeedbackMarker(issue.body)
+    const { rows: feedbackRows } = await query(
+      'SELECT id FROM feedback_items WHERE id = $1 OR issue_url = $2 LIMIT 1',
+      [feedbackId, issue.html_url],
+    )
+    if (feedbackRows.length > 0) {
+      const id = feedbackRows[0].id
+      if (action === 'closed') {
+        await query(
+          `UPDATE feedback_items SET status = 'fixed', fixed_at = now(), issue_url = COALESCE(issue_url, $2) WHERE id = $1 AND status = 'approved'`,
+          [id, issue.html_url],
+        )
+      } else if (action === 'reopened') {
+        await query(`UPDATE feedback_items SET status = 'approved', fixed_at = NULL WHERE id = $1 AND status = 'fixed'`, [id])
+      } else if (action === 'opened') {
+        await query('UPDATE feedback_items SET issue_url = COALESCE(issue_url, $2) WHERE id = $1', [id, issue.html_url])
+      }
+      return res.status(200).send('OK')
+    }
+
     // An issue we filed ourselves carries the id of the incident that filed it.
     // Checked before the action split, because this delivery routinely beats the
     // POST that created the issue back to us: on `opened` the URL alone would

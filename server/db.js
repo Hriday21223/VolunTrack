@@ -2861,6 +2861,39 @@ export async function initSchema() {
   // inbox can reply in it. NULL for older messages and emailed replies.
   try { await query(`ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS language TEXT`) } catch {}
 
+  // Bug reports and feature requests from the Contact form (#1065). One row
+  // per contact thread whose topic is "Bug report" or "Feature request". It
+  // starts `pending`: nothing reaches GitHub or /status until an admin approves
+  // it with a title and summary of their own. The sender's name, email and
+  // words never leave contact_messages, because the GitHub repo is public.
+  // No FK on thread_id: deleting the conversation must not take an approved
+  // item off /status (the delete route removes pending/declined ones itself).
+  await query(`
+    CREATE TABLE IF NOT EXISTS feedback_items (
+      id TEXT PRIMARY KEY,
+      thread_id TEXT NOT NULL UNIQUE,
+      kind TEXT NOT NULL CHECK (kind IN ('bug', 'feature')),
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'declined', 'fixed')),
+      title TEXT,
+      summary TEXT,
+      issue_url TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      decided_at TIMESTAMPTZ,
+      fixed_at TIMESTAMPTZ
+    )
+  `)
+  try { await query(`CREATE INDEX IF NOT EXISTS idx_feedback_items_status ON feedback_items(status, created_at DESC)`) } catch {}
+  // Messages sent before this existed join the queue too.
+  try {
+    await query(`
+      INSERT INTO feedback_items (id, thread_id, kind, created_at)
+      SELECT 'fb_' || id, id, CASE WHEN subject = 'Bug report' THEN 'bug' ELSE 'feature' END, created_at
+        FROM contact_messages
+       WHERE direction = 'inbound' AND id = thread_id AND subject IN ('Bug report', 'Feature request')
+      ON CONFLICT (thread_id) DO NOTHING
+    `)
+  } catch (error) { console.error('feedback_items backfill failed:', error.message) }
+
   // Wallet cards that update themselves (#730, server/walletUpdates.js).
   // One row per account that added a card: what the card last showed (so a
   // change is noticed) and which wallets hold it. The phones that hold an

@@ -8,6 +8,7 @@ import { verifyTurnstile } from '../turnstile.js'
 import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { requestLang } from '../emailStrings.js'
+import { createFeedbackIssue, setFeedbackIssueState, hasIssueFiling } from '../github.js'
 
 const router = express.Router()
 
@@ -77,6 +78,9 @@ router.get('/verify-account/:code', verifyLimiter, requireDb, async (req, res) =
   }
 })
 
+// The Contact form's topics that become a bug report or feature request.
+const FEEDBACK_SUBJECTS = { 'Bug report': 'bug', 'Feature request': 'feature' }
+
 // Submit a contact-form message (public). Starts a new thread.
 router.post('/', submitLimiter, requireDb, verifyTurnstile(), async (req, res) => {
   const name = String(req.body.name || '').trim()
@@ -118,6 +122,15 @@ router.post('/', submitLimiter, requireDb, verifyTurnstile(), async (req, res) =
        VALUES ($1, $1, 'inbound', $2, $3, $4, $5, $6, $7, $8)`,
       [id, name, email, subject, message, accountCode || null, couponCode || null, requestLang(req)],
     )
+    // A bug report or feature request also waits in Admin → Bugs & requests
+    // for approval (#1065). Nothing goes public until an admin approves it.
+    const feedbackKind = FEEDBACK_SUBJECTS[subject]
+    if (feedbackKind) {
+      await query(
+        `INSERT INTO feedback_items (id, thread_id, kind) VALUES ($1, $2, $3) ON CONFLICT (thread_id) DO NOTHING`,
+        [uid('fb'), id, feedbackKind],
+      )
+    }
 
     // The message is already saved for Admin → Inbox; this is the heads-up.
     // Falls back to the admin's own address — the old hard-coded Google Group
@@ -224,10 +237,159 @@ router.post('/admin/threads/:id/reply', limiter, requireDb, requireAuth('admin')
 router.delete('/admin/threads/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     await query('DELETE FROM contact_messages WHERE thread_id = $1', [req.params.id])
+    // An approved item stays on /status; one nobody approved goes with it.
+    await query(`DELETE FROM feedback_items WHERE thread_id = $1 AND status IN ('pending', 'declined')`, [req.params.id])
     return res.json({ ok: true })
   } catch (error) {
     console.error('delete contact thread failed:', error)
     return res.status(500).json({ error: 'Could not delete thread.' })
+  }
+})
+
+// ── Bugs & requests (#1065) ─────────────────────────────────────────────────
+// Admin → Bugs & requests. Under /contact/admin, so it needs the Inbox area.
+
+function feedbackShape(row) {
+  return {
+    id: row.id,
+    threadId: row.thread_id,
+    kind: row.kind,
+    status: row.status,
+    title: row.title,
+    summary: row.summary,
+    issueUrl: row.issue_url,
+    createdAt: row.created_at,
+    decidedAt: row.decided_at,
+    fixedAt: row.fixed_at,
+  }
+}
+
+router.get('/admin/feedback', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(`
+      SELECT f.*, m.name, m.email, m.message
+        FROM feedback_items f
+        LEFT JOIN contact_messages m ON m.id = f.thread_id
+       ORDER BY (f.status = 'pending') DESC, f.created_at DESC
+       LIMIT 300
+    `)
+    return res.json({
+      issueFiling: hasIssueFiling(),
+      items: rows.map((r) => ({ ...feedbackShape(r), name: r.name, email: r.email, message: r.message })),
+    })
+  } catch (error) {
+    console.error('list feedback failed:', error)
+    return res.status(500).json({ error: 'Could not load bug reports and requests.' })
+  }
+})
+
+function readPublicText(body) {
+  const title = String(body.title || '').replace(/[\r\n]+/g, ' ').trim()
+  const summary = String(body.summary || '').trim()
+  if (title.length < 3 || title.length > 120) return { error: 'Give it a title of 3 to 120 characters.' }
+  if (summary.length > 1000) return { error: 'Keep the summary under 1,000 characters.' }
+  return { title, summary }
+}
+
+// Approve: publish on /status with the admin's own title and summary, and file
+// a GitHub issue (when GITHUB_ISSUE_TOKEN/GITHUB_ISSUE_REPO are set).
+router.post('/admin/feedback/:id/approve', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const text = readPublicText(req.body || {})
+  if (text.error) return res.status(400).json({ error: text.error })
+  try {
+    // Claimed in one UPDATE so a double click can't file two issues.
+    const { rows } = await query(
+      `UPDATE feedback_items SET status = 'approved', title = $2, summary = $3, decided_at = now()
+        WHERE id = $1 AND status IN ('pending', 'declined')
+        RETURNING *`,
+      [req.params.id, text.title, text.summary || null],
+    )
+    if (rows.length === 0) return res.status(409).json({ error: 'This one was already approved, or it no longer exists.' })
+    const item = rows[0]
+    const issueUrl = await createFeedbackIssue({ kind: item.kind, title: text.title, summary: text.summary, itemId: item.id })
+    if (issueUrl) {
+      await query('UPDATE feedback_items SET issue_url = COALESCE(issue_url, $2) WHERE id = $1', [item.id, issueUrl])
+      item.issue_url = item.issue_url || issueUrl
+    }
+    return res.json({ item: feedbackShape(item), issueFiled: Boolean(issueUrl) })
+  } catch (error) {
+    console.error('approve feedback failed:', error)
+    return res.status(500).json({ error: 'Could not approve it.' })
+  }
+})
+
+router.post('/admin/feedback/:id/decline', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `UPDATE feedback_items SET status = 'declined', decided_at = now() WHERE id = $1 AND status = 'pending' RETURNING *`,
+      [req.params.id],
+    )
+    if (rows.length === 0) return res.status(409).json({ error: 'Only one waiting for approval can be declined.' })
+    return res.json({ item: feedbackShape(rows[0]) })
+  } catch (error) {
+    console.error('decline feedback failed:', error)
+    return res.status(500).json({ error: 'Could not decline it.' })
+  }
+})
+
+// Edit the public title/summary of an approved item. GitHub keeps its own copy.
+router.patch('/admin/feedback/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const text = readPublicText(req.body || {})
+  if (text.error) return res.status(400).json({ error: text.error })
+  try {
+    const { rows } = await query(
+      `UPDATE feedback_items SET title = $2, summary = $3 WHERE id = $1 AND status IN ('approved', 'fixed') RETURNING *`,
+      [req.params.id, text.title, text.summary || null],
+    )
+    if (rows.length === 0) return res.status(404).json({ error: 'Not found.' })
+    return res.json({ item: feedbackShape(rows[0]) })
+  } catch (error) {
+    console.error('edit feedback failed:', error)
+    return res.status(500).json({ error: 'Could not save it.' })
+  }
+})
+
+// Mark fixed / open again by hand; closes or reopens the GitHub issue too.
+router.post('/admin/feedback/:id/status', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const status = req.body?.status
+  if (status !== 'fixed' && status !== 'approved') return res.status(400).json({ error: 'Invalid status.' })
+  try {
+    const { rows } = await query(
+      `UPDATE feedback_items SET status = $2, fixed_at = ${status === 'fixed' ? 'now()' : 'NULL'}
+        WHERE id = $1 AND status = $3 RETURNING *`,
+      [req.params.id, status, status === 'fixed' ? 'approved' : 'fixed'],
+    )
+    if (rows.length === 0) return res.status(409).json({ error: 'It is already marked that way.' })
+    if (rows[0].issue_url) await setFeedbackIssueState(rows[0].issue_url, status === 'fixed' ? 'closed' : 'open')
+    return res.json({ item: feedbackShape(rows[0]) })
+  } catch (error) {
+    console.error('update feedback status failed:', error)
+    return res.status(500).json({ error: 'Could not update it.' })
+  }
+})
+
+// Public: what /status/incidents lists under "Known bugs & requests". Only
+// approved items, and only the admin's title and summary.
+const publicLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false })
+router.get('/known-issues', publicLimiter, async (req, res) => {
+  if (!hasDatabase()) return res.json({ items: [] })
+  try {
+    const { rows } = await query(`
+      SELECT id, kind, status, title, summary, issue_url, decided_at, fixed_at
+        FROM feedback_items
+       WHERE status = 'approved' OR (status = 'fixed' AND fixed_at > now() - interval '90 days')
+       ORDER BY (status = 'approved') DESC, COALESCE(fixed_at, decided_at) DESC
+       LIMIT 100
+    `)
+    return res.json({
+      items: rows.map((r) => ({
+        id: r.id, kind: r.kind, status: r.status, title: r.title, summary: r.summary,
+        issueUrl: r.issue_url, approvedAt: r.decided_at, fixedAt: r.fixed_at,
+      })),
+    })
+  } catch (error) {
+    console.error('known issues failed:', error)
+    return res.status(503).json({ error: 'Could not load known issues.' })
   }
 })
 

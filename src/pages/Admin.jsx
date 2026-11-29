@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag } from 'lucide-react'
+import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug } from 'lucide-react'
 import CouponsDialog from '@/components/CouponsDialog.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
@@ -25,6 +25,7 @@ import { fmtDate } from '@/utils/date.js'
 import { parseISO, format } from 'date-fns'
 import { csvCell } from '@/lib/csv.js'
 import ReportsPanel from '@/components/ReportsPanel.jsx'
+import FeedbackPanel from '@/components/FeedbackPanel.jsx'
 import AppErrorsCard from '@/components/AppErrorsCard.jsx'
 import { generateDraft, replyLanguage, topicIn, DRAFT_LANGUAGES } from '@/lib/inboxDraft.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
@@ -123,7 +124,23 @@ function WeeklySignups({ weeks }) {
   )
 }
 
-const ADMIN_TABS = ['inbox', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
+// Inbox topic filter (#1065): the Contact form's topics.
+const INBOX_TOPICS = [
+  ['all', 'All'],
+  ['bug', 'Bug reports'],
+  ['feature', 'Feature requests'],
+  ['partnership', 'Partnerships'],
+  ['general', 'General'],
+]
+function threadTopic(thread) {
+  const s = String(thread.subject || '')
+  if (s === 'Bug report') return 'bug'
+  if (s === 'Feature request') return 'feature'
+  if (s === 'School or organization partnership') return 'partnership'
+  return 'general'
+}
+
+const ADMIN_TABS = ['inbox', 'feedback', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
 
 // The backend service's Render dashboard, where the env-var values the Email
 // provider card falls back to are set (Environment tab).
@@ -1413,8 +1430,19 @@ export default function Admin() {
 
   // /admin/inbox?thread=<id> (the new-message email links here) opens that
   // conversation once the inbox has loaded.
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const linkedThread = searchParams.get('thread')
+  // Inbox topic filter (#1065), kept in the address: /admin/inbox?topic=bug.
+  // A linked thread always shows, whatever the filter.
+  const inboxTopic = INBOX_TOPICS.some(([k]) => k === searchParams.get('topic')) ? searchParams.get('topic') : 'all'
+  const setInboxTopic = (k) => {
+    const next = new URLSearchParams(searchParams)
+    if (k === 'all') next.delete('topic'); else next.set('topic', k)
+    next.delete('thread')
+    setSearchParams(next, { replace: true })
+  }
+  const topicCounts = Object.fromEntries(INBOX_TOPICS.map(([k]) => [k, k === 'all' ? threads.length : threads.filter((t) => threadTopic(t) === k).length]))
+  const shownThreads = inboxTopic === 'all' ? threads : threads.filter((t) => threadTopic(t) === inboxTopic || t.thread_id === linkedThread)
   const openedLinked = useRef(null)
   useEffect(() => {
     if (!linkedThread || openedLinked.current === linkedThread) return
@@ -1557,14 +1585,19 @@ export default function Admin() {
 
   return (
     <AppLayout
-      title={tab === 'inbox' ? 'Contact inbox' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
-      subtitle={tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
+      title={tab === 'inbox' ? 'Contact inbox' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
+      subtitle={tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
         <div className="flex gap-2">
           {can('inbox') && (
           <button data-tour="admin-inbox" onClick={() => setTab('inbox')} className={`btn-sm ${tab === 'inbox' ? 'btn-primary' : 'btn-ghost'}`}>
             <MessageSquare className="w-3.5 h-3.5 mr-1" /> Inbox
+          </button>
+          )}
+          {can('feedback') && (
+          <button onClick={() => setTab('feedback')} className={`btn-sm whitespace-nowrap ${tab === 'feedback' ? 'btn-primary' : 'btn-ghost'}`}>
+            <Bug className="w-3.5 h-3.5 mr-1" /> Bugs & requests
           </button>
           )}
           {can('reviews') && (
@@ -2860,6 +2893,8 @@ export default function Admin() {
         </div>
       ) : tab === 'reports' ? (
         <ReportsPanel />
+      ) : tab === 'feedback' ? (
+        <FeedbackPanel />
       ) : tab === 'blueprint' ? (
         <div className="space-y-6">
           <Card>
@@ -2996,7 +3031,17 @@ export default function Admin() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {threads.map((c) => {
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by topic">
+            {INBOX_TOPICS.map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={inboxTopic === k} onClick={() => setInboxTopic(k)} className={`btn-sm ${inboxTopic === k ? 'btn-primary' : 'btn-ghost'}`}>
+                {label} <span className="ml-1 opacity-70">{topicCounts[k]}</span>
+              </button>
+            ))}
+          </div>
+          {shownThreads.length === 0 && (
+            <Card><p className="text-center text-earth-500 py-8 text-sm">No conversations with this topic.</p></Card>
+          )}
+          {shownThreads.map((c) => {
             const id = c.thread_id
             return (
             <Card key={id} id={`thread-${id}`} padded={false} className={`p-5 scroll-mt-28 ${linkedThread === id ? 'ring-2 ring-brand-500' : ''}`}>
