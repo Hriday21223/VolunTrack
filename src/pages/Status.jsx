@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Activity, CheckCircle2, XCircle, Globe, Clock, Database, Cpu, Monitor, Eye, AlertTriangle, Bell, Server, List, Mail, Tag } from 'lucide-react'
+import { ArrowLeft, Activity, CheckCircle2, XCircle, Globe, Clock, Database, Cpu, Monitor, Eye, AlertTriangle, Bell, Server, List, Mail, Tag, Bug, Lightbulb } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
-import { getHealth, getIncidents, HEALTH_UNKNOWN, subscribeToStatus, confirmSubscription, unsubscribeFromStatus } from '@/lib/status.js'
+import { getHealth, getIncidents, getKnownIssues, HEALTH_UNKNOWN, subscribeToStatus, confirmSubscription, unsubscribeFromStatus } from '@/lib/status.js'
 
 // This page runs three polls per tick, two of which hit /api/status/* and
 // share one server-side rate-limit budget. At 30s that was 4 API requests a
@@ -90,6 +90,8 @@ export default function Status() {
   const [incidents, setIncidents] = useState([])
   // null = the list couldn't load (e.g. the database is down, #1061).
   const [incidentsLoaded, setIncidentsLoaded] = useState(true)
+  // Approved bug reports and feature requests (#1065).
+  const [knownIssues, setKnownIssues] = useState([])
   useEffect(() => {
     // Replace, not push: a typo'd URL shouldn't leave a history entry that
     // sends the visitor straight back to it when they press back. A correctly
@@ -194,6 +196,8 @@ export default function Status() {
       const result = await getIncidents()
       if (result) setIncidents(result)
       setIncidentsLoaded(Boolean(result))
+      const known = await getKnownIssues()
+      if (known) setKnownIssues(known)
     }
     loadIncidents()
     const id = setInterval(loadIncidents, POLL_MS)
@@ -514,6 +518,51 @@ export default function Status() {
                           <a href={inc.issueUrl} target="_blank" rel="noreferrer" className="text-xs text-brand-600 hover:underline mt-0.5 inline-block">
                             GitHub issue ↗
                           </a>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </Card>
+        )}
+
+        {statusTab === 'incidents' && (
+          <Card className="mt-6">
+            <h2 className="font-display font-semibold text-lg mb-2 flex items-center gap-2">
+              <Bug className="w-5 h-5 text-brand-600" /> Known bugs & requests
+              {knownIssues.length > 0 && (
+                <span className="ml-auto text-xs font-normal text-earth-400">
+                  {knownIssues.filter((k) => k.status !== 'fixed').length} open · {knownIssues.filter((k) => k.status === 'fixed').length} fixed
+                </span>
+              )}
+            </h2>
+            <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
+              Bugs and feature ideas people sent us through the <Link to="/contact" className="text-brand-600 hover:underline">Contact page</Link>, after we've checked them. Fixed ones stay here for 90 days.
+            </p>
+            {knownIssues.length === 0 ? (
+              <div className="text-sm text-earth-500 dark:text-earth-400">Nothing known right now. Found something? <Link to="/contact" className="text-brand-600 hover:underline">Tell us</Link>.</div>
+            ) : (
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {knownIssues.map((k) => {
+                  const fixed = k.status === 'fixed'
+                  const isBug = k.kind === 'bug'
+                  return (
+                    <div key={k.id} className={`flex items-start gap-2 text-sm rounded-lg p-3 border ${fixed ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800' : 'bg-earth-50 dark:bg-earth-900/20 border-earth-200 dark:border-earth-700'}`}>
+                      {fixed ? <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 shrink-0" /> : isBug ? <Bug className="w-4 h-4 text-red-500 mt-0.5 shrink-0" /> : <Lightbulb className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-medium text-earth-800 dark:text-earth-200">{k.title}</p>
+                          <span className="text-[0.625rem] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded text-earth-600 dark:text-earth-300 bg-earth-100 dark:bg-earth-800">{isBug ? 'Bug' : 'Feature request'}</span>
+                          <span className={`text-[0.625rem] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded ${fixed ? 'text-green-700 dark:text-green-300 bg-green-100 dark:bg-green-900/30' : 'text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/30'}`}>{fixed ? 'Fixed' : isBug ? 'Working on it' : 'Planned'}</span>
+                        </div>
+                        {k.summary && <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5 whitespace-pre-wrap">{k.summary}</p>}
+                        <p className="text-xs text-earth-400 dark:text-earth-500 mt-0.5">
+                          {fixed && k.fixedAt ? `Fixed ${new Date(k.fixedAt).toLocaleDateString()}` : k.approvedAt ? `Added ${new Date(k.approvedAt).toLocaleDateString()}` : ''}
+                        </p>
+                        {k.issueUrl && (
+                          <a href={k.issueUrl} target="_blank" rel="noreferrer" className="text-xs text-brand-600 hover:underline mt-0.5 inline-block">GitHub issue ↗</a>
                         )}
                       </div>
                     </div>

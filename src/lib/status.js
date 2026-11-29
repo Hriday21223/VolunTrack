@@ -49,6 +49,19 @@ export async function getIncidents({ all = false } = {}) {
   }
 }
 
+// Approved bug reports and feature requests (#1065) for /status/incidents.
+// Null when the list couldn't load, like getIncidents.
+export async function getKnownIssues() {
+  try {
+    const res = await fetch(`${apiUrl()}/contact/known-issues`, { signal: AbortSignal.timeout(5000) })
+    if (!res.ok) return null
+    const data = await res.json()
+    return Array.isArray(data?.items) ? data.items : null
+  } catch {
+    return null
+  }
+}
+
 export async function createIncident({ service, detail, issueUrl, published = true }) {
   const res = await fetch(`${apiUrl()}/status/incidents`, {
     method: 'POST',

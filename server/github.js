@@ -146,3 +146,63 @@ export async function closeIncidentIssue(issueUrl, comment) {
     return false
   }
 }
+
+// ── Bug reports and feature requests (#1065) ────────────────────────────────
+// Filed only after an admin approves one in Admin → Bugs & requests, with the
+// title and summary the admin wrote. Never the sender's name, email or own
+// words: the repo is public. Deliberately not an INCIDENT_LABELS label, so
+// the webhook never turns one into an incident.
+export const FEEDBACK_LABELS = { bug: 'bug', feature: 'feature-request' }
+const FEEDBACK_LABEL_INFO = {
+  bug: { color: 'D73A4A', description: 'Bug reported through the Contact form' },
+  'feature-request': { color: 'A2EEEF', description: 'Feature requested through the Contact form' },
+}
+
+export function feedbackMarker(itemId) {
+  return `<!-- voluntrack-feedback:${itemId} -->`
+}
+
+const FEEDBACK_MARKER_RE = /<!--\s*voluntrack-feedback:([A-Za-z0-9_]+)\s*-->/
+
+export function parseFeedbackMarker(body) {
+  return FEEDBACK_MARKER_RE.exec(String(body || ''))?.[1] || null
+}
+
+// Returns the new issue's html_url, or null when filing is off or fails.
+export async function createFeedbackIssue({ kind, title, summary, itemId }) {
+  if (!config()) return null
+  const label = FEEDBACK_LABELS[kind]
+  try {
+    try {
+      await gh('/labels', { method: 'POST', body: JSON.stringify({ name: label, ...FEEDBACK_LABEL_INFO[label] }) })
+    } catch {
+      // Already exists — the usual case.
+    }
+    const body = [
+      summary || '',
+      '',
+      `${kind === 'bug' ? 'Bug report' : 'Feature request'} sent through the VolunTrack Contact form and approved by an admin. Closing this issue marks it fixed on the public status page.`,
+      feedbackMarker(itemId),
+    ].join('\n')
+    const issue = await gh('/issues', { method: 'POST', body: JSON.stringify({ title, body, labels: [label] }) })
+    return issue?.html_url || null
+  } catch (error) {
+    console.error('filing feedback issue failed:', error.message)
+    return null
+  }
+}
+
+// Closes or reopens the issue behind an item when the admin marks it fixed or
+// open again in the panel. Best-effort, our own repo only.
+export async function setFeedbackIssueState(issueUrl, state) {
+  if (!config()) return false
+  const number = issueNumberFor(issueUrl)
+  if (!number) return false
+  try {
+    await gh(`/issues/${number}`, { method: 'PATCH', body: JSON.stringify({ state }) })
+    return true
+  } catch (error) {
+    console.error('updating feedback issue failed:', error.message)
+    return false
+  }
+}
