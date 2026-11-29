@@ -70,3 +70,17 @@ test('online tasks: join window from the task time, its zone and its shift', asy
   assert.equal(readMeetingUrl('https://zoom.us/j/1').value, 'https://zoom.us/j/1')
   assert.equal(readTimeZone('Not/AZone').ok, false)
 })
+
+test('calendar: Google link and .ics with the right times; email has calendar and cancel links', async () => {
+  const { calendarParts, waitlistEmail } = await import('../server/eventRegistrations.js')
+  const ev = { id: 'sev_1', title: 'Demo; day', starts_at: '2026-12-01T22:00:00Z', duration_minutes: 45, time_zone: 'America/Chicago', mode: 'online', join_url: 'https://zoom.us/j/9' }
+  const { google, ics } = calendarParts(ev, 'https://x/events/ticket?t=abc')
+  assert.match(google, /dates=20261201T220000Z%2F20261201T224500Z/)
+  assert.match(ics, /DTSTART:20261201T220000Z\r\nDTEND:20261201T224500Z/)
+  assert.ok(ics.includes('SUMMARY:Demo\\; day'))
+  assert.doesNotMatch(google + ics, /zoom\.us/)
+  const { html } = registrationEmail({ ev, name: 'Ann', ticket: 'c'.repeat(32), pin: '111111' })
+  assert.match(html, /Add to Google Calendar/)
+  assert.match(html, /cancel=1/)
+  assert.match(waitlistEmail({ ev, name: 'Ann', ticket: 'c'.repeat(32), position: 2 }).html, /waitlist \(number 2\)/)
+})

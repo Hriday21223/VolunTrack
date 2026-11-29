@@ -1722,6 +1722,9 @@ export async function initSchema() {
     `)
   } catch (error) { console.error('school_event_registrations failed:', error.message) }
   try { await query('CREATE INDEX IF NOT EXISTS idx_school_event_regs_event ON school_event_registrations(event_id)') } catch {}
+  // A spot limit and a waitlist (#1081). capacity NULL = no limit.
+  try { await query(`ALTER TABLE school_events ADD COLUMN IF NOT EXISTS capacity INTEGER`) } catch {}
+  try { await query(`ALTER TABLE school_event_registrations ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'waitlisted'))`) } catch {}
   // Online events: joining from the personal join page counts as attending (#1073).
   try {
     await query(`ALTER TABLE school_event_registrations DROP CONSTRAINT IF EXISTS school_event_registrations_checked_in_how_check`)

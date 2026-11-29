@@ -197,7 +197,9 @@ export default function EventCheckinDesk() {
     }
   }
 
-  const all = useMemo(() => regs || [], [regs])
+  // People on the waitlist (#1081) have no spot, so they aren't on the door list.
+  const all = useMemo(() => (regs || []).filter((r) => r.status !== 'waitlisted'), [regs])
+  const waitlistCount = (regs || []).length - all.length
   const inCount = all.filter((r) => r.checkedInAt).length
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase()
@@ -259,6 +261,7 @@ export default function EventCheckinDesk() {
           <Stat value={all.length - inCount} label={L.waiting} />
           <Stat value={all.length} label="Signed up" />
         </div>
+        {waitlistCount > 0 && <p className="text-sm text-amber-200">{waitlistCount} more on the waitlist. They get a ticket by email if a spot opens.</p>}
 
         {/* The result of the last scan or PIN: big, so it can be read at arm's length. */}
         <div aria-live="assertive" className="min-h-[5.5rem]">

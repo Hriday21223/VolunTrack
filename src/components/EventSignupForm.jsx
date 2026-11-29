@@ -16,6 +16,7 @@ export default function EventSignupForm({ event }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
+  const [waitlisted, setWaitlisted] = useState(false)
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
 
   const submit = async (e) => {
@@ -31,6 +32,7 @@ export default function EventSignupForm({ event }) {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not sign you up. Please try again.')
+      setWaitlisted(Boolean(data.waitlisted))
       setDone(data.message || 'You’re signed up. Check your email for your ticket.')
     } catch (err) {
       setError(err.message)
@@ -44,8 +46,8 @@ export default function EventSignupForm({ event }) {
   if (done) {
     return (
       <div role="status" className="rounded-2xl bg-white/10 p-5 text-[#EEF3EC] max-w-xl">
-        <p className="font-semibold flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-300" aria-hidden="true" /> {event.mode === 'online' ? 'You’re signed up. Check your email for your own join page.' : done}</p>
-        <p className="text-sm text-[#A9C2B4] mt-2">{event.mode === 'online' ? 'It counts down to the start and shows the Join button 10 minutes before.' : 'The email has a QR code to show at check-in and a PIN, in case you can’t show the code.'} Don’t see it? Check your spam folder.</p>
+        <p className="font-semibold flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-300" aria-hidden="true" /> {waitlisted ? done : event.mode === 'online' ? 'You’re signed up. Check your email for your own join page.' : done}</p>
+        <p className="text-sm text-[#A9C2B4] mt-2">{waitlisted ? 'The email has a link to see your place on the waitlist.' : event.mode === 'online' ? 'It counts down to the start and shows the Join button 10 minutes before.' : 'The email has a QR code to show at check-in and a PIN, in case you can’t show the code.'} Don’t see it? Check your spam folder.</p>
       </div>
     )
   }
@@ -77,7 +79,9 @@ export default function EventSignupForm({ event }) {
       </div>
       {turnstileEnabled && <Turnstile key={captchaKey} onVerify={setCaptcha} action="event_signup" />}
       {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
-      <button type="submit" disabled={busy} className="btn-primary px-6 py-3 text-base">{busy ? 'Signing you up…' : 'Sign me up'}</button>
+      {event.full && <p className="text-sm text-amber-200">This event is full. Sign up to join the waitlist: if a spot opens, we’ll email you your ticket.</p>}
+      <button type="submit" disabled={busy} className="btn-primary px-6 py-3 text-base">{busy ? 'Signing you up…' : event.full ? 'Join the waitlist' : 'Sign me up'}</button>
+      {event.spotsLeft != null && !event.full && <p className="text-sm text-amber-200">{event.spotsLeft === 1 ? 'Only 1 spot left.' : `${event.spotsLeft} spots left.`}</p>}
       <p className="text-xs text-[#A9C2B4]">Free. We email your {event.mode === 'online' ? 'join page' : 'ticket and check-in PIN'}, and use your details only for this event. We delete them 90 days after it.</p>
     </form>
   )
