@@ -10,7 +10,7 @@ export const EVENT_TIME_ZONES = [
   'America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix',
   'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu',
 ]
-const MAX = { title: 120, place: 300, agenda: 1500, offerText: 300, offerCode: 32, rsvpUrl: 500, joinNote: 300 }
+const MAX = { title: 120, place: 300, agenda: 1500, offerText: 300, offerCode: 32, rsvpUrl: 500, joinNote: 300, joinUrl: 500 }
 
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 
@@ -90,12 +90,26 @@ export function readEvent(body = {}) {
     if (rsvpUrl.length > MAX.rsvpUrl) return { error: 'The RSVP link is too long.' }
   }
 
+  // Sign-up in VolunTrack (#1071) instead of the outside link, and the
+  // meeting link an online event's sign-ups get by email.
+  const signupInApp = body.signupInApp === true
+  const joinUrl = str(body.joinUrl)
+  if (joinUrl) {
+    let u
+    try { u = new URL(joinUrl) } catch { return { error: 'The meeting link must be a full https:// address.' } }
+    if (u.protocol !== 'https:' || u.username || u.password) return { error: 'The meeting link must be a full https:// address.' }
+    if (joinUrl.length > MAX.joinUrl) return { error: 'The meeting link is too long.' }
+  }
+  if (signupInApp && mode === 'online' && !joinUrl) return { error: 'Add the meeting link, so people who sign up get it by email.' }
+
   return {
     event: {
       title, startsAt, timeZone, durationMinutes, mode,
       place: place || null, agenda: agenda || null,
       offerCode: offerCode || null, offerText: offerText || null,
       rsvpUrl: rsvpUrl || null,
+      signupInApp,
+      joinUrl: joinUrl || null,
       published: body.published !== false,
     },
   }

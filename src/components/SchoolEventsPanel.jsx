@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Plus, Pencil, Trash2, ExternalLink, Link2, Presentation } from 'lucide-react'
+import { CalendarDays, Plus, Pencil, Trash2, ExternalLink, Link2, Presentation, ScanLine } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { EVENT_TIME_ZONES, utcToZoned, isUpcoming } from '@schoolEvents'
 
 // Loaded only when opened, with the PowerPoint maker behind it (#1069).
 const EventSlidesPreview = lazy(() => import('@/components/EventSlidesPreview.jsx'))
+// The check-in screen, with the camera scanner (#1071).
+const EventCheckinPanel = lazy(() => import('@/components/EventCheckinPanel.jsx'))
 
 // Admin → Invites → Events for schools (#995). Sessions VolunTrack runs for
 // school staff and organizations. The public /events page and the banner on
@@ -21,7 +23,7 @@ const ZONE_LABEL = {
 }
 const AGENDA_EXAMPLE = '0:00 Why paper hour logs break\n0:05 The student side: logging and signing\n0:12 The adviser dashboard\n0:20 Districts and organizations\n0:25 Questions, pricing and today’s offer'
 
-const empty = () => ({ id: null, title: '', date: '', time: '16:00', timeZone: 'America/Chicago', durationMinutes: 30, mode: 'online', place: '', agenda: AGENDA_EXAMPLE, offerCode: '', offerText: '', rsvpUrl: '', published: true })
+const empty = () => ({ id: null, title: '', date: '', time: '16:00', timeZone: 'America/Chicago', durationMinutes: 30, mode: 'online', place: '', agenda: AGENDA_EXAMPLE, offerCode: '', offerText: '', rsvpUrl: '', signupInApp: true, joinUrl: '', published: true })
 
 function whenText(ev) {
   try {
@@ -36,6 +38,7 @@ export default function SchoolEventsPanel() {
   const [msg, setMsg] = useState(null)
   const [confirmId, setConfirmId] = useState(null)
   const [slidesFor, setSlidesFor] = useState(null)
+  const [checkinFor, setCheckinFor] = useState(null)
 
   const load = useCallback(async () => {
     try {
@@ -49,7 +52,7 @@ export default function SchoolEventsPanel() {
 
   const edit = (ev) => {
     const { date, time } = utcToZoned(ev.startsAt, ev.timeZone)
-    setForm({ id: ev.id, title: ev.title, date, time, timeZone: ev.timeZone, durationMinutes: ev.durationMinutes, mode: ev.mode, place: ev.place || '', agenda: ev.agenda || '', offerCode: ev.offerCode || '', offerText: ev.offerText || '', rsvpUrl: ev.rsvpUrl || '', published: ev.published })
+    setForm({ id: ev.id, title: ev.title, date, time, timeZone: ev.timeZone, durationMinutes: ev.durationMinutes, mode: ev.mode, place: ev.place || '', agenda: ev.agenda || '', offerCode: ev.offerCode || '', offerText: ev.offerText || '', rsvpUrl: ev.rsvpUrl || '', signupInApp: Boolean(ev.signupInApp), joinUrl: ev.joinUrl || '', published: ev.published })
     setMsg(null)
   }
 
@@ -151,10 +154,24 @@ export default function SchoolEventsPanel() {
               <input id="sev-offer" className="input" value={form.offerText} onChange={set('offerText')} maxLength={300} placeholder="A one-month free trial and 20% off your first year." />
             </div>
           </div>
-          <div>
-            <label className="label" htmlFor="sev-rsvp">RSVP link (Eventbrite or similar; leave empty until you have it)</label>
-            <input id="sev-rsvp" className="input" value={form.rsvpUrl} onChange={set('rsvpUrl')} maxLength={500} placeholder="https://www.eventbrite.com/e/…" />
-          </div>
+          <fieldset className="space-y-2">
+            <legend className="label">Sign-up</legend>
+            <label className="flex items-start gap-2 text-sm"><input type="radio" name="sev-signup" className="mt-1" checked={form.signupInApp} onChange={() => setForm({ ...form, signupInApp: true })} /> <span><b>In VolunTrack</b>: people sign up on /events and get a ticket QR code and a check-in PIN by email. You check them in here with <b>Check-in</b>.</span></label>
+            <label className="flex items-start gap-2 text-sm"><input type="radio" name="sev-signup" className="mt-1" checked={!form.signupInApp} onChange={() => setForm({ ...form, signupInApp: false })} /> <span><b>Outside link</b> (Eventbrite or similar)</span></label>
+          </fieldset>
+          {form.signupInApp ? (
+            form.mode === 'online' && (
+              <div>
+                <label className="label" htmlFor="sev-join">Meeting link (Zoom, Google Meet…), emailed to people who sign up</label>
+                <input id="sev-join" className="input" value={form.joinUrl} onChange={set('joinUrl')} maxLength={500} placeholder="https://zoom.us/j/…" required />
+              </div>
+            )
+          ) : (
+            <div>
+              <label className="label" htmlFor="sev-rsvp">RSVP link (Eventbrite or similar; leave empty until you have it)</label>
+              <input id="sev-rsvp" className="input" value={form.rsvpUrl} onChange={set('rsvpUrl')} maxLength={500} placeholder="https://www.eventbrite.com/e/…" />
+            </div>
+          )}
           <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={form.published} onChange={set('published')} /> Show it on the site</label>
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className="btn-primary btn-sm">{busy ? 'Saving…' : form.id ? 'Save changes' : 'Add event'}</button>
@@ -181,10 +198,11 @@ export default function SchoolEventsPanel() {
                       {whenText(ev)} · {ev.durationMinutes} min · {ev.mode === 'online' ? 'Online' : ev.place}
                       {' · '}
                       <span className={!ev.published ? 'text-earth-500' : upcoming ? 'text-emerald-500' : 'text-earth-500'}>{!ev.published ? 'Hidden' : upcoming ? 'Coming up' : 'Over'}</span>
-                      {!ev.rsvpUrl && upcoming && <span className="text-amber-500"> · No RSVP link yet</span>}
+                      {!ev.signupInApp && !ev.rsvpUrl && upcoming && <span className="text-amber-500"> · No RSVP link yet</span>}
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
+                    {ev.signupInApp && <button type="button" onClick={() => setCheckinFor(ev)} className="btn-primary btn-sm inline-flex items-center gap-1"><ScanLine className="w-3.5 h-3.5" aria-hidden="true" /> Check-in · {ev.checkedIn || 0}/{ev.signedUp || 0}</button>}
                     <button type="button" onClick={() => setSlidesFor(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Presentation className="w-3.5 h-3.5" aria-hidden="true" /> Slides</button>
                     {ev.published && <a href={`/events?id=${encodeURIComponent(ev.id)}`} target="_blank" rel="noopener noreferrer" className="btn-ghost btn-sm inline-flex items-center gap-1"><ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> View</a>}
                     {ev.published && <button type="button" onClick={() => copyLink(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> {copied === ev.id ? 'Copied' : 'Copy link'}</button>}
@@ -203,6 +221,11 @@ export default function SchoolEventsPanel() {
             })}
           </ul>
         )
+      )}
+      {checkinFor && (
+        <Suspense fallback={null}>
+          <EventCheckinPanel event={checkinFor} onClose={() => { setCheckinFor(null); load() }} />
+        </Suspense>
       )}
       {slidesFor && (
         <Suspense fallback={null}>

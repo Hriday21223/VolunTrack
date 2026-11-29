@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarDays, Clock, MapPin, Video, ArrowRight, Info, Ticket, Mail, CheckCircle2, Gift } from 'lucide-react'
 import Footer from '@/components/Footer.jsx'
+import EventSignupForm from '@/components/EventSignupForm.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import { upcomingEvent, eventById, eventWhen, agendaLines, isUnderWay, isUpcoming } from '@/lib/schoolEvents.js'
@@ -102,6 +103,11 @@ export default function SchoolEvent() {
                 <Row icon={Clock}>{when.time} · {ev.durationMinutes} minutes</Row>
                 <Row icon={online ? Video : MapPin}>{online ? 'Online' : ev.place}</Row>
               </div>
+              {ev.signupInApp && isUpcoming(ev) ? (
+                <div className="mt-8">
+                  <EventSignupForm event={ev} />
+                </div>
+              ) : (
               <div className="mt-8 flex flex-col sm:flex-row gap-3 sm:items-center">
                 {ev.rsvpUrl ? (
                   <a href={ev.rsvpUrl} target="_blank" rel="noopener noreferrer" className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-base">Save my spot <ArrowRight className="w-4 h-4" aria-hidden="true" /></a>
@@ -110,6 +116,7 @@ export default function SchoolEvent() {
                 )}
                 <p className="text-sm text-[#A9C2B4]">Free. {online ? 'You’ll get the join link by email.' : 'You’ll get a confirmation email with your QR ticket.'}</p>
               </div>
+              )}
             </section>
 
             {agenda.length > 0 && (

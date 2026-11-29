@@ -4,6 +4,11 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { uid } from '../ids.js'
 import { readEvent } from '../schoolEvents.js'
+import { verifyTurnstile } from '../turnstile.js'
+import {
+  readRegistration, newTicket, newPin, ticketHash, pinHash, ticketFromScan, TICKET_RE,
+  sendRegistrationEmail, pruneEventRegistrations, checkInWithPin, markCheckedIn, ROLES,
+} from '../eventRegistrations.js'
 
 // Events for schools and organizations (#995), at /api/events. The admin
 // manages them (Admin → Invites, area 'invites'); the public route answers
@@ -36,6 +41,8 @@ const shape = (r) => ({
   offerCode: r.offer_code,
   offerText: r.offer_text,
   rsvpUrl: r.rsvp_url,
+  signupInApp: r.signup_in_app,
+  joinUrl: r.join_url,
   published: r.published,
   updatedAt: r.updated_at,
 })
@@ -43,9 +50,10 @@ const shape = (r) => ({
 // What anyone may see. The event code is the reward for attending, so it is
 // never sent publicly: it's read out during the session. The page only learns
 // that there is one.
+// The meeting link goes only to people who signed up (by email).
 const publicShape = (r) => {
-  const { offerCode, ...rest } = shape(r)
-  return { ...rest, hasOfferCode: Boolean(offerCode) }
+  const { offerCode, joinUrl, ...rest } = shape(r)
+  return { ...rest, hasOfferCode: Boolean(offerCode), roles: r.signup_in_app ? ROLES : undefined }
 }
 
 // GET /api/events/upcoming — public. The next published event still to come
@@ -85,8 +93,12 @@ router.get('/one/:id', limiter, async (req, res) => {
 // Admin: list, add, change, remove.
 router.get('/admin', limiter, requireDb, requireAuth('admin'), async (_req, res) => {
   try {
-    const { rows } = await query('SELECT * FROM school_events ORDER BY starts_at DESC LIMIT 100')
-    return res.json({ events: rows.map(shape) })
+    const { rows } = await query(`
+      SELECT e.*,
+             (SELECT count(*)::int FROM school_event_registrations r WHERE r.event_id = e.id) AS signed_up,
+             (SELECT count(*)::int FROM school_event_registrations r WHERE r.event_id = e.id AND r.checked_in_at IS NOT NULL) AS checked_in
+        FROM school_events e ORDER BY e.starts_at DESC LIMIT 100`)
+    return res.json({ events: rows.map((r) => ({ ...shape(r), signedUp: r.signed_up, checkedIn: r.checked_in })) })
   } catch (error) {
     console.error('list events failed:', error)
     return res.status(500).json({ error: 'Could not load events.' })
@@ -98,9 +110,9 @@ router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res)
   if (error) return res.status(400).json({ error })
   try {
     const { rows } = await query(
-      `INSERT INTO school_events (id, title, starts_at, time_zone, duration_minutes, mode, place, agenda, offer_code, offer_text, rsvp_url, published, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
-      [uid('sev'), e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published, req.auth.sub],
+      `INSERT INTO school_events (id, title, starts_at, time_zone, duration_minutes, mode, place, agenda, offer_code, offer_text, rsvp_url, published, created_by, signup_in_app, join_url)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
+      [uid('sev'), e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published, req.auth.sub, e.signupInApp, e.joinUrl],
     )
     return res.status(201).json({ event: shape(rows[0]) })
   } catch (error) {
@@ -115,9 +127,9 @@ router.patch('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req,
   try {
     const { rows } = await query(
       `UPDATE school_events SET title=$2, starts_at=$3, time_zone=$4, duration_minutes=$5, mode=$6, place=$7, agenda=$8,
-              offer_code=$9, offer_text=$10, rsvp_url=$11, published=$12, updated_at=now()
+              offer_code=$9, offer_text=$10, rsvp_url=$11, published=$12, signup_in_app=$13, join_url=$14, updated_at=now()
         WHERE id=$1 RETURNING *`,
-      [req.params.id, e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published],
+      [req.params.id, e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published, e.signupInApp, e.joinUrl],
     )
     if (!rows[0]) return res.status(404).json({ error: 'Event not found.' })
     return res.json({ event: shape(rows[0]) })
@@ -135,6 +147,179 @@ router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req
   } catch (error) {
     console.error('delete event failed:', error)
     return res.status(500).json({ error: 'Could not remove the event.' })
+  }
+})
+
+// ── Sign-up and check-in in VolunTrack (#1071) ─────────────────────────────
+
+// Public sign-ups: per address, like the other public forms.
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many sign-ups from here. Please try again later.' },
+})
+
+// The same answer whether or not this email signed up already, so the form
+// can't be used to learn who is coming. Signing up again sends nothing new:
+// the first ticket and PIN still work, and nobody can replace someone else's.
+const SIGNED_UP = { ok: true, message: 'You’re signed up. Check your email for your ticket and check-in PIN.' }
+
+// POST /api/events/one/:id/register — public, CAPTCHA. { name, email, organization?, role? }
+router.post('/one/:id/register', registerLimiter, requireDb, verifyTurnstile(), async (req, res) => {
+  const { registration: g, error } = readRegistration(req.body)
+  if (error) return res.status(400).json({ error })
+  try {
+    const { rows } = await query(
+      `SELECT * FROM school_events WHERE id = $1 AND published AND signup_in_app
+          AND starts_at + make_interval(mins => duration_minutes) > now()`,
+      [req.params.id],
+    )
+    const ev = rows[0]
+    if (!ev) return res.status(404).json({ error: 'Sign-up for this event is closed.' })
+    pruneEventRegistrations().catch((e) => console.error('prune event sign-ups failed:', e.message))
+
+    const id = uid('ser')
+    const ticket = newTicket()
+    const pin = newPin()
+    const { rowCount } = await query(
+      `INSERT INTO school_event_registrations (id, event_id, name, email, organization, role, ticket_hash, pin_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (event_id, email) DO NOTHING`,
+      [id, ev.id, g.name, g.email, g.organization, g.role, ticketHash(ticket), pinHash(id, pin)],
+    )
+    if (rowCount === 0) return res.json(SIGNED_UP)
+    if (g.email.endsWith('@test.com')) {
+      console.log(`[dev] event sign-up for ${g.email}: ticket link /events/ticket?t=${ticket} (PIN not logged)`)
+    } else {
+      sendRegistrationEmail({ to: g.email, ev, name: g.name, ticket, pin })
+        .catch((e) => console.error('event ticket email failed:', e.message))
+    }
+    return res.status(201).json(SIGNED_UP)
+  } catch (err) {
+    console.error('event sign-up failed:', err)
+    return res.status(500).json({ error: 'Could not sign you up. Please try again.' })
+  }
+})
+
+// GET /api/events/ticket/:ticket — public. The ticket page: event details,
+// the first name, and whether they're checked in. The ticket is the credential.
+router.get('/ticket/:ticket', limiter, requireDb, async (req, res) => {
+  if (!TICKET_RE.test(req.params.ticket)) return res.status(404).json({ error: 'Ticket not found.' })
+  try {
+    const { rows } = await query(
+      `SELECT r.name, r.checked_in_at, e.* FROM school_event_registrations r JOIN school_events e ON e.id = r.event_id
+        WHERE r.ticket_hash = $1`,
+      [ticketHash(req.params.ticket)],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Ticket not found.' })
+    res.set('Cache-Control', 'no-store')
+    const r = rows[0]
+    return res.json({
+      firstName: String(r.name).split(' ')[0],
+      checkedInAt: r.checked_in_at,
+      event: { ...publicShape(r), joinUrl: r.mode === 'online' ? r.join_url : undefined },
+    })
+  } catch (err) {
+    console.error('ticket failed:', err.message)
+    return res.status(500).json({ error: 'Could not load the ticket.' })
+  }
+})
+
+// Admin check-in dashboard. Under /events/admin, so the Invites area.
+const regShape = (r) => ({
+  id: r.id, name: r.name, email: r.email, organization: r.organization, role: r.role,
+  checkedInAt: r.checked_in_at, checkedInHow: r.checked_in_how, createdAt: r.created_at,
+  pinLocked: Boolean(r.pin_locked_until && new Date(r.pin_locked_until) > new Date()),
+})
+
+router.get('/admin/:id/registrations', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(
+      'SELECT * FROM school_event_registrations WHERE event_id = $1 ORDER BY lower(name)',
+      [req.params.id],
+    )
+    return res.json({ registrations: rows.map(regShape) })
+  } catch (err) {
+    console.error('list event sign-ups failed:', err)
+    return res.status(500).json({ error: 'Could not load sign-ups.' })
+  }
+})
+
+// Scans come fast at a busy door, so this limiter is roomier.
+const doorLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many check-ins at once. Wait a moment.' } })
+
+// POST /api/events/admin/:id/checkin/scan { code } — what the camera read.
+router.post('/admin/:id/checkin/scan', doorLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const ticket = ticketFromScan(req.body?.code)
+  if (!ticket) return res.status(400).json({ error: 'That isn’t a VolunTrack event ticket.' })
+  try {
+    const { rows } = await query(
+      'SELECT id, event_id FROM school_event_registrations WHERE ticket_hash = $1',
+      [ticketHash(ticket)],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'That ticket isn’t signed up for anything.' })
+    if (rows[0].event_id !== req.params.id) return res.status(409).json({ error: 'That ticket is for a different event.' })
+    const out = await markCheckedIn({ id: rows[0].id, adminId: req.auth.sub, how: 'qr' })
+    return res.json({ registration: out.registration })
+  } catch (err) {
+    console.error('scan check-in failed:', err)
+    return res.status(500).json({ error: 'Could not check them in.' })
+  }
+})
+
+// POST /api/events/admin/:id/checkin/pin { registrationId, pin } — found by
+// name; the person reads out the PIN from their email.
+router.post('/admin/:id/checkin/pin', doorLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const out = await checkInWithPin({ eventId: req.params.id, registrationId: String(req.body?.registrationId || ''), pin: String(req.body?.pin || '').trim(), adminId: req.auth.sub })
+    if (out.error) return res.status(out.status).json({ error: out.error })
+    return res.json({ registration: out.registration })
+  } catch (err) {
+    console.error('PIN check-in failed:', err)
+    return res.status(500).json({ error: 'Could not check them in.' })
+  }
+})
+
+// POST /api/events/admin/:id/registrations/:rid/resend — someone lost their
+// email: a new ticket and PIN go to the address they signed up with (never
+// anywhere else), and the old ones stop working.
+router.post('/admin/:id/registrations/:rid/resend', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const ticket = newTicket()
+    const pin = newPin()
+    const { rows } = await query(
+      `UPDATE school_event_registrations SET ticket_hash = $3, pin_hash = $4, pin_fails = 0, pin_locked_until = NULL
+        WHERE id = $1 AND event_id = $2 RETURNING name, email`,
+      [req.params.rid, req.params.id, ticketHash(ticket), pinHash(req.params.rid, pin)],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Not found.' })
+    const { rows: evs } = await query('SELECT * FROM school_events WHERE id = $1', [req.params.id])
+    if (rows[0].email.endsWith('@test.com')) {
+      console.log(`[dev] event ticket re-sent for ${rows[0].email}: /events/ticket?t=${ticket} (PIN not logged)`)
+    } else {
+      await sendRegistrationEmail({ to: rows[0].email, ev: evs[0], name: rows[0].name, ticket, pin })
+    }
+    return res.json({ ok: true })
+  } catch (err) {
+    console.error('resend ticket failed:', err)
+    return res.status(500).json({ error: 'Could not send it again.' })
+  }
+})
+
+// POST /api/events/admin/:id/checkin/undo { registrationId }
+router.post('/admin/:id/checkin/undo', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rowCount } = await query(
+      `UPDATE school_event_registrations SET checked_in_at = NULL, checked_in_by = NULL, checked_in_how = NULL
+        WHERE id = $1 AND event_id = $2`,
+      [String(req.body?.registrationId || ''), req.params.id],
+    )
+    if (!rowCount) return res.status(404).json({ error: 'Not found.' })
+    return res.json({ ok: true })
+  } catch (err) {
+    console.error('undo check-in failed:', err)
+    return res.status(500).json({ error: 'Could not undo that.' })
   }
 })
 

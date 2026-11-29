@@ -20,6 +20,8 @@ export const DISALLOWED_PATHS = [
   '/invite/',
   // A student's Year in review share link (#1005).
   '/y/',
+  // An event ticket (#1071): the link is the ticket.
+  '/events/ticket',
   '/handover',
   '/admin-invite',
   '/s/',

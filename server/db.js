@@ -1689,6 +1689,34 @@ export async function initSchema() {
     `)
   } catch {}
   try { await query('CREATE INDEX IF NOT EXISTS idx_school_events_starts ON school_events(starts_at)') } catch {}
+  // Sign-up and check-in in VolunTrack instead of an outside RSVP link (#1071).
+  try { await query(`ALTER TABLE school_events ADD COLUMN IF NOT EXISTS signup_in_app BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  try { await query(`ALTER TABLE school_events ADD COLUMN IF NOT EXISTS join_url TEXT`) } catch {}
+  // One row per person signed up. The ticket (in the QR code) and the PIN
+  // (typed at the door when someone is found by name) are stored hashed;
+  // each is emailed once. Rows go 90 days after the event (pruneEventRegistrations).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS school_event_registrations (
+        id              TEXT PRIMARY KEY,
+        event_id        TEXT NOT NULL REFERENCES school_events(id) ON DELETE CASCADE,
+        name            TEXT NOT NULL,
+        email           TEXT NOT NULL,
+        organization    TEXT,
+        role            TEXT,
+        ticket_hash     TEXT NOT NULL UNIQUE,
+        pin_hash        TEXT NOT NULL,
+        pin_fails       SMALLINT NOT NULL DEFAULT 0,
+        pin_locked_until TIMESTAMPTZ,
+        checked_in_at   TIMESTAMPTZ,
+        checked_in_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        checked_in_how  TEXT CHECK (checked_in_how IN ('qr', 'pin')),
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (event_id, email)
+      )
+    `)
+  } catch (error) { console.error('school_event_registrations failed:', error.message) }
+  try { await query('CREATE INDEX IF NOT EXISTS idx_school_event_regs_event ON school_event_registrations(event_id)') } catch {}
   // The customer's own purchase order number. A school's accounts-payable
   // office matches an invoice to the PO it approved, and often will not pay
   // one that doesn't quote it.
