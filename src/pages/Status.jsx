@@ -117,6 +117,8 @@ export default function Status() {
       ? { action: 'confirm', token: confirmToken }
       : { action: 'unsubscribe', token: unsubscribeToken })
     setSearchParams({}, { replace: true })
+    // Once, when the page opens from an email link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const runPendingLink = async () => {
@@ -291,6 +293,9 @@ export default function Status() {
 
   const criticalServices = services.filter((s) => s.critical)
   const allOk = criticalServices.every((s) => s.ok)
+  // What's down right now, from the live checks (the incident list can be
+  // empty or unreadable while something is down, #1061).
+  const downNames = criticalServices.filter((s) => !s.ok).map((s) => s.name)
   const active = incidents.filter((i) => i.status !== 'resolved')
   const resolved = incidents.filter((i) => i.status === 'resolved')
 
@@ -307,7 +312,10 @@ export default function Status() {
             {allOk ? 'All Systems Operational' : 'Issues Detected'}
           </h1>
           <p className="text-sm text-earth-500 dark:text-earth-400 mt-1">
-            {allOk ? 'VolunTrack is running normally.' : `${active.length} active issue(s)`}
+            {allOk ? 'VolunTrack is running normally.' : [
+              `Not working right now: ${downNames.join(', ')}.`,
+              active.length ? `${active.length} open ${active.length === 1 ? 'incident' : 'incidents'}.` : '',
+            ].filter(Boolean).join(' ')}
           </p>
         </div>
 

@@ -5,7 +5,7 @@ import Card from '@/components/Card.jsx'
 import { tr } from '@/lib/i18n.js'
 import { fmtDate } from '@/utils/date.js'
 import { format, addDays } from 'date-fns'
-import { useFreeTimes } from '@/components/FreeTimesFilter.jsx'
+import { useFreeTimes } from '@/hooks/useFreeTimes.js'
 import { hasFreeTimes, taskFitsFreeTimes } from '@/lib/freeTimes.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
