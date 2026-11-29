@@ -138,7 +138,7 @@ export default defineConfig(({ mode }) => {
           // for visitors, so they aren't precached either.
           // The scan readers (Tesseract, and pdf.js and its worker) load only when
           // someone scans a paper log, so they aren't downloaded for everyone.
-          globIgnores: ['tesseract/**', 'assets/pdf-*.js', 'fonts/atkinson-*', 'og/**', 'og-image.png'],
+          globIgnores: ['tesseract/**', 'assets/pdf-*.js', 'assets/pptxgen*.js', 'fonts/atkinson-*', 'og/**', 'og-image.png'],
           // Web Push handlers. generateSW can't host custom SW code, but it
           // can importScripts one — see public/push-sw.js.
           importScripts: ['/push-sw.js'],
