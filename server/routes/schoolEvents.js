@@ -7,7 +7,7 @@ import { readEvent } from '../schoolEvents.js'
 import { verifyTurnstile } from '../turnstile.js'
 import {
   readRegistration, newTicket, newPin, ticketHash, pinHash, ticketFromScan, TICKET_RE,
-  sendRegistrationEmail, pruneEventRegistrations, checkInWithPin, markCheckedIn, ROLES,
+  sendRegistrationEmail, pruneEventRegistrations, checkInWithPin, markCheckedIn, ROLES, joinWindow,
 } from '../eventRegistrations.js'
 
 // Events for schools and organizations (#995), at /api/events. The admin
@@ -215,14 +215,45 @@ router.get('/ticket/:ticket', limiter, requireDb, async (req, res) => {
     if (!rows[0]) return res.status(404).json({ error: 'Ticket not found.' })
     res.set('Cache-Control', 'no-store')
     const r = rows[0]
+    // Online: the meeting link only while the join window is open; before
+    // that the page counts down to opensAt.
+    const win = r.mode === 'online' ? joinWindow(r) : null
     return res.json({
       firstName: String(r.name).split(' ')[0],
       checkedInAt: r.checked_in_at,
-      event: { ...publicShape(r), joinUrl: r.mode === 'online' ? r.join_url : undefined },
+      serverNow: new Date().toISOString(),
+      join: win ? { opensAt: win.opensAt, closesAt: win.closesAt, state: win.state } : undefined,
+      event: publicShape(r),
     })
   } catch (err) {
     console.error('ticket failed:', err.message)
     return res.status(500).json({ error: 'Could not load the ticket.' })
+  }
+})
+
+// POST /api/events/ticket/:ticket/join — online events (#1073). Inside the
+// join window, answers with the meeting link and records them as joined
+// (attendance on the admin's check-in list). Outside it, 409 with the window.
+router.post('/ticket/:ticket/join', limiter, requireDb, async (req, res) => {
+  if (!TICKET_RE.test(req.params.ticket)) return res.status(404).json({ error: 'Ticket not found.' })
+  try {
+    const { rows } = await query(
+      `SELECT r.id AS reg_id, e.* FROM school_event_registrations r JOIN school_events e ON e.id = r.event_id WHERE r.ticket_hash = $1`,
+      [ticketHash(req.params.ticket)],
+    )
+    const r = rows[0]
+    if (!r) return res.status(404).json({ error: 'Ticket not found.' })
+    if (r.mode !== 'online' || !r.join_url) return res.status(400).json({ error: 'This event isn’t online.' })
+    const win = joinWindow(r)
+    if (win.state !== 'open') {
+      return res.status(409).json({ error: win.state === 'early' ? 'It isn’t time to join yet.' : 'This session has ended.', join: { opensAt: win.opensAt, closesAt: win.closesAt, state: win.state } })
+    }
+    await markCheckedIn({ id: r.reg_id, adminId: null, how: 'join' })
+    res.set('Cache-Control', 'no-store')
+    return res.json({ joinUrl: r.join_url })
+  } catch (err) {
+    console.error('join failed:', err)
+    return res.status(500).json({ error: 'Could not open the meeting link. Try again.' })
   }
 })
 

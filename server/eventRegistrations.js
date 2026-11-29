@@ -15,6 +15,19 @@ export const ROLES = ['Teacher or adviser', 'Counselor', 'Administrator', 'Distr
 export const PIN_TRIES = 5
 const PIN_LOCK_MINUTES = 15
 export const KEEP_DAYS = 90
+// Online events (#1073): the join page shows the meeting link from this many
+// minutes before the start until this many after the end.
+export const JOIN_OPENS_MINUTES = 10
+export const JOIN_CLOSES_AFTER_END_MINUTES = 30
+
+// { opensAt, closesAt, state: 'early' | 'open' | 'over' } for an event row.
+export function joinWindow(ev, now = new Date()) {
+  const start = new Date(ev.starts_at).getTime()
+  const opensAt = new Date(start - JOIN_OPENS_MINUTES * 60_000)
+  const closesAt = new Date(start + (Number(ev.duration_minutes) + JOIN_CLOSES_AFTER_END_MINUTES) * 60_000)
+  const t = now.getTime()
+  return { opensAt, closesAt, state: t < opensAt.getTime() ? 'early' : t > closesAt.getTime() ? 'over' : 'open' }
+}
 
 const sha256 = (s) => createHash('sha256').update(String(s)).digest('hex')
 export const ticketHash = (ticket) => sha256(`ticket:${ticket}`)
@@ -78,23 +91,35 @@ function whenText(ev) {
   }
 }
 
-// The confirmation: ticket link + QR picture, and the PIN on its own line.
+// The confirmation. In person: ticket link + QR picture, and the PIN on its
+// own line. Online (#1073): only the personal join page, which counts down
+// and shows the meeting link when it's time; the meeting link itself is
+// never emailed.
 export function registrationEmail({ ev, name, ticket, pin }) {
   const link = ticketLink(ticket)
   const online = ev.mode === 'online'
   const first = escapeHtml(String(name).split(' ')[0])
-  const html = `<p>Hi ${first},</p>
-<p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))}${online ? ' (online)' : ` at ${escapeHtml(ev.place || '')}`}.</p>
-${online && ev.join_url ? `<p><a href="${escapeHtml(ev.join_url)}" style="display:inline-block;background:#3f8344;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Join the session</a></p>` : ''}
-<p><strong>Your ticket:</strong> show the QR code (attached, and on your <a href="${escapeHtml(link)}">ticket page</a>) when you arrive${online ? ', if you join in person' : ''}.</p>
+  const button = (label) => `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#3f8344;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${label}</a></p>`
+  const html = online
+    ? `<p>Hi ${first},</p>
+<p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} (online).</p>
+<p>Here is your own join page. It counts down to the start, and the button to join appears ${JOIN_OPENS_MINUTES} minutes before.</p>
+${button('Open my join page')}
+<p>Keep this email: the link is just for you.</p>
+<p>Can’t make it? Just reply to this email.</p>
+${emailFooterHtml('en')}`
+    : `<p>Hi ${first},</p>
+<p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} at ${escapeHtml(ev.place || '')}.</p>
+<p><strong>Your ticket:</strong> show the QR code (attached, and on your <a href="${escapeHtml(link)}">ticket page</a>) when you arrive.</p>
 <p><strong>Your check-in PIN: <span style="font-family:monospace;font-size:18px;letter-spacing:2px">${pin}</span></strong><br>If you can’t show the QR code, tell us your name and this PIN. Keep it to yourself.</p>
 <p>Can’t make it? Just reply to this email.</p>
 ${emailFooterHtml('en')}`
-  return { subject: `Your ticket: ${ev.title}`, html, link }
+  return { subject: online ? `Your join link: ${ev.title}` : `Your ticket: ${ev.title}`, html, link }
 }
 
 export async function sendRegistrationEmail({ to, ev, name, ticket, pin }) {
   const { subject, html, link } = registrationEmail({ ev, name, ticket, pin })
+  if (ev.mode === 'online') return sendEmail({ to, subject, html, priority: 'high' })
   const png = await QRCode.toBuffer(link, { width: 480, margin: 2 })
   return sendEmail({ to, subject, html, priority: 'high', attachments: [{ name: 'ticket-qr.png', content: png }] })
 }

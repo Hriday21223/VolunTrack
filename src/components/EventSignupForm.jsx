@@ -44,8 +44,8 @@ export default function EventSignupForm({ event }) {
   if (done) {
     return (
       <div role="status" className="rounded-2xl bg-white/10 p-5 text-[#EEF3EC] max-w-xl">
-        <p className="font-semibold flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-300" aria-hidden="true" /> {done}</p>
-        <p className="text-sm text-[#A9C2B4] mt-2">The email has a QR code to show at check-in and a PIN, in case you can’t show the code. Don’t see it? Check your spam folder.</p>
+        <p className="font-semibold flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-emerald-300" aria-hidden="true" /> {event.mode === 'online' ? 'You’re signed up. Check your email for your own join page.' : done}</p>
+        <p className="text-sm text-[#A9C2B4] mt-2">{event.mode === 'online' ? 'It counts down to the start and shows the Join button 10 minutes before.' : 'The email has a QR code to show at check-in and a PIN, in case you can’t show the code.'} Don’t see it? Check your spam folder.</p>
       </div>
     )
   }
@@ -78,7 +78,7 @@ export default function EventSignupForm({ event }) {
       {turnstileEnabled && <Turnstile key={captchaKey} onVerify={setCaptcha} action="event_signup" />}
       {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
       <button type="submit" disabled={busy} className="btn-primary px-6 py-3 text-base">{busy ? 'Signing you up…' : 'Sign me up'}</button>
-      <p className="text-xs text-[#A9C2B4]">Free. We email your ticket and check-in PIN, and use your details only for this event. We delete them 90 days after it.</p>
+      <p className="text-xs text-[#A9C2B4]">Free. We email your {event.mode === 'online' ? 'join page' : 'ticket and check-in PIN'}, and use your details only for this event. We delete them 90 days after it.</p>
     </form>
   )
 }

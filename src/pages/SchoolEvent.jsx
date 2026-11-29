@@ -114,7 +114,7 @@ export default function SchoolEvent() {
                 ) : (
                   <span className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-white/10 text-[#A9C2B4] font-semibold">RSVP opens soon</span>
                 )}
-                <p className="text-sm text-[#A9C2B4]">Free. {online ? 'You’ll get the join link by email.' : 'You’ll get a confirmation email with your QR ticket.'}</p>
+                <p className="text-sm text-[#A9C2B4]">Free. {online ? 'You’ll get your own join page by email.' : 'You’ll get a confirmation email with your QR ticket.'}</p>
               </div>
               )}
             </section>

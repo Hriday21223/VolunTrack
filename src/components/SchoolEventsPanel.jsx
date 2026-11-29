@@ -156,13 +156,13 @@ export default function SchoolEventsPanel() {
           </div>
           <fieldset className="space-y-2">
             <legend className="label">Sign-up</legend>
-            <label className="flex items-start gap-2 text-sm"><input type="radio" name="sev-signup" className="mt-1" checked={form.signupInApp} onChange={() => setForm({ ...form, signupInApp: true })} /> <span><b>In VolunTrack</b>: people sign up on /events and get a ticket QR code and a check-in PIN by email. You check them in here with <b>Check-in</b>.</span></label>
+            <label className="flex items-start gap-2 text-sm"><input type="radio" name="sev-signup" className="mt-1" checked={form.signupInApp} onChange={() => setForm({ ...form, signupInApp: true })} /> <span><b>In VolunTrack</b>: people sign up on /events. In person, they get a ticket QR code and a check-in PIN; online, their own join page with a countdown. <b>Check-in</b> shows who came.</span></label>
             <label className="flex items-start gap-2 text-sm"><input type="radio" name="sev-signup" className="mt-1" checked={!form.signupInApp} onChange={() => setForm({ ...form, signupInApp: false })} /> <span><b>Outside link</b> (Eventbrite or similar)</span></label>
           </fieldset>
           {form.signupInApp ? (
             form.mode === 'online' && (
               <div>
-                <label className="label" htmlFor="sev-join">Meeting link (Zoom, Google Meet…), emailed to people who sign up</label>
+                <label className="label" htmlFor="sev-join">Meeting link (Zoom, Google Meet…). Never emailed: each person gets a join page that counts down and shows it 10 minutes before the start</label>
                 <input id="sev-join" className="input" value={form.joinUrl} onChange={set('joinUrl')} maxLength={500} placeholder="https://zoom.us/j/…" required />
               </div>
             )
