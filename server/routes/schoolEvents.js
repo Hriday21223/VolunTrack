@@ -105,6 +105,22 @@ router.get('/admin', limiter, requireDb, requireAuth('admin'), async (_req, res)
   }
 })
 
+// GET /api/events/admin/:id — one event with its counts, for the check-in page (#1076).
+router.get('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(`
+      SELECT e.*,
+             (SELECT count(*)::int FROM school_event_registrations r WHERE r.event_id = e.id) AS signed_up,
+             (SELECT count(*)::int FROM school_event_registrations r WHERE r.event_id = e.id AND r.checked_in_at IS NOT NULL) AS checked_in
+        FROM school_events e WHERE e.id = $1`, [req.params.id])
+    if (!rows[0]) return res.status(404).json({ error: 'Event not found.' })
+    return res.json({ event: { ...shape(rows[0]), signedUp: rows[0].signed_up, checkedIn: rows[0].checked_in } })
+  } catch (error) {
+    console.error('get event failed:', error)
+    return res.status(500).json({ error: 'Could not load the event.' })
+  }
+})
+
 router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   const { event: e, error } = readEvent(req.body)
   if (error) return res.status(400).json({ error })
