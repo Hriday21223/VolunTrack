@@ -3,7 +3,8 @@ import { createHash } from 'crypto'
 import { smsConfigured, normalizePhone, sendSms, verificationText } from './server/sms.js'
 import { translateErrors, rateLimitWait } from './server/errorStrings.js'
 import { databaseDownMiddleware } from './server/dbDown.js'
-import { emitHours, startWebhookWorker } from './server/webhooks.js'
+import { emitHours, startWebhookWorker, refreshWebhookQueue } from './server/webhooks.js'
+import { initDatabaseWithRetry } from './server/dbInit.js'
 import cors from 'cors'
 import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
@@ -991,15 +992,20 @@ async function start() {
     console.warn('   Point DATABASE_URL in .env at a local Postgres for development (see .env.example).\n')
   }
   if (hasDatabase()) {
-    try {
-      await initSchema()
-      await seedAdmin()
-      await seedMonitor()
-      await loadEmailOverrides()
-      console.log('Database ready.')
-    } catch (error) {
-      console.error('Database init failed:', error)
-    }
+    // Retries by itself if the database is down right now (server/dbInit.js).
+    await initDatabaseWithRetry({
+      init: async () => {
+        await initSchema()
+        await seedAdmin()
+        await seedMonitor()
+        await loadEmailOverrides()
+      },
+      // Start-up jobs that failed while the database was down.
+      onReady: async () => {
+        refreshWebhookQueue()
+        runTrialJob().catch((e) => console.error('end trials after database came back failed:', e.message))
+      },
+    })
   } else {
     console.log('DATABASE_URL not set — running in email-only mode (no accounts API).')
   }
