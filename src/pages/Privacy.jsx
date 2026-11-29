@@ -193,7 +193,6 @@ export default function Privacy() {
                     ['Open-Meteo', 'A task’s rounded map position and date, from our server', 'Weather on outdoor tasks'],
                     ['Google Forms', 'What you enter in your school’s form, if it uses one', 'Your school’s own sign-off form'],
                     ['Anthropic or OpenRouter', 'A photo of a paper hours log, only if the AI reader is turned on; not stored', 'Reading handwriting'],
-                    ['Anthropic', 'The text of a bug report or feature request you send us, without your name or email, only when our team asks for a summary; not stored', 'Writing a short public summary of it'],
                     ['Twilio', 'A supervisor’s mobile number and the sign-off link, if you add a number', 'Text messages to supervisors'],
                     ['Google Firebase and Apple', 'A device token and the notification text, if you turn notifications on', 'Phone notifications'],
                     ['Google Classroom and Clever', 'Read access to an adviser’s class lists, if they connect one', 'Importing a class'],

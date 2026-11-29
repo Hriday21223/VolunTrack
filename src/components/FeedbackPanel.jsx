@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bug, Lightbulb, Check, X, ExternalLink, RotateCcw, MessageSquare, Pencil, Sparkles } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import { feedbackTemplate } from '@/lib/feedbackTemplate.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -25,13 +26,6 @@ const STATUS_STYLE = {
   declined: 'bg-earth-100 text-earth-600 dark:bg-earth-800 dark:text-earth-300',
 }
 
-// A starting title from the sender's message: its first line, trimmed. The
-// admin is expected to rewrite it, since it goes on a public page and GitHub.
-function suggestTitle(message) {
-  const first = String(message || '').split('\n').map((l) => l.trim()).find(Boolean) || ''
-  return first.length > 100 ? `${first.slice(0, 97)}…` : first
-}
-
 // Admin → Bugs & requests (#1065): Contact messages with the topic "Bug
 // report" or "Feature request". Approving one publishes the admin's own title
 // and summary on /status/incidents and files a GitHub issue; the sender's
@@ -39,8 +33,6 @@ function suggestTitle(message) {
 export default function FeedbackPanel() {
   const [items, setItems] = useState(null)
   const [issueFiling, setIssueFiling] = useState(true)
-  const [aiDraft, setAiDraft] = useState(false)
-  const [drafting, setDrafting] = useState(false)
   const [filter, setFilter] = useState('pending')
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(null) // { id, title, summary, mode: 'approve' | 'edit' }
@@ -54,7 +46,6 @@ export default function FeedbackPanel() {
       if (!res.ok) throw new Error(data.error || 'Could not load bug reports and requests.')
       setItems(data.items || [])
       setIssueFiling(data.issueFiling !== false)
-      setAiDraft(Boolean(data.aiDraft))
     } catch (e) {
       setError(e.message)
     }
@@ -80,21 +71,10 @@ export default function FeedbackPanel() {
     }
   }
 
-  // Fills the form with an AI-written title and summary to check and edit.
-  const writeWithAi = async () => {
-    const id = editing.id
-    setDrafting(true)
-    setError('')
-    try {
-      const res = await fetch(`${apiUrl}/contact/admin/feedback/${encodeURIComponent(id)}/ai-draft`, { method: 'POST', headers: authHeaders() })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || "Couldn't get an AI draft.")
-      setEditing((e) => (e && e.id === id ? { ...e, title: data.title, summary: data.summary, ai: true } : e))
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setDrafting(false)
-    }
+  // Fills the form from a template that reads the message (no AI).
+  const fillFromMessage = (item) => {
+    const draft = feedbackTemplate({ kind: item.kind, message: item.message })
+    setEditing((e) => (e && e.id === item.id ? { ...e, ...draft } : e))
   }
 
   const save = () => {
@@ -199,13 +179,10 @@ export default function FeedbackPanel() {
                       <label className="label" htmlFor={`fb-summary-${item.id}`}>Public summary (optional)</label>
                       <textarea id={`fb-summary-${item.id}`} className="input min-h-[80px]" maxLength={1000} value={editing.summary} onChange={(e) => setEditing({ ...editing, summary: e.target.value })} placeholder="A sentence or two in your own words. No names or emails." />
                     </div>
-                    {aiDraft && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <button type="button" className="btn-ghost btn-sm" disabled={drafting} onClick={writeWithAi}>
-                          <Sparkles className="w-3.5 h-3.5 mr-1" /> {drafting ? 'Writing…' : editing.ai ? 'Write it again with AI' : 'Write it with AI'}
-                        </button>
-                        {editing.ai && <span className="text-xs text-amber-700 dark:text-amber-300">AI-written. Read it and fix anything wrong before approving.</span>}
-                      </div>
+                    {item.message && (
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => fillFromMessage(item)}>
+                        <Sparkles className="w-3.5 h-3.5 mr-1" /> Write it from the message
+                      </button>
                     )}
                     <p className="text-xs text-earth-500">This goes on the public status page{editing.mode === 'approve' && issueFiling ? ' and in a public GitHub issue' : ''}. Don't include the sender's name, email or anything private.</p>
                     <div className="flex gap-2">
@@ -220,7 +197,7 @@ export default function FeedbackPanel() {
                 {!isEditing && (
                   <div className="flex flex-wrap gap-2 mt-3">
                     {(item.status === 'pending' || item.status === 'declined') && (
-                      <button className="btn-primary btn-sm" disabled={busy === item.id} onClick={() => setEditing({ id: item.id, mode: 'approve', title: item.title || suggestTitle(item.message), summary: item.summary || '' })}>
+                      <button className="btn-primary btn-sm" disabled={busy === item.id} onClick={() => setEditing({ id: item.id, mode: 'approve', ...(item.title ? { title: item.title, summary: item.summary || '' } : item.message ? feedbackTemplate({ kind: item.kind, message: item.message }) : { title: '', summary: '' }) })}>
                         <Check className="w-3.5 h-3.5 mr-1" /> Approve…
                       </button>
                     )}
