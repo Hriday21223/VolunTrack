@@ -38,3 +38,20 @@ test('the email has the ticket link and PIN; the link has no PIN', () => {
   assert.match(html, /Hi Ann/)
   assert.doesNotMatch(link, /042317/)
 })
+
+test('online: join window opens 10 minutes before and closes 30 after the end', async () => {
+  const { joinWindow } = await import('../server/eventRegistrations.js')
+  const ev = { starts_at: '2026-12-01T22:00:00Z', duration_minutes: 30 }
+  assert.equal(joinWindow(ev, new Date('2026-12-01T21:49:00Z')).state, 'early')
+  assert.equal(joinWindow(ev, new Date('2026-12-01T21:50:00Z')).state, 'open')
+  assert.equal(joinWindow(ev, new Date('2026-12-01T23:00:00Z')).state, 'open')
+  assert.equal(joinWindow(ev, new Date('2026-12-01T23:01:00Z')).state, 'over')
+})
+
+test('online email: join page only, no meeting link, no PIN', () => {
+  const ev = { title: 'Online demo', starts_at: '2026-12-01T22:00:00Z', time_zone: 'America/Chicago', mode: 'online', join_url: 'https://zoom.us/j/123' }
+  const { html, subject } = registrationEmail({ ev, name: 'Ann Lee', ticket: 'b'.repeat(32), pin: '042317' })
+  assert.match(subject, /join link/)
+  assert.match(html, /events\/ticket\?t=b{32}/)
+  assert.doesNotMatch(html, /zoom\.us|042317/)
+})

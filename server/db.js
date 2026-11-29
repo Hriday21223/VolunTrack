@@ -1717,6 +1717,11 @@ export async function initSchema() {
     `)
   } catch (error) { console.error('school_event_registrations failed:', error.message) }
   try { await query('CREATE INDEX IF NOT EXISTS idx_school_event_regs_event ON school_event_registrations(event_id)') } catch {}
+  // Online events: joining from the personal join page counts as attending (#1073).
+  try {
+    await query(`ALTER TABLE school_event_registrations DROP CONSTRAINT IF EXISTS school_event_registrations_checked_in_how_check`)
+    await query(`ALTER TABLE school_event_registrations ADD CONSTRAINT school_event_registrations_checked_in_how_check CHECK (checked_in_how IN ('qr', 'pin', 'join'))`)
+  } catch (error) { console.error('checked_in_how constraint failed:', error.message) }
   // The customer's own purchase order number. A school's accounts-payable
   // office matches an invoice to the PO it approved, and often will not pay
   // one that doesn't quote it.

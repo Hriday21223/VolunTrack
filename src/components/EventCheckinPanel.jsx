@@ -201,7 +201,7 @@ export default function EventCheckinPanel({ event, onClose }) {
                     </p>
                     <p className="text-xs text-earth-500 break-words">
                       {[r.organization, r.role, r.email].filter(Boolean).join(' · ')}
-                      {r.checkedInAt && <> · <span className="text-emerald-600 dark:text-emerald-400">in at {time(r.checkedInAt)} ({r.checkedInHow === 'pin' ? 'PIN' : 'QR'})</span></>}
+                      {r.checkedInAt && <> · <span className="text-emerald-600 dark:text-emerald-400">{r.checkedInHow === 'join' ? 'joined' : 'in'} at {time(r.checkedInAt)} ({r.checkedInHow === 'pin' ? 'PIN' : r.checkedInHow === 'join' ? 'join page' : 'QR'})</span></>}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">

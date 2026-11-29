@@ -1,18 +1,85 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import QRCode from 'qrcode'
-import { CalendarDays, Clock, MapPin, Video, CheckCircle2, Ticket, RefreshCw } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Video, CheckCircle2, Ticket, RefreshCw, Timer } from 'lucide-react'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import { eventWhen } from '@/lib/schoolEvents.js'
 
 // /events/ticket?t=… (#1071): the ticket someone got by email when they signed
-// up for one of our events for schools. The QR code is this page's own
+// up for one of our events for schools. For an online event (#1073) it is
+// their join page instead: a countdown, then a Join button (no QR or PIN). The QR code is this page's own
 // address; the admin's check-in screen scans it. The PIN is only in the
 // email, never here. Robots-disallowed; English only, like /events.
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
+
+// "2 days 3 h", "1 h 05 min", "4:09"
+function countdownText(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  if (d > 0) return `${d} day${d === 1 ? '' : 's'} ${h} h`
+  if (h > 0) return `${h} h ${String(m).padStart(2, '0')} min`
+  return `${m}:${String(sec).padStart(2, '0')}`
+}
+
+// Online events (#1073): counts down to the join window, then a Join button
+// that asks the server for the meeting link (and records them as joined).
+function JoinBox({ ticket, join, skew, onChanged }) {
+  const [now, setNow] = useState(() => Date.now() + skew)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const opensAt = new Date(join.opensAt).getTime()
+  const early = join.state === 'early' && now < opensAt
+
+  useEffect(() => {
+    if (join.state === 'over') return undefined
+    const id = setInterval(() => setNow(Date.now() + skew), 1000)
+    return () => clearInterval(id)
+  }, [join.state, skew])
+
+  // When the countdown runs out, ask the server whether the window is open.
+  useEffect(() => {
+    if (join.state === 'early' && now >= opensAt) onChanged()
+  }, [join.state, now, opensAt, onChanged])
+
+  const go = async () => {
+    setBusy(true)
+    setErr('')
+    try {
+      const res = await fetch(`${apiUrl}/events/ticket/${encodeURIComponent(ticket)}/join`, { method: 'POST' })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) { onChanged(); throw new Error(body.error || 'Could not open the meeting. Try again.') }
+      window.location.assign(body.joinUrl)
+    } catch (e) {
+      setErr(e.message)
+      setBusy(false)
+    }
+  }
+
+  if (join.state === 'over') {
+    return <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-[#A9C2B4]">This session has ended. Thanks for signing up!</p>
+  }
+  if (early) {
+    return (
+      <div className="mt-5 rounded-2xl bg-white/10 px-4 py-5" role="timer" aria-live="off">
+        <p className="text-sm text-[#A9C2B4] flex items-center justify-center gap-1"><Timer className="w-4 h-4" aria-hidden="true" /> The join button appears in</p>
+        <p className="mt-1 text-4xl font-bold tabular-nums">{countdownText(opensAt - now)}</p>
+        <p className="mt-2 text-xs text-[#A9C2B4]">Keep this page; it opens 10 minutes before the start.</p>
+      </div>
+    )
+  }
+  return (
+    <div className="mt-5">
+      <button type="button" onClick={go} disabled={busy} className="btn-primary px-8 py-3 text-lg inline-flex items-center gap-2"><Video className="w-5 h-5" aria-hidden="true" /> {busy ? 'Opening…' : 'Join now'}</button>
+      {err && <p role="alert" className="mt-2 text-sm text-red-200">{err}</p>}
+    </div>
+  )
+}
 
 export default function EventTicket() {
   useSeo({ title: 'Your event ticket', description: 'Your ticket for a VolunTrack event.', path: '/events/ticket' })
@@ -22,7 +89,7 @@ export default function EventTicket() {
   const [error, setError] = useState('')
   const canvasRef = useRef(null)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const res = await fetch(`${apiUrl}/events/ticket/${encodeURIComponent(ticket)}`)
       const body = await res.json().catch(() => ({}))
@@ -32,16 +99,15 @@ export default function EventTicket() {
     } catch (e) {
       setError(e.message)
     }
-  }
-
-  useEffect(() => {
-    if (!/^[a-f0-9]{32}$/.test(ticket)) { setError('This ticket link isn’t complete. Open it from your email again.'); return }
-    load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per ticket
   }, [ticket])
 
   useEffect(() => {
-    if (!data || !canvasRef.current) return
+    if (!/^[a-f0-9]{32}$/.test(ticket)) { setError('This link isn’t complete. Open it from your email again.'); return }
+    load()
+  }, [ticket, load])
+
+  useEffect(() => {
+    if (!data || !canvasRef.current || data.event?.mode === 'online') return
     const url = `${window.location.origin}/events/ticket?t=${ticket}`
     QRCode.toCanvas(canvasRef.current, url, { width: 280, margin: 2 }, () => {})
   }, [data, ticket])
@@ -49,6 +115,8 @@ export default function EventTicket() {
   const ev = data?.event
   const when = ev ? eventWhen(ev) : null
   const online = ev?.mode === 'online'
+  // Server clock minus ours, so the countdown matches the server's window.
+  const skew = data?.serverNow ? new Date(data.serverNow).getTime() - Date.now() : 0
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -65,9 +133,13 @@ export default function EventTicket() {
           <p className="text-center text-earth-500 py-20">Loading your ticket…</p>
         ) : (
           <div className="rounded-3xl bg-[#10241A] text-[#EEF3EC] p-6 shadow-xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Your ticket</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">{online ? 'Your join page' : 'Your ticket'}</p>
             <h1 className="mt-2 text-2xl font-bold leading-tight">{ev.title}</h1>
             <p className="mt-1 text-[#A9C2B4]">for {data.firstName}</p>
+            {online ? (
+              data.join && <JoinBox ticket={ticket} join={data.join} skew={skew} onChanged={load} />
+            ) : (
+            <>
             <div className="mt-5 inline-block rounded-2xl bg-white p-3">
               <canvas ref={canvasRef} aria-label="Ticket QR code to scan at check-in" />
             </div>
@@ -78,14 +150,13 @@ export default function EventTicket() {
             ) : (
               <p className="mt-4 text-sm text-[#A9C2B4]">Show this code when you arrive. No phone? Give your name and the PIN from your email.</p>
             )}
+            </>
+            )}
             <div className="mt-6 space-y-2 text-left text-sm">
               <p className="flex items-center gap-2"><CalendarDays className="w-4 h-4 text-amber-300" aria-hidden="true" /> {when.day}</p>
               <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-amber-300" aria-hidden="true" /> {when.time} · {ev.durationMinutes} minutes</p>
               <p className="flex items-center gap-2">{online ? <Video className="w-4 h-4 text-amber-300" aria-hidden="true" /> : <MapPin className="w-4 h-4 text-amber-300" aria-hidden="true" />} {online ? 'Online' : ev.place}</p>
             </div>
-            {online && ev.joinUrl && (
-              <a href={ev.joinUrl} target="_blank" rel="noopener noreferrer" className="btn-primary inline-flex mt-5">Join the session</a>
-            )}
             <button type="button" onClick={load} className="mt-5 text-xs text-[#A9C2B4] hover:text-white inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" aria-hidden="true" /> Refresh</button>
           </div>
         )}
