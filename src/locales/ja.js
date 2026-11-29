@@ -3364,6 +3364,8 @@ export default {
   "Office hours": "営業時間",
   "Follow along": "フォローする",
   "Message sent! We'll be in touch.": "メッセージを送信しました！こちらからご連絡します。",
+  "Thanks for the report! We're on it and will fix it as soon as we can.": "報告ありがとうございます！対応中です。できるだけ早く修正します。",
+  "Thanks for the idea! We'll review it and let you know.": "アイデアをありがとうございます！検討して、結果をお知らせします。",
   "Get started free": "無料で始める",
   "Track your hours with VolunTrack": "VolunTrack で時間を記録しよう",
   "Free for students. Log hours in a minute, see your goal, and export a report when it’s due.": "生徒は無料。1分で時間を記録し、目標を確認し、提出時期になったらレポートをエクスポートできます。",

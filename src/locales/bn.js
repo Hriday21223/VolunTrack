@@ -3364,6 +3364,8 @@ export default {
   "Office hours": "অফিসের সময়",
   "Follow along": "আমাদের ফলো করুন",
   "Message sent! We'll be in touch.": "বার্তা পাঠানো হয়েছে! আমরা যোগাযোগ করব।",
+  "Thanks for the report! We're on it and will fix it as soon as we can.": "রিপোর্টের জন্য ধন্যবাদ! আমরা এটি নিয়ে কাজ করছি এবং যত তাড়াতাড়ি সম্ভব ঠিক করব।",
+  "Thanks for the idea! We'll review it and let you know.": "আইডিয়ার জন্য ধন্যবাদ! আমরা এটি দেখে আপনাকে জানাব।",
   "Get started free": "বিনামূল্যে শুরু করুন",
   "Track your hours with VolunTrack": "VolunTrack দিয়ে আপনার ঘণ্টা ট্র্যাক করুন",
   "Free for students. Log hours in a minute, see your goal, and export a report when it’s due.": "শিক্ষার্থীদের জন্য বিনামূল্যে। এক মিনিটে ঘণ্টা লিখুন, লক্ষ্য দেখুন, আর জমার সময় হলে রিপোর্ট এক্সপোর্ট করুন।",

@@ -3279,6 +3279,8 @@ export default {
   "Office hours": "办公时间",
   "Follow along": "关注我们",
   "Message sent! We'll be in touch.": "消息已发送！我们会与你联系。",
+  "Thanks for the report! We're on it and will fix it as soon as we can.": "感谢你的反馈！我们正在处理，会尽快修复。",
+  "Thanks for the idea! We'll review it and let you know.": "感谢你的建议！我们会认真考虑并告诉你结果。",
   "Get started free": "免费开始",
   "Track your hours with VolunTrack": "用 VolunTrack 记录你的时数",
   "Free for students. Log hours in a minute, see your goal, and export a report when it’s due.": "学生免费。一分钟记录时数，查看目标，到期时导出报告。",

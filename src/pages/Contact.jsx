@@ -132,7 +132,8 @@ export default function Contact() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to send message.')
-      setDone(true)
+      // Bug reports and feature requests get their own thanks (wording only).
+      setDone(form.subject)
       setForm({ name: '', email: '', subject: 'General question', accountCode: '', couponCode: '', message: '' })
       setAccountCheck(null)
       setCaptchaToken('')
@@ -299,8 +300,12 @@ export default function Contact() {
 
       <Footer />
 
-      <Toast open={done} onClose={() => setDone(false)} variant="success">
-        {tr("Message sent! We'll be in touch.")}
+      <Toast open={Boolean(done)} onClose={() => setDone(false)} variant="success">
+        {done === 'Bug report'
+          ? tr("Thanks for the report! We're on it and will fix it as soon as we can.")
+          : done === 'Feature request'
+            ? tr("Thanks for the idea! We'll review it and let you know.")
+            : tr("Message sent! We'll be in touch.")}
       </Toast>
     </div>
   )

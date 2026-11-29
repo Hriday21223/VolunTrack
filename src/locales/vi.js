@@ -3279,6 +3279,8 @@ export default {
   "Office hours": "Giờ làm việc",
   "Follow along": "Theo dõi chúng tôi",
   "Message sent! We'll be in touch.": "Đã gửi tin nhắn! Chúng tôi sẽ liên hệ lại.",
+  "Thanks for the report! We're on it and will fix it as soon as we can.": "Cảm ơn bạn đã báo lỗi! Chúng tôi đang xử lý và sẽ sửa sớm nhất có thể.",
+  "Thanks for the idea! We'll review it and let you know.": "Cảm ơn ý tưởng của bạn! Chúng tôi sẽ xem xét và báo cho bạn biết.",
   "Get started free": "Bắt đầu miễn phí",
   "Track your hours with VolunTrack": "Theo dõi giờ của bạn với VolunTrack",
   "Free for students. Log hours in a minute, see your goal, and export a report when it’s due.": "Miễn phí cho học sinh. Ghi giờ trong một phút, xem mục tiêu và xuất báo cáo khi đến hạn.",

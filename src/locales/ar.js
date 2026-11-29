@@ -3364,6 +3364,8 @@ export default {
   "Office hours": "ساعات العمل",
   "Follow along": "تابعنا",
   "Message sent! We'll be in touch.": "تم إرسال الرسالة! سنتواصل معك.",
+  "Thanks for the report! We're on it and will fix it as soon as we can.": "شكرًا على البلاغ! نحن نعمل عليه وسنصلحه في أقرب وقت ممكن.",
+  "Thanks for the idea! We'll review it and let you know.": "شكرًا على الفكرة! سنراجعها ونخبرك.",
   "Get started free": "ابدأ مجانًا",
   "Track your hours with VolunTrack": "تابع ساعاتك مع VolunTrack",
   "Free for students. Log hours in a minute, see your goal, and export a report when it’s due.": "مجاني للطلاب. سجّل الساعات في دقيقة، وشاهد هدفك، وصدّر تقريرًا عند حلول موعده.",
