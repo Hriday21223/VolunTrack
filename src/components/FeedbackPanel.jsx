@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bug, Lightbulb, Check, X, ExternalLink, RotateCcw, MessageSquare, Pencil } from 'lucide-react'
+import { Bug, Lightbulb, Check, X, ExternalLink, RotateCcw, MessageSquare, Pencil, Sparkles } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -39,6 +39,8 @@ function suggestTitle(message) {
 export default function FeedbackPanel() {
   const [items, setItems] = useState(null)
   const [issueFiling, setIssueFiling] = useState(true)
+  const [aiDraft, setAiDraft] = useState(false)
+  const [drafting, setDrafting] = useState(false)
   const [filter, setFilter] = useState('pending')
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(null) // { id, title, summary, mode: 'approve' | 'edit' }
@@ -52,6 +54,7 @@ export default function FeedbackPanel() {
       if (!res.ok) throw new Error(data.error || 'Could not load bug reports and requests.')
       setItems(data.items || [])
       setIssueFiling(data.issueFiling !== false)
+      setAiDraft(Boolean(data.aiDraft))
     } catch (e) {
       setError(e.message)
     }
@@ -74,6 +77,23 @@ export default function FeedbackPanel() {
       setError(e.message)
     } finally {
       setBusy(null)
+    }
+  }
+
+  // Fills the form with an AI-written title and summary to check and edit.
+  const writeWithAi = async () => {
+    const id = editing.id
+    setDrafting(true)
+    setError('')
+    try {
+      const res = await fetch(`${apiUrl}/contact/admin/feedback/${encodeURIComponent(id)}/ai-draft`, { method: 'POST', headers: authHeaders() })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Couldn't get an AI draft.")
+      setEditing((e) => (e && e.id === id ? { ...e, title: data.title, summary: data.summary, ai: true } : e))
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setDrafting(false)
     }
   }
 
@@ -179,6 +199,14 @@ export default function FeedbackPanel() {
                       <label className="label" htmlFor={`fb-summary-${item.id}`}>Public summary (optional)</label>
                       <textarea id={`fb-summary-${item.id}`} className="input min-h-[80px]" maxLength={1000} value={editing.summary} onChange={(e) => setEditing({ ...editing, summary: e.target.value })} placeholder="A sentence or two in your own words. No names or emails." />
                     </div>
+                    {aiDraft && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button type="button" className="btn-ghost btn-sm" disabled={drafting} onClick={writeWithAi}>
+                          <Sparkles className="w-3.5 h-3.5 mr-1" /> {drafting ? 'Writing…' : editing.ai ? 'Write it again with AI' : 'Write it with AI'}
+                        </button>
+                        {editing.ai && <span className="text-xs text-amber-700 dark:text-amber-300">AI-written. Read it and fix anything wrong before approving.</span>}
+                      </div>
+                    )}
                     <p className="text-xs text-earth-500">This goes on the public status page{editing.mode === 'approve' && issueFiling ? ' and in a public GitHub issue' : ''}. Don't include the sender's name, email or anything private.</p>
                     <div className="flex gap-2">
                       <button className="btn-primary btn-sm" disabled={busy === item.id || editing.title.trim().length < 3} onClick={save}>
