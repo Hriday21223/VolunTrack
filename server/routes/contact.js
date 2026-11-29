@@ -9,7 +9,6 @@ import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { requestLang } from '../emailStrings.js'
 import { createFeedbackIssue, setFeedbackIssueState, hasIssueFiling } from '../github.js'
-import { draftFeedbackText, feedbackDraftAvailable } from '../feedbackDraft.js'
 
 const router = express.Router()
 
@@ -276,7 +275,6 @@ router.get('/admin/feedback', limiter, requireDb, requireAuth('admin'), async (r
     `)
     return res.json({
       issueFiling: hasIssueFiling(),
-      aiDraft: feedbackDraftAvailable(),
       items: rows.map((r) => ({ ...feedbackShape(r), name: r.name, email: r.email, message: r.message })),
     })
   } catch (error) {
@@ -292,26 +290,6 @@ function readPublicText(body) {
   if (summary.length > 1000) return { error: 'Keep the summary under 1,000 characters.' }
   return { title, summary }
 }
-
-// AI draft of the public title and summary (server/feedbackDraft.js). Saves
-// nothing: the admin edits it in the Approve form. Only the message text is
-// sent to Anthropic.
-const aiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many AI drafts. Try again in a while.' } })
-router.post('/admin/feedback/:id/ai-draft', aiLimiter, requireDb, requireAuth('admin'), async (req, res) => {
-  if (!feedbackDraftAvailable()) return res.status(503).json({ error: 'AI drafts are off until ANTHROPIC_API_KEY is set on the server.' })
-  try {
-    const { rows } = await query(
-      `SELECT f.kind, m.message FROM feedback_items f LEFT JOIN contact_messages m ON m.id = f.thread_id WHERE f.id = $1`,
-      [req.params.id],
-    )
-    if (rows.length === 0) return res.status(404).json({ error: 'Not found.' })
-    return res.json(await draftFeedbackText({ kind: rows[0].kind, message: rows[0].message }))
-  } catch (error) {
-    if (error.expose) return res.status(error.status || 400).json({ error: error.message })
-    console.error('feedback AI draft failed:', error.message)
-    return res.status(502).json({ error: "Couldn't get an AI draft right now. Write it yourself or try again." })
-  }
-})
 
 // Approve: publish on /status with the admin's own title and summary, and file
 // a GitHub issue (when GITHUB_ISSUE_TOKEN/GITHUB_ISSUE_REPO are set).
