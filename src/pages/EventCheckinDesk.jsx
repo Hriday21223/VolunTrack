@@ -160,15 +160,25 @@ export default function EventCheckinDesk() {
     }
   }
 
-  const undo = async (reg) => {
+  // Undo needs the admin's own unlock PIN (Settings), so a mis-tap can't undo anyone (#1078).
+  const [undoFor, setUndoFor] = useState(null)
+  const [undoPin, setUndoPin] = useState('')
+  const [needsPinSetup, setNeedsPinSetup] = useState(false)
+  const submitUndo = async (e, reg) => {
+    e.preventDefault()
     setBusy(true)
     try {
-      const r = await fetch(`${base}/checkin/undo`, { method: 'POST', headers: headers(), body: JSON.stringify({ registrationId: reg.id }) })
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not undo that.')
-      show(true, `Undone: ${reg.name}`, 'They’re back on the not-here-yet list.')
+      const r = await fetch(`${base}/checkin/undo`, { method: 'POST', headers: headers(), body: JSON.stringify({ registrationId: reg.id, pin: undoPin }) })
+      const d = await r.json().catch(() => ({}))
+      if (d.needsPinSetup) { setNeedsPinSetup(true); throw new Error(d.error) }
+      if (!r.ok) throw new Error(d.error || 'Could not undo that.')
+      setUndoFor(null)
+      setUndoPin('')
+      show(true, `Undone: ${reg.name}`, online ? 'They’re back on the not-joined list.' : 'They’re back on the not-here-yet list.')
       load()
-    } catch (e) {
-      show(false, 'Couldn’t undo', e.message)
+    } catch (err) {
+      show(false, 'Not undone', err.message)
+      setUndoPin('')
     } finally {
       setBusy(false)
     }
@@ -199,6 +209,26 @@ export default function EventCheckinDesk() {
 
   const when = ev ? eventWhen(ev) : null
   const online = ev?.mode === 'online'
+  // Online (#1078): nobody is scanned. People check themselves in by joining
+  // from their join page, which opens 10 minutes before the start.
+  const [, setTick] = useState(0)
+  useEffect(() => { if (!online) return undefined; const t = setInterval(() => setTick((n) => n + 1), 30000); return () => clearInterval(t) }, [online])
+  const joinState = (() => {
+    if (!online || !ev) return null
+    const start = new Date(ev.startsAt).getTime()
+    const opens = start - 10 * 60000
+    const closes = start + (ev.durationMinutes + 30) * 60000
+    const now = Date.now()
+    if (now < opens) return { tone: 'bg-white/5', text: `Joining opens at ${time(new Date(opens).toISOString())}. People who join show up here on their own.` }
+    if (now > closes) return { tone: 'bg-white/5', text: 'The session is over. This is the final list of who joined.' }
+    return { tone: 'bg-emerald-500/15 ring-1 ring-emerald-400/60', text: 'Live now: people are checked in automatically when they press Join on their join page.' }
+  })()
+  // Online lists start on Everyone: nobody needs finding by name.
+  const onlineSeen = useRef(false)
+  useEffect(() => { if (online && !onlineSeen.current) { onlineSeen.current = true; setFilter('all') } }, [online])
+  const L = online
+    ? { here: 'Joined', waiting: 'Not joined yet', inVerb: 'joined' }
+    : { here: 'Here', waiting: 'Not here yet', inVerb: 'in' }
   const pct = all.length ? Math.round((inCount / all.length) * 100) : 0
 
   return (
@@ -207,7 +237,7 @@ export default function EventCheckinDesk() {
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link to="/admin/invites" className="p-2 -ml-2 rounded-lg hover:bg-white/10" aria-label="Back to the admin panel"><ArrowLeft className="w-5 h-5" /></Link>
           <div className="min-w-0 flex-1">
-            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-amber-300">Check-in</p>
+            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-amber-300">{online ? 'Online check-in' : 'Check-in'}</p>
             <h1 className="font-bold leading-tight truncate">{ev?.title || 'Loading…'}</h1>
           </div>
         </div>
@@ -225,8 +255,8 @@ export default function EventCheckinDesk() {
         )}
 
         <div className="grid grid-cols-3 gap-3">
-          <Stat value={inCount} label="Here" tone="text-emerald-300" />
-          <Stat value={all.length - inCount} label="Not here yet" />
+          <Stat value={inCount} label={L.here} tone="text-emerald-300" />
+          <Stat value={all.length - inCount} label={L.waiting} />
           <Stat value={all.length} label="Signed up" />
         </div>
 
@@ -243,12 +273,16 @@ export default function EventCheckinDesk() {
           )}
         </div>
 
+        {joinState && <p className={`rounded-2xl px-4 py-3 text-sm ${joinState.tone}`}>{joinState.text}</p>}
+
+        {!online && (
         <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/5 p-1" role="tablist" aria-label="How to check in">
           <button role="tab" aria-selected={mode === 'scan'} onClick={() => setMode('scan')} className={`rounded-xl py-3 font-semibold inline-flex items-center justify-center gap-2 ${mode === 'scan' ? 'bg-emerald-600 text-white' : 'text-[#A9C2B4]'}`}><ScanLine className="w-5 h-5" aria-hidden="true" /> Scan</button>
           <button role="tab" aria-selected={mode === 'search'} onClick={() => { setMode('search'); setCameraOn(false) }} className={`rounded-xl py-3 font-semibold inline-flex items-center justify-center gap-2 ${mode === 'search' ? 'bg-emerald-600 text-white' : 'text-[#A9C2B4]'}`}><Search className="w-5 h-5" aria-hidden="true" /> Name + PIN</button>
         </div>
+        )}
 
-        {mode === 'scan' ? (
+        {mode === 'scan' && !online ? (
           <section className="space-y-3">
             {cameraOn ? (
               <>
@@ -282,10 +316,10 @@ export default function EventCheckinDesk() {
           <section className="space-y-3">
             <div className="relative">
               <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-[#A9C2B4]" aria-hidden="true" />
-              <input className="w-full rounded-xl bg-white/10 pl-10 pr-3 py-3 text-lg placeholder:text-[#7f9488] focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Search a name, school or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search sign-ups" autoFocus />
+              <input className="w-full rounded-xl bg-white/10 pl-10 pr-3 py-3 text-lg placeholder:text-[#7f9488] focus:outline-none focus:ring-2 focus:ring-emerald-400" placeholder="Search a name, school or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search sign-ups" autoFocus={!online} />
             </div>
             <div className="flex gap-2 text-sm" role="tablist" aria-label="Show">
-              {[['waiting', `Not here yet (${all.length - inCount})`], ['in', `Here (${inCount})`], ['all', `Everyone (${all.length})`]].map(([k, label]) => (
+              {[['waiting', `${L.waiting} (${all.length - inCount})`], ['in', `${L.here} (${inCount})`], ['all', `Everyone (${all.length})`]].map(([k, label]) => (
                 <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1.5 ${filter === k ? 'bg-white text-[#0B1A12] font-semibold' : 'bg-white/10 text-[#cfe0d6]'}`}>{label}</button>
               ))}
             </div>
@@ -305,15 +339,28 @@ export default function EventCheckinDesk() {
                         </p>
                         <p className="text-sm text-[#A9C2B4] break-words">
                           {[r.organization, r.role].filter(Boolean).join(' · ') || r.email}
-                          {r.checkedInAt && <> · <span className="text-emerald-300">{r.checkedInHow === 'join' ? 'joined' : 'in'} at {time(r.checkedInAt)} ({howLabel(r.checkedInHow)})</span></>}
+                          {r.checkedInAt && <> · <span className="text-emerald-300">{r.checkedInHow === 'join' ? 'joined' : L.inVerb} at {time(r.checkedInAt)}{online ? '' : ` (${howLabel(r.checkedInHow)})`}</span></>}
                         </p>
                       </div>
                       {r.checkedInAt ? (
-                        <button type="button" disabled={busy} onClick={() => undo(r)} className="shrink-0 rounded-xl px-3 py-2 bg-white/10 text-sm inline-flex items-center gap-1"><RotateCcw className="w-4 h-4" aria-hidden="true" /> Undo</button>
+                        <button type="button" disabled={busy} onClick={() => { setUndoFor(r.id); setUndoPin(''); setPinFor(null) }} className="shrink-0 rounded-xl px-3 py-2 bg-white/10 text-sm inline-flex items-center gap-1"><RotateCcw className="w-4 h-4" aria-hidden="true" /> Undo</button>
+                      ) : online ? (
+                        <span className="shrink-0 text-sm text-[#7f9488]">Not joined</span>
                       ) : (
                         <button type="button" disabled={busy || r.pinLocked} onClick={() => { setPinFor(r.id); setPin('') }} className="shrink-0 rounded-xl px-4 py-2.5 bg-emerald-600 text-white font-semibold inline-flex items-center gap-1 disabled:opacity-50"><KeyRound className="w-4 h-4" aria-hidden="true" /> {r.pinLocked ? 'Locked' : 'PIN'}</button>
                       )}
                     </div>
+                    {undoFor === r.id && (
+                      <form onSubmit={(e) => submitUndo(e, r)} className="mt-3 space-y-2">
+                        <label className="block text-sm text-[#cfe0d6]" htmlFor={`undo-${r.id}`}>Type <b>your</b> unlock PIN to undo {r.name.split(' ')[0]}’s check-in</label>
+                        <div className="flex gap-2">
+                          <input id={`undo-${r.id}`} type="password" className="flex-1 min-w-0 rounded-xl bg-white text-[#0B1A12] px-4 py-3 text-2xl font-mono tracking-[0.4em] text-center" inputMode="numeric" autoComplete="off" maxLength={8} autoFocus value={undoPin} onChange={(e) => setUndoPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
+                          <button type="submit" disabled={busy || undoPin.length < 4} className="rounded-xl px-5 bg-red-600 text-white font-bold disabled:opacity-50">Undo</button>
+                        </div>
+                        {needsPinSetup && <p className="text-sm text-amber-200">You don’t have an unlock PIN yet. <Link to="/settings" className="underline">Set one in Settings</Link> (it also unlocks the app after you’ve been away), then come back.</p>}
+                        <button type="button" onClick={() => setUndoFor(null)} className="text-sm text-[#A9C2B4] underline">Cancel</button>
+                      </form>
+                    )}
                     {pinFor === r.id && (
                       <form onSubmit={submitPin} className="mt-3 space-y-2">
                         <label className="block text-sm text-[#cfe0d6]" htmlFor={`pin-${r.id}`}>Ask {r.name.split(' ')[0]} for the 6-digit PIN in their email</label>
