@@ -1,6 +1,7 @@
 // fr translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "VolunTrack is down for maintenance right now. Some things may not load or save until it is back. Hours you log stay on this device and are sent once it is back.": "VolunTrack est en maintenance pour le moment. Certaines choses peuvent ne pas se charger ou s’enregistrer avant son retour. Les heures que tu enregistres restent sur cet appareil et sont envoyées à son retour.",
   "Sign In": "Se connecter",
   "Sign in to your VolunTrack account to log volunteer hours and track your progress.": "Connecte-toi à ton compte VolunTrack pour enregistrer tes heures de bénévolat et suivre ta progression.",
   "Please complete the CAPTCHA below.": "Merci de compléter le CAPTCHA ci-dessous.",

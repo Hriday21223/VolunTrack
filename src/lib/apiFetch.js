@@ -33,6 +33,18 @@ function emit(name) {
   window.dispatchEvent(new Event(name))
 }
 
+// Down for maintenance (#1061): while the database can't be reached (or
+// MAINTENANCE_MODE is on) the backend answers 503 with `maintenance: true`.
+// 'voluntrack:maintenance' then shows MaintenanceNotice, which checks
+// /status/health until the database answers again.
+function watchForMaintenance(request) {
+  request.then((res) => {
+    if (res.status !== 503) return
+    res.clone().json().then((d) => { if (d?.maintenance) emit('voluntrack:maintenance') }, () => {})
+  }, () => {})
+  return request
+}
+
 function withLanguage(init) {
   const headers = new Headers(init?.headers || {})
   if (!headers.has('Accept-Language')) headers.set('Accept-Language', language)
@@ -79,8 +91,8 @@ export function installApiFetchGuard() {
     // the welcome email) and error messages come back in it (#604).
     // Accept-Language is a CORS-safelisted header: no extra preflight.
     init = withDevice(url, withLanguage(init))
-    if (init?.signal) return original(input, init)
-    const request = original(input, { ...(init || {}), signal: AbortSignal.timeout(API_TIMEOUT_MS) })
+    if (init?.signal) return watchForMaintenance(original(input, init))
+    const request = watchForMaintenance(original(input, { ...(init || {}), signal: AbortSignal.timeout(API_TIMEOUT_MS) }))
     let slow = false
     const timer = setTimeout(() => {
       slow = true

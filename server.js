@@ -2,6 +2,7 @@ import express from 'express'
 import { createHash } from 'crypto'
 import { smsConfigured, normalizePhone, sendSms, verificationText } from './server/sms.js'
 import { translateErrors, rateLimitWait } from './server/errorStrings.js'
+import { databaseDownMiddleware } from './server/dbDown.js'
 import { emitHours, startWebhookWorker } from './server/webhooks.js'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -182,6 +183,9 @@ app.use(express.json({ limit: '1mb' }))
 app.use(translateErrors)
 // After translateErrors on purpose: "Too many requests" names the minutes to wait.
 app.use(rateLimitWait)
+// After translateErrors on purpose (its answer is translated): while the
+// database can't be reached, any 5xx becomes one clear 503 (#1061).
+app.use(databaseDownMiddleware)
 // Maintenance switch (#725): MAINTENANCE_MODE=1 on Render makes every change
 // (anything but GET/HEAD/OPTIONS) answer 503, e.g. while the database is
 // copied to a new home. Reads keep working. The app treats 503 as "try again

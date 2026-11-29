@@ -1,6 +1,7 @@
 // Vietnamese and Simplified Chinese for server error messages (#637), used by
 // server/errorStrings.js. English text is the key, exactly as the route writes it.
 export const ERRORS_VI = {
+  "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack đang bảo trì. Vui lòng thử lại sau.",
   "That upgrade code is not right, has expired or was already used.": "Mã nâng cấp không đúng, đã hết hạn hoặc đã được dùng.",
   "Your school is already on a school plan.": "Trường của bạn đã dùng gói trường.",
   "This club has already had a free trial. Ask VolunTrack for an upgrade code without a trial.": "Câu lạc bộ này đã dùng thử miễn phí rồi. Hãy xin VolunTrack một mã nâng cấp không kèm dùng thử.",
@@ -398,6 +399,7 @@ export const ERRORS_VI = {
 }
 
 export const ERRORS_ZH = {
+  "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack 正在维护中，请稍后再试。",
   "That upgrade code is not right, has expired or was already used.": "该升级码不正确、已过期或已被使用。",
   "Your school is already on a school plan.": "你的学校已经是学校方案。",
   "This club has already had a free trial. Ask VolunTrack for an upgrade code without a trial.": "该社团已经享受过一次免费试用。请向 VolunTrack 索取不含试用的升级码。",

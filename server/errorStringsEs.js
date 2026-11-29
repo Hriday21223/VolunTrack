@@ -2,6 +2,7 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack está en mantenimiento en este momento. Inténtalo de nuevo más tarde.",
   "That upgrade code is not right, has expired or was already used.": "Ese código de mejora no es correcto, venció o ya se usó.",
   "Your school is already on a school plan.": "Tu escuela ya tiene un plan de escuela.",
   "This club has already had a free trial. Ask VolunTrack for an upgrade code without a trial.": "Este club ya tuvo una prueba gratis. Pide a VolunTrack un código de mejora sin prueba.",

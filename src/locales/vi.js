@@ -2,6 +2,7 @@
 // Covers the main screens so far: sign-in, sign-up, dashboard, Log Hours,
 // settings, parent page, opportunities, calendar and reports.
 export default {
+  "VolunTrack is down for maintenance right now. Some things may not load or save until it is back. Hours you log stay on this device and are sent once it is back.": "VolunTrack đang bảo trì. Một số thứ có thể không tải hoặc không lưu được cho đến khi hoạt động trở lại. Số giờ bạn ghi sẽ được giữ trên thiết bị này và gửi đi khi hoạt động trở lại.",
   "Volunteer hour tracker": "Theo dõi giờ tình nguyện",
   "Contact": "Liên hệ",
   "System Status": "Trạng thái hệ thống",

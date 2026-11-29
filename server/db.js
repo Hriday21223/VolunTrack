@@ -1,5 +1,6 @@
 import pg from 'pg'
 import { generateAccountCode, generateReferralCode, uid } from './ids.js'
+import { noteDatabaseResult } from './dbDown.js'
 
 const { Pool } = pg
 
@@ -33,6 +34,15 @@ export function getPool() {
     pool.on('error', (err) => {
       console.error('Postgres pool idle client error:', err.message)
     })
+    // Transactions take a client straight from the pool; note those too.
+    const connect = pool.connect.bind(pool)
+    pool.connect = (...args) => {
+      if (args.length) return connect(...args)
+      return connect().then(
+        (client) => { noteDatabaseResult(null); return client },
+        (err) => { noteDatabaseResult(err); throw err },
+      )
+    }
   }
   return pool
 }
@@ -40,7 +50,15 @@ export function getPool() {
 export async function query(text, params) {
   const p = getPool()
   if (!p) throw new Error('DATABASE_URL is not configured.')
-  return p.query(text, params)
+  // Noted for dbDown.js: a connection failure makes 5xx answers a clear 503.
+  try {
+    const result = await p.query(text, params)
+    noteDatabaseResult(null)
+    return result
+  } catch (err) {
+    noteDatabaseResult(err)
+    throw err
+  }
 }
 
 const SCHEMA = `

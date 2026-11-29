@@ -425,6 +425,12 @@ for (let attempt = 0; attempt < 3 && !delivered; attempt++) {
       delivered = true
       console.log(`Reported. Alerted: ${body.alerted?.join(', ') || 'none'}. Fixed: ${body.fixed?.join(', ') || 'none'}.`)
     } else {
+      // The database is down for maintenance (#1061): the report can't be
+      // stored, and /health already opened the Database incident.
+      if (res.status === 503 && body.maintenance) {
+        console.log(`::warning::VolunTrack is down for maintenance; the report was not stored. ${failed.length} check(s) failed.`)
+        process.exit(0)
+      }
       console.error(`Report rejected: ${res.status} ${body.error || ''}`)
       if (res.status === 400 || res.status === 401) break
     }
