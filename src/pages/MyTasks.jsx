@@ -40,7 +40,22 @@ const THANKS_MAX = 500
 const defaultThanks = (title) => tr('Thank you so much for volunteering at {title}! Your time and effort made a real difference, and we hope to see you again soon.', { title })
 const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-const EMPTY_TASK_FORM = { title: '', description: '', location: '', date: '', time: '', slotsTotal: 1, phone: '', importantInfo: '', latitude: null, longitude: null, category: '', repeatWeeks: 1, shifts: null, waiverText: '', ...EMPTY_TASK_DETAILS }
+const EMPTY_TASK_FORM = { title: '', description: '', location: '', date: '', time: '', slotsTotal: 1, phone: '', importantInfo: '', latitude: null, longitude: null, category: '', repeatWeeks: 1, shifts: null, waiverText: '', meetingUrl: '', ...EMPTY_TASK_DETAILS }
+// The organizer's time zone, saved with the task so the volunteers' join page
+// (#1075) counts down to the right moment wherever they are.
+const myTimeZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch { return '' } }
+
+// Online tasks (#1075): the meeting link is private. Approved volunteers get
+// a join page that shows it 10 minutes before the start.
+function MeetingLinkField({ value, onChange }) {
+  return (
+    <div>
+      <label className="label text-xs" htmlFor="task-meeting-url">{tr('Meeting link (Zoom, Google Meet…), private')}</label>
+      <input id="task-meeting-url" className="input" type="url" inputMode="url" maxLength={500} placeholder="https://zoom.us/j/…" value={value} onChange={(e) => onChange(e.target.value)} />
+      <p className="text-xs text-earth-500 mt-1">{tr('Only approved volunteers get it, on their own join page, which shows it 10 minutes before the start. Joining checks them in. Needs a start time.')}</p>
+    </div>
+  )
+}
 
 // Hours between QR check-in and check-out, in quarter hours like the entry
 // the server makes (scannedHours), or null if they haven't checked out.
@@ -224,6 +239,8 @@ export default function MyTasks() {
       longitude: t.longitude ?? null,
       category: t.category || '',
       waiverText: t.waiver_text || '',
+      meetingUrl: t.meeting_url || '',
+      timeZone: t.time_zone || '',
       shifts: shiftsFromRow(t),
       ...taskDetailsFromRow(t),
     })
@@ -233,7 +250,7 @@ export default function MyTasks() {
     setActionBusy(true)
     try {
       const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}`, {
-        method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ ...editForm, shifts: shiftsPayload(editForm.shifts) }),
+        method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ ...editForm, timeZone: editForm.timeZone || myTimeZone(), shifts: shiftsPayload(editForm.shifts) }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Could not save the changes')
@@ -556,7 +573,7 @@ export default function MyTasks() {
       const res = await fetch(`${apiUrl}/school/public-tasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...taskForm, shifts: shiftsPayload(taskForm.shifts), repeatWeeks: repeatWeekly ? Number(taskForm.repeatWeeks) : 0 }),
+        body: JSON.stringify({ ...taskForm, timeZone: myTimeZone(), shifts: shiftsPayload(taskForm.shifts), repeatWeeks: repeatWeekly ? Number(taskForm.repeatWeeks) : 0 }),
       })
       const d = await res.json()
       if (!res.ok) throw new Error(d.error || 'Failed')
@@ -650,7 +667,10 @@ export default function MyTasks() {
               <TaskPhotoPicker value={taskPhoto} onChange={setTaskPhoto} />
               <OnlineToggle checked={taskForm.isOnline} onChange={(isOnline) => setTaskForm((f) => ({ ...f, isOnline }))} />
               {taskForm.isOnline ? (
+                <>
                 <input className="input" maxLength={300} aria-label={tr('Where to join (optional)')} placeholder={tr('Where to join (optional), e.g. Zoom link sent after approval')} value={taskForm.location} onChange={(e) => setTaskForm({ ...taskForm, location: e.target.value })} />
+                <MeetingLinkField value={taskForm.meetingUrl} onChange={(meetingUrl) => setTaskForm((f) => ({ ...f, meetingUrl }))} />
+                </>
               ) : (
               <div>
                 <label className="label text-xs">{tr('Location — where it happens *')}</label>
@@ -1001,7 +1021,10 @@ export default function MyTasks() {
                       <TaskPhotoPicker taskId={t.id} photoId={t.cover_photo_id} onSaved={(id) => setTasks((ts) => ts.map((x) => (x.id === t.id ? { ...x, cover_photo_id: id } : x)))} />
                       <OnlineToggle checked={editForm.isOnline} onChange={(isOnline) => setEditForm((f) => ({ ...f, isOnline, ...(isOnline || f.location !== 'Online' ? {} : { location: '' }) }))} />
                       {editForm.isOnline ? (
+                        <>
                         <input className="input" maxLength={300} aria-label={tr('Where to join (optional)')} placeholder={tr('Where to join (optional), e.g. Zoom link sent after approval')} value={editForm.location === 'Online' ? '' : editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} />
+                        <MeetingLinkField value={editForm.meetingUrl || ''} onChange={(meetingUrl) => setEditForm((f) => ({ ...f, meetingUrl }))} />
+                        </>
                       ) : (
                         <LocationPicker
                           address={editForm.location}

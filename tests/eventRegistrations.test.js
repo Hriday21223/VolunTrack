@@ -55,3 +55,18 @@ test('online email: join page only, no meeting link, no PIN', () => {
   assert.match(html, /events\/ticket\?t=b{32}/)
   assert.doesNotMatch(html, /zoom\.us|042317/)
 })
+
+test('online tasks: join window from the task time, its zone and its shift', async () => {
+  const { taskJoinWindow, readMeetingUrl, readTimeZone } = await import('../server/taskJoin.js')
+  const w = taskJoinWindow({ date: '2026-12-05', time: '16:00', timeZone: 'America/Chicago' }, new Date('2026-12-05T21:49:00Z'))
+  assert.equal(w.state, 'early')
+  assert.equal(w.opensAt.toISOString(), '2026-12-05T21:50:00.000Z')
+  assert.equal(w.closesAt.toISOString(), '2026-12-06T01:30:00.000Z') // 3 h after the start + 30 min
+  const s = taskJoinWindow({ date: '2026-12-05', time: '09:00', timeZone: 'America/New_York', shiftStart: '13:00', shiftEnd: '14:00' }, new Date('2026-12-05T18:00:00Z'))
+  assert.equal(s.state, 'open')
+  assert.equal(s.closesAt.toISOString(), '2026-12-05T19:30:00.000Z')
+  assert.equal(taskJoinWindow({ date: '2026-12-05', time: null }), null)
+  assert.equal(readMeetingUrl('zoom.us/j/1').ok, false)
+  assert.equal(readMeetingUrl('https://zoom.us/j/1').value, 'https://zoom.us/j/1')
+  assert.equal(readTimeZone('Not/AZone').ok, false)
+})

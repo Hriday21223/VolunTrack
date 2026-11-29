@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { MapPin, Calendar as CalIcon, CheckCircle, XCircle, MinusCircle, Clock3, ClipboardList, Heart, IdCard, LogOut } from 'lucide-react'
+import { MapPin, Calendar as CalIcon, CheckCircle, XCircle, MinusCircle, Clock3, ClipboardList, Heart, IdCard, LogOut, Video } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import { format } from 'date-fns'
@@ -116,8 +116,14 @@ function SignupRow({ s, onChanged, canRate }) {
           </div>
           {!['rejected', 'parent_declined'].includes(s.signup_status) && <WeatherChip task={s} className="mt-2" />}
           {!cancelled && !isPast && ['pending', 'approved'].includes(s.signup_status) && <AddToCalendar task={s} className="mt-2" />}
+          {/* Online with a meeting link (#1075): their join page, with the countdown. */}
+          {!cancelled && s.signup_status === 'approved' && s.is_online && s.has_meeting_link && (
+            <Link to={`/online/${encodeURIComponent(s.id)}`} className="btn-primary btn-sm mt-2 inline-flex items-center gap-1">
+              <Video className="w-4 h-4" aria-hidden="true" /> {tr('Open my join page')}
+            </Link>
+          )}
           {/* Digital volunteer badge (#597), once approved. */}
-          {!cancelled && !isPast && s.signup_status === 'approved' && (
+          {!cancelled && !isPast && s.signup_status === 'approved' && !s.is_online && (
             <button type="button" className="btn-secondary btn-sm mt-2" onClick={() => setShowBadge(true)}>
               <IdCard className="w-4 h-4" />{' '}{tr('Show my volunteer badge')}
             </button>
