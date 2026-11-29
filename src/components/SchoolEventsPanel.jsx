@@ -22,7 +22,7 @@ const ZONE_LABEL = {
 }
 const AGENDA_EXAMPLE = '0:00 Why paper hour logs break\n0:05 The student side: logging and signing\n0:12 The adviser dashboard\n0:20 Districts and organizations\n0:25 Questions, pricing and today’s offer'
 
-const empty = () => ({ id: null, title: '', date: '', time: '16:00', timeZone: 'America/Chicago', durationMinutes: 30, mode: 'online', place: '', agenda: AGENDA_EXAMPLE, offerCode: '', offerText: '', rsvpUrl: '', signupInApp: true, joinUrl: '', published: true })
+const empty = () => ({ id: null, title: '', date: '', time: '16:00', timeZone: 'America/Chicago', durationMinutes: 30, mode: 'online', place: '', agenda: AGENDA_EXAMPLE, offerCode: '', offerText: '', rsvpUrl: '', signupInApp: true, joinUrl: '', capacity: '', published: true })
 
 function whenText(ev) {
   try {
@@ -50,7 +50,7 @@ export default function SchoolEventsPanel() {
 
   const edit = (ev) => {
     const { date, time } = utcToZoned(ev.startsAt, ev.timeZone)
-    setForm({ id: ev.id, title: ev.title, date, time, timeZone: ev.timeZone, durationMinutes: ev.durationMinutes, mode: ev.mode, place: ev.place || '', agenda: ev.agenda || '', offerCode: ev.offerCode || '', offerText: ev.offerText || '', rsvpUrl: ev.rsvpUrl || '', signupInApp: Boolean(ev.signupInApp), joinUrl: ev.joinUrl || '', published: ev.published })
+    setForm({ id: ev.id, title: ev.title, date, time, timeZone: ev.timeZone, durationMinutes: ev.durationMinutes, mode: ev.mode, place: ev.place || '', agenda: ev.agenda || '', offerCode: ev.offerCode || '', offerText: ev.offerText || '', rsvpUrl: ev.rsvpUrl || '', signupInApp: Boolean(ev.signupInApp), joinUrl: ev.joinUrl || '', capacity: ev.capacity ?? '', published: ev.published })
     setMsg(null)
   }
 
@@ -58,7 +58,7 @@ export default function SchoolEventsPanel() {
     e.preventDefault()
     setBusy(true); setMsg(null)
     try {
-      const body = { ...form, durationMinutes: Number(form.durationMinutes) }
+      const body = { ...form, durationMinutes: Number(form.durationMinutes), capacity: form.capacity === '' ? null : Number(form.capacity) }
       const r = await fetch(form.id ? `${base}/${encodeURIComponent(form.id)}` : base, { method: form.id ? 'PATCH' : 'POST', headers: headers(), body: JSON.stringify(body) })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(d.error || 'Could not save the event.')
@@ -158,12 +158,19 @@ export default function SchoolEventsPanel() {
             <label className="flex items-start gap-2 text-sm"><input type="radio" name="sev-signup" className="mt-1" checked={!form.signupInApp} onChange={() => setForm({ ...form, signupInApp: false })} /> <span><b>Outside link</b> (Eventbrite or similar)</span></label>
           </fieldset>
           {form.signupInApp ? (
-            form.mode === 'online' && (
+            <>
+            <div>
+              <label className="label" htmlFor="sev-capacity">Spots (leave empty for no limit)</label>
+              <input id="sev-capacity" className="input w-40" type="number" min={1} max={10000} value={form.capacity} onChange={set('capacity')} placeholder="No limit" />
+              <p className="text-xs text-earth-400 mt-1">When it’s full, new sign-ups join a waitlist. If someone cancels, or you add spots, the next person gets the spot and their ticket by email.</p>
+            </div>
+            {form.mode === 'online' && (
               <div>
                 <label className="label" htmlFor="sev-join">Meeting link (Zoom, Google Meet…). Never emailed: each person gets a join page that counts down and shows it 10 minutes before the start</label>
                 <input id="sev-join" className="input" value={form.joinUrl} onChange={set('joinUrl')} maxLength={500} placeholder="https://zoom.us/j/…" required />
               </div>
-            )
+            )}
+            </>
           ) : (
             <div>
               <label className="label" htmlFor="sev-rsvp">RSVP link (Eventbrite or similar; leave empty until you have it)</label>
@@ -197,6 +204,7 @@ export default function SchoolEventsPanel() {
                       {' · '}
                       <span className={!ev.published ? 'text-earth-500' : upcoming ? 'text-emerald-500' : 'text-earth-500'}>{!ev.published ? 'Hidden' : upcoming ? 'Coming up' : 'Over'}</span>
                       {!ev.signupInApp && !ev.rsvpUrl && upcoming && <span className="text-amber-500"> · No RSVP link yet</span>}
+                      {ev.signupInApp && <> · {ev.signedUp || 0}{ev.capacity ? ` of ${ev.capacity}` : ''} signed up{ev.waitlisted ? <span className="text-amber-500"> · {ev.waitlisted} on the waitlist</span> : ''}</>}
                     </p>
                   </div>
                   <div className="flex items-center gap-1">

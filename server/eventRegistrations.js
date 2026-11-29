@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto'
 import QRCode from 'qrcode'
 import validator from 'validator'
-import { query } from './db.js'
+import { query, getPool } from './db.js'
 import { sendEmail, emailFooterHtml } from './email.js'
 import { escapeHtml } from './html.js'
 
@@ -91,6 +91,31 @@ function whenText(ev) {
   }
 }
 
+// Add to calendar (#1081): a Google Calendar link and an .ics file (Apple,
+// Outlook). The calendar's place is the address, or the join page for an
+// online event (never the meeting link itself).
+const icsStamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+const icsText = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
+
+export function calendarParts(ev, link) {
+  const start = new Date(ev.starts_at)
+  const end = new Date(start.getTime() + Number(ev.duration_minutes || 30) * 60000)
+  const where = ev.mode === 'online' ? `Online: ${link}` : (ev.place || '')
+  const details = `${ev.mode === 'online' ? 'Your join page' : 'Your ticket'}: ${link}`
+  const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: 'TEMPLATE', text: ev.title, dates: `${icsStamp(start)}/${icsStamp(end)}`, details, location: where,
+  })}`
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VolunTrack//Events//EN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:${ev.id}-${icsStamp(start)}@voluntrack`, `DTSTAMP:${icsStamp(new Date())}`,
+    `DTSTART:${icsStamp(start)}`, `DTEND:${icsStamp(end)}`, `SUMMARY:${icsText(ev.title)}`,
+    `DESCRIPTION:${icsText(details)}`, `LOCATION:${icsText(where)}`, `URL:${link}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(ev.title)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
+  return { google, ics }
+}
+
 // The confirmation. In person: ticket link + QR picture, and the PIN on its
 // own line. Online (#1073): only the personal join page, which counts down
 // and shows the meeting link when it's time; the meeting link itself is
@@ -100,28 +125,101 @@ export function registrationEmail({ ev, name, ticket, pin }) {
   const online = ev.mode === 'online'
   const first = escapeHtml(String(name).split(' ')[0])
   const button = (label) => `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#3f8344;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${label}</a></p>`
+  const { google } = calendarParts(ev, link)
+  // Calendar, and cancel (the link opens the ticket page with a Cancel
+  // button: nothing is cancelled by just opening it, so mail scanners can't).
+  const extras = `<p><a href="${escapeHtml(google)}">Add to Google Calendar</a> · or open the attached <strong>event.ics</strong> for Apple Calendar or Outlook.</p>
+<p>Can’t make it? <a href="${escapeHtml(`${link}&cancel=1`)}">Cancel my spot</a>, so someone on the waitlist can have it.</p>`
   const html = online
     ? `<p>Hi ${first},</p>
 <p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} (online).</p>
 <p>Here is your own join page. It counts down to the start, and the button to join appears ${JOIN_OPENS_MINUTES} minutes before.</p>
 ${button('Open my join page')}
 <p>Keep this email: the link is just for you.</p>
-<p>Can’t make it? Just reply to this email.</p>
+${extras}
 ${emailFooterHtml('en')}`
     : `<p>Hi ${first},</p>
 <p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} at ${escapeHtml(ev.place || '')}.</p>
 <p><strong>Your ticket:</strong> show the QR code (attached, and on your <a href="${escapeHtml(link)}">ticket page</a>) when you arrive.</p>
 <p><strong>Your check-in PIN: <span style="font-family:monospace;font-size:18px;letter-spacing:2px">${pin}</span></strong><br>If you can’t show the QR code, tell us your name and this PIN. Keep it to yourself.</p>
-<p>Can’t make it? Just reply to this email.</p>
+${extras}
 ${emailFooterHtml('en')}`
   return { subject: online ? `Your join link: ${ev.title}` : `Your ticket: ${ev.title}`, html, link }
 }
 
-export async function sendRegistrationEmail({ to, ev, name, ticket, pin }) {
-  const { subject, html, link } = registrationEmail({ ev, name, ticket, pin })
-  if (ev.mode === 'online') return sendEmail({ to, subject, html, priority: 'high' })
+export async function sendRegistrationEmail({ to, ev, name, ticket, pin, fromWaitlist = false }) {
+  const { subject, html: body, link } = registrationEmail({ ev, name, ticket, pin })
+  // Off the waitlist (#1081): say so first.
+  const html = fromWaitlist ? `<p><strong>Good news: a spot opened up and it’s yours.</strong></p>\n${body}` : body
+  const ics = { name: 'event.ics', content: calendarParts(ev, link).ics }
+  if (ev.mode === 'online') return sendEmail({ to, subject, html, priority: 'high', attachments: [ics] })
   const png = await QRCode.toBuffer(link, { width: 480, margin: 2 })
-  return sendEmail({ to, subject, html, priority: 'high', attachments: [{ name: 'ticket-qr.png', content: png }] })
+  return sendEmail({ to, subject, html, priority: 'high', attachments: [{ name: 'ticket-qr.png', content: png }, ics] })
+}
+
+// Waitlist (#1081): told their place and given their ticket link, which shows
+// the place and lets them leave. No QR or PIN until they get a spot.
+export function waitlistEmail({ ev, name, ticket, position }) {
+  const link = ticketLink(ticket)
+  const first = escapeHtml(String(name).split(' ')[0])
+  const html = `<p>Hi ${first},</p>
+<p><strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} is full, so you’re on the waitlist (number ${position}).</p>
+<p>If a spot opens, we’ll email you right away with your ${ev.mode === 'online' ? 'join page' : 'ticket and check-in PIN'}.</p>
+<p><a href="${escapeHtml(link)}">See your place on the waitlist</a>. You can leave it there too.</p>
+${emailFooterHtml('en')}`
+  return { subject: `You’re on the waitlist: ${ev.title}`, html }
+}
+
+export async function sendWaitlistEmail({ to, ev, name, ticket, position }) {
+  const { subject, html } = waitlistEmail({ ev, name, ticket, position })
+  return sendEmail({ to, subject, html, priority: 'high' })
+}
+
+// Moves people from the waitlist into free spots, earliest first, under a
+// lock on the event so two cancellations can't hand out the same spot. Each
+// gets a new ticket and PIN (the waitlist link stops working) by email.
+export async function promoteWaitlist(eventId) {
+  const client = await getPool().connect()
+  const promoted = []
+  let ev
+  try {
+    await client.query('BEGIN')
+    const { rows: evs } = await client.query('SELECT * FROM school_events WHERE id = $1 FOR UPDATE', [eventId])
+    ev = evs[0]
+    if (!ev || new Date(ev.starts_at).getTime() + ev.duration_minutes * 60000 < Date.now()) { await client.query('ROLLBACK'); return [] }
+    const { rows: c } = await client.query(`SELECT count(*)::int AS n FROM school_event_registrations WHERE event_id = $1 AND status = 'confirmed'`, [eventId])
+    let free = ev.capacity == null ? Infinity : ev.capacity - c[0].n
+    while (free > 0) {
+      const { rows: next } = await client.query(
+        `SELECT id, name, email FROM school_event_registrations WHERE event_id = $1 AND status = 'waitlisted' ORDER BY created_at, id LIMIT 1`,
+        [eventId],
+      )
+      if (!next[0]) break
+      const ticket = newTicket()
+      const pin = newPin()
+      await client.query(
+        `UPDATE school_event_registrations SET status = 'confirmed', ticket_hash = $2, pin_hash = $3 WHERE id = $1`,
+        [next[0].id, ticketHash(ticket), pinHash(next[0].id, pin)],
+      )
+      promoted.push({ ...next[0], ticket, pin })
+      free -= 1
+    }
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw error
+  } finally {
+    client.release()
+  }
+  for (const p of promoted) {
+    if (p.email.endsWith('@test.com')) {
+      console.log(`[dev] waitlist spot for ${p.email}: ticket link /events/ticket?t=${p.ticket} (PIN not logged)`)
+    } else {
+      sendRegistrationEmail({ to: p.email, ev, name: p.name, ticket: p.ticket, pin: p.pin, fromWaitlist: true })
+        .catch((e) => console.error('waitlist ticket email failed:', e.message))
+    }
+  }
+  return promoted
 }
 
 // Sign-ups are kept KEEP_DAYS after their event, then deleted. Run on each
@@ -142,13 +240,14 @@ export async function checkInWithPin({ eventId, registrationId, pin, adminId }) 
     `UPDATE school_event_registrations
         SET pin_fails = CASE WHEN pin_locked_until IS NOT NULL AND pin_locked_until <= now() THEN 1 ELSE pin_fails + 1 END,
             pin_locked_until = CASE WHEN pin_locked_until IS NOT NULL AND pin_locked_until <= now() THEN NULL ELSE pin_locked_until END
-      WHERE id = $1 AND event_id = $2 AND (pin_locked_until IS NULL OR pin_locked_until <= now())
+      WHERE id = $1 AND event_id = $2 AND status = 'confirmed' AND (pin_locked_until IS NULL OR pin_locked_until <= now())
       RETURNING id, name, pin_hash, pin_fails, checked_in_at`,
     [registrationId, eventId],
   )
   if (!rows[0]) {
-    const { rows: exists } = await query('SELECT pin_locked_until FROM school_event_registrations WHERE id = $1 AND event_id = $2', [registrationId, eventId])
+    const { rows: exists } = await query('SELECT pin_locked_until, status FROM school_event_registrations WHERE id = $1 AND event_id = $2', [registrationId, eventId])
     if (!exists[0]) return { status: 404, error: 'That sign-up isn’t on this event.' }
+    if (exists[0].status === 'waitlisted') return { status: 409, error: 'They’re on the waitlist, not in a spot yet.' }
     return { status: 423, error: `Too many wrong PINs. Try again after ${PIN_LOCK_MINUTES} minutes, or scan their QR code.` }
   }
   const r = rows[0]

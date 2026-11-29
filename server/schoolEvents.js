@@ -101,6 +101,12 @@ export function readEvent(body = {}) {
     if (joinUrl.length > MAX.joinUrl) return { error: 'The meeting link is too long.' }
   }
   if (signupInApp && mode === 'online' && !joinUrl) return { error: 'Add the meeting link, so people who sign up get it by email.' }
+  // Spots (#1081): empty = no limit.
+  let capacity = null
+  if (body.capacity !== undefined && body.capacity !== null && body.capacity !== '') {
+    capacity = Number(body.capacity)
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 10000) return { error: 'Spots must be a whole number from 1 to 10,000, or empty for no limit.' }
+  }
 
   return {
     event: {
@@ -110,6 +116,7 @@ export function readEvent(body = {}) {
       rsvpUrl: rsvpUrl || null,
       signupInApp,
       joinUrl: joinUrl || null,
+      capacity,
       published: body.published !== false,
     },
   }
