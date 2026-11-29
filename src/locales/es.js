@@ -2,6 +2,7 @@
 // a missing key shows in English. Written for students and families: informal
 // "tú". Have a native speaker review before relying on it for anything formal.
 export default {
+  "VolunTrack is down for maintenance right now. Some things may not load or save until it is back. Hours you log stay on this device and are sent once it is back.": "VolunTrack está en mantenimiento en este momento. Puede que algunas cosas no carguen o no se guarden hasta que vuelva. Las horas que registres se quedan en este dispositivo y se envían cuando vuelva.",
   "Volunteer hour tracker": "Registro de horas de voluntariado",
   "Contact": "Contacto",
   "System Status": "Estado del sistema",

@@ -81,6 +81,9 @@ jobs:
         run: |
           ok=$(curl -s --max-time 60 "$HEALTH_URL" | jq -r '.checks.database.ok // false')
           if [ "$ok" != "true" ]; then
-            echo "::error::The backend is up but its database is not answering ($HEALTH_URL)"
-            exit 1
+            # A warning, not a failure (#1061): /health already opens the
+            # Database incident and emails the admin once, so a red run (and
+            # its own email) every few hours until it's back adds nothing.
+            echo "::warning::The backend is up but its database is not answering ($HEALTH_URL)"
+            exit 0
           fi

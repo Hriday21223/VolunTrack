@@ -18,6 +18,7 @@ import { readWelcomePending } from '@/lib/welcome.js'
 import About from '@/pages/About.jsx'
 import AppLock from '@/components/AppLock.jsx'
 import SlowServerNotice from '@/components/SlowServerNotice.jsx'
+import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
@@ -244,6 +245,7 @@ export default function App() {
           <DataProvider>
             <Shell />
             <SlowServerNotice />
+            <MaintenanceNotice />
             {/* Vercel Analytics counts website visits; inside the apps its
                 script isn't served, and the stores' privacy forms are simpler
                 with nothing collected. */}

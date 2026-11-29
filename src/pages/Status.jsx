@@ -88,6 +88,8 @@ export default function Status() {
   const [online, setOnline] = useState(navigator.onLine)
   const [swStatus, setSwStatus] = useState('checking')
   const [incidents, setIncidents] = useState([])
+  // null = the list couldn't load (e.g. the database is down, #1061).
+  const [incidentsLoaded, setIncidentsLoaded] = useState(true)
   useEffect(() => {
     // Replace, not push: a typo'd URL shouldn't leave a history entry that
     // sends the visitor straight back to it when they press back. A correctly
@@ -189,6 +191,7 @@ export default function Status() {
     const loadIncidents = async () => {
       const result = await getIncidents()
       if (result) setIncidents(result)
+      setIncidentsLoaded(Boolean(result))
     }
     loadIncidents()
     const id = setInterval(loadIncidents, POLL_MS)
@@ -481,7 +484,9 @@ export default function Status() {
             <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
               Besides the checks on the Overview tab, an automated test opens the live site every 6 hours, including signing in and loading the main pages. Anything that fails twice in a row is listed here automatically and marked resolved once it works again.
             </p>
-            {incidents.length === 0 ? (
+            {!incidentsLoaded && incidents.length === 0 ? (
+              <div role="status" className="text-sm text-amber-700 dark:text-amber-300">The incident history can't load right now, usually because the database is down. The live checks on the Overview tab still show what's working.</div>
+            ) : incidents.length === 0 ? (
               <div className="text-sm text-earth-500 dark:text-earth-400">No incidents recorded.</div>
             ) : (
               <div className="space-y-2 max-h-96 overflow-y-auto">

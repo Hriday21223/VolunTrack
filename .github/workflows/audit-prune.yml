@@ -25,7 +25,12 @@ jobs:
         run: |
           # Deleting by age is idempotent, so a retry after a Render cold-start
           # connection failure is always safe.
-          curl -fsS -X POST \
+          body="$(mktemp)"
+          code=$(curl -sS -X POST -o "$body" -w '%{http_code}' \
             --connect-timeout 30 --retry 2 --retry-delay 30 --max-time 300 \
             -H "x-cron-key: ${{ secrets.CRON_SECRET }}" \
-            "${{ vars.PUBLIC_BACKEND_URL }}/api/audit/internal/prune"
+            "${{ vars.PUBLIC_BACKEND_URL }}/api/audit/internal/prune") || code=000
+          echo "HTTP $code"; cat "$body"; echo
+          # 503 + maintenance: the database is down (#1061); skip quietly.
+          if [ "$code" = 503 ] && grep -q '"maintenance":true' "$body"; then echo "::warning::VolunTrack is down for maintenance; skipped this run."; exit 0; fi
+          case "$code" in 2??) exit 0 ;; *) echo "::error::unexpected HTTP $code from the audit prune endpoint."; exit 1 ;; esac

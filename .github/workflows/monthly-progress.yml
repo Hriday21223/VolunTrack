@@ -51,6 +51,9 @@ jobs:
               "$url") || code=000
             echo "HTTP $code"
             cat "$body"; echo
+            # 503 + maintenance: the database is down or MAINTENANCE_MODE is on
+            # (#1061). Skip this run quietly instead of failing and emailing.
+            if [ "$code" = 503 ] && grep -q '"maintenance":true' "$body"; then echo "::warning::VolunTrack is down for maintenance; skipped this run."; exit 0; fi
             case "$code" in
               2??)
                 # A run with nobody to email is a legitimate success, but a
