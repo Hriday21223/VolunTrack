@@ -68,12 +68,17 @@ export default function SchoolEventsPanel() {
     } catch (e2) { setMsg({ ok: false, text: e2.message }) } finally { setBusy(false) }
   }
 
+  // Removing an event with sign-ups (#1085): email them it's cancelled.
+  const [notifyOnRemove, setNotifyOnRemove] = useState(true)
+  const [removeNote, setRemoveNote] = useState('')
   const remove = async (id) => {
     setConfirmId(null); setBusy(true)
     try {
-      const r = await fetch(`${base}/${encodeURIComponent(id)}`, { method: 'DELETE', headers: headers() })
-      if (!r.ok) throw new Error('Could not remove the event.')
-      setMsg({ ok: true, text: 'Event removed.' })
+      const r = await fetch(`${base}/${encodeURIComponent(id)}`, { method: 'DELETE', headers: headers(), body: JSON.stringify({ notify: notifyOnRemove, note: removeNote }) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || 'Could not remove the event.')
+      setRemoveNote('')
+      setMsg({ ok: true, text: d.emailed ? `Event removed. Emailing the ${d.emailed} ${d.emailed === 1 ? 'person' : 'people'} who signed up that it’s cancelled.` : 'Event removed.' })
       load()
     } catch (e) { setMsg({ ok: false, text: e.message }) } finally { setBusy(false) }
   }
@@ -214,12 +219,20 @@ export default function SchoolEventsPanel() {
                     {ev.published && <button type="button" onClick={() => copyLink(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> {copied === ev.id ? 'Copied' : 'Copy link'}</button>}
                     <button type="button" onClick={() => edit(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit</button>
                     {confirmId === ev.id ? (
-                      <>
-                        <button type="button" onClick={() => remove(ev.id)} disabled={busy} className="btn-sm bg-red-600 text-white hover:bg-red-700">Remove</button>
-                        <button type="button" onClick={() => setConfirmId(null)} className="btn-ghost btn-sm">Cancel</button>
-                      </>
+                      <div className="w-full sm:w-80 space-y-2 rounded-lg border border-red-400/40 p-3">
+                        {ev.signupInApp && upcoming && (ev.signedUp || 0) + (ev.waitlisted || 0) > 0 && (
+                          <>
+                            <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={notifyOnRemove} onChange={(e) => setNotifyOnRemove(e.target.checked)} /> <span>Email the {(ev.signedUp || 0) + (ev.waitlisted || 0)} {(ev.signedUp || 0) + (ev.waitlisted || 0) === 1 ? 'person' : 'people'} who signed up that it’s cancelled</span></label>
+                            {notifyOnRemove && <textarea className="input text-sm" rows={2} maxLength={1000} placeholder="Add a note (optional), e.g. why, or a new date" value={removeNote} onChange={(e) => setRemoveNote(e.target.value)} />}
+                          </>
+                        )}
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => remove(ev.id)} disabled={busy} className="btn-sm bg-red-600 text-white hover:bg-red-700">Remove event</button>
+                          <button type="button" onClick={() => setConfirmId(null)} className="btn-ghost btn-sm">Keep it</button>
+                        </div>
+                      </div>
                     ) : (
-                      <button type="button" onClick={() => setConfirmId(ev.id)} className="btn-ghost btn-sm text-red-400 inline-flex items-center gap-1" aria-label={`Remove ${ev.title}`}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
+                      <button type="button" onClick={() => { setConfirmId(ev.id); setNotifyOnRemove(true); setRemoveNote('') }} className="btn-ghost btn-sm text-red-400 inline-flex items-center gap-1" aria-label={`Remove ${ev.title}`}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /></button>
                     )}
                   </div>
                 </li>

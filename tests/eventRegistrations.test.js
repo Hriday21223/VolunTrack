@@ -84,3 +84,15 @@ test('calendar: Google link and .ics with the right times; email has calendar an
   assert.match(html, /cancel=1/)
   assert.match(waitlistEmail({ ev, name: 'Ann', ticket: 'c'.repeat(32), position: 2 }).html, /waitlist \(number 2\)/)
 })
+
+test('cancel emails: the person who cancelled, and everyone when the event is cancelled', async () => {
+  const { cancelledEmail, eventCancelledEmail } = await import('../server/eventRegistrations.js')
+  const ev = { id: 'sev_9', title: 'Demo', starts_at: '2026-12-01T22:00:00Z', duration_minutes: 30, time_zone: 'America/Chicago', mode: 'in_person' }
+  const a = cancelledEmail({ ev, name: 'Ann Lee', wasWaitlisted: false })
+  assert.match(a.subject, /Your spot is cancelled/)
+  assert.match(a.html, /events\?id=sev_9/)
+  assert.match(cancelledEmail({ ev, name: 'Ann', wasWaitlisted: true }).subject, /left the waitlist/)
+  const b = eventCancelledEmail({ ev, name: 'Ann', note: 'New date <soon>' })
+  assert.match(b.subject, /^Cancelled: Demo/)
+  assert.match(b.html, /New date &lt;soon&gt;/)
+})
