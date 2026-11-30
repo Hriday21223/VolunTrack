@@ -77,6 +77,16 @@ export function siteUrl() {
   return (process.env.FRONTEND_URL || '').split(',')[0].trim().replace(/\/$/, '')
 }
 
+// The ticket's QR code as a picture on our own address (#1083), so it shows
+// inside the email: Gmail and Outlook block pictures built into the email.
+export function ticketQrUrl(ticket) {
+  return `${siteUrl()}/api/events/ticket/${ticket}/qr.png`
+}
+
+export async function ticketQrPng(ticket) {
+  return QRCode.toBuffer(ticketLink(ticket), { width: 480, margin: 2 })
+}
+
 export function ticketLink(ticket) {
   return `${siteUrl()}/events/ticket?t=${ticket}`
 }
@@ -140,7 +150,9 @@ ${extras}
 ${emailFooterHtml('en')}`
     : `<p>Hi ${first},</p>
 <p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} at ${escapeHtml(ev.place || '')}.</p>
-<p><strong>Your ticket:</strong> show the QR code (attached, and on your <a href="${escapeHtml(link)}">ticket page</a>) when you arrive.</p>
+<p><strong>Your ticket:</strong> show this QR code when you arrive.</p>
+<p style="text-align:center;margin:16px 0"><a href="${escapeHtml(link)}"><img src="${escapeHtml(ticketQrUrl(ticket))}" width="220" height="220" alt="Your ticket QR code" style="display:inline-block;width:220px;height:220px;border:8px solid #ffffff;border-radius:8px;background:#ffffff"></a></p>
+<p style="font-size:13px;color:#555">No picture? Your email app may be hiding images: open your <a href="${escapeHtml(link)}">ticket page</a>, or the attached <strong>ticket-qr.png</strong>.</p>
 <p><strong>Your check-in PIN: <span style="font-family:monospace;font-size:18px;letter-spacing:2px">${pin}</span></strong><br>If you can’t show the QR code, tell us your name and this PIN. Keep it to yourself.</p>
 ${extras}
 ${emailFooterHtml('en')}`
@@ -153,7 +165,7 @@ export async function sendRegistrationEmail({ to, ev, name, ticket, pin, fromWai
   const html = fromWaitlist ? `<p><strong>Good news: a spot opened up and it’s yours.</strong></p>\n${body}` : body
   const ics = { name: 'event.ics', content: calendarParts(ev, link).ics }
   if (ev.mode === 'online') return sendEmail({ to, subject, html, priority: 'high', attachments: [ics] })
-  const png = await QRCode.toBuffer(link, { width: 480, margin: 2 })
+  const png = await ticketQrPng(ticket)
   return sendEmail({ to, subject, html, priority: 'high', attachments: [{ name: 'ticket-qr.png', content: png }, ics] })
 }
 
