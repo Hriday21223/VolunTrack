@@ -24,6 +24,8 @@ export const DISALLOWED_PATHS = [
   '/events/ticket',
   // The admin's door screen (#1076).
   '/events/checkin/',
+  // The self check-in kiosk (#1087).
+  '/events/kiosk/',
   // A volunteer's join page for an online task (#1075).
   '/online/',
   '/handover',
