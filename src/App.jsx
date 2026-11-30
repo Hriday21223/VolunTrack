@@ -37,6 +37,7 @@ const ForSchools = lazy(() => import('@/pages/ForSchools.jsx'))
 const SchoolEvent = lazy(() => import('@/pages/SchoolEvent.jsx'))
 const EventTicket = lazy(() => import('@/pages/EventTicket.jsx'))
 const EventCheckinDesk = lazy(() => import('@/pages/EventCheckinDesk.jsx'))
+const EventKiosk = lazy(() => import('@/pages/EventKiosk.jsx'))
 const Developers = lazy(() => import('@/pages/Developers.jsx'))
 const JoinSchool = lazy(() => import('@/pages/JoinSchool.jsx'))
 const SchoolFlyer = lazy(() => import('@/pages/SchoolFlyer.jsx'))
@@ -170,6 +171,7 @@ function Shell() {
           <Route path="/events"          element={<SchoolEvent />} />
           <Route path="/events/ticket"   element={<EventTicket />} />
           <Route path="/events/checkin/:id" element={<AdminProtected><EventCheckinDesk /></AdminProtected>} />
+          <Route path="/events/kiosk/:id" element={<AdminProtected><EventKiosk /></AdminProtected>} />
           <Route path="/developers"      element={<Developers />} />
           <Route path="/join/:code"      element={<JoinSchool />} />
           <Route path="/invite/:code"    element={<InviteLanding />} />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Html5Qrcode } from 'html5-qrcode'
-import { ArrowLeft, ScanLine, Search, CheckCircle2, XCircle, KeyRound, RotateCcw, Mail, CameraOff, Clock, Video, MapPin, Users } from 'lucide-react'
+import { ArrowLeft, ScanLine, Search, CheckCircle2, XCircle, KeyRound, RotateCcw, Mail, CameraOff, Clock, Video, MapPin, Users, Tablet } from 'lucide-react'
 import { eventWhen } from '@/lib/schoolEvents.js'
 
 // /events/checkin/:id (#1076): the door screen for one of our events for
@@ -242,6 +242,11 @@ export default function EventCheckinDesk() {
             <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-amber-300">{online ? 'Online check-in' : 'Check-in'}</p>
             <h1 className="font-bold leading-tight truncate">{ev?.title || 'Loading…'}</h1>
           </div>
+          {ev && ev.mode !== 'online' && (
+            <Link to={`/events/kiosk/${encodeURIComponent(id)}`} className="shrink-0 rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm inline-flex items-center gap-1" title="Turn this tablet into a self check-in kiosk">
+              <Tablet className="w-4 h-4" aria-hidden="true" /> Kiosk
+            </Link>
+          )}
         </div>
         <div className="h-1 bg-white/10"><div className="h-1 bg-emerald-400 transition-all" style={{ width: `${pct}%` }} /></div>
       </header>
