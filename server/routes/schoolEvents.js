@@ -9,7 +9,7 @@ import { verifyTurnstile } from '../turnstile.js'
 import {
   readRegistration, newTicket, newPin, ticketHash, pinHash, ticketFromScan, TICKET_RE,
   sendRegistrationEmail, pruneEventRegistrations, checkInWithPin, markCheckedIn, ROLES, joinWindow,
-  sendWaitlistEmail, promoteWaitlist,
+  sendWaitlistEmail, promoteWaitlist, ticketQrPng,
 } from '../eventRegistrations.js'
 
 // Events for schools and organizations (#995), at /api/events. The admin
@@ -300,6 +300,29 @@ router.get('/ticket/:ticket', limiter, requireDb, async (req, res) => {
   } catch (err) {
     console.error('ticket failed:', err.message)
     return res.status(500).json({ error: 'Could not load the ticket.' })
+  }
+})
+
+// GET /api/events/ticket/:ticket/qr.png — the QR picture shown inside the
+// ticket email (#1083). Only for a confirmed, in-person ticket; the ticket in
+// the address is the same secret as the ticket link.
+const qrLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false })
+router.get('/ticket/:ticket/qr.png', qrLimiter, requireDb, async (req, res) => {
+  if (!TICKET_RE.test(req.params.ticket)) return res.status(404).end()
+  try {
+    const { rows } = await query(
+      `SELECT 1 FROM school_event_registrations r JOIN school_events e ON e.id = r.event_id
+        WHERE r.ticket_hash = $1 AND r.status = 'confirmed' AND e.mode = 'in_person'`,
+      [ticketHash(req.params.ticket)],
+    )
+    if (!rows[0]) return res.status(404).end()
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'private, max-age=86400')
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin')
+    return res.send(await ticketQrPng(req.params.ticket))
+  } catch (err) {
+    console.error('ticket QR failed:', err.message)
+    return res.status(500).end()
   }
 })
 
