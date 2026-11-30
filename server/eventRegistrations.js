@@ -234,6 +234,49 @@ export async function promoteWaitlist(eventId) {
   return promoted
 }
 
+// (#1085) The person cancelled their spot or left the waitlist.
+export function cancelledEmail({ ev, name, wasWaitlisted }) {
+  const first = escapeHtml(String(name).split(' ')[0])
+  const page = `${siteUrl()}/events?id=${encodeURIComponent(ev.id)}`
+  const html = `<p>Hi ${first},</p>
+<p>${wasWaitlisted ? 'You’ve left the waitlist for' : 'You’ve cancelled your spot at'} <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))}. Your ${ev.mode === 'online' ? 'join page' : 'ticket'} no longer works.</p>
+<p>Changed your mind? <a href="${escapeHtml(page)}">Sign up again</a> while there’s room.</p>
+<p>If you didn’t cancel this, reply to this email and we’ll sort it out.</p>
+${emailFooterHtml('en')}`
+  return { subject: `${wasWaitlisted ? 'You left the waitlist' : 'Your spot is cancelled'}: ${ev.title}`, html }
+}
+
+export async function sendCancelledEmail({ to, ev, name, wasWaitlisted }) {
+  const { subject, html } = cancelledEmail({ ev, name, wasWaitlisted })
+  return sendEmail({ to, subject, html })
+}
+
+// (#1085) We cancelled the event: one email per person who signed up,
+// with the admin's note if they wrote one.
+export function eventCancelledEmail({ ev, name, note }) {
+  const first = escapeHtml(String(name).split(' ')[0])
+  const html = `<p>Hi ${first},</p>
+<p>We’re sorry: <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} is <strong>cancelled</strong>. Your ${ev.mode === 'online' ? 'join page' : 'ticket'} no longer works, and you don’t need to do anything.</p>
+${note ? `<p>${escapeHtml(note).replace(/\n/g, '<br>')}</p>` : ''}
+<p>See our <a href="${escapeHtml(`${siteUrl()}/events`)}">other events</a>, or reply to this email with any questions.</p>
+${emailFooterHtml('en')}`
+  return { subject: `Cancelled: ${ev.title}`, html }
+}
+
+// Sends after the admin's request has been answered, a few at a time, so a
+// big list doesn't hold the request open or hit the provider all at once.
+export function sendEventCancelledEmails({ ev, people, note }) {
+  ;(async () => {
+    for (let i = 0; i < people.length; i += 5) {
+      await Promise.all(people.slice(i, i + 5).map(async (p) => {
+        if (p.email.endsWith('@test.com')) { console.log(`[dev] event cancelled email for ${p.email} not sent (test address)`); return }
+        const { subject, html } = eventCancelledEmail({ ev, name: p.name, note })
+        await sendEmail({ to: p.email, subject, html }).catch((e) => console.error('event cancelled email failed:', e.message))
+      }))
+    }
+  })()
+}
+
 // Sign-ups are kept KEEP_DAYS after their event, then deleted. Run on each
 // sign-up, since there's no job runner; cheap with the event index.
 export async function pruneEventRegistrations() {

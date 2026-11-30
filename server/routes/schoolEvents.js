@@ -9,7 +9,7 @@ import { verifyTurnstile } from '../turnstile.js'
 import {
   readRegistration, newTicket, newPin, ticketHash, pinHash, ticketFromScan, TICKET_RE,
   sendRegistrationEmail, pruneEventRegistrations, checkInWithPin, markCheckedIn, ROLES, joinWindow,
-  sendWaitlistEmail, promoteWaitlist, ticketQrPng,
+  sendWaitlistEmail, promoteWaitlist, ticketQrPng, sendCancelledEmail, sendEventCancelledEmails,
 } from '../eventRegistrations.js'
 
 // Events for schools and organizations (#995), at /api/events. The admin
@@ -165,11 +165,24 @@ router.patch('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req,
   }
 })
 
+// DELETE /api/events/admin/:id { notify?, note? } — removes the event. With
+// notify (#1085), everyone signed up or waiting is emailed that it's
+// cancelled first (only while it hasn't ended), with the admin's note.
 router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const notify = req.body?.notify === true
+  const note = String(req.body?.note || '').trim().slice(0, 1000)
   try {
-    const { rowCount } = await query('DELETE FROM school_events WHERE id = $1', [req.params.id])
-    if (!rowCount) return res.status(404).json({ error: 'Event not found.' })
-    return res.json({ ok: true })
+    const { rows: evs } = await query('SELECT * FROM school_events WHERE id = $1', [req.params.id])
+    const ev = evs[0]
+    if (!ev) return res.status(404).json({ error: 'Event not found.' })
+    let people = []
+    if (notify && new Date(ev.starts_at).getTime() + ev.duration_minutes * 60000 > Date.now()) {
+      const { rows } = await query('SELECT name, email FROM school_event_registrations WHERE event_id = $1', [ev.id])
+      people = rows
+    }
+    await query('DELETE FROM school_events WHERE id = $1', [ev.id])
+    if (people.length) sendEventCancelledEmails({ ev, people, note })
+    return res.json({ ok: true, emailed: people.length })
   } catch (error) {
     console.error('delete event failed:', error)
     return res.status(500).json({ error: 'Could not remove the event.' })
@@ -363,11 +376,15 @@ router.post('/ticket/:ticket/cancel', limiter, requireDb, async (req, res) => {
       `DELETE FROM school_event_registrations r USING school_events e
         WHERE r.event_id = e.id AND r.ticket_hash = $1 AND r.checked_in_at IS NULL
           AND e.starts_at + make_interval(mins => e.duration_minutes) > now()
-        RETURNING r.status, e.id AS event_id`,
+        RETURNING r.status, r.name, r.email, e.*`,
       [ticketHash(req.params.ticket)],
     )
     if (!rows[0]) return res.status(409).json({ error: 'This can’t be cancelled: it was cancelled already, you’re checked in, or the event is over.' })
-    if (rows[0].status === 'confirmed') promoteWaitlist(rows[0].event_id).catch((e) => console.error('waitlist after cancel failed:', e.message))
+    const gone = rows[0]
+    if (gone.status === 'confirmed') promoteWaitlist(gone.id).catch((e) => console.error('waitlist after cancel failed:', e.message))
+    // A "you've cancelled" email (#1085).
+    if (gone.email.endsWith('@test.com')) console.log(`[dev] cancelled email for ${gone.email} not sent (test address)`)
+    else sendCancelledEmail({ to: gone.email, ev: gone, name: gone.name, wasWaitlisted: gone.status === 'waitlisted' }).catch((e) => console.error('cancelled email failed:', e.message))
     return res.json({ ok: true })
   } catch (err) {
     console.error('cancel sign-up failed:', err)
