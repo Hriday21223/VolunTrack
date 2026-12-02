@@ -10,7 +10,7 @@ import { cleanProofLink } from '../proofLink.js'
 import { uid } from '../ids.js'
 import { keyBelongsTo } from '../storage/s3.js'
 import { emailHash } from '../transcript.js'
-import { validateLogAgainstPolicy, sanitizeCustomFieldValues, isLockedDate, lockedMessage, autoApproveReason, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from '../requirements.js'
+import { validateLogAgainstPolicy, sanitizeCustomFieldValues, isLockedDate, lockedMessage, autoApproveReason, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR, isParentEmail, PARENT_EMAIL_AS_SUPERVISOR } from '../requirements.js'
 import { policyForUser, hoursLoggedOn } from '../policy.js'
 import { paperScanAvailable, scanPaperLog } from '../paperScan.js'
 import { recordLogEvent } from '../logHistory.js'
@@ -140,14 +140,22 @@ router.post('/scan', requireAuth('student', 'volunteer'), scanLimiter, requireDb
   }
 })
 
-// The supervisor email can't be the account's own (requirements.js isOwnEmail).
-async function ownEmailAsSupervisor(userId, supervisorEmail) {
-  if (!supervisorEmail || typeof supervisorEmail !== 'string' || supervisorEmail === 'on-file') return false
+// The supervisor email can't be the account's own (requirements.js isOwnEmail),
+// nor a linked parent's or the parent-consent email (#1095). Returns the
+// message to send back, or null when the email is fine.
+async function supervisorEmailProblem(userId, supervisorEmail) {
+  if (!supervisorEmail || typeof supervisorEmail !== 'string' || supervisorEmail === 'on-file') return null
   try {
-    const { rows } = await query('SELECT email FROM users WHERE id = $1', [userId])
-    return isOwnEmail(supervisorEmail, rows[0]?.email)
+    const { rows } = await query('SELECT email, parent_consent_email FROM users WHERE id = $1', [userId])
+    if (isOwnEmail(supervisorEmail, rows[0]?.email)) return OWN_EMAIL_AS_SUPERVISOR
+    const { rows: parents } = await query(
+      'SELECT u.email FROM parent_child_links l JOIN users u ON u.id = l.parent_id WHERE l.child_id = $1',
+      [userId],
+    )
+    if (isParentEmail(supervisorEmail, [rows[0]?.parent_consent_email, ...parents.map((p) => p.email)])) return PARENT_EMAIL_AS_SUPERVISOR
+    return null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -168,7 +176,7 @@ router.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
   if (hoursNum > MAX_HOURS_PER_ENTRY) {
     return res.status(400).json({ error: `One entry can be at most ${MAX_HOURS_PER_ENTRY} hours.` })
   }
-  if (await ownEmailAsSupervisor(req.auth.sub, supervisorEmail)) return res.status(400).json({ error: OWN_EMAIL_AS_SUPERVISOR, field: 'supervisorEmail' })
+  { const bad = await supervisorEmailProblem(req.auth.sub, supervisorEmail); if (bad) return res.status(400).json({ error: bad, field: 'supervisorEmail' }) }
   const textError = logTextError(req.body)
   if (textError) return res.status(400).json({ error: textError })
   const proofLink = cleanProofLink(req.body.proofLink)
@@ -292,7 +300,7 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
     }
 
     const { date, activity, category, hours, notes, reflection, location, orgName, supervisorName, supervisorEmail, taskId, customFields, hasLocalProof } = req.body
-    if (await ownEmailAsSupervisor(req.auth.sub, supervisorEmail)) return res.status(400).json({ error: OWN_EMAIL_AS_SUPERVISOR, field: 'supervisorEmail' })
+    { const bad = await supervisorEmailProblem(req.auth.sub, supervisorEmail); if (bad) return res.status(400).json({ error: bad, field: 'supervisorEmail' }) }
     const signoff = signoffFlags(req.body)
     const patchSkills = cleanSkills(req.body.skills)
     // Optional text a student can empty out. COALESCE alone treats an empty

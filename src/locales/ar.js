@@ -4106,6 +4106,7 @@ export default {
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "يمكن لأي شخص الآن تصفّح فرص التطوع على موقعنا والتسجيل باسمه وبريده فقط دون حساب. ويصله شارة المتطوع بالبريد.",
   "People without an account can now sign up for your events from our website. After the event, add their time in and out on My Tasks to email them a certificate and a signed record.": "يمكن الآن لمن ليس لديهم حساب التسجيل في فعالياتك من موقعنا. بعد الفعالية، أضف وقت حضورهم وانصرافهم في «مهامي» لنرسل لهم شهادة وسجلًا موقّعًا.",
   "Use your supervisor’s email, not your own. They’re the one who confirms your hours.": "استخدم بريد مشرفك، لا بريدك. فهو من يؤكد ساعاتك.",
+  "Use your supervisor’s email, not a parent’s. A family member can’t confirm your hours.": "استخدم بريد المشرف، لا بريد أحد والديك. لا يمكن لأحد أفراد العائلة تأكيد ساعاتك.",
   "Open my join page": "افتح صفحة الانضمام الخاصة بي",
   "Meeting link (Zoom, Google Meet…), private": "رابط الاجتماع (Zoom أو Google Meet…)، خاص",
   "Only approved volunteers get it, on their own join page, which shows it 10 minutes before the start. Joining checks them in. Needs a start time.": "يحصل عليه المتطوعون المقبولون فقط، في صفحة الانضمام الخاصة بهم، التي تُظهره قبل البدء بعشر دقائق. الانضمام يسجّل حضورهم. يلزم وقت للبدء.",

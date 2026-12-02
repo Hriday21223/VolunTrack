@@ -894,6 +894,12 @@ export function emailAllowedBySignIn(policy, email) {
 // with. Compared loosely, so "Name+1@Gmail.com" or "n.a.m.e@gmail.com" for
 // name@gmail.com doesn't get past it. Shared with the Log Hours form via @policy.
 export const OWN_EMAIL_AS_SUPERVISOR = 'Use your supervisor’s email, not your own. They’re the one who confirms your hours.'
+// Nor a linked parent's (#1095): family can't vouch for a student's hours.
+export const PARENT_EMAIL_AS_SUPERVISOR = 'Use your supervisor’s email, not a parent’s. A family member can’t confirm your hours.'
+export function isParentEmail(supervisorEmail, parentEmails) {
+  if (!supervisorEmail) return false
+  return (parentEmails || []).some((p) => p && emailKey(p) === emailKey(supervisorEmail))
+}
 export function emailKey(email) {
   const e = String(email || '').trim().toLowerCase()
   const at = e.lastIndexOf('@')
