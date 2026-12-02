@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ShieldCheck, UserPlus, History, Copy, Check, RefreshCw } from 'lucide-react'
+import { ShieldCheck, UserPlus, History, Copy, Check, RefreshCw, KeyRound } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -21,6 +21,10 @@ export default function AdminTeamCard() {
   const [activity, setActivity] = useState([])
   const [who, setWho] = useState('')
   const [loadingLog, setLoadingLog] = useState(false)
+  const [pinEmail, setPinEmail] = useState('')
+  const [pinFound, setPinFound] = useState(null) // { id, name, email, hasPin }
+  const [pinMsg, setPinMsg] = useState(null) // { text, ok }
+  const [confirmPin, setConfirmPin] = useState(null)
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +87,33 @@ export default function AdminTeamCard() {
     </div>
   )
 
+  // Unlock PIN (#1089): remove a forgotten one so they can set a new one.
+  const findPin = async (e) => {
+    e.preventDefault()
+    setPinMsg(null); setPinFound(null); setConfirmPin(null)
+    const res = await fetch(`${base}/unlock-pin?email=${encodeURIComponent(pinEmail.trim())}`, { headers: headers() })
+    const d = await res.json().catch(() => ({}))
+    if (!res.ok) return setPinMsg({ text: d.error || 'Could not look up that account.', ok: false })
+    setPinFound(d)
+  }
+  const removePin = async (id, label) => {
+    setConfirmPin(null)
+    const res = await fetch(`${base}/unlock-pin/${encodeURIComponent(id)}`, { method: 'DELETE', headers: headers() })
+    const d = await res.json().catch(() => ({}))
+    if (!res.ok) return setPinMsg({ text: d.error || 'Could not remove the PIN.', ok: false })
+    setPinMsg({ text: `Removed the unlock PIN for ${label}. They can set a new one in Settings.`, ok: true })
+    setPinFound((f) => (f && f.id === id ? { ...f, hasPin: false } : f))
+    load()
+  }
+  const RemovePinButton = ({ id, label }) => (confirmPin === id ? (
+    <span className="flex gap-1">
+      <button type="button" onClick={() => removePin(id, label)} className="btn-sm bg-red-600 text-white hover:bg-red-700">Remove PIN</button>
+      <button type="button" onClick={() => setConfirmPin(null)} className="btn-sm btn-ghost">Keep</button>
+    </span>
+  ) : (
+    <button type="button" onClick={() => setConfirmPin(id)} className="text-xs text-earth-400 hover:text-earth-200 inline-flex items-center gap-1"><KeyRound className="w-3 h-3" aria-hidden="true" /> Remove PIN</button>
+  ))
+
   const cancelInvite = async (id) => {
     await fetch(`${base}/invite/${id}`, { method: 'DELETE', headers: headers() })
     load()
@@ -104,9 +135,10 @@ export default function AdminTeamCard() {
           <li key={a.id} className="py-2.5 flex flex-wrap items-center gap-x-4 gap-y-1">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{a.name}{a.main && <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-300">Main admin</span>}</p>
-              <p className="text-xs text-earth-500">{a.email} · {a.twoStep ? 'Two-step on' : 'Two-step not set up yet'}{a.main ? ' · Can use everything' : ''}</p>
+              <p className="text-xs text-earth-500">{a.email} · {a.twoStep ? 'Two-step on' : 'Two-step not set up yet'} · {a.hasPin ? 'Unlock PIN set' : 'No unlock PIN'}{a.main ? ' · Can use everything' : ''}</p>
               {!a.main && <Areas value={a.permissions || []} onChange={(p) => setPermissions(a.id, p)} />}
             </div>
+            {a.hasPin && <RemovePinButton id={a.id} label={a.name} />}
             {!a.main && (confirmRemove === a.id ? (
               <span className="flex gap-1">
                 <button onClick={() => remove(a.id)} className="btn-sm bg-red-600 text-white hover:bg-red-700">Remove</button>
@@ -155,6 +187,25 @@ export default function AdminTeamCard() {
         </div>
       )}
       {err && <p role="alert" className="text-sm text-red-500 mb-2">{err}</p>}
+
+      <div className="mt-6 border-t border-earth-200 dark:border-earth-800 pt-4">
+        <h4 className="font-semibold flex items-center gap-2 mb-1"><KeyRound className="w-4 h-4" aria-hidden="true" /> Remove someone’s unlock PIN</h4>
+        <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">For anyone who forgot theirs: type the email on their account. They get an email saying it was removed, and can set a new one in Settings. Their password keeps working.</p>
+        <form onSubmit={findPin} className="flex flex-wrap gap-2 items-end">
+          <div className="flex-1 min-w-[14rem]">
+            <label className="label" htmlFor="at-pin-email">Their email</label>
+            <input id="at-pin-email" type="email" className="input" maxLength={254} value={pinEmail} onChange={(e) => { setPinEmail(e.target.value); setPinFound(null); setPinMsg(null) }} />
+          </div>
+          <button type="submit" disabled={!pinEmail.trim()} className="btn-ghost btn-sm">Find</button>
+        </form>
+        {pinFound && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="flex-1 min-w-0"><b>{pinFound.name || pinFound.email}</b> <span className="text-earth-500">{pinFound.email} · {pinFound.hasPin ? 'Unlock PIN set' : 'No unlock PIN'}</span></span>
+            {pinFound.hasPin && <RemovePinButton id={pinFound.id} label={pinFound.name || pinFound.email} />}
+          </div>
+        )}
+        {pinMsg && <p role={pinMsg.ok ? 'status' : 'alert'} className={`text-sm mt-2 ${pinMsg.ok ? 'text-brand-500' : 'text-red-500'}`}>{pinMsg.text}</p>}
+      </div>
 
       <div className="mt-6 border-t border-earth-200 dark:border-earth-800 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">

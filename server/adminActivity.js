@@ -49,6 +49,8 @@ const LABELS = [
   ['GET', /^\/api\/registration-codes\//, 'Opened Invites & codes'],
   ['POST', /^\/api\/admin\/test-accounts\/sign-in/, 'Signed in as a test account'],
   [null, /^\/api\/admin\/test-accounts/, 'Opened test accounts'],
+  ['DELETE', /^\/api\/admin\/team\/unlock-pin\//, 'Removed someone’s unlock PIN'],
+  ['GET', /^\/api\/admin\/team\/unlock-pin/, 'Looked up an account’s unlock PIN'],
   [null, /^\/api\/admin\/team\/[^/]+\/permissions/, 'Changed an admin’s access'],
   [null, /^\/api\/admin\/team/, 'Admin team'],
   ['GET', /^\/api\/stats\/admin/, 'Opened Users'],
