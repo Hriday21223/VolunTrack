@@ -688,9 +688,11 @@ export async function sendParentAccountEmail({ to, childName, setupToken = null,
     ? `<p>Thank you for approving <strong>${escapeHtml(childName)}</strong>'s VolunTrack account. We also made you a parent account, linked to theirs, so you can see the hours they log and OK the tasks they sign up for.</p>
 <p><a href="${site}/parent-setup?token=${setupToken}">Choose your password</a></p>
 <p>The link works once and expires in ${days} days. Your email to sign in is <strong>${escapeHtml(to)}</strong>. When you first sign in, you'll review our Terms and Privacy Policy. If the link has expired, use <em>Forgot password</em> on the sign-in page.</p>
+<p><strong>Next:</strong> add an emergency contact for ${escapeHtml(String(childName || '').split(' ')[0] || 'your child')}. Only a parent can, and organizers see it on the check-in list around the day of an event. After you sign in, find <em>Emergency contact</em> on your dashboard.</p>
 <p>Didn't approve a child's account? Ignore this email and contact us.</p>`
     : `<p>Thank you for approving <strong>${escapeHtml(childName)}</strong>'s VolunTrack account. It is now linked to your VolunTrack parent account, so you can see the hours they log and OK the tasks they sign up for.</p>
-<p><a href="${site}/login">Sign in to VolunTrack</a></p>`
+<p><a href="${site}/login">Sign in to VolunTrack</a></p>
+<p><strong>One more thing:</strong> add an emergency contact for ${escapeHtml(String(childName || '').split(' ')[0] || 'your child')}. Only a parent can, and organizers see it on the check-in list around the day of an event. After you sign in, find <em>Emergency contact</em> on your dashboard.</p>`
   return sendEmail({
     priority: 'high',
     to,
