@@ -3632,6 +3632,8 @@ export default {
   "Unlock PIN saved.": "解锁 PIN 已保存。",
   "Could not remove the PIN.": "无法删除 PIN。",
   "Unlock PIN removed.": "解锁 PIN 已删除。",
+  "Can’t be removed while under 13": "未满 13 岁前无法移除",
+  "Can be removed from {date}, when they turn 13": "{date} 满 13 岁后可移除",
   "Choose a password for {email}. Use at least 8 characters.": "为 {email} 设置密码。至少 8 个字符。",
   "Could not open the link.": "无法打开该链接。",
   "Could not set your password.": "无法设置你的密码。",

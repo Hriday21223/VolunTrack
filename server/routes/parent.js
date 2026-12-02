@@ -193,7 +193,8 @@ router.get('/my-parents', limiter, requireDb, requireAuth('student'), async (req
         ORDER BY l.created_at`,
       [req.auth.sub],
     )
-    return res.json({ parents: rows.map((r) => ({ id: r.id, name: r.name, email: r.email, linkedAt: r.linked_at, historyShared: Boolean(r.history_shared) })) })
+    const locks = await Promise.all(rows.map((r) => under13Lock(req.auth.sub, r.id).catch(() => null)))
+    return res.json({ parents: rows.map((r, i) => ({ id: r.id, name: r.name, email: r.email, linkedAt: r.linked_at, historyShared: Boolean(r.history_shared), lockedUntil: locks[i] })) })
   } catch (error) {
     console.error('my-parents fetch failed:', error)
     return res.status(500).json({ error: 'Could not load linked parents.' })
@@ -230,6 +231,8 @@ const LEAVE_PIN_MAX_ATTEMPTS = 5
 router.post('/children/:childId/leave-pin', limiter, requireDb, requireAuth('parent'), async (req, res) => {
   try {
     if (!(await isLinkedParent(req.auth.sub, req.params.childId))) return res.status(404).json({ error: 'Child not found.' })
+    const lockedUntil = await under13Lock(req.params.childId, req.auth.sub)
+    if (lockedUntil) return res.status(403).json({ error: lockedMessage(lockedUntil), lockedUntil })
     const pin = generateNumericCode(6)
     await query(
       `INSERT INTO family_leave_pins (parent_id, child_id, pin_hash, expires_at, attempts)
@@ -264,6 +267,8 @@ router.delete('/my-parents/:parentId', limiter, requireDb, requireAuth('student'
       const left = LEAVE_PIN_MAX_ATTEMPTS - counted[0].attempts
       return res.status(401).json({ error: left > 0 ? `That code isn't right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong codes. Ask your parent for a new one.', needsPin: true })
     }
+    const lockedUntil = await under13Lock(req.auth.sub, parentId)
+    if (lockedUntil) return res.status(403).json({ error: lockedMessage(lockedUntil), lockedUntil })
     await query('DELETE FROM family_leave_pins WHERE parent_id = $1 AND child_id = $2', [parentId, req.auth.sub])
     const del = await query('DELETE FROM parent_child_links WHERE parent_id = $1 AND child_id = $2', [parentId, req.auth.sub])
     if (del.rowCount === 0) return res.status(404).json({ error: 'That parent is not linked to you.' })
@@ -315,7 +320,8 @@ router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, r
     }))
 
     const contacts = await emergencyContactsFor(children.map((c) => c.id)).catch(() => new Map())
-    return res.json({ children: children.map((c) => ({ ...c, emergencyContact: contacts.get(c.id) || null })) })
+    const locks = await Promise.all(children.map((c) => under13Lock(c.id, req.auth.sub).catch(() => null)))
+    return res.json({ children: children.map((c, i) => ({ ...c, emergencyContact: contacts.get(c.id) || null, lockedUntil: locks[i] })) })
   } catch (error) {
     console.error('parent children fetch failed:', error)
     return res.status(500).json({ error: 'Could not fetch children.' })
@@ -388,6 +394,29 @@ router.get('/my-weekly-goal', limiter, requireDb, requireAuth('student'), async 
 async function isLinkedParent(parentId, childId) {
   const { rows } = await query('SELECT 1 FROM parent_child_links WHERE parent_id = $1 AND child_id = $2', [parentId, childId])
   return rows.length > 0
+}
+
+// An under-13 child's parent link stays until they turn 13 (#1103), so the
+// child is never left without the parent who approved the account. With
+// another linked parent it may go. Returns the date it unlocks ('YYYY-MM-DD',
+// or 'unknown' for an older under-13 account with no date), or null when it
+// may be removed now.
+async function under13Lock(childId, parentId) {
+  const { rows } = await query(
+    `SELECT u.under_13, to_char(u.turns_13_on, 'YYYY-MM-DD') AS turns13,
+            (SELECT COUNT(*)::int FROM parent_child_links l WHERE l.child_id = u.id AND l.parent_id <> $2) AS others
+       FROM users u WHERE u.id = $1`,
+    [childId, parentId],
+  )
+  const r = rows[0]
+  if (!r || r.under_13 !== true || r.others > 0) return null
+  if (!r.turns13) return 'unknown'
+  return r.turns13 > new Date().toISOString().slice(0, 10) ? r.turns13 : null
+}
+function lockedMessage(until) {
+  return until === 'unknown'
+    ? 'This link can’t be removed while the child is under 13. Contact us if you need help.'
+    : `This link can’t be removed until the child turns 13, on ${until}.`
 }
 
 router.put('/children/:childId/emergency-contact', limiter, requireDb, requireAuth('parent'), async (req, res) => {
@@ -614,6 +643,8 @@ router.patch('/digest-preference', limiter, requireDb, requireAuth('parent'), as
 // A parent unlinks a child.
 router.delete('/children/:childId', limiter, requireDb, requireAuth('parent'), async (req, res) => {
   try {
+    const lockedUntil = await under13Lock(req.params.childId, req.auth.sub)
+    if (lockedUntil) return res.status(403).json({ error: lockedMessage(lockedUntil), lockedUntil })
     await query(
       'DELETE FROM parent_child_links WHERE parent_id = $1 AND child_id = $2',
       [req.auth.sub, req.params.childId],

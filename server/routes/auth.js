@@ -23,7 +23,7 @@ import { recordAuditNow, AUDIT } from '../audit.js'
 import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAccountDeletedEmail,
          sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog } from '../email.js'
 import { hasPasskeys } from '../passkeys.js'
-import { checkSignupAge } from '../ageRules.js'
+import { checkSignupAge, turns13On } from '../ageRules.js'
 import { APP_LANGUAGES, requestAppLang, requestLang } from '../emailStrings.js'
 import { useSocialTicket, linkSocialLogin, randomPassword } from './authSocial.js'
 import { upcomingEventsFor, notifyEventsCancelledByDeletion } from './school.js'
@@ -238,7 +238,7 @@ function readSignup(body) {
     // Without a way to reach the parent the account could never be unlocked.
     if (!hasEmail()) return { error: 'We cannot send the approval email right now. Please try again later.', status: 503 }
   }
-  return { name, email, password, grade, studentIdNumber, role, under13, parentEmail }
+  return { name, email, password, grade, studentIdNumber, role, under13, parentEmail, turns13: under13 ? turns13On(body.dateOfBirth) : null }
 }
 
 // The emailed sign-up code (#310): six digits, good for 10 minutes and one
@@ -289,7 +289,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
   if (viaSocial) req.body = { ...req.body, password: randomPassword() }
   const signup = readSignup(req.body)
   if (signup.error) return res.status(signup.status || 400).json({ error: signup.error })
-  const { name, email, password, grade, studentIdNumber, role, under13, parentEmail } = signup
+  const { name, email, password, grade, studentIdNumber, role, under13, parentEmail, turns13 } = signup
 
   try {
     await pruneStaleSignups()
@@ -333,9 +333,10 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
       await query(
         `UPDATE users
             SET under_13 = true, parental_consent_status = 'pending', parent_consent_email = $1,
-                parent_consent_token = $2, parent_consent_requested_at = now(), parent_consent_sent_at = now()
+                parent_consent_token = $2, parent_consent_requested_at = now(), parent_consent_sent_at = now(),
+                turns_13_on = $4
           WHERE id = $3`,
-        [parentEmail, token, id],
+        [parentEmail, token, id, turns13],
       )
       await sendParentConsentEmail({ to: parentEmail, childName: user.name, childEmail: user.email, token })
       // No session and no welcome email: nothing is usable until the parent approves.

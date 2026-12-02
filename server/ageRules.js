@@ -1,7 +1,8 @@
 // Sign-up age rules, shared by the form (src/pages/Register.jsx, via the
 // @ageRules alias) and POST /api/auth/register, which enforces them. The date
 // of birth is used only to apply these rules and is never stored; the server
-// keeps just users.under_13.
+// keeps just users.under_13 and, for an under-13 student, the date they turn
+// 13 (users.turns_13_on, #1103), when their parent link may be removed.
 //
 // - student:   under 13 needs a parent or guardian's emailed approval
 // - volunteer: 18 or older
@@ -32,6 +33,14 @@ export function ageOn({ y, m, d }, today = new Date()) {
   const tm = today.getMonth() + 1
   const td = today.getDate()
   return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0)
+}
+
+// The date someone turns 13, as 'YYYY-MM-DD' (a Feb 29 birthday → Mar 1).
+export function turns13On(dateOfBirth) {
+  const b = parseBirthDate(dateOfBirth)
+  if (!b) return null
+  const t = new Date(Date.UTC(b.y + CONSENT_AGE, b.m - 1, b.d))
+  return t.toISOString().slice(0, 10)
 }
 
 // → { error } when the date is missing or invalid or the role's minimum isn't

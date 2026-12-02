@@ -3631,6 +3631,8 @@ export default {
   "Unlock PIN saved.": "تم حفظ رمز فتح القفل.",
   "Could not remove the PIN.": "تعذّرت إزالة الرمز.",
   "Unlock PIN removed.": "تمت إزالة رمز فتح القفل.",
+  "Can’t be removed while under 13": "لا يمكن الإزالة قبل سن 13",
+  "Can be removed from {date}, when they turn 13": "يمكن الإزالة من {date} عند بلوغ 13",
   "Choose a password for {email}. Use at least 8 characters.": "اختر كلمة مرور لـ {email}. استخدم 8 أحرف على الأقل.",
   "Could not open the link.": "تعذّر فتح الرابط.",
   "Could not set your password.": "تعذّر تعيين كلمة المرور.",

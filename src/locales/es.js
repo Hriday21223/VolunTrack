@@ -3632,6 +3632,8 @@ export default {
   "Unlock PIN saved.": "PIN de desbloqueo guardado.",
   "Could not remove the PIN.": "No se pudo quitar el PIN.",
   "Unlock PIN removed.": "PIN de desbloqueo quitado.",
+  "Can’t be removed while under 13": "No se puede quitar mientras sea menor de 13",
+  "Can be removed from {date}, when they turn 13": "Se puede quitar desde el {date}, cuando cumpla 13",
   "Choose a password for {email}. Use at least 8 characters.": "Elige una contraseña para {email}. Usa al menos 8 caracteres.",
   "Could not open the link.": "No se pudo abrir el enlace.",
   "Could not set your password.": "No se pudo guardar tu contraseña.",

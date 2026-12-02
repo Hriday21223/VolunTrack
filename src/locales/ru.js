@@ -3631,6 +3631,8 @@ export default {
   "Unlock PIN saved.": "PIN для разблокировки сохранён.",
   "Could not remove the PIN.": "Не удалось удалить PIN.",
   "Unlock PIN removed.": "PIN для разблокировки удалён.",
+  "Can’t be removed while under 13": "Нельзя удалить до 13 лет",
+  "Can be removed from {date}, when they turn 13": "Можно удалить с {date}, когда исполнится 13",
   "Choose a password for {email}. Use at least 8 characters.": "Придумайте пароль для {email}. Не менее 8 символов.",
   "Could not open the link.": "Не удалось открыть ссылку.",
   "Could not set your password.": "Не удалось задать пароль.",
