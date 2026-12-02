@@ -3632,6 +3632,7 @@ export default {
   "Unlock PIN saved.": "PIN de desbloqueo guardado.",
   "Could not remove the PIN.": "No se pudo quitar el PIN.",
   "Unlock PIN removed.": "PIN de desbloqueo quitado.",
+  "To remove the PIN, type your current password first.": "Para quitar el PIN, primero escribe tu contraseña actual.",
   "Wrong PIN or password. 1 try left.": "PIN o contraseña incorrectos. Te queda 1 intento.",
   "Wrong PIN or password. {n} tries left.": "PIN o contraseña incorrectos. Te quedan {n} intentos.",
   "Enter your unlock PIN to keep going. Your page is just as you left it.": "Escribe tu PIN de desbloqueo para continuar. Tu página está tal como la dejaste.",

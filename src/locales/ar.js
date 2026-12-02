@@ -3631,6 +3631,7 @@ export default {
   "Unlock PIN saved.": "تم حفظ رمز فتح القفل.",
   "Could not remove the PIN.": "تعذّرت إزالة الرمز.",
   "Unlock PIN removed.": "تمت إزالة رمز فتح القفل.",
+  "To remove the PIN, type your current password first.": "لإزالة رمز PIN، اكتب كلمة المرور الحالية أولًا.",
   "Wrong PIN or password. 1 try left.": "الرمز أو كلمة المرور خاطئة. تبقّت محاولة واحدة.",
   "Wrong PIN or password. {n} tries left.": "الرمز أو كلمة المرور خاطئة. تبقّى {n} محاولات.",
   "Enter your unlock PIN to keep going. Your page is just as you left it.": "أدخل رمز فتح القفل للمتابعة. صفحتك كما تركتها.",

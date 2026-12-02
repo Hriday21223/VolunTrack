@@ -3631,6 +3631,7 @@ export default {
   "Unlock PIN saved.": "PIN de déverrouillage enregistré.",
   "Could not remove the PIN.": "Impossible de supprimer le PIN.",
   "Unlock PIN removed.": "PIN de déverrouillage supprimé.",
+  "To remove the PIN, type your current password first.": "Pour supprimer le code PIN, saisissez d’abord votre mot de passe actuel.",
   "Wrong PIN or password. 1 try left.": "PIN ou mot de passe incorrect. Il reste 1 essai.",
   "Wrong PIN or password. {n} tries left.": "PIN ou mot de passe incorrect. Il reste {n} essais.",
   "Enter your unlock PIN to keep going. Your page is just as you left it.": "Saisissez votre PIN de déverrouillage pour continuer. Votre page est restée telle quelle.",
