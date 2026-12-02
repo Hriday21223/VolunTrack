@@ -390,7 +390,8 @@ app.post('/api/auth/reset-password', emailLimiter, async (req, res) => {
     await query(
       `UPDATE users
           SET password_hash = $1, reset_code_hash = NULL,
-              reset_code_expires_at = NULL, reset_code_attempts = 0
+              reset_code_expires_at = NULL, reset_code_attempts = 0,
+              must_change_password = false, temp_password_expires_at = NULL
         WHERE id = $2`,
       [hash, row.id],
     )

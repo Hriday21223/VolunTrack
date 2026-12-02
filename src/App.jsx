@@ -21,6 +21,7 @@ import SlowServerNotice from '@/components/SlowServerNotice.jsx'
 import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
+import PasswordChangeGate from '@/components/PasswordChangeGate.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
 const AppWelcome = lazy(() => import('@/pages/AppWelcome.jsx'))
@@ -235,6 +236,7 @@ function Shell() {
       </Suspense>
       <MobileTabBar />
       <BadgeToasts badgeIds={pendingBadges} onDone={dismissBadges} />
+      <PasswordChangeGate />
       <LegalUpdateGate />
       <AwayLock />
       <TestAccountBanner />
