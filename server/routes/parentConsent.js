@@ -2,7 +2,10 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { escapeHtml } from '../html.js'
-import { sendWelcomeEmail } from '../email.js'
+import { randomInt } from 'crypto'
+import { sendWelcomeEmail, sendParentAccountEmail } from '../email.js'
+import { hashPassword } from '../auth.js'
+import { uid } from '../ids.js'
 
 // Parental approval for an under-13 sign-up. POST /api/auth/register creates
 // the account locked and emails the parent a link here; the 64-hex token in
@@ -71,6 +74,41 @@ router.get('/:token', limiter, requireDb, async (req, res) => {
   }
 })
 
+// On approval the parent gets a parent account linked to the child (#1097).
+// No account with that email yet: one is made with a temporary password
+// (emailed, must be changed at the first sign-in, expires in TEMP_DAYS) and
+// no Terms acceptance, so the app asks for both. An existing parent account
+// is linked. Any other kind of account is left alone: it can't be a parent.
+const TEMP_DAYS = 14
+const TEMP_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+export function tempPassword() {
+  const pick = (n) => Array.from({ length: n }, () => TEMP_CHARS[randomInt(TEMP_CHARS.length)]).join('')
+  return `${pick(4)}-${pick(4)}-${pick(4)}`
+}
+async function linkParentAccount(child) {
+  const email = String(child.parent_consent_email || '').trim().toLowerCase()
+  if (!email || email === String(child.email || '').toLowerCase()) return
+  const { rows } = await query('SELECT id, role FROM users WHERE LOWER(email) = $1', [email])
+  let parentId = rows[0]?.id
+  let temp = null
+  if (!rows[0]) {
+    temp = tempPassword()
+    parentId = uid('usr')
+    const first = String(child.name || '').trim().split(/\s+/)[0] || 'Student'
+    await query(
+      `INSERT INTO users (id, role, name, email, password_hash, signup_platform, must_change_password, temp_password_expires_at)
+       VALUES ($1, 'parent', $2, $3, $4, NULL, true, now() + make_interval(days => $5))`,
+      [parentId, `${first}'s parent`, email, await hashPassword(temp), TEMP_DAYS],
+    )
+  } else if (rows[0].role !== 'parent') {
+    return
+  }
+  await query('INSERT INTO parent_child_links (parent_id, child_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [parentId, child.id])
+  if (!email.endsWith('@test.com')) {
+    await sendParentAccountEmail({ to: email, childName: child.name, tempPassword: temp, days: TEMP_DAYS }).catch((e) => console.error('parent account email failed:', e.message))
+  }
+}
+
 // Idempotent: a second click on Approve still matches the row.
 router.post('/:token/approve', limiter, requireDb, async (req, res) => {
   const token = String(req.params.token || '')
@@ -84,7 +122,7 @@ router.post('/:token/approve', limiter, requireDb, async (req, res) => {
           SET parental_consent_status = 'approved', parental_consent_at = COALESCE(u.parental_consent_at, now())
          FROM prev
         WHERE u.id = prev.id
-        RETURNING u.name, u.email, u.language, prev.was`,
+        RETURNING u.id, u.name, u.email, u.language, u.parent_consent_email, prev.was`,
       [token],
     )
     const child = rows[0]
@@ -93,8 +131,9 @@ router.post('/:token/approve', limiter, requireDb, async (req, res) => {
     // approval that actually unlocked the account.
     if (child.was === 'pending') {
       sendWelcomeEmail({ to: child.email, name: child.name, role: 'student', language: child.language }).catch((e) => console.error('welcome email failed:', e.message))
+      try { await linkParentAccount(child) } catch (e) { console.error('parent account link failed:', e.message) }
     }
-    return res.status(200).type('html').send(message(`Thank you. ${child.name} can now sign in to VolunTrack.`))
+    return res.status(200).type('html').send(message(`Thank you. ${child.name} can now sign in to VolunTrack. We've emailed you how to sign in to your parent account, which is linked to theirs.`))
   } catch (error) {
     console.error('parent consent (approve) failed:', error)
     return res.status(500).type('html').send(message('Something went wrong. Please try again later.'))

@@ -1929,6 +1929,11 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_token TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_requested_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_sent_at TIMESTAMPTZ`) } catch {}
+  // A parent account made when an under-13 sign-up is approved (#1097): it
+  // starts with an emailed temporary password that must be changed at the
+  // first sign-in, and stops working after temp_password_expires_at.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS temp_password_expires_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parental_consent_at TIMESTAMPTZ`) } catch {}
   try { await query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_parent_consent_token ON users(parent_consent_token) WHERE parent_consent_token IS NOT NULL`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS digest_unsub_token TEXT UNIQUE`) } catch {}
