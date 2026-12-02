@@ -60,7 +60,8 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
     if (!isMain) return res.json({ isMain: false })
     const { rows: admins } = await query(
       `SELECT u.id, u.name, u.email, u.created_at, u.admin_permissions,
-              (u.totp_enabled OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)) AS two_step
+              (u.totp_enabled OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = u.id)) AS two_step,
+              (u.unlock_pin_hash IS NOT NULL) AS has_pin
          FROM users u WHERE u.role = 'admin' ORDER BY u.created_at`,
     )
     const { rows: invites } = await query(
@@ -71,7 +72,7 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
       isMain: true,
       admins: admins.map((a) => {
         const main = String(a.email).toLowerCase() === mainEmail()
-        return { id: a.id, name: a.name, email: a.email, twoStep: a.two_step, main, since: a.created_at, permissions: main || a.admin_permissions == null ? AREA_IDS : cleanPermissions(a.admin_permissions) }
+        return { id: a.id, name: a.name, email: a.email, twoStep: a.two_step, hasPin: a.has_pin, main, since: a.created_at, permissions: main || a.admin_permissions == null ? AREA_IDS : cleanPermissions(a.admin_permissions) }
       }),
       areas: AREAS,
       invites: invites.map((i) => ({ id: i.id, name: i.name, email: i.email, expiresAt: i.expires_at })),
@@ -135,6 +136,49 @@ router.delete('/invite/:id', limiter, requireDb, requireAuth('admin'), requireMa
   } catch (error) {
     console.error('admin invite cancel failed:', error)
     return res.status(500).json({ error: 'Could not cancel the invite.' })
+  }
+})
+
+// Unlock PIN (#1089): when someone forgets theirs, the main admin can remove
+// it so they can set a new one in Settings. GET finds an account by email
+// (only whether it has a PIN, never the PIN); DELETE clears it, emails the
+// person, and is written to the audit log.
+router.get('/unlock-pin', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  const email = String(req.query.email || '').trim().toLowerCase()
+  if (!validator.isEmail(email)) return res.status(400).json({ error: 'Type a valid email.' })
+  try {
+    const { rows } = await query('SELECT id, name, email, role, (unlock_pin_hash IS NOT NULL) AS has_pin FROM users WHERE LOWER(email) = $1', [email])
+    const u = rows[0]
+    if (!u) return res.status(404).json({ error: 'No account uses that email.' })
+    return res.json({ id: u.id, name: u.name, email: u.email, role: u.role, hasPin: u.has_pin })
+  } catch (error) {
+    console.error('unlock pin lookup failed:', error)
+    return res.status(500).json({ error: 'Could not look up that account.' })
+  }
+})
+
+router.delete('/unlock-pin/:userId', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  try {
+    const { rows } = await query(
+      'UPDATE users SET unlock_pin_hash = NULL WHERE id = $1 AND unlock_pin_hash IS NOT NULL RETURNING id, name, email',
+      [req.params.userId],
+    )
+    const u = rows[0]
+    if (!u) return res.status(404).json({ error: 'That account has no unlock PIN.' })
+    recordAudit(req, { action: AUDIT.UNLOCK_PIN_REMOVED, subjectUserId: u.id })
+    if (u.id !== req.auth.sub && u.email && !String(u.email).toLowerCase().endsWith('@test.com')) {
+      sendEmail({
+        to: u.email,
+        subject: 'Your VolunTrack unlock PIN was removed',
+        html: `<p>Hi ${escapeHtml(String(u.name || '').split(' ')[0] || 'there')},</p>
+<p>A VolunTrack admin removed the unlock PIN on your account, usually because it was forgotten. Your password still works. To set a new PIN, open <a href="${siteUrl()}/settings">Settings</a> and find <strong>Unlock PIN</strong>.</p>
+<p>If you didn’t ask for this, reply to this email.</p>`,
+      }).catch(() => {})
+    }
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('unlock pin remove failed:', error)
+    return res.status(500).json({ error: 'Could not remove the PIN.' })
   }
 })
 
