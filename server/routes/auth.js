@@ -183,8 +183,6 @@ export function publicUser(row) {
     hasUnlockPin: Boolean(row.unlock_pin_hash),
     // Google, Apple and school sign-in accounts have none.
     hasPassword: Boolean(row.password_hash),
-    // Signed in with an emailed temporary password (#1097): the app asks for a new one first.
-    mustChangePassword: Boolean(row.must_change_password),
     legalVersion: row.email && process.env.MONITOR_EMAIL && row.email.toLowerCase() === process.env.MONITOR_EMAIL.toLowerCase() ? LEGAL_VERSION : (row.legal_version ?? null),
     createdAt: row.created_at,
   }
@@ -852,11 +850,6 @@ router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (r
       }
     }
 
-    // A temporary password (#1097) works for a limited time only.
-    if (row.must_change_password && row.temp_password_expires_at && new Date(row.temp_password_expires_at) < new Date()) {
-      return res.status(403).json({ error: 'Your temporary password has expired. Use Forgot password to choose a new one.' })
-    }
-
     // An under-13 account stays locked until its parent approves. Checked
     // after the password, like the SSO rule above, so it can't be used to
     // probe which addresses have signed up.
@@ -1141,12 +1134,12 @@ router.put('/password', requireDb, requireAuth(), async (req, res) => {
 
     if (newPassword === currentPassword) return res.status(400).json({ error: 'Choose a new password that is different from the current one.' })
     const hash = await hashPassword(newPassword)
-    await query('UPDATE users SET password_hash = $1, must_change_password = false, temp_password_expires_at = NULL WHERE id = $2', [hash, req.auth.sub])
+    await query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.auth.sub])
     // Whoever knew the old password may still hold a session; end them all and
     // hand this device a fresh one so it stays signed in.
     await endSessions(req.auth.sub)
 
-    const user = publicUser({ ...rows[0], password_hash: hash, must_change_password: false })
+    const user = publicUser({ ...rows[0], password_hash: hash })
     return res.json({ ok: true, user, token: signToken(user) })
   } catch (error) {
     console.error('password change failed:', error)

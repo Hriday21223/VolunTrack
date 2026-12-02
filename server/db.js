@@ -1934,6 +1934,9 @@ export async function initSchema() {
   // first sign-in, and stops working after temp_password_expires_at.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS temp_password_expires_at TIMESTAMPTZ`) } catch {}
+  // Replaced by a one-time set-up link (#1099); the two columns above are no longer used.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS setup_token_hash TEXT`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS setup_expires_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parental_consent_at TIMESTAMPTZ`) } catch {}
   try { await query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_parent_consent_token ON users(parent_consent_token) WHERE parent_consent_token IS NOT NULL`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS digest_unsub_token TEXT UNIQUE`) } catch {}

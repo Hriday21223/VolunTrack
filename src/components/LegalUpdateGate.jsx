@@ -19,8 +19,6 @@ export default function LegalUpdateGate() {
   let token = null
   try { token = localStorage.getItem('voluntrack:auth_token') } catch { /* private mode */ }
   if (!user || !token || user.legalVersion === LEGAL_VERSION) return null
-  // A new password comes first (PasswordChangeGate, #1097).
-  if (user.mustChangePassword) return null
   if (pathname === '/terms' || pathname === '/privacy') return null
   const firstTime = !user.legalVersion
   const isSchool = ['school', 'school_staff', 'org'].includes(user.role)
