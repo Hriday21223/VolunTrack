@@ -679,26 +679,23 @@ export function backendUrl() {
 // the backend, which renders its own confirm page (see
 // server/routes/parentConsent.js) — nothing is approved by opening it.
 // Sent when an under-13 sign-up is approved (#1097): the parent now has a
-// parent account linked to their child. New accounts get a temporary password
-// that must be changed at the first sign-in; an existing parent account is
-// just told it was linked.
-export async function sendParentAccountEmail({ to, childName, tempPassword = null, days = 14 }) {
+// parent account linked to their child. A new account gets a one-time link
+// to choose a password (#1099); an existing parent account is just told it
+// was linked.
+export async function sendParentAccountEmail({ to, childName, setupToken = null, days = 14 }) {
   const site = (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')
-  const body = tempPassword
+  const body = setupToken
     ? `<p>Thank you for approving <strong>${escapeHtml(childName)}</strong>'s VolunTrack account. We also made you a parent account, linked to theirs, so you can see the hours they log and OK the tasks they sign up for.</p>
-<p><strong>Email:</strong> ${escapeHtml(to)}<br><strong>Temporary password:</strong> <code style="font-size:1.1em">${escapeHtml(tempPassword)}</code></p>
-<p><a href="${site}/login">Sign in to VolunTrack</a></p>
-<p>When you sign in, you'll choose your own password and review our Terms and Privacy Policy. The temporary password stops working after ${days} days; after that, use <em>Forgot password</em> on the sign-in page.</p>
-<p>Didn't approve a child's account? Don't sign in, and contact us.</p>`
+<p><a href="${site}/parent-setup?token=${setupToken}">Choose your password</a></p>
+<p>The link works once and expires in ${days} days. Your email to sign in is <strong>${escapeHtml(to)}</strong>. When you first sign in, you'll review our Terms and Privacy Policy. If the link has expired, use <em>Forgot password</em> on the sign-in page.</p>
+<p>Didn't approve a child's account? Ignore this email and contact us.</p>`
     : `<p>Thank you for approving <strong>${escapeHtml(childName)}</strong>'s VolunTrack account. It is now linked to your VolunTrack parent account, so you can see the hours they log and OK the tasks they sign up for.</p>
 <p><a href="${site}/login">Sign in to VolunTrack</a></p>`
   return sendEmail({
     priority: 'high',
     to,
-    subject: tempPassword ? 'Your VolunTrack parent account' : `${childName} is now linked to your VolunTrack account`,
-    html: `<p>Hello,</p>
-${body}
-${emailFooterHtml()}`,
+    subject: setupToken ? 'Set up your VolunTrack parent account' : `${childName} is now linked to your VolunTrack account`,
+    html: `<p>Hello,</p>\n${body}\n${emailFooterHtml()}`,
   })
 }
 

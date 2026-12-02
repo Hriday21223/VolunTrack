@@ -21,7 +21,6 @@ import SlowServerNotice from '@/components/SlowServerNotice.jsx'
 import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
-import PasswordChangeGate from '@/components/PasswordChangeGate.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
 const AppWelcome = lazy(() => import('@/pages/AppWelcome.jsx'))
@@ -84,6 +83,7 @@ const ParentWaiver = lazy(() => import('@/pages/ParentWaiver.jsx'))
 const WriteReference = lazy(() => import('@/pages/WriteReference.jsx'))
 const AccountHandover = lazy(() => import('@/pages/AccountHandover.jsx'))
 const AdminInvite = lazy(() => import('@/pages/AdminInvite.jsx'))
+const ParentSetup = lazy(() => import('@/pages/ParentSetup.jsx'))
 const SchoolPage = lazy(() => import('@/pages/SchoolPage.jsx'))
 const VerifyTranscript = lazy(() => import('@/pages/VerifyTranscript.jsx'))
 const Portfolio = lazy(() => import('@/pages/Portfolio.jsx'))
@@ -196,6 +196,7 @@ function Shell() {
           <Route path="/reference/:token" element={<WriteReference />} />
           <Route path="/handover" element={<AccountHandover />} />
           <Route path="/admin-invite" element={<AdminInvite />} />
+          <Route path="/parent-setup" element={<ParentSetup />} />
           <Route path="/s/:code" element={<SchoolPage />} />
           <Route path="/verify-transcript" element={<VerifyTranscript />} />
           {/* A student's opt-in public volunteer portfolio — open to anyone with the link. */}
@@ -236,7 +237,6 @@ function Shell() {
       </Suspense>
       <MobileTabBar />
       <BadgeToasts badgeIds={pendingBadges} onDone={dismissBadges} />
-      <PasswordChangeGate />
       <LegalUpdateGate />
       <AwayLock />
       <TestAccountBanner />
