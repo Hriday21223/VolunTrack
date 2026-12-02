@@ -35,3 +35,12 @@ test('a bug in the set-up is not retried', async () => {
   assert.equal(ok, false)
   assert.deepEqual(waits, [])
 })
+
+test('sslmode=require becomes verify-full, the rest is untouched', async () => {
+  const { pgConnectionString } = await import('../server/db.js')
+  assert.equal(pgConnectionString('postgres://u:p@h/db?sslmode=require&channel_binding=require'), 'postgres://u:p@h/db?sslmode=verify-full&channel_binding=require')
+  assert.equal(pgConnectionString('postgres://u:p@h/db?x=1&sslmode=prefer'), 'postgres://u:p@h/db?x=1&sslmode=verify-full')
+  assert.equal(pgConnectionString('postgres://u:p@h/db?sslmode=disable'), 'postgres://u:p@h/db?sslmode=disable')
+  assert.equal(pgConnectionString('postgres://u:p@h/db'), 'postgres://u:p@h/db')
+  assert.equal(pgConnectionString(undefined), undefined)
+})

@@ -13,11 +13,20 @@ export function hasDatabase() {
   return Boolean(process.env.DATABASE_URL)
 }
 
+// pg already treats sslmode=prefer/require/verify-ca as verify-full, and
+// prints a SECURITY WARNING on every start when it sees them (Neon's URLs say
+// require). Say verify-full, which is what happens anyway, so the log stays
+// quiet. A URL with no sslmode, or sslmode=disable / no-verify, is left alone.
+export function pgConnectionString(url) {
+  if (!url) return url
+  return String(url).replace(/([?&]sslmode=)(prefer|require|verify-ca)(?=&|$)/i, '$1verify-full')
+}
+
 export function getPool() {
   if (!hasDatabase()) return null
   if (!pool) {
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: pgConnectionString(process.env.DATABASE_URL),
       // Managed Postgres (Render/Neon/etc.) requires TLS; local dev does not.
       // The certificate is verified so nothing in between can pose as the
       // database. PGSSL=no-verify is an escape hatch for a host with a
