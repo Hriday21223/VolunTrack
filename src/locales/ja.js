@@ -3631,6 +3631,7 @@ export default {
   "Unlock PIN saved.": "ロック解除用PINを保存しました。",
   "Could not remove the PIN.": "PINを削除できませんでした。",
   "Unlock PIN removed.": "ロック解除用PINを削除しました。",
+  "To remove the PIN, type your current password first.": "PINを削除するには、まず現在のパスワードを入力してください。",
   "Wrong PIN or password. 1 try left.": "PINまたはパスワードが違います。残り1回です。",
   "Wrong PIN or password. {n} tries left.": "PINまたはパスワードが違います。残り {n} 回です。",
   "Enter your unlock PIN to keep going. Your page is just as you left it.": "続けるにはロック解除用PINを入力してください。ページは離れたときのままです。",

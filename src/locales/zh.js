@@ -3632,6 +3632,7 @@ export default {
   "Unlock PIN saved.": "解锁 PIN 已保存。",
   "Could not remove the PIN.": "无法删除 PIN。",
   "Unlock PIN removed.": "解锁 PIN 已删除。",
+  "To remove the PIN, type your current password first.": "要删除 PIN，请先输入当前密码。",
   "Wrong PIN or password. 1 try left.": "PIN 或密码错误。还可以尝试 1 次。",
   "Wrong PIN or password. {n} tries left.": "PIN 或密码错误。还可以尝试 {n} 次。",
   "Enter your unlock PIN to keep going. Your page is just as you left it.": "输入解锁 PIN 以继续。页面会保持你离开时的样子。",

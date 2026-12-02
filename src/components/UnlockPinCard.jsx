@@ -39,8 +39,10 @@ export default function UnlockPinCard() {
   const remove = async () => {
     setBusy(true); setMsg(null)
     try {
-      const res = await fetch(`${apiUrl}/auth/me/unlock-pin`, { method: 'DELETE', headers: headers() })
-      if (!res.ok) throw new Error(tr('Could not remove the PIN.'))
+      const res = await fetch(`${apiUrl}/auth/me/unlock-pin`, { method: 'DELETE', headers: headers(), body: JSON.stringify({ password }) })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.error || tr('Could not remove the PIN.'))
+      setPassword('')
       await refreshUser?.()
       setMsg({ text: tr('Unlock PIN removed.'), ok: true })
     } catch (err) { setMsg({ text: err.message, ok: false }) } finally { setBusy(false) }
@@ -73,8 +75,9 @@ export default function UnlockPinCard() {
         )}
         <div className="flex flex-wrap gap-2">
           <button type="submit" className="btn-primary btn-sm" disabled={busy || !pin || !confirm || (needsPassword && !password)}>{hasPin ? tr('Change PIN') : tr('Save PIN')}</button>
-          {hasPin && <button type="button" onClick={remove} className="btn-ghost btn-sm" disabled={busy}>{tr('Remove PIN')}</button>}
+          {hasPin && <button type="button" onClick={remove} className="btn-ghost btn-sm" disabled={busy || (needsPassword && !password)}>{tr('Remove PIN')}</button>}
         </div>
+        {hasPin && needsPassword && !password && <p className="text-xs text-earth-500 dark:text-earth-400">{tr('To remove the PIN, type your current password first.')}</p>}
       </form>
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-sm mt-3 ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>{msg.text}</p>}
     </Card>

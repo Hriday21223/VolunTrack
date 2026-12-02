@@ -3632,6 +3632,7 @@ export default {
   "Unlock PIN saved.": "Đã lưu mã PIN mở khóa.",
   "Could not remove the PIN.": "Không thể xóa PIN.",
   "Unlock PIN removed.": "Đã xóa mã PIN mở khóa.",
+  "To remove the PIN, type your current password first.": "Để xóa mã PIN, hãy nhập mật khẩu hiện tại trước.",
   "Wrong PIN or password. 1 try left.": "Sai PIN hoặc mật khẩu. Còn 1 lần thử.",
   "Wrong PIN or password. {n} tries left.": "Sai PIN hoặc mật khẩu. Còn {n} lần thử.",
   "Enter your unlock PIN to keep going. Your page is just as you left it.": "Nhập mã PIN mở khóa để tiếp tục. Trang của bạn vẫn giữ nguyên như lúc bạn rời đi.",
