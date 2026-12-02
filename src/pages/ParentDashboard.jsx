@@ -311,7 +311,8 @@ function ChildCard({ child }) {
       </div>
 
       <ParentWeeklyGoal child={child} />
-      <LeaveFamilyCode child={child} />
+      {/* No leave code while the link is locked (under 13, #1103). */}
+      {!child.lockedUntil && <LeaveFamilyCode child={child} />}
 
       {requirement?.goalHours != null && (
         <div className="mb-4 p-3 rounded-xl border border-earth-100 dark:border-[#1f2e25]">

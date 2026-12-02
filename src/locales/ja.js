@@ -3631,6 +3631,8 @@ export default {
   "Unlock PIN saved.": "ロック解除用PINを保存しました。",
   "Could not remove the PIN.": "PINを削除できませんでした。",
   "Unlock PIN removed.": "ロック解除用PINを削除しました。",
+  "Can’t be removed while under 13": "13歳未満の間は解除できません",
+  "Can be removed from {date}, when they turn 13": "{date}（13歳になる日）から解除できます",
   "Choose a password for {email}. Use at least 8 characters.": "{email} のパスワードを設定してください。8文字以上にしてください。",
   "Could not open the link.": "リンクを開けませんでした。",
   "Could not set your password.": "パスワードを設定できませんでした。",

@@ -3632,6 +3632,8 @@ export default {
   "Unlock PIN saved.": "Đã lưu mã PIN mở khóa.",
   "Could not remove the PIN.": "Không thể xóa PIN.",
   "Unlock PIN removed.": "Đã xóa mã PIN mở khóa.",
+  "Can’t be removed while under 13": "Không thể xóa khi chưa đủ 13 tuổi",
+  "Can be removed from {date}, when they turn 13": "Có thể xóa từ {date}, khi tròn 13 tuổi",
   "Choose a password for {email}. Use at least 8 characters.": "Chọn mật khẩu cho {email}. Dùng ít nhất 8 ký tự.",
   "Could not open the link.": "Không thể mở liên kết.",
   "Could not set your password.": "Không thể đặt mật khẩu của bạn.",

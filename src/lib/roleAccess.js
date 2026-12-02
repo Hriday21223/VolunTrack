@@ -24,7 +24,7 @@ export const ROUTE_ROLES = {
   '/my-tasks': [...PERSONAL, 'org'],
   '/kiosk': [...PERSONAL, 'org'],
   '/attendance': [...PERSONAL, 'org'],
-  '/profile': ['student', 'volunteer', 'school', 'school_staff', 'org'],
+  '/profile': ['student', 'volunteer', 'school', 'school_staff', 'org', 'parent'],
   '/settings': ['student', 'volunteer', 'school', 'school_staff', 'org', 'parent'],
   // A linked student uploads verification PDFs here (Settings → School);
   // they only see that upload card.

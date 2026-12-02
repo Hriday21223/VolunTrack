@@ -3631,6 +3631,8 @@ export default {
   "Unlock PIN saved.": "আনলক PIN সংরক্ষিত হয়েছে।",
   "Could not remove the PIN.": "PIN সরানো যায়নি।",
   "Unlock PIN removed.": "আনলক PIN সরানো হয়েছে।",
+  "Can’t be removed while under 13": "১৩ বছরের কম বয়সে সরানো যাবে না",
+  "Can be removed from {date}, when they turn 13": "{date} থেকে সরানো যাবে, যখন ১৩ বছর হবে",
   "Choose a password for {email}. Use at least 8 characters.": "{email}-এর জন্য একটি পাসওয়ার্ড বেছে নিন। কমপক্ষে ৮টি অক্ষর দিন।",
   "Could not open the link.": "লিঙ্কটি খোলা যায়নি।",
   "Could not set your password.": "আপনার পাসওয়ার্ড সেট করা যায়নি।",

@@ -98,6 +98,7 @@ const ROLE_ITEMS = {
   ],
   parent: [
     { to: '/parent',       label: 'Dashboard',  icon: Home },
+    { to: '/profile',      label: 'Profile',    icon: User },
     { to: '/settings',     label: 'Settings',   icon: Settings },
     { to: '/help',         label: 'Help',       icon: HelpCircle },
     { to: '/whats-new',    label: "What's new", icon: Sparkles },

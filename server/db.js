@@ -1924,6 +1924,9 @@ export async function initSchema() {
   // NULL status means no consent step applies (13+, or an account a school
   // created). See server/routes/parentConsent.js.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS under_13 BOOLEAN`) } catch {}
+  // For an under-13 student only: the day they turn 13 (#1103). Until then their
+  // parent link can't be removed (routes/parent.js under13Lock).
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS turns_13_on DATE`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parental_consent_status TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_email TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_token TEXT`) } catch {}

@@ -719,6 +719,9 @@ export default function Settings() {
     }
   }
 
+  // An under-13 child's parent link stays until they turn 13 (#1103).
+  const lockText = (u) => (u === 'unknown' ? tr('Can’t be removed while under 13') : tr('Can be removed from {date}, when they turn 13', { date: new Date(`${u}T12:00:00`).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' }) }))
+
   const unlinkChild = async (childId) => {
     try {
       await fetch(`${familyApiUrl}/parent/children/${childId}`, { method: 'DELETE', headers: authHeaders() })
@@ -1642,7 +1645,8 @@ export default function Settings() {
                               {tr('Also show hours I logged before they linked')}
                             </label>
                           </div>
-                          {leavingParent?.id !== p.id && (
+                          {p.lockedUntil && <span className="text-xs text-earth-400 shrink-0 max-w-[12rem] text-right">{lockText(p.lockedUntil)}</span>}
+                          {!p.lockedUntil && leavingParent?.id !== p.id && (
                             <button onClick={() => setLeavingParent({ id: p.id, pin: '', error: '', busy: false })} className="btn-ghost text-sm shrink-0">{tr('Remove')}</button>
                           )}
                           {leavingParent?.id === p.id && (
@@ -1694,9 +1698,13 @@ export default function Settings() {
                           <div className="text-sm font-medium">{c.name}</div>
                           <div className="text-xs text-earth-400">{c.email}</div>
                         </div>
-                        <button onClick={() => unlinkChild(c.id)} className="btn-ghost p-1.5" title={tr('Unlink')}>
-                          <X className="w-4 h-4" />
-                        </button>
+                        {c.lockedUntil ? (
+                          <span className="text-xs text-earth-400 shrink-0 max-w-[12rem] text-right">{lockText(c.lockedUntil)}</span>
+                        ) : (
+                          <button onClick={() => unlinkChild(c.id)} className="btn-ghost p-1.5" title={tr('Unlink')}>
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>

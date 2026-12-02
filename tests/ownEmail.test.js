@@ -25,3 +25,10 @@ test('a linked parent’s email can’t be the supervisor either (#1095)', async
   assert.equal(isParentEmail('', ['dad@home.org']), false)
   assert.equal(isParentEmail('coach@club.org', []), false)
 })
+
+test('the day an under-13 student turns 13 (#1103)', async () => {
+  const { turns13On } = await import('../server/ageRules.js')
+  assert.equal(turns13On('2015-06-20'), '2028-06-20')
+  assert.equal(turns13On('2016-02-29'), '2029-03-01')
+  assert.equal(turns13On('nope'), null)
+})
