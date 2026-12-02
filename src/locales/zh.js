@@ -4107,6 +4107,7 @@ export default {
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "现在任何人都能在我们的网站上浏览志愿机会，只需姓名和邮箱即可报名，无需账户。他们会通过邮件收到志愿者徽章。",
   "People without an account can now sign up for your events from our website. After the event, add their time in and out on My Tasks to email them a certificate and a signed record.": "没有账户的人现在也能从我们的网站报名你的活动。活动结束后，在“我的任务”中填写他们的签到和签退时间，即可给他们发送证书和签名记录。",
   "Use your supervisor’s email, not your own. They’re the one who confirms your hours.": "请填写负责人的邮箱，而不是你自己的。确认你时长的是他们。",
+  "Use your supervisor’s email, not a parent’s. A family member can’t confirm your hours.": "请填写你的主管的邮箱，而不是家长的。家人不能确认你的时数。",
   "Open my join page": "打开我的加入页面",
   "Meeting link (Zoom, Google Meet…), private": "会议链接（Zoom、Google Meet…），不公开",
   "Only approved volunteers get it, on their own join page, which shows it 10 minutes before the start. Joining checks them in. Needs a start time.": "只有已批准的志愿者会在自己的加入页面上看到它，开始前 10 分钟显示。加入即签到。需要设置开始时间。",

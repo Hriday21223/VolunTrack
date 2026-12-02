@@ -16,3 +16,12 @@ test('a real supervisor’s email is fine', () => {
   assert.equal(isOwnEmail('', 'ana@school.org'), false)
   assert.equal(isOwnEmail('ana@school.org', ''), false)
 })
+
+test('a linked parent’s email can’t be the supervisor either (#1095)', async () => {
+  const { isParentEmail } = await import('../server/requirements.js')
+  assert.equal(isParentEmail('Mom@Gmail.com', ['m.o.m@gmail.com']), true)
+  assert.equal(isParentEmail('dad+x@home.org', ['', null, 'dad@home.org']), true)
+  assert.equal(isParentEmail('coach@club.org', ['dad@home.org']), false)
+  assert.equal(isParentEmail('', ['dad@home.org']), false)
+  assert.equal(isParentEmail('coach@club.org', []), false)
+})

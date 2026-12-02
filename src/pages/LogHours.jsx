@@ -12,7 +12,8 @@ import SignaturePad from '@/components/SignaturePad.jsx'
 import Toast from '@/components/Toast.jsx'
 import LocationPicker from '@/components/LocationPicker.jsx'
 import { ACTIVITY_CATEGORIES, categoryColor } from '@/lib/categories.js'
-import { useMyRequirements, formFieldRequirements, validateLogAgainstPolicy, describePolicy, signatureNeeds, isLockedDate, lockedMessage, placeApproved, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from '@/lib/requirements.js'
+import { useMyRequirements, formFieldRequirements, validateLogAgainstPolicy, describePolicy, signatureNeeds, isLockedDate, lockedMessage, placeApproved, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR, isParentEmail, PARENT_EMAIL_AS_SUPERVISOR } from '@/lib/requirements.js'
+import { useLinkedParentEmails } from '@/lib/parentEmails.js'
 import { listShifts } from '@/lib/shifts.js'
 import { hoursBetween, fmtHours, fmtDate, fmtDateLong } from '@/utils/date.js'
 import { notifySupervisor, createVerificationLink, smsAvailable } from '@/lib/supervisorNotify.js'
@@ -109,6 +110,7 @@ const blank = () => ({
 export default function LogHours({ editId, onCloseEdit }) {
   const { logs, addLog, editLog, removeLog } = useData()
   const { user } = useAuth()
+  const parentEmails = useLinkedParentEmails(user)
   const nav = useNavigate()
   const [form, setForm] = useState(blank())
   // Can VolunTrack text the supervisor too (#609)?
@@ -336,6 +338,7 @@ export default function LogHours({ editId, onCloseEdit }) {
     }
     // Not the student's own address: the supervisor is who confirms the hours.
     if (isOwnEmail(form.supervisorEmail, user?.email)) { setError(tr(OWN_EMAIL_AS_SUPERVISOR)); return }
+    if (isParentEmail(form.supervisorEmail, parentEmails)) { setError(tr(PARENT_EMAIL_AS_SUPERVISOR)); return }
     if (signsInPerson && !form.supervisorSignature) { setError(tr('Have your supervisor sign in the box under Signatures.')); return }
     const proofLink = cleanProofLink(form.proofLink)
     if (proofLink.error) { setError(tr(proofLink.error)); return }

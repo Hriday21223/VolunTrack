@@ -4106,6 +4106,7 @@ export default {
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "誰でも私たちのウェブサイトでボランティア募集を見て、アカウントなしで名前とメールだけで申し込めるようになりました。ボランティアバッジはメールで届きます。",
   "People without an account can now sign up for your events from our website. After the event, add their time in and out on My Tasks to email them a certificate and a signed record.": "アカウントのない人も、私たちのウェブサイトからあなたのイベントに申し込めるようになりました。イベント後に「マイタスク」で開始・終了時刻を入力すると、修了証と署名済みの記録がメールで送られます。",
   "Use your supervisor’s email, not your own. They’re the one who confirms your hours.": "ご自身ではなく、責任者のメールアドレスを入力してください。時間を確認するのは責任者です。",
+  "Use your supervisor’s email, not a parent’s. A family member can’t confirm your hours.": "保護者ではなく、監督者のメールアドレスを入力してください。家族は活動時間を確認できません。",
   "Open my join page": "参加ページを開く",
   "Meeting link (Zoom, Google Meet…), private": "ミーティングのリンク（Zoom、Google Meet…）、非公開",
   "Only approved volunteers get it, on their own join page, which shows it 10 minutes before the start. Joining checks them in. Needs a start time.": "承認されたボランティアだけが、自分の参加ページで受け取ります。開始の10分前に表示されます。参加するとチェックインされます。開始時刻が必要です。",
