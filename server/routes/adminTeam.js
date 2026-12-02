@@ -260,7 +260,7 @@ router.get('/activity', limiter, requireDb, requireAuth('admin'), requireMainAdm
 
 // POST /api/admin/team/seen/:tab — the admin opened a tab. Does nothing but
 // answer; the activity logger records the path, which names the tab.
-const ADMIN_TAB_IDS = new Set(['inbox', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint'])
+const ADMIN_TAB_IDS = new Set(['inbox', 'feedback', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint'])
 router.post('/seen/:tab', limiter, requireAuth('admin'), (req, res) => {
   if (!ADMIN_TAB_IDS.has(req.params.tab)) return res.status(400).json({ error: 'Unknown tab.' })
   return res.status(204).end()

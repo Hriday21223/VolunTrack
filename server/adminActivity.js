@@ -11,7 +11,7 @@ let lastPrune = 0
 const recent = new Map()
 
 // Human words for the routes an admin uses. The first match wins.
-const TAB_NAMES = { inbox: 'Inbox', reviews: 'Reviews', schools: 'Schools', invites: 'Invites', organizations: 'Organizations', incidents: 'Incidents', reports: 'Reports', settings: 'Settings', users: 'Users', api: 'API', blueprint: 'Blueprint' }
+const TAB_NAMES = { inbox: 'Inbox', feedback: 'Bugs & requests', reviews: 'Reviews', schools: 'Schools', invites: 'Invites', organizations: 'Organizations', incidents: 'Incidents', reports: 'Reports', settings: 'Settings', users: 'Users', api: 'API', blueprint: 'Blueprint' }
 
 const LABELS = [
   [null, /^\/api\/auth\/reauth/, 'Unlocked the screen'],
