@@ -3631,6 +3631,7 @@ export default {
   "Unlock PIN saved.": "আনলক PIN সংরক্ষিত হয়েছে।",
   "Could not remove the PIN.": "PIN সরানো যায়নি।",
   "Unlock PIN removed.": "আনলক PIN সরানো হয়েছে।",
+  "Could not remove the PIN. Please type your current password to remove it.": "PIN সরানো যায়নি। এটি সরাতে আপনার বর্তমান পাসওয়ার্ড লিখুন।",
   "To remove the PIN, type your current password first.": "PIN সরাতে, আগে আপনার বর্তমান পাসওয়ার্ড লিখুন।",
   "Wrong PIN or password. 1 try left.": "ভুল PIN বা পাসওয়ার্ড। আর ১টি চেষ্টা বাকি।",
   "Wrong PIN or password. {n} tries left.": "ভুল PIN বা পাসওয়ার্ড। আর {n}টি চেষ্টা বাকি।",

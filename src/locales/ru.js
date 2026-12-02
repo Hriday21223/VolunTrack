@@ -3631,6 +3631,7 @@ export default {
   "Unlock PIN saved.": "PIN для разблокировки сохранён.",
   "Could not remove the PIN.": "Не удалось удалить PIN.",
   "Unlock PIN removed.": "PIN для разблокировки удалён.",
+  "Could not remove the PIN. Please type your current password to remove it.": "Не удалось удалить PIN. Введите текущий пароль, чтобы удалить его.",
   "To remove the PIN, type your current password first.": "Чтобы удалить PIN, сначала введите текущий пароль.",
   "Wrong PIN or password. 1 try left.": "Неверный PIN или пароль. Осталась 1 попытка.",
   "Wrong PIN or password. {n} tries left.": "Неверный PIN или пароль. Осталось попыток: {n}.",
