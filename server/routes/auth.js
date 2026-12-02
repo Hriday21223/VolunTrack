@@ -703,7 +703,7 @@ router.delete('/me/unlock-pin', authLimiter, requireDb, requireAuth(), async (re
     const { rows } = await query('SELECT password_hash FROM users WHERE id = $1', [req.auth.sub])
     if (!rows[0]) return res.status(404).json({ error: 'Account not found.' })
     if (rows[0].password_hash && !(await verifyPassword(String(req.body?.password || ''), rows[0].password_hash))) {
-      return res.status(401).json({ error: 'Type your current password to remove the PIN.' })
+      return res.status(401).json({ error: 'Could not remove the PIN. Please type your current password to remove it.' })
     }
     await query('UPDATE users SET unlock_pin_hash = NULL WHERE id = $1', [req.auth.sub])
     return res.json({ ok: true, hasUnlockPin: false })

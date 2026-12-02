@@ -41,6 +41,7 @@ export default function UnlockPinCard() {
     try {
       const res = await fetch(`${apiUrl}/auth/me/unlock-pin`, { method: 'DELETE', headers: headers(), body: JSON.stringify({ password }) })
       const d = await res.json().catch(() => ({}))
+      if (res.status === 401) throw new Error(tr('Could not remove the PIN. Please type your current password to remove it.'))
       if (!res.ok) throw new Error(d.error || tr('Could not remove the PIN.'))
       setPassword('')
       await refreshUser?.()
