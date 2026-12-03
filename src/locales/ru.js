@@ -4171,4 +4171,8 @@ export default {
   "Start a new chat": "Начать новый чат",
   "Type a message": "Введите сообщение",
   "End chat": "Завершить чат",
+  "Picture": "Изображение",
+  "Could not add that picture. Try another one.": "Не удалось добавить это изображение. Попробуйте другое.",
+  "Remove picture": "Убрать изображение",
+  "Add a picture": "Добавить изображение",
 }

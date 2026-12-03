@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Send, BookPlus, Trash2, Circle, X } from 'lucide-react'
+import { Send, BookPlus, Trash2, Circle, X, ImagePlus } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { roleLabel } from '@/lib/roleLabels.js'
+import { shrinkImage } from '@/lib/helpChat.js'
+import ChatImage from '@/components/ChatImage.jsx'
 
 // Admin → Help desk (#1128): people who pressed *Talk to a person* in the
 // help box wait here. Any admin replies (the first reply joins the chat),
@@ -33,6 +35,16 @@ function timeLabel(iso) {
 function waitingFor(iso) {
   const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
   return min < 1 ? 'just now' : min < 60 ? `${min} min` : `${Math.round(min / 60)} h`
+}
+
+// A picture in a chat (#1130), fetched with the admin's sign-in.
+function AdminImage({ chatId, id }) {
+  const load = useCallback(async () => {
+    const r = await fetch(`${apiUrl}/help-desk/admin/chats/${encodeURIComponent(chatId)}/images/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` } })
+    if (!r.ok) throw new Error('Picture not found')
+    return URL.createObjectURL(await r.blob())
+  }, [chatId, id])
+  return <ChatImage load={load} alt="Picture" className="mt-1" />
 }
 
 const SYSTEM = { ended_by_team: 'The team ended this chat.', ended_by_visitor: 'They ended this chat.' }
@@ -127,6 +139,8 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   const [messages, setMessages] = useState([])
   const [info, setInfo] = useState({ status: null, online: false })
   const [text, setText] = useState('')
+  const [picture, setPicture] = useState(null)
+  const fileRef = useRef(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -176,15 +190,23 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
 
   async function send(e) {
     e.preventDefault()
-    if (!text.trim() || !current) return
+    if ((!text.trim() && !picture) || !current) return
     setBusy(true)
     setError('')
     try {
-      await call(`/admin/chats/${encodeURIComponent(current)}/messages`, { method: 'POST', body: JSON.stringify({ body: text.trim() }) })
+      await call(`/admin/chats/${encodeURIComponent(current)}/messages`, { method: 'POST', body: JSON.stringify({ body: text.trim(), image: picture || undefined }) })
       setText('')
+      setPicture(null)
       await loadChat(current)
       loadList()
     } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  async function pickPicture(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try { setPicture(await shrinkImage(file)) } catch { setError('Could not add that picture. Try another one.') }
   }
 
   async function end() {
@@ -260,6 +282,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                     <div key={m.id} className={`flex ${m.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words ${m.sender === 'admin' ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
                         <span className="block text-[0.6875rem] opacity-75">{m.sender === 'admin' ? (m.name || 'Team') : chat.name} · {timeLabel(m.at)}</span>
+                        {m.image && <AdminImage chatId={current} id={m.id} />}
                         {m.body}
                       </div>
                     </div>
@@ -276,7 +299,15 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                 />
               )}
               {info.status !== 'closed' && !saving && (
-                <form onSubmit={send} className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 flex gap-2">
+                <form onSubmit={send} className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 flex flex-wrap gap-2">
+                  {picture && (
+                    <div className="relative w-full">
+                      <img src={picture} alt="Picture to send" className="max-h-24 rounded-lg" />
+                      <button type="button" onClick={() => setPicture(null)} className="absolute top-0 left-0 rounded-full bg-earth-700 text-white p-0.5" aria-label="Remove picture"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                  )}
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="hidden" onChange={pickPicture} />
+                  <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost px-2" aria-label="Add a picture" title="Add a picture" disabled={busy}><ImagePlus className="w-5 h-5" /></button>
                   <label htmlFor="help-desk-reply" className="sr-only">Reply</label>
                   <textarea
                     id="help-desk-reply"
@@ -288,7 +319,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }}
                     placeholder={chat.status === 'waiting' ? 'Reply to join this chat' : 'Reply'}
                   />
-                  <button type="submit" className="btn-primary" disabled={busy || !text.trim()} aria-label="Send"><Send className="w-4 h-4" /></button>
+                  <button type="submit" className="btn-primary" disabled={busy || (!text.trim() && !picture)} aria-label="Send"><Send className="w-4 h-4" /></button>
                 </form>
               )}
               {error && <p className="px-4 pb-2 text-xs text-red-600" role="alert">{error}</p>}

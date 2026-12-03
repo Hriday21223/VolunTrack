@@ -23,6 +23,10 @@ export const MAX_NAME = 80
 export const MAX_QUESTION = 200
 export const MAX_ANSWER = 2000
 const MAX_ANSWERS = 300
+// Pictures (#1130): the device shrinks and re-encodes them (which also drops
+// the photo's location data) before sending, so this is a backstop.
+export const MAX_IMAGE_BYTES = 700 * 1024
+const MAX_IMAGES_PER_CHAT = 10
 const MAX_WAITING = 100 // more than this waiting at once → "send a message instead"
 const KEEP_DAYS = 90
 const ADMIN_EMAIL_EVERY_MS = 15 * 60 * 1000
@@ -58,16 +62,31 @@ export function cleanPage(value) {
   const p = String(value ?? '').split(/[?#]/)[0]
   return /^\/[\w\-/]{0,120}$/.test(p) ? p : null
 }
+// { buf, type } from a data: URL, if it's really a JPEG, PNG or WebP picture
+// within the size limit; else null.
+const MAGIC = {
+  'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  'image/png': (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  'image/webp': (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP',
+}
+export function parseImage(dataUrl) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl || ''))
+  if (!m) return null
+  const buf = Buffer.from(m[2], 'base64')
+  if (buf.length < 12 || buf.length > MAX_IMAGE_BYTES || !MAGIC[m[1]](buf)) return null
+  return { buf, type: m[1] }
+}
+
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || null
 
 function shapeMessage(m) {
-  return { id: m.id, sender: m.sender, body: m.body, at: m.created_at, name: m.sender === 'admin' ? firstName(m.admin_name) : null }
+  return { id: m.id, sender: m.sender, body: m.body, image: Boolean(m.has_image), at: m.created_at, name: m.sender === 'admin' ? firstName(m.admin_name) : null }
 }
 
 async function messagesAfter(chatId, after) {
   const since = after && !Number.isNaN(Date.parse(after)) ? new Date(after) : new Date(0)
   const { rows } = await query(
-    `SELECT m.id, m.sender, m.body, m.created_at, u.name AS admin_name
+    `SELECT m.id, m.sender, m.body, m.image_type IS NOT NULL AS has_image, m.created_at, u.name AS admin_name
        FROM help_chat_messages m LEFT JOIN users u ON u.id = m.admin_id
       WHERE m.chat_id = $1 AND m.created_at > $2
       ORDER BY m.created_at, m.id LIMIT 300`,
@@ -93,6 +112,36 @@ function tellAdmins(name, first) {
     'Someone is waiting in the VolunTrack help desk',
     `<p><strong>${escapeHtml(name)}</strong> asked to talk to a person:</p><blockquote>${escapeHtml(first.slice(0, 300))}</blockquote><p><a href="${escapeHtml(link)}">Open the help desk</a></p>`,
   ).catch(() => {})
+}
+
+// The text and picture of a new message, or { error }.
+async function readMessage(req, chatId) {
+  const hasImage = req.body?.image != null && req.body.image !== ''
+  const body = hasImage ? String(req.body?.body ?? '').replace(/\r\n/g, '\n').trim() : cleanText(req.body?.body, MAX_BODY)
+  if (!hasImage && !body) return { error: 'Please type a message.' }
+  if (body.length > MAX_BODY) return { error: 'That message is too long.' }
+  if (!hasImage) return { body }
+  const image = parseImage(req.body.image)
+  if (!image) return { error: 'That picture can’t be added. Use a JPEG, PNG or WebP picture under 700 KB.' }
+  const { rows: [{ n }] } = await query('SELECT COUNT(*)::int AS n FROM help_chat_messages WHERE chat_id = $1 AND image_type IS NOT NULL', [chatId])
+  if (n >= MAX_IMAGES_PER_CHAT) return { error: `A chat can have up to ${MAX_IMAGES_PER_CHAT} pictures.` }
+  return { body, image }
+}
+
+async function insertMessage(chatId, sender, adminId, { body, image }) {
+  const id = uid('hm')
+  await query(
+    `INSERT INTO help_chat_messages (id, chat_id, sender, admin_id, body, image_data, image_type) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [id, chatId, sender, adminId, body, image?.buf || null, image?.type || null],
+  )
+  return id
+}
+
+async function sendImage(res, chatId, messageId) {
+  const { rows } = await query('SELECT image_data, image_type FROM help_chat_messages WHERE id = $1 AND chat_id = $2 AND image_type IS NOT NULL', [messageId, chatId])
+  if (!rows[0]) return res.status(404).json(json('Picture not found.'))
+  res.set({ 'Content-Type': rows[0].image_type, 'Cache-Control': 'private, max-age=3600', 'Content-Disposition': 'inline' })
+  return res.send(rows[0].image_data)
 }
 
 // The visitor's chat, if the token matches.
@@ -160,19 +209,29 @@ router.get('/chats/:id', pollLimiter, requireDb, async (req, res) => {
 })
 
 router.post('/chats/:id/messages', sendLimiter, requireDb, async (req, res) => {
-  const body = cleanText(req.body?.body, MAX_BODY)
-  if (!body) return res.status(400).json(json('Please type a message.'))
   try {
     const chat = await visitorChat(req)
     if (!chat) return res.status(404).json(json('Chat not found.'))
     if (chat.status === 'closed') return res.status(409).json({ error: 'This chat has ended.', closed: true })
-    const id = uid('hm')
-    await query(`INSERT INTO help_chat_messages (id, chat_id, sender, body) VALUES ($1, $2, 'visitor', $3)`, [id, chat.id, body])
+    const msg = await readMessage(req, chat.id)
+    if (msg.error) return res.status(400).json(json(msg.error))
+    const id = await insertMessage(chat.id, 'visitor', null, msg)
     await query('UPDATE help_chats SET updated_at = now(), visitor_seen_at = now() WHERE id = $1', [chat.id])
     return res.status(201).json({ id })
   } catch (error) {
     console.error('help chat send failed:', error.message)
     return res.status(500).json(json('Could not send the message.'))
+  }
+})
+
+router.get('/chats/:id/images/:messageId', pollLimiter, requireDb, async (req, res) => {
+  try {
+    const chat = await visitorChat(req)
+    if (!chat) return res.status(404).json(json('Chat not found.'))
+    return await sendImage(res, chat.id, String(req.params.messageId))
+  } catch (error) {
+    console.error('help chat picture failed:', error.message)
+    return res.status(500).json(json('Could not load the picture.'))
   }
 })
 
@@ -214,7 +273,7 @@ router.get('/admin/chats', ...admin, async (_req, res) => {
     const { rows } = await query(
       `SELECT c.id, c.name, c.page, c.language, c.status, c.claimed_by, u.name AS claimed_name, c.user_id, a.role AS user_role,
               c.created_at, c.updated_at, c.closed_at, c.visitor_seen_at > now() - interval '30 seconds' AS online,
-              (SELECT m.body FROM help_chat_messages m WHERE m.chat_id = c.id AND m.sender <> 'system' ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_body,
+              (SELECT CASE WHEN m.body = '' THEN '[picture]' ELSE m.body END FROM help_chat_messages m WHERE m.chat_id = c.id AND m.sender <> 'system' ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_body,
               ${NEEDS_REPLY_SQL} AS needs_reply
          FROM help_chats c
          LEFT JOIN users u ON u.id = c.claimed_by
@@ -246,21 +305,29 @@ router.get('/admin/chats/:id/messages', ...admin, async (req, res) => {
 
 // Replying joins a waiting chat (the visitor then sees who they're talking to).
 router.post('/admin/chats/:id/messages', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
-  const body = cleanText(req.body?.body, MAX_BODY)
-  if (!body) return res.status(400).json(json('Type a message.'))
   try {
+    const msg = await readMessage(req, String(req.params.id))
+    if (msg.error) return res.status(400).json(json(msg.error))
     const { rows } = await query(
       `UPDATE help_chats SET status = 'open', claimed_by = COALESCE(claimed_by, $2), updated_at = now()
         WHERE id = $1 AND status <> 'closed' RETURNING id`,
       [String(req.params.id), req.auth.sub],
     )
     if (!rows[0]) return res.status(409).json(json('This chat has ended.'))
-    const id = uid('hm')
-    await query(`INSERT INTO help_chat_messages (id, chat_id, sender, admin_id, body) VALUES ($1, $2, 'admin', $3, $4)`, [id, rows[0].id, req.auth.sub, body])
+    const id = await insertMessage(rows[0].id, 'admin', req.auth.sub, msg)
     return res.status(201).json({ id })
   } catch (error) {
     console.error('help desk reply failed:', error.message)
     return res.status(500).json(json('Could not send the message.'))
+  }
+})
+
+router.get('/admin/chats/:id/images/:messageId', ...admin, async (req, res) => {
+  try {
+    return await sendImage(res, String(req.params.id), String(req.params.messageId))
+  } catch (error) {
+    console.error('help desk picture failed:', error.message)
+    return res.status(500).json(json('Could not load the picture.'))
   }
 })
 

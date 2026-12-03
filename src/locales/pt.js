@@ -4171,4 +4171,8 @@ export default {
   "Start a new chat": "Iniciar um novo chat",
   "Type a message": "Digite uma mensagem",
   "End chat": "Encerrar chat",
+  "Picture": "Imagem",
+  "Could not add that picture. Try another one.": "Não foi possível adicionar essa imagem. Tente outra.",
+  "Remove picture": "Remover imagem",
+  "Add a picture": "Adicionar uma imagem",
 }

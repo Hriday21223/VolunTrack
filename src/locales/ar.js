@@ -4171,4 +4171,8 @@ export default {
   "Start a new chat": "ابدأ محادثة جديدة",
   "Type a message": "اكتب رسالة",
   "End chat": "إنهاء المحادثة",
+  "Picture": "صورة",
+  "Could not add that picture. Try another one.": "تعذّرت إضافة هذه الصورة. جرّب صورة أخرى.",
+  "Remove picture": "إزالة الصورة",
+  "Add a picture": "إضافة صورة",
 }

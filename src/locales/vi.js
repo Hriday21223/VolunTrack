@@ -4172,4 +4172,8 @@ export default {
   "Start a new chat": "Bắt đầu cuộc trò chuyện mới",
   "Type a message": "Nhập tin nhắn",
   "End chat": "Kết thúc trò chuyện",
+  "Picture": "Hình ảnh",
+  "Could not add that picture. Try another one.": "Không thể thêm hình này. Hãy thử hình khác.",
+  "Remove picture": "Xóa hình",
+  "Add a picture": "Thêm hình ảnh",
 }

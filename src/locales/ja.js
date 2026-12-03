@@ -4171,4 +4171,8 @@ export default {
   "Start a new chat": "新しいチャットを開始",
   "Type a message": "メッセージを入力",
   "End chat": "チャットを終了",
+  "Picture": "画像",
+  "Could not add that picture. Try another one.": "この画像を追加できませんでした。別の画像をお試しください。",
+  "Remove picture": "画像を削除",
+  "Add a picture": "画像を追加",
 }

@@ -25,3 +25,18 @@ test('the page is a path on our site only, without its query', () => {
   assert.equal(cleanPage('/<script>'), null)
   assert.equal(cleanPage(null), null)
 })
+
+test('pictures must really be JPEG, PNG or WebP, and small enough', async () => {
+  const { parseImage, MAX_IMAGE_BYTES } = await import('../server/routes/helpDesk.js')
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(20)])
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(20)])
+  const url = (type, buf) => `data:${type};base64,${buf.toString('base64')}`
+  assert.equal(parseImage(url('image/png', png)).type, 'image/png')
+  assert.equal(parseImage(url('image/jpeg', jpeg)).buf.length, jpeg.length)
+  assert.equal(parseImage(url('image/jpeg', png)), null, 'type must match the bytes')
+  assert.equal(parseImage(url('image/svg+xml', png)), null, 'no SVG')
+  assert.equal(parseImage(url('text/html', png)), null)
+  assert.equal(parseImage('not a data url'), null)
+  const huge = Buffer.concat([jpeg, Buffer.alloc(MAX_IMAGE_BYTES)])
+  assert.equal(parseImage(url('image/jpeg', huge)), null, 'too big')
+})
