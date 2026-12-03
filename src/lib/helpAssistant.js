@@ -24,7 +24,27 @@ const SYNONYMS = {
   private: ['private', 'privacy'], safe: ['private', 'secure'], data: ['data', 'private'],
   college: ['college', 'application'], resume: ['portfolio', 'college'], language: ['language'], spanish: ['language', 'español'],
   badge: ['badge'], goal: ['goal'], streak: ['streak'], bug: ['bug'], broken: ['bug'],
+  code: ['code', 'join'], charge: ['price'], expensive: ['price'], plan: ['plan', 'price'],
+  approve: ['approve', 'supervisor', 'verif'], signed: ['sign', 'supervisor'], forgot: ['password', 'reset'], forget: ['password', 'reset'],
+  info: ['data', 'private'], information: ['data', 'private'], secure: ['private', 'secure'],
 }
+
+// Who an answer is written for, from the words in its question (#1123).
+// Answers for another kind of account are ranked lower unless the question
+// itself is about them, so a student asking about their supervisor gets the
+// student answer before the adviser one.
+const AUDIENCE_WORDS = {
+  school: /\b(advisers?|school account|as a school|co-?admins?|counselors?|principal|roster|whole class|our school|club assignments|partner nonprofits|district website|seniors)\b/i,
+  organizer: /\b(task makers?|my volunteers|let volunteers|my tasks|organizer ask|run the same task|thank my volunteers|supervise many)\b/i,
+  parent: /\bmy (young )?(child|kid|son|daughter)(ren|s|'s|s')?(?![a-z])/i,
+}
+export function audienceOf(question) {
+  for (const [who, re] of Object.entries(AUDIENCE_WORDS)) if (re.test(question)) return who
+  return null
+}
+// The viewer's account → the audience they are. Visitors and students read
+// as students.
+const VIEWER = { school: 'school', school_staff: 'school', org: 'school', admin: 'school', volunteer: 'organizer', parent: 'parent' }
 
 const GREETINGS = new Set(['hi', 'hello', 'hey', 'hola', 'bonjour', 'olá', 'ola', 'xin', 'chào', 'chao', 'привет', 'नमस्ते', 'مرحبا', 'নমস্কার', 'こんにちは', '你好'])
 const THANKS = new Set(['thanks', 'thank', 'thx', 'ty', 'gracias', 'merci', 'obrigado', 'obrigada', 'спасибо', 'धन्यवाद', 'شكرا', 'ধন্যবাদ', 'ありがとう', '谢谢', 'cảm', 'cam'])
@@ -62,7 +82,7 @@ export function tokens(text) {
 // One-time index of the FAQ: each item's question and answer words, and how
 // many items each word appears in.
 export function buildIndex(items) {
-  const docs = items.map((item) => ({ item, q: new Set(tokens(item.q)), a: new Set(tokens(item.a)) }))
+  const docs = items.map((item) => ({ item, q: new Set(tokens(item.q)), a: new Set(tokens(item.a)), audience: audienceOf(item.q) }))
   const df = new Map()
   for (const d of docs) for (const t of new Set([...d.q, ...d.a])) df.set(t, (df.get(t) || 0) + 1)
   return { docs, df, n: docs.length }
@@ -86,7 +106,8 @@ function hit(set, w) {
 }
 
 // { kind: 'greeting' | 'thanks' | 'answers' | 'none', answers: [{ q, a }] }
-export function ask(index, question) {
+// role: the viewer's account type (undefined for a visitor).
+export function ask(index, question, { role } = {}) {
   const rawWords = String(question || '').toLowerCase().match(/[\p{L}\p{N}']+/gu) || []
   const words = tokens(question)
   if (rawWords.length && rawWords.length <= 3 && rawWords.some((w) => THANKS.has(w))) return { kind: 'thanks', answers: [] }
@@ -95,6 +116,9 @@ export function ask(index, question) {
   }
   const query = expand(words)
   const idf = (t) => Math.log(1 + index.n / (1 + (index.df.get(t) || 0)))
+  const viewer = VIEWER[role] || 'student'
+  const asked = audienceOf(question)
+  const typed = [...new Set(words)]
   const scored = []
   for (const d of index.docs) {
     let score = 0
@@ -106,7 +130,15 @@ export function ask(index, question) {
       matched += weight
       score += weight * idf(w) * (3 * inQ + inA)
     }
-    if (score > 0) scored.push({ item: d.item, score, matched })
+    if (score <= 0) continue
+    // How much of what was typed (or its synonyms) is in the answer's own
+    // question: a title that says what was asked beats a long answer that
+    // only mentions it.
+    const covered = typed.filter((w) => hit(d.q, w) || (SYNONYMS[w] || []).some((x) => hit(d.q, x))).length / typed.length
+    score *= 1 + covered
+    // Written for another kind of account, and the question isn't about them.
+    if (d.audience && d.audience !== viewer && d.audience !== asked) score *= 0.6
+    scored.push({ item: d.item, score, matched })
   }
   scored.sort((x, y) => y.score - x.score)
   const best = scored[0]
