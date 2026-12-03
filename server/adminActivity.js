@@ -11,7 +11,7 @@ let lastPrune = 0
 const recent = new Map()
 
 // Human words for the routes an admin uses. The first match wins.
-const TAB_NAMES = { inbox: 'Inbox', feedback: 'Bugs & requests', reviews: 'Reviews', schools: 'Schools', invites: 'Invites', organizations: 'Organizations', incidents: 'Incidents', reports: 'Reports', settings: 'Settings', users: 'Users', api: 'API', blueprint: 'Blueprint' }
+const TAB_NAMES = { inbox: 'Inbox', chat: 'Team chat', feedback: 'Bugs & requests', reviews: 'Reviews', schools: 'Schools', invites: 'Invites', organizations: 'Organizations', incidents: 'Incidents', reports: 'Reports', settings: 'Settings', users: 'Users', api: 'API', blueprint: 'Blueprint' }
 
 const LABELS = [
   [null, /^\/api\/auth\/reauth/, 'Unlocked the screen'],
@@ -71,7 +71,7 @@ export function activityLabel(method, path) {
 
 // Express middleware, after authenticate(). Skips the quiet reads every page
 // makes (who am I, bell, announcements) so the log stays readable.
-const QUIET = /^\/api\/(auth\/me$|notifications|announcements\/mine|status\/(ping|health)|client-errors)/
+const QUIET = /^\/api\/(auth\/me$|notifications|announcements\/mine|status\/(ping|health)|client-errors|admin\/chat)/
 export function adminActivityLogger(req, res, next) {
   if (!hasDatabase() || req.auth?.role !== 'admin') return next()
   const path = String(req.originalUrl || '').split('?')[0].slice(0, 300)

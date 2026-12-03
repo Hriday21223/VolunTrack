@@ -2604,6 +2604,25 @@ export async function initSchema() {
     // Which parts of the admin panel an admin may use (#911); NULL = all.
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_permissions TEXT[]')
     await query('ALTER TABLE admin_invites ADD COLUMN IF NOT EXISTS permissions TEXT[]')
+    // Admin team chat (#1116): recipient_id NULL = the shared room.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_chat_messages (
+        id           TEXT PRIMARY KEY,
+        sender_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
+        recipient_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        body         TEXT NOT NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_chat_time ON admin_chat_messages(created_at)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_chat_reads (
+        user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        room         TEXT NOT NULL,
+        last_read_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, room)
+      )
+    `)
   } catch (error) { console.error('admin team tables failed:', error.message) }
   // SharePoint as a school's own storage (#924).
   try { await query('ALTER TABLE tenant_storage DROP CONSTRAINT IF EXISTS tenant_storage_provider_check') } catch {}
