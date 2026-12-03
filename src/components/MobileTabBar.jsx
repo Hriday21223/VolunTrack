@@ -29,10 +29,7 @@ const CORE_ITEMS = {
     { to: '/settings',     label: 'Settings',  icon: Settings },
   ],
   admin: [
-    { to: '/',             label: 'Dashboard', icon: Home },
     { to: '/admin',        label: 'Admin',     icon: Shield },
-    { to: '/log',          label: 'Log Hours',       icon: Clock },
-    { to: '/profile',      label: 'Profile',   icon: User },
     { to: '/settings',     label: 'Settings',  icon: Settings },
   ],
   parent: [
@@ -75,11 +72,8 @@ const MORE_ITEMS = {
     { to: '/status',       label: 'System Status', icon: Activity },
   ],
   admin: [
-    { to: '/calendar',     label: 'Calendar',      icon: Calendar },
-    { to: '/reports',      label: 'Reports',       icon: FileText },
     { to: '/help',         label: 'Help',          icon: HelpCircle },
     { to: '/whats-new',    label: "What's new", icon: Sparkles },
-    { to: '/review',       label: 'Review us',  icon: Star },
     { to: '/status',       label: 'System Status', icon: Activity },
   ],
   parent: [

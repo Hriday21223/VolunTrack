@@ -84,16 +84,10 @@ const ROLE_ITEMS = {
     { to: '/status',       label: 'System Status',           icon: Activity },
   ],
   admin: [
-    { to: '/',             label: 'Dashboard',   icon: Home },
     { to: '/admin',        label: 'Admin',       icon: Shield },
-    { to: '/log',          label: 'Log Hours',   icon: Clock },
-    { to: '/calendar',     label: 'Calendar',    icon: Calendar },
-    { to: '/reports',      label: 'Reports',     icon: FileText },
-    { to: '/profile',      label: 'Profile',     icon: User },
     { to: '/settings',     label: 'Settings',    icon: Settings },
     { to: '/help',         label: 'Help',             icon: HelpCircle },
     { to: '/whats-new',    label: "What's new", icon: Sparkles },
-    { to: '/review',       label: 'Review us',  icon: Star },
     { to: '/status',       label: 'System Status',           icon: Activity },
   ],
   parent: [
@@ -193,9 +187,12 @@ export default function Sidebar() {
       </nav>
 
       <div className="px-5 pb-6 pt-4 text-xs text-earth-400 border-t border-earth-900/80">
+        {/* An admin holds no hours of its own, so the note doesn't apply (#1118). */}
+        {role !== 'admin' && (
         <div className="rounded-3xl bg-white/5 p-3 text-earth-300">
           {tr(STORAGE_NOTE[role] || (localStorage.getItem('voluntrack:auth_token') ? ACCOUNT_STORAGE_NOTE : DEVICE_STORAGE_NOTE))}
         </div>
+        )}
         <LanguagePicker compact className="mt-4" />
         <div className="mt-4 flex gap-3">
           <Link to="/contact" className="text-earth-300 hover:text-white">{tr('Contact')}</Link>
