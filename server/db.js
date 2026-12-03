@@ -2615,6 +2615,29 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_admin_chat_time ON admin_chat_messages(created_at)')
+    // Edits, deleted chats and group chats (#1120). updated_at drives polling,
+    // so an edit or delete reaches the others; a deleted message keeps its row
+    // (body cleared) until the prune, so open chats can drop it.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_chat_groups (
+        id         TEXT PRIMARY KEY,
+        name       TEXT NOT NULL,
+        created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_chat_group_members (
+        group_id TEXT NOT NULL REFERENCES admin_chat_groups(id) ON DELETE CASCADE,
+        user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        PRIMARY KEY (group_id, user_id)
+      )
+    `)
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS group_id TEXT REFERENCES admin_chat_groups(id) ON DELETE CASCADE')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now()')
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_chat_updated ON admin_chat_messages(updated_at)')
     await query(`
       CREATE TABLE IF NOT EXISTS admin_chat_reads (
         user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Users, User, Send, Trash2 } from 'lucide-react'
+import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const POLL_MS = 5000
 const MAX_BODY = 2000
+const MAX_GROUP_NAME = 60
 
 function authHeaders(json = false) {
   const h = { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` }
@@ -12,95 +13,186 @@ function authHeaders(json = false) {
   return h
 }
 
+async function call(path, options = {}) {
+  const r = await fetch(`${apiUrl}/admin/chat${path}`, { ...options, headers: authHeaders(Boolean(options.body)) })
+  const d = r.status === 204 ? {} : await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const err = new Error(d.error || 'Something went wrong. Try again.')
+    err.gone = Boolean(d.gone)
+    throw err
+  }
+  return d
+}
+
 function timeLabel(iso) {
   const d = new Date(iso)
-  const today = new Date()
-  const sameDay = d.toDateString() === today.toDateString()
+  const sameDay = d.toDateString() === new Date().toDateString()
   return sameDay
     ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-// Admin → Team chat (#1116): every admin can talk to all admins at once or to
-// one other admin, without leaving VolunTrack. Polls while the tab is open and
-// the page is visible.
+// Put changed rows (new, edited or deleted) into the list, in time order.
+function mergeMessages(prev, changed) {
+  const byId = new Map(prev.map((m) => [m.id, m]))
+  for (const m of changed) {
+    if (m.deleted) byId.delete(m.id)
+    else byId.set(m.id, m)
+  }
+  return [...byId.values()].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+}
+
+const ROOM_ICON = { team: Users, group: UsersRound, dm: User }
+
+function RoomButton({ r, active, onPick }) {
+  const Icon = ROOM_ICON[r.kind] || User
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(r.id)}
+      aria-current={active ? 'true' : undefined}
+      className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${active ? 'bg-brand-100 dark:bg-brand-900/40 font-semibold' : 'hover:bg-earth-100 dark:hover:bg-earth-800'}`}
+    >
+      <Icon className="w-4 h-4 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{r.name}</span>
+        {r.last && <span className="block truncate text-xs text-earth-500">{r.last.mine ? 'You: ' : ''}{r.last.body}</span>}
+      </span>
+      {r.unread > 0 && (
+        <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-bold" aria-label={`${r.unread} unread`}>{r.unread > 99 ? '99+' : r.unread}</span>
+      )}
+    </button>
+  )
+}
+
+function NewGroupForm({ admins, onCancel, onCreated }) {
+  const [name, setName] = useState('')
+  const [picked, setPicked] = useState(() => new Set())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const toggle = (id) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  async function create(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const d = await call('/groups', { method: 'POST', body: JSON.stringify({ name, members: [...picked] }) })
+      onCreated(d.room)
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+  return (
+    <form onSubmit={create} className="p-3 space-y-3 border-t border-earth-200 dark:border-earth-700">
+      <div>
+        <label htmlFor="admin-chat-group-name" className="block text-xs font-semibold mb-1">Group name</label>
+        <input id="admin-chat-group-name" className="input w-full" value={name} maxLength={MAX_GROUP_NAME} onChange={(e) => setName(e.target.value)} placeholder="e.g. Billing" />
+      </div>
+      <fieldset>
+        <legend className="text-xs font-semibold mb-1">Who's in it</legend>
+        {admins.length === 0 && <p className="text-xs text-earth-500">There are no other admins yet.</p>}
+        {admins.map((a) => (
+          <label key={a.id} className="flex items-center gap-2 text-sm py-0.5">
+            <input type="checkbox" checked={picked.has(a.id)} onChange={() => toggle(a.id)} />
+            {a.name}
+          </label>
+        ))}
+      </fieldset>
+      {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" className="btn-primary btn-sm" disabled={busy || !name.trim() || picked.size === 0}>Make group</button>
+        <button type="button" className="btn-ghost btn-sm" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+// Admin → Team chat (#1116, #1120): every admin can talk to all admins, to a
+// group of admins, or to one other admin, without leaving VolunTrack. Polls
+// while the tab is open and the page is visible.
 export default function AdminChatPanel({ onUnreadChange }) {
-  const [rooms, setRooms] = useState(null)
+  const [data, setData] = useState(null) // { rooms, admins, isMain }
   const [room, setRoom] = useState('team')
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [newGroup, setNewGroup] = useState(false)
+  const [editing, setEditing] = useState(null) // { id, body }
+  const [confirm, setConfirm] = useState(null) // 'delete' | 'leave'
   const listRef = useRef(null)
-  const lastAt = useRef(null)
+  const cursor = useRef(null)
   const roomRef = useRef(room)
   roomRef.current = room
 
   const loadRooms = useCallback(async () => {
     try {
-      const r = await fetch(`${apiUrl}/admin/chat/rooms`, { headers: authHeaders() })
-      const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d.error || 'Could not load the team chat.')
-      setRooms(d.rooms)
+      const d = await call('/rooms')
+      setData(d)
       onUnreadChange?.(d.total)
     } catch (e) { setError(e.message) }
   }, [onUnreadChange])
 
   const markRead = useCallback((r) => {
-    fetch(`${apiUrl}/admin/chat/read`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ room: r }) })
-      .then(() => loadRooms()).catch(() => {})
+    call('/read', { method: 'POST', body: JSON.stringify({ room: r }) }).then(loadRooms).catch(() => {})
+  }, [loadRooms])
+
+  const leaveRoom = useCallback(() => {
+    setRoom('team')
+    loadRooms()
   }, [loadRooms])
 
   // Full load when the room changes.
   useEffect(() => {
     let cancelled = false
     setMessages([])
-    lastAt.current = null
-    fetch(`${apiUrl}/admin/chat/messages?room=${encodeURIComponent(room)}`, { headers: authHeaders() })
-      .then(async (r) => {
-        const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(d.error || 'Could not load the messages.')
+    setEditing(null)
+    setConfirm(null)
+    cursor.current = null
+    call(`/messages?room=${encodeURIComponent(room)}`)
+      .then((d) => {
         if (cancelled) return
         setMessages(d.messages)
-        lastAt.current = d.messages.at(-1)?.createdAt || null
+        cursor.current = d.cursor
         setError('')
         markRead(room)
       })
-      .catch((e) => { if (!cancelled) setError(e.message) })
+      .catch((e) => {
+        if (cancelled) return
+        if (e.gone && room !== 'team') leaveRoom()
+        else setError(e.message)
+      })
     return () => { cancelled = true }
-  }, [room, markRead])
+  }, [room, markRead, leaveRoom])
 
-  // Poll for new messages and unread counts while visible.
+  // Poll for new, edited and deleted messages and unread counts while visible.
   useEffect(() => {
     loadRooms()
     const tick = async () => {
       if (document.hidden) return
       const r = roomRef.current
-      const after = lastAt.current ? `&after=${encodeURIComponent(lastAt.current)}` : ''
+      const after = cursor.current ? `&after=${encodeURIComponent(cursor.current)}` : ''
       try {
-        const res = await fetch(`${apiUrl}/admin/chat/messages?room=${encodeURIComponent(r)}${after}`, { headers: authHeaders() })
-        if (!res.ok || roomRef.current !== r) return
-        const d = await res.json()
+        const d = await call(`/messages?room=${encodeURIComponent(r)}${after}`)
+        if (roomRef.current !== r) return
+        if (d.cursor) cursor.current = d.cursor
         if (d.messages.length) {
-          setMessages((prev) => {
-            const seen = new Set(prev.map((m) => m.id))
-            return [...prev, ...d.messages.filter((m) => !seen.has(m.id))]
-          })
-          lastAt.current = d.messages.at(-1).createdAt
+          setMessages((prev) => mergeMessages(prev, d.messages))
           markRead(r)
         } else {
           loadRooms()
         }
-      } catch { /* try again next tick */ }
+      } catch (e) {
+        if (e.gone && roomRef.current === r && r !== 'team') leaveRoom()
+      }
     }
     const id = setInterval(tick, POLL_MS)
     return () => clearInterval(id)
-  }, [loadRooms, markRead])
+  }, [loadRooms, markRead, leaveRoom])
 
+  const lastId = messages.at(-1)?.id
   useEffect(() => {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages])
+  }, [lastId])
 
   async function send(e) {
     e.preventDefault()
@@ -109,74 +201,166 @@ export default function AdminChatPanel({ onUnreadChange }) {
     setSending(true)
     setError('')
     try {
-      const r = await fetch(`${apiUrl}/admin/chat/messages`, { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ room, body }) })
-      const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d.error || 'Could not send the message.')
-      setMessages((prev) => (prev.some((m) => m.id === d.message.id) ? prev : [...prev, d.message]))
-      lastAt.current = d.message.createdAt
+      const d = await call('/messages', { method: 'POST', body: JSON.stringify({ room, body }) })
+      setMessages((prev) => mergeMessages(prev, [d.message]))
       setDraft('')
       loadRooms()
-    } catch (err) { setError(err.message) } finally { setSending(false) }
+    } catch (err) {
+      if (err.gone) leaveRoom()
+      setError(err.message)
+    } finally { setSending(false) }
   }
 
-  async function remove(id) {
+  async function saveEdit() {
+    if (!editing) return
     try {
-      const r = await fetch(`${apiUrl}/admin/chat/messages/${encodeURIComponent(id)}`, { method: 'DELETE', headers: authHeaders() })
-      if (!r.ok && r.status !== 404) throw new Error('Could not delete the message.')
+      const d = await call(`/messages/${encodeURIComponent(editing.id)}`, { method: 'PATCH', body: JSON.stringify({ body: editing.body }) })
+      setMessages((prev) => mergeMessages(prev, [d.message]))
+      setEditing(null)
+      loadRooms()
+    } catch (err) { setError(err.message) }
+  }
+
+  async function removeMessage(id) {
+    try {
+      await call(`/messages/${encodeURIComponent(id)}`, { method: 'DELETE' })
       setMessages((prev) => prev.filter((m) => m.id !== id))
       loadRooms()
     } catch (err) { setError(err.message) }
   }
 
-  const current = rooms?.find((r) => r.id === room)
+  async function deleteChat() {
+    try {
+      await call(`/rooms/${encodeURIComponent(room)}`, { method: 'DELETE' })
+      setConfirm(null)
+      if (room.startsWith('g:')) leaveRoom()
+      else { setMessages([]); loadRooms() }
+    } catch (err) { setError(err.message) }
+  }
+
+  async function leaveGroup() {
+    try {
+      await call(`/groups/${encodeURIComponent(room.slice(2))}/leave`, { method: 'POST' })
+      setConfirm(null)
+      leaveRoom()
+    } catch (err) { setError(err.message) }
+  }
+
+  const rooms = data?.rooms || [{ id: 'team', kind: 'team', name: 'All admins', unread: 0 }]
+  const current = rooms.find((r) => r.id === room)
+  const groups = rooms.filter((r) => r.kind === 'group')
+  const people = rooms.filter((r) => r.kind === 'dm')
+  const subtitle = room === 'team'
+    ? 'Every admin sees this chat.'
+    : current?.kind === 'group'
+      ? `Members: ${(current.members || []).join(', ')}`
+      : 'Only the two of you see this chat.'
+  const deleteWarning = current?.kind === 'group'
+    ? 'Delete this group and all its messages for everyone in it?'
+    : current?.kind === 'team'
+      ? 'Delete every message in All admins, for every admin?'
+      : `Delete every message in this chat, for you and ${current?.name || 'them'}?`
 
   return (
     <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
       <Card className="p-2 h-fit">
         <ul className="space-y-1" aria-label="Chats">
-          {(rooms || [{ id: 'team', name: 'All admins', unread: 0 }]).map((r) => (
-            <li key={r.id}>
-              <button
-                type="button"
-                onClick={() => setRoom(r.id)}
-                aria-current={room === r.id ? 'true' : undefined}
-                className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${room === r.id ? 'bg-brand-100 dark:bg-brand-900/40 font-semibold' : 'hover:bg-earth-100 dark:hover:bg-earth-800'}`}
-              >
-                {r.id === 'team' ? <Users className="w-4 h-4 shrink-0" /> : <User className="w-4 h-4 shrink-0" />}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{r.name}</span>
-                  {r.last && <span className="block truncate text-xs text-earth-500">{r.last.mine ? 'You: ' : ''}{r.last.body}</span>}
-                </span>
-                {r.unread > 0 && (
-                  <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-bold" aria-label={`${r.unread} unread`}>{r.unread > 99 ? '99+' : r.unread}</span>
-                )}
-              </button>
-            </li>
+          {rooms.filter((r) => r.kind === 'team').map((r) => (
+            <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>
           ))}
         </ul>
-        {rooms && rooms.length === 1 && (
+        <div className="flex items-center justify-between px-3 pt-3 pb-1">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-earth-500">Groups</h3>
+          <button type="button" onClick={() => setNewGroup((v) => !v)} className="text-xs flex items-center gap-1 hover:underline" aria-expanded={newGroup}>
+            <Plus className="w-3.5 h-3.5" /> New group
+          </button>
+        </div>
+        {newGroup && (
+          <NewGroupForm
+            admins={data?.admins || []}
+            onCancel={() => setNewGroup(false)}
+            onCreated={(id) => { setNewGroup(false); loadRooms(); setRoom(id) }}
+          />
+        )}
+        <ul className="space-y-1" aria-label="Group chats">
+          {groups.length === 0 && !newGroup && <li className="px-3 py-1 text-xs text-earth-500">No groups yet.</li>}
+          {groups.map((r) => <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>)}
+        </ul>
+        <h3 className="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-earth-500">Private</h3>
+        <ul className="space-y-1" aria-label="Private chats">
+          {people.map((r) => <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>)}
+        </ul>
+        {data && people.length === 0 && (
           <p className="px-3 py-2 text-xs text-earth-500">You're the only admin right now. Invite one from Users → Admin team, and they'll show up here.</p>
         )}
       </Card>
 
       <Card className="p-0 flex flex-col h-[32rem]">
-        <div className="px-4 py-3 border-b border-earth-200 dark:border-earth-700">
-          <h2 className="font-semibold">{current?.name || 'All admins'}</h2>
-          <p className="text-xs text-earth-500">{room === 'team' ? 'Every admin sees this chat.' : 'Only the two of you see this chat.'}</p>
+        <div className="px-4 py-3 border-b border-earth-200 dark:border-earth-700 flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold truncate">{current?.name || 'All admins'}</h2>
+            <p className="text-xs text-earth-500 truncate">{subtitle}</p>
+          </div>
+          {current?.kind === 'group' && !current.mine && (
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setConfirm('leave')}>
+              <LogOut className="w-3.5 h-3.5 mr-1" /> Leave group
+            </button>
+          )}
+          {current?.canDelete && (
+            <button type="button" className="btn-ghost btn-sm text-red-600" onClick={() => setConfirm('delete')}>
+              <Trash2 className="w-3.5 h-3.5 mr-1" /> {current.kind === 'group' ? 'Delete group' : 'Delete chat'}
+            </button>
+          )}
         </div>
+        {confirm && (
+          <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-900/40 flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Are you sure?">
+            <p className="text-sm flex-1">{confirm === 'leave' ? 'Leave this group? You won\'t see its messages any more.' : `${deleteWarning} This can't be undone.`}</p>
+            <button type="button" className="btn-sm bg-red-600 text-white rounded-lg px-3 py-1.5" onClick={confirm === 'leave' ? leaveGroup : deleteChat}>
+              {confirm === 'leave' ? 'Leave' : 'Delete'}
+            </button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
+          </div>
+        )}
         <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3" aria-live="polite">
           {messages.length === 0 && <p className="text-sm text-earth-500 text-center mt-8">No messages yet. Say hi.</p>}
           {messages.map((m) => (
-            <div key={m.id} className={`group flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
+            <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[80%] rounded-2xl px-3 py-2 ${m.mine ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
                 {!m.mine && <div className="text-xs font-semibold mb-0.5">{m.senderName}</div>}
-                <div className="text-sm whitespace-pre-wrap break-words">{m.body}</div>
+                {editing?.id === m.id ? (
+                  <div className="space-y-2 min-w-[16rem]">
+                    <label htmlFor={`edit-${m.id}`} className="sr-only">Edit message</label>
+                    <textarea
+                      id={`edit-${m.id}`}
+                      className="input w-full text-earth-900"
+                      rows={3}
+                      value={editing.body}
+                      onChange={(e) => setEditing({ id: m.id, body: e.target.value.slice(0, MAX_BODY) })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit() }
+                        if (e.key === 'Escape') setEditing(null)
+                      }}
+                      autoFocus
+                    />
+                    <div className="flex gap-2 justify-end">
+                      <button type="button" className="btn-sm bg-white/20 rounded-lg px-2 py-1 flex items-center gap-1" onClick={() => setEditing(null)}><X className="w-3.5 h-3.5" /> Cancel</button>
+                      <button type="button" className="btn-sm bg-white text-brand-700 rounded-lg px-2 py-1 flex items-center gap-1" onClick={saveEdit} disabled={!editing.body.trim()}><Check className="w-3.5 h-3.5" /> Save</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-sm whitespace-pre-wrap break-words">{m.body}</div>
+                )}
                 <div className={`flex items-center gap-2 mt-1 text-[0.6875rem] ${m.mine ? 'text-white/75' : 'text-earth-500'}`}>
-                  <span>{timeLabel(m.createdAt)}</span>
-                  {m.mine && (
-                    <button type="button" onClick={() => remove(m.id)} className="opacity-60 hover:opacity-100" aria-label="Delete this message" title="Delete">
-                      <Trash2 className="w-3 h-3" />
-                    </button>
+                  <span>{timeLabel(m.createdAt)}{m.edited ? ' · edited' : ''}</span>
+                  {m.mine && editing?.id !== m.id && (
+                    <>
+                      <button type="button" onClick={() => setEditing({ id: m.id, body: m.body })} className="opacity-70 hover:opacity-100" aria-label="Edit this message" title="Edit">
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button type="button" onClick={() => removeMessage(m.id)} className="opacity-70 hover:opacity-100" aria-label="Delete this message" title="Delete">
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>

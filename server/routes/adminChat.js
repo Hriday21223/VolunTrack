@@ -3,12 +3,16 @@ import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
+import { adminAccess } from '../adminPermissions.js'
 
-// Admin team chat (#1116). Every admin (the main admin and invited ones,
-// whatever their areas) can use it: one shared room, `team`, and a private
-// chat with each other admin, whose room id is that admin's user id.
-// recipient_id NULL = the shared room. Read state is a last_read_at per
-// admin per room. The panel polls while the tab is open and visible.
+// Admin team chat (#1116, #1120). Every admin (the main admin and invited
+// ones, whatever their areas) can use it. Rooms:
+//   'team'        every admin (recipient_id and group_id NULL)
+//   '<userId>'    a private chat with that admin (recipient_id set)
+//   'g:<groupId>' a group chat of chosen admins (group_id set)
+// Read state is a last_read_at per admin per room. The panel polls while the
+// tab is open and visible, asking for rows changed (sent, edited or deleted)
+// after the last one it saw, via updated_at.
 const router = express.Router()
 
 // The open tab polls every few seconds, so this is looser than other admin routes.
@@ -16,22 +20,15 @@ const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 400, standardHeaders:
 const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'You are sending messages too fast. Wait a moment.' } })
 
 export const MAX_BODY = 2000
+export const MAX_GROUP_NAME = 60
 const KEEP_DAYS = 365
 const PAGE = 200
+const MAX_GROUPS_PER_ADMIN = 20
 let lastPrune = 0
 
 function requireDb(_req, res, next) {
   if (!hasDatabase()) return res.status(503).json({ error: 'Server database is not configured.' })
   next()
-}
-
-// 'team', or the id of another current admin. Anything else is refused.
-export async function resolveRoom(room, me) {
-  const r = String(room || '')
-  if (r === 'team') return 'team'
-  if (!r || r === me || r.length > 64) return null
-  const { rows } = await query('SELECT id FROM users WHERE id = $1 AND role = $2', [r, 'admin'])
-  return rows[0] ? r : null
 }
 
 export function cleanBody(body) {
@@ -40,13 +37,53 @@ export function cleanBody(body) {
   return text
 }
 
-// Messages in a room as the viewer sees it.
-function roomWhere(room, me, params) {
-  if (room === 'team') return 'm.recipient_id IS NULL'
-  params.push(me, room)
-  const a = params.length - 1
-  const b = params.length
-  return `((m.sender_id = $${a} AND m.recipient_id = $${b}) OR (m.sender_id = $${b} AND m.recipient_id = $${a}))`
+export function cleanGroupName(name) {
+  const text = String(name ?? '').replace(/\s+/g, ' ').trim()
+  if (!text || text.length > MAX_GROUP_NAME) return null
+  return text
+}
+
+// The room a message belongs to, as the viewer ($1) sees it.
+const ROOM_SQL = `CASE WHEN m.group_id IS NOT NULL THEN 'g:' || m.group_id
+                       WHEN m.recipient_id IS NULL THEN 'team'
+                       WHEN m.sender_id = $1 THEN m.recipient_id
+                       ELSE m.sender_id END`
+// Messages the viewer ($1) may see.
+const VISIBLE_SQL = `((m.group_id IS NULL AND (m.recipient_id IS NULL OR m.recipient_id = $1 OR m.sender_id = $1))
+   OR (m.group_id IS NOT NULL AND EXISTS (SELECT 1 FROM admin_chat_group_members gm WHERE gm.group_id = m.group_id AND gm.user_id = $1)))`
+
+// { kind: 'team' } | { kind: 'dm', peer } | { kind: 'group', groupId, createdBy }
+// for a room the admin may use, else null.
+export async function resolveRoom(room, me) {
+  const r = String(room || '')
+  if (r === 'team') return { kind: 'team', key: 'team' }
+  if (!r || r.length > 80) return null
+  if (r.startsWith('g:')) {
+    const groupId = r.slice(2)
+    const { rows } = await query(
+      `SELECT g.id, g.created_by FROM admin_chat_groups g
+         JOIN admin_chat_group_members gm ON gm.group_id = g.id AND gm.user_id = $2
+        WHERE g.id = $1`,
+      [groupId, me],
+    )
+    return rows[0] ? { kind: 'group', key: r, groupId, createdBy: rows[0].created_by } : null
+  }
+  if (r === me) return null
+  const { rows } = await query('SELECT id FROM users WHERE id = $1 AND role = $2', [r, 'admin'])
+  return rows[0] ? { kind: 'dm', key: r, peer: r } : null
+}
+
+// WHERE for a room's messages; me is always $1.
+function roomWhere(room, params) {
+  // $1 is named so Postgres can type it even though the shared room ignores it.
+  if (room.kind === 'team') return '$1::text IS NOT NULL AND m.recipient_id IS NULL AND m.group_id IS NULL'
+  if (room.kind === 'group') {
+    params.push(room.groupId)
+    return `$1::text IS NOT NULL AND m.group_id = $${params.length}`
+  }
+  params.push(room.peer)
+  const p = params.length
+  return `m.group_id IS NULL AND ((m.sender_id = $1 AND m.recipient_id = $${p}) OR (m.sender_id = $${p} AND m.recipient_id = $1))`
 }
 
 const shape = (row, me) => ({
@@ -54,46 +91,82 @@ const shape = (row, me) => ({
   senderId: row.sender_id,
   senderName: row.sender_name || 'A former admin',
   mine: row.sender_id === me,
-  body: row.body,
+  body: row.deleted_at ? '' : row.body,
+  deleted: Boolean(row.deleted_at),
+  edited: Boolean(row.edited_at),
   createdAt: row.created_at,
+  updatedAt: row.updated_at,
 })
 
-// GET /api/admin/chat/rooms — the shared room and one per other admin, each
-// with its unread count and last message.
+const SELECT_MSG = `m.id, m.sender_id, m.body, m.created_at, m.updated_at, m.edited_at, m.deleted_at,
+  (SELECT name FROM users WHERE id = m.sender_id) AS sender_name`
+
+async function markRead(me, key) {
+  await query(
+    `INSERT INTO admin_chat_reads (user_id, room, last_read_at) VALUES ($1, $2, now())
+     ON CONFLICT (user_id, room) DO UPDATE SET last_read_at = now()`,
+    [me, key],
+  )
+}
+
+function prune() {
+  if (Date.now() - lastPrune < 24 * 60 * 60 * 1000) return
+  lastPrune = Date.now()
+  query(`DELETE FROM admin_chat_messages
+          WHERE created_at < now() - make_interval(days => $1)
+             OR deleted_at < now() - interval '2 days'`, [KEEP_DAYS]).catch(() => {})
+}
+
+// GET /api/admin/chat/rooms — All admins, each group the admin is in, and a
+// private chat per other admin, each with its unread count and last message.
+// Also the admins (for making a group) and whether the viewer is the main admin.
 router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   const me = req.auth.sub
   try {
-    const [{ rows: admins }, { rows: unread }, { rows: last }] = await Promise.all([
+    const [{ rows: admins }, { rows: groups }, { rows: unread }, { rows: last }, access] = await Promise.all([
       query('SELECT id, name, email FROM users WHERE role = $1 AND id <> $2 ORDER BY name', ['admin', me]),
       query(
-        `SELECT CASE WHEN m.recipient_id IS NULL THEN 'team' ELSE m.sender_id END AS room, COUNT(*)::int AS n
+        `SELECT g.id, g.name, g.created_by,
+                ARRAY(SELECT u.name FROM admin_chat_group_members x JOIN users u ON u.id = x.user_id
+                       WHERE x.group_id = g.id ORDER BY u.name) AS members
+           FROM admin_chat_groups g JOIN admin_chat_group_members gm ON gm.group_id = g.id AND gm.user_id = $1
+          ORDER BY g.created_at`,
+        [me],
+      ),
+      query(
+        `SELECT ${ROOM_SQL} AS room, COUNT(*)::int AS n
            FROM admin_chat_messages m
-           LEFT JOIN admin_chat_reads r ON r.user_id = $1
-                AND r.room = CASE WHEN m.recipient_id IS NULL THEN 'team' ELSE m.sender_id END
-          WHERE m.sender_id IS DISTINCT FROM $1
-            AND (m.recipient_id IS NULL OR m.recipient_id = $1)
+           LEFT JOIN admin_chat_reads r ON r.user_id = $1 AND r.room = ${ROOM_SQL}
+          WHERE ${VISIBLE_SQL} AND m.deleted_at IS NULL
+            AND m.sender_id IS DISTINCT FROM $1
             AND m.created_at > COALESCE(r.last_read_at, 'epoch')
           GROUP BY 1`,
         [me],
       ),
       query(
         `SELECT DISTINCT ON (room) room, body, created_at, sender_id FROM (
-           SELECT CASE WHEN m.recipient_id IS NULL THEN 'team'
-                       WHEN m.sender_id = $1 THEN m.recipient_id ELSE m.sender_id END AS room,
-                  m.body, m.created_at, m.sender_id
+           SELECT ${ROOM_SQL} AS room, m.body, m.created_at, m.sender_id
              FROM admin_chat_messages m
-            WHERE m.recipient_id IS NULL OR m.recipient_id = $1 OR m.sender_id = $1
+            WHERE ${VISIBLE_SQL} AND m.deleted_at IS NULL
          ) x ORDER BY room, created_at DESC`,
         [me],
       ),
+      adminAccess(me),
     ])
     const unreadBy = Object.fromEntries(unread.map((u) => [u.room, u.n]))
     const lastBy = Object.fromEntries(last.map((l) => [l.room, { body: l.body.slice(0, 120), createdAt: l.created_at, mine: l.sender_id === me }]))
+    const withCounts = (r) => ({ ...r, unread: unreadBy[r.id] || 0, last: lastBy[r.id] || null })
     const rooms = [
-      { id: 'team', name: 'All admins', unread: unreadBy.team || 0, last: lastBy.team || null },
-      ...admins.map((a) => ({ id: a.id, name: a.name || a.email, email: a.email, unread: unreadBy[a.id] || 0, last: lastBy[a.id] || null })),
+      withCounts({ id: 'team', kind: 'team', name: 'All admins', canDelete: access.isMain }),
+      ...groups.map((g) => withCounts({ id: `g:${g.id}`, kind: 'group', name: g.name, members: g.members.map((n) => n || 'Admin'), mine: g.created_by === me, canDelete: g.created_by === me })),
+      ...admins.map((a) => withCounts({ id: a.id, kind: 'dm', name: a.name || a.email, email: a.email, canDelete: true })),
     ]
-    return res.json({ rooms, total: rooms.reduce((n, r) => n + r.unread, 0) })
+    return res.json({
+      rooms,
+      total: rooms.reduce((n, r) => n + r.unread, 0),
+      admins: admins.map((a) => ({ id: a.id, name: a.name || a.email })),
+      isMain: access.isMain,
+    })
   } catch (error) {
     console.error('admin chat rooms failed:', error)
     return res.status(500).json({ error: 'Could not load the team chat.' })
@@ -107,10 +180,9 @@ router.get('/unread', limiter, requireDb, requireAuth('admin'), async (req, res)
     const { rows } = await query(
       `SELECT COUNT(*)::int AS n
          FROM admin_chat_messages m
-         LEFT JOIN admin_chat_reads r ON r.user_id = $1
-              AND r.room = CASE WHEN m.recipient_id IS NULL THEN 'team' ELSE m.sender_id END
-        WHERE m.sender_id IS DISTINCT FROM $1
-          AND (m.recipient_id IS NULL OR m.recipient_id = $1)
+         LEFT JOIN admin_chat_reads r ON r.user_id = $1 AND r.room = ${ROOM_SQL}
+        WHERE ${VISIBLE_SQL} AND m.deleted_at IS NULL
+          AND m.sender_id IS DISTINCT FROM $1
           AND m.created_at > COALESCE(r.last_read_at, 'epoch')`,
       [me],
     )
@@ -122,29 +194,37 @@ router.get('/unread', limiter, requireDb, requireAuth('admin'), async (req, res)
 })
 
 // GET /api/admin/chat/messages?room=&after= — the latest messages in a room,
-// or only those after a time (for polling).
+// or, with after (an updated_at), only rows sent, edited or deleted since.
 router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   const me = req.auth.sub
   try {
     const room = await resolveRoom(req.query.room, me)
-    if (!room) return res.status(400).json({ error: 'Pick a chat.' })
-    const params = []
-    let where = roomWhere(room, me, params)
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
+    const params = [me]
+    let where = roomWhere(room, params)
     const after = req.query.after ? new Date(String(req.query.after)) : null
     if (after && !Number.isNaN(after.getTime())) {
       params.push(after.toISOString())
-      where += ` AND m.created_at > $${params.length}`
+      where += ` AND m.updated_at > $${params.length}`
+    } else {
+      where += ' AND m.deleted_at IS NULL'
     }
     const { rows } = await query(
       `SELECT * FROM (
-         SELECT m.id, m.sender_id, m.body, m.created_at, u.name AS sender_name
-           FROM admin_chat_messages m LEFT JOIN users u ON u.id = m.sender_id
+         SELECT ${SELECT_MSG} FROM admin_chat_messages m
           WHERE ${where}
           ORDER BY m.created_at DESC LIMIT ${PAGE}
        ) x ORDER BY created_at ASC`,
       params,
     )
-    return res.json({ room, messages: rows.map((r) => shape(r, me)) })
+    // Where the next poll starts: the newest change in the room.
+    const cursorParams = [me]
+    const cursorWhere = roomWhere(room, cursorParams)
+    const { rows: cursor } = await query(
+      `SELECT MAX(m.updated_at) AS at FROM admin_chat_messages m WHERE ${cursorWhere}`,
+      cursorParams,
+    )
+    return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null })
   } catch (error) {
     console.error('admin chat messages failed:', error)
     return res.status(500).json({ error: 'Could not load the messages.' })
@@ -156,28 +236,57 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
   const me = req.auth.sub
   try {
     const room = await resolveRoom(req.body?.room, me)
-    if (!room) return res.status(400).json({ error: 'Pick a chat.' })
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
     const body = cleanBody(req.body?.body)
     if (!body) return res.status(400).json({ error: `Write a message of up to ${MAX_BODY} characters.` })
     const { rows } = await query(
-      `INSERT INTO admin_chat_messages (id, sender_id, recipient_id, body) VALUES ($1, $2, $3, $4)
-       RETURNING id, sender_id, body, created_at, (SELECT name FROM users WHERE id = $2) AS sender_name`,
-      [uid('chat'), me, room === 'team' ? null : room, body],
+      `INSERT INTO admin_chat_messages (id, sender_id, recipient_id, group_id, body) VALUES ($1, $2, $3, $4, $5)
+       RETURNING ${SELECT_MSG.replaceAll('m.', '')}`,
+      [uid('chat'), me, room.kind === 'dm' ? room.peer : null, room.kind === 'group' ? room.groupId : null, body],
     )
     // Sending counts as reading everything up to now in that room.
-    await query(
-      `INSERT INTO admin_chat_reads (user_id, room, last_read_at) VALUES ($1, $2, now())
-       ON CONFLICT (user_id, room) DO UPDATE SET last_read_at = now()`,
-      [me, room],
-    )
-    if (Date.now() - lastPrune > 24 * 60 * 60 * 1000) {
-      lastPrune = Date.now()
-      query('DELETE FROM admin_chat_messages WHERE created_at < now() - make_interval(days => $1)', [KEEP_DAYS]).catch(() => {})
-    }
+    await markRead(me, room.key)
+    prune()
     return res.status(201).json({ message: shape(rows[0], me) })
   } catch (error) {
     console.error('admin chat send failed:', error)
     return res.status(500).json({ error: 'Could not send the message.' })
+  }
+})
+
+// PATCH /api/admin/chat/messages/:id { body } — edit your own message.
+router.patch('/messages/:id', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const body = cleanBody(req.body?.body)
+    if (!body) return res.status(400).json({ error: `Write a message of up to ${MAX_BODY} characters.` })
+    const { rows } = await query(
+      `UPDATE admin_chat_messages SET body = $3, edited_at = now(), updated_at = now()
+        WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL
+        RETURNING ${SELECT_MSG.replaceAll('m.', '')}`,
+      [String(req.params.id), me, body],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'That message is gone or isn\'t yours.' })
+    return res.json({ message: shape(rows[0], me) })
+  } catch (error) {
+    console.error('admin chat edit failed:', error)
+    return res.status(500).json({ error: 'Could not edit the message.' })
+  }
+})
+
+// DELETE /api/admin/chat/messages/:id — only your own message.
+router.delete('/messages/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rowCount } = await query(
+      `UPDATE admin_chat_messages SET body = '', deleted_at = now(), updated_at = now()
+        WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL`,
+      [String(req.params.id), req.auth.sub],
+    )
+    if (!rowCount) return res.status(404).json({ error: 'That message is gone or isn\'t yours.' })
+    return res.status(204).end()
+  } catch (error) {
+    console.error('admin chat delete failed:', error)
+    return res.status(500).json({ error: 'Could not delete the message.' })
   }
 })
 
@@ -186,12 +295,8 @@ router.post('/read', limiter, requireDb, requireAuth('admin'), async (req, res) 
   const me = req.auth.sub
   try {
     const room = await resolveRoom(req.body?.room, me)
-    if (!room) return res.status(400).json({ error: 'Pick a chat.' })
-    await query(
-      `INSERT INTO admin_chat_reads (user_id, room, last_read_at) VALUES ($1, $2, now())
-       ON CONFLICT (user_id, room) DO UPDATE SET last_read_at = now()`,
-      [me, room],
-    )
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
+    await markRead(me, room.key)
     return res.status(204).end()
   } catch (error) {
     console.error('admin chat read failed:', error)
@@ -199,15 +304,77 @@ router.post('/read', limiter, requireDb, requireAuth('admin'), async (req, res) 
   }
 })
 
-// DELETE /api/admin/chat/messages/:id — only your own message.
-router.delete('/messages/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+// DELETE /api/admin/chat/rooms/:room — delete a whole chat, for everyone in it.
+// A private chat: either person. A group: whoever made it (the group goes
+// too). All admins: the main admin only.
+router.delete('/rooms/:room', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
   try {
-    const { rowCount } = await query('DELETE FROM admin_chat_messages WHERE id = $1 AND sender_id = $2', [String(req.params.id), req.auth.sub])
-    if (!rowCount) return res.status(404).json({ error: 'That message is gone or isn\'t yours.' })
+    const room = await resolveRoom(req.params.room, me)
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
+    if (room.kind === 'group') {
+      if (room.createdBy !== me) return res.status(403).json({ error: 'Only the admin who made this group can delete it. You can leave it instead.' })
+      await query('DELETE FROM admin_chat_groups WHERE id = $1', [room.groupId])
+      await query('DELETE FROM admin_chat_reads WHERE room = $1', [room.key])
+      return res.status(204).end()
+    }
+    if (room.kind === 'team' && !(await adminAccess(me)).isMain) {
+      return res.status(403).json({ error: 'Only the main admin can delete the All admins chat.' })
+    }
+    const params = [me]
+    const where = roomWhere(room, params)
+    await query(
+      `UPDATE admin_chat_messages m SET body = '', deleted_at = now(), updated_at = now()
+        WHERE ${where} AND m.deleted_at IS NULL`,
+      params,
+    )
     return res.status(204).end()
   } catch (error) {
-    console.error('admin chat delete failed:', error)
-    return res.status(500).json({ error: 'Could not delete the message.' })
+    console.error('admin chat room delete failed:', error)
+    return res.status(500).json({ error: 'Could not delete the chat.' })
+  }
+})
+
+// POST /api/admin/chat/groups { name, members: [userId] } — make a group with
+// you and the chosen admins.
+router.post('/groups', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const name = cleanGroupName(req.body?.name)
+    if (!name) return res.status(400).json({ error: `Give the group a name of up to ${MAX_GROUP_NAME} characters.` })
+    const wanted = [...new Set((Array.isArray(req.body?.members) ? req.body.members : []).map(String))].filter((id) => id !== me).slice(0, 20)
+    const { rows: found } = wanted.length
+      ? await query('SELECT id FROM users WHERE role = $1 AND id = ANY($2::text[])', ['admin', wanted])
+      : { rows: [] }
+    if (!found.length) return res.status(400).json({ error: 'Pick at least one other admin for the group.' })
+    const { rows: mine } = await query('SELECT COUNT(*)::int AS n FROM admin_chat_groups WHERE created_by = $1', [me])
+    if (mine[0].n >= MAX_GROUPS_PER_ADMIN) return res.status(400).json({ error: `You can make up to ${MAX_GROUPS_PER_ADMIN} groups. Delete one first.` })
+    const id = uid('grp')
+    await query('INSERT INTO admin_chat_groups (id, name, created_by) VALUES ($1, $2, $3)', [id, name, me])
+    await query(
+      'INSERT INTO admin_chat_group_members (group_id, user_id) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING',
+      [id, [me, ...found.map((f) => f.id)]],
+    )
+    return res.status(201).json({ room: `g:${id}` })
+  } catch (error) {
+    console.error('admin chat group create failed:', error)
+    return res.status(500).json({ error: 'Could not make the group.' })
+  }
+})
+
+// POST /api/admin/chat/groups/:id/leave — leave a group someone else made.
+router.post('/groups/:id/leave', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const room = await resolveRoom(`g:${req.params.id}`, me)
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
+    if (room.createdBy === me) return res.status(400).json({ error: 'You made this group, so delete it instead.' })
+    await query('DELETE FROM admin_chat_group_members WHERE group_id = $1 AND user_id = $2', [room.groupId, me])
+    await query('DELETE FROM admin_chat_reads WHERE user_id = $1 AND room = $2', [me, room.key])
+    return res.status(204).end()
+  } catch (error) {
+    console.error('admin chat group leave failed:', error)
+    return res.status(500).json({ error: 'Could not leave the group.' })
   }
 })
 
