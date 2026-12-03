@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare } from 'lucide-react'
+import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare, LifeBuoy } from 'lucide-react'
 import CouponsDialog from '@/components/CouponsDialog.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
@@ -27,6 +27,7 @@ import { csvCell } from '@/lib/csv.js'
 import ReportsPanel from '@/components/ReportsPanel.jsx'
 import FeedbackPanel from '@/components/FeedbackPanel.jsx'
 import AdminChatPanel from '@/components/AdminChatPanel.jsx'
+import AdminHelpDeskPanel from '@/components/AdminHelpDeskPanel.jsx'
 import AppErrorsCard from '@/components/AppErrorsCard.jsx'
 import { generateDraft, replyLanguage, topicIn, DRAFT_LANGUAGES } from '@/lib/inboxDraft.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
@@ -141,7 +142,7 @@ function threadTopic(thread) {
   return 'general'
 }
 
-const ADMIN_TABS = ['inbox', 'chat', 'feedback', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
+const ADMIN_TABS = ['inbox', 'chat', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
 
 // The backend service's Render dashboard, where the env-var values the Email
 // provider card falls back to are set (Environment tab).
@@ -256,6 +257,19 @@ export default function Admin() {
       if (document.hidden) return
       fetch(`${apiUrl}/admin/chat/unread`, { headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` } })
         .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setChatUnread(d.total) }).catch(() => {})
+    }
+    check()
+    const id = setInterval(check, 30000)
+    return () => clearInterval(id)
+  }, [tab])
+  // Help desk (#1128): chats waiting for a reply, for the tab badge.
+  const [helpWaiting, setHelpWaiting] = useState(0)
+  useEffect(() => {
+    if (tab === 'helpdesk') return undefined
+    const check = () => {
+      if (document.hidden) return
+      fetch(`${apiUrl}/help-desk/admin/count`, { headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` } })
+        .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setHelpWaiting(d.needsReply) }).catch(() => {})
     }
     check()
     const id = setInterval(check, 30000)
@@ -1600,8 +1614,8 @@ export default function Admin() {
 
   return (
     <AppLayout
-      title={tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
-      subtitle={tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
+      title={tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
+      subtitle={tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
         <div className="flex gap-2">
@@ -1615,6 +1629,14 @@ export default function Admin() {
             <MessagesSquare className="w-3.5 h-3.5 mr-1" /> Team chat
             {chatUnread > 0 && (
               <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{chatUnread > 9 ? '9+' : chatUnread}</span>
+            )}
+          </button>
+          )}
+          {can('helpdesk') && (
+          <button onClick={() => setTab('helpdesk')} className={`btn-sm whitespace-nowrap ${tab === 'helpdesk' ? 'btn-primary' : 'btn-ghost'} relative`}>
+            <LifeBuoy className="w-3.5 h-3.5 mr-1" /> Help desk
+            {helpWaiting > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{helpWaiting > 9 ? '9+' : helpWaiting}</span>
             )}
           </button>
           )}
@@ -2918,6 +2940,8 @@ export default function Admin() {
         <ReportsPanel />
       ) : tab === 'chat' ? (
         <AdminChatPanel onUnreadChange={setChatUnread} />
+      ) : tab === 'helpdesk' ? (
+        <AdminHelpDeskPanel onCountChange={setHelpWaiting} />
       ) : tab === 'feedback' ? (
         <FeedbackPanel />
       ) : tab === 'blueprint' ? (

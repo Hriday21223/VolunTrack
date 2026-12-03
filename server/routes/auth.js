@@ -612,7 +612,7 @@ const EXPORT_SOURCES = [
   ['api_keys', 'created_by'], ['webhook_endpoints', 'created_by'], ['passkeys', 'user_id'],
   ['push_devices', 'user_id'], ['user_social_logins', 'user_id'], ['wallet_cards', 'user_id'],
   ['pdf_uploads', 'user_id'], ['school_transfers', 'user_id'], ['school_student_invites', 'user_id'],
-  ['requirement_completions', 'user_id'], ['known_devices', 'user_id'],
+  ['requirement_completions', 'user_id'], ['known_devices', 'user_id'], ['help_chats', 'user_id'],
 ]
 const EXPORT_DROP = /hash|token|secret|_enc$|password|otp|pin$|_pin|backup|^key$|_key$|credential|public_key|p256dh|^auth$|signature|proof_data|pdf_data|image_data|photo_data/i
 const EXPORT_MAX_CHARS = 20000

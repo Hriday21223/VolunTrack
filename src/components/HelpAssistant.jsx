@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { MessageCircleQuestion, X, Send, ChevronDown, ChevronUp } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
-import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
+import HelpLiveChat from '@/components/HelpLiveChat.jsx'
+import { savedChat, readChat, learnedAnswers } from '@/lib/helpChat.js'
 
 // Pages where a floating button would get in the way: full-screen tools for
 // a door or a kiosk, printable pages, and one-time links opened from email.
@@ -35,7 +36,6 @@ function Answer({ item, open, onToggle }) {
 // no AI service, nothing typed leaves the device (src/lib/helpAssistant.js).
 export default function HelpAssistant() {
   const loc = useLocation()
-  const nav = useNavigate()
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -47,12 +47,36 @@ export default function HelpAssistant() {
   const [engine, setEngine] = useState(null) // { index, ask }
   useEffect(() => {
     if (!open || engine) return
-    Promise.all([import('@/lib/faqItems.js'), import('@/lib/helpAssistant.js')])
-      .then(([faq, search]) => setEngine({ index: search.buildIndex(faq.FAQ_ITEMS), ask: search.ask }))
+    // Answers the team saved from the help desk (#1128) join the FAQ.
+    Promise.all([import('@/lib/faqItems.js'), import('@/lib/helpAssistant.js'), learnedAnswers()])
+      .then(([faq, search, learned]) => setEngine({ index: search.buildIndex([...faq.FAQ_ITEMS, ...learned]), ask: search.ask }))
       .catch(() => {})
   }, [open, engine])
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  // Live help desk (#1128): 'bot' answers from the FAQ, 'live' is the chat
+  // with the team. The chat lives on the device until it's over.
+  const [mode, setMode] = useState('bot')
+  const [chat, setChat] = useState(() => savedChat())
+  const [unread, setUnread] = useState(false)
+  const seenTeam = useRef(0) // team messages seen in the open chat
+  const onActivity = useCallback((msgs) => {
+    seenTeam.current += msgs.filter((m) => m.sender === 'admin').length
+  }, [])
+  useEffect(() => { seenTeam.current = 0 }, [chat])
+  // With the box closed, check the chat now and then for a team reply.
+  useEffect(() => {
+    if (open || !chat) return undefined
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      readChat(chat).then((d) => {
+        const team = d.messages.filter((m) => m.sender === 'admin').length
+        if (team > seenTeam.current) setUnread(true)
+      }).catch(() => {})
+    }
+    const t = setInterval(check, 15000)
+    return () => clearInterval(t)
+  }, [open, chat])
 
   useEffect(() => {
     const el = listRef.current
@@ -80,24 +104,26 @@ export default function HelpAssistant() {
   }
 
   function talkToPerson() {
-    const last = turns.at(-1)?.question
-    if (last) {
-      try { sessionStorage.setItem(CONTACT_DRAFT_KEY, last) } catch { /* private mode */ }
-    }
-    setOpen(false)
-    nav('/contact')
+    setMode('live')
+  }
+
+  function openPanel() {
+    if (chat) setMode('live')
+    setUnread(false)
+    setOpen(true)
   }
 
   if (!open) {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openPanel}
         className="fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden"
         aria-label={tr('Help assistant')}
       >
         <MessageCircleQuestion className="w-5 h-5" aria-hidden="true" />
         <span>{tr('Help')}</span>
+        {unread && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 ring-2 ring-white dark:ring-[#0b161c]" aria-label={tr('New message from our team')} />}
       </button>
     )
   }
@@ -110,12 +136,24 @@ export default function HelpAssistant() {
     >
       <header className="flex items-center gap-2 px-4 py-3 border-b border-earth-200 dark:border-white/10">
         <MessageCircleQuestion className="w-5 h-5 text-brand-500" aria-hidden="true" />
-        <h2 className="font-semibold flex-1">{tr('Help assistant')}</h2>
+        <h2 className="font-semibold flex-1">{mode === 'live' ? tr('Live chat with our team') : tr('Help assistant')}</h2>
         <button type="button" onClick={() => setOpen(false)} className="p-1.5 rounded-md hover:bg-earth-200 dark:hover:bg-white/10" aria-label={tr('Close')}>
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </header>
 
+      {mode === 'live' ? (
+        <HelpLiveChat
+          chat={chat}
+          setChat={setChat}
+          defaultName={user?.name ? String(user.name).split(/\s+/)[0] : ''}
+          draft={turns.at(-1)?.question || ''}
+          page={loc.pathname}
+          onBack={() => setMode('bot')}
+          onClosePanel={() => setOpen(false)}
+          onActivity={onActivity}
+        />
+      ) : (<>
       <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3" aria-live="polite">
         <div className="rounded-2xl bg-earth-100 dark:bg-white/5 px-3 py-2 text-sm">
           {tr('Hi! Ask me a question about VolunTrack. I answer from our Help pages.')}
@@ -184,9 +222,10 @@ export default function HelpAssistant() {
         </form>
         <div className="flex items-center justify-between gap-2 text-xs text-earth-500">
           <span>{tr('Nothing you type here is sent anywhere.')}</span>
-          <button type="button" onClick={talkToPerson} className="underline shrink-0">{tr('Talk to a person')}</button>
+          <button type="button" onClick={talkToPerson} className="underline shrink-0">{chat ? tr('Back to your chat') : tr('Talk to a person')}</button>
         </div>
       </div>
+      </>)}
     </section>
   )
 }

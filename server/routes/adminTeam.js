@@ -207,8 +207,8 @@ router.delete('/:userId', limiter, requireDb, requireAuth('admin'), requireMainA
 router.get('/me', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const { isMain, permissions } = await adminAccess(req.auth.sub)
-    // Team chat (#1116) is for every admin, whatever their areas.
-    return res.json({ isMain, permissions, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), 'chat'] })
+    // Team chat (#1116) and the help desk (#1128) are for every admin, whatever their areas.
+    return res.json({ isMain, permissions, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), 'chat', 'helpdesk'] })
   } catch (error) {
     console.error('admin me failed:', error)
     return res.status(500).json({ error: 'Could not load your access.' })
@@ -261,7 +261,7 @@ router.get('/activity', limiter, requireDb, requireAuth('admin'), requireMainAdm
 
 // POST /api/admin/team/seen/:tab — the admin opened a tab. Does nothing but
 // answer; the activity logger records the path, which names the tab.
-const ADMIN_TAB_IDS = new Set(['inbox', 'chat', 'feedback', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint'])
+const ADMIN_TAB_IDS = new Set(['inbox', 'chat', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint'])
 router.post('/seen/:tab', limiter, requireAuth('admin'), (req, res) => {
   if (!ADMIN_TAB_IDS.has(req.params.tab)) return res.status(400).json({ error: 'Unknown tab.' })
   return res.status(204).end()
