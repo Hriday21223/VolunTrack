@@ -4171,4 +4171,8 @@ export default {
   "Start a new chat": "নতুন চ্যাট শুরু করুন",
   "Type a message": "একটি বার্তা লিখুন",
   "End chat": "চ্যাট শেষ করুন",
+  "Picture": "ছবি",
+  "Could not add that picture. Try another one.": "এই ছবিটি যোগ করা যায়নি। অন্য একটি চেষ্টা করুন।",
+  "Remove picture": "ছবি সরান",
+  "Add a picture": "একটি ছবি যোগ করুন",
 }

@@ -38,8 +38,49 @@ export const startChat = ({ name, message, page, turnstileToken }) =>
   call('/chats', { method: 'POST', body: { name, message, page, turnstileToken } })
 export const readChat = (chat, after) =>
   call(`/chats/${encodeURIComponent(chat.id)}${after ? `?after=${encodeURIComponent(after)}` : ''}`, { token: chat.token })
-export const sendChat = (chat, body) =>
-  call(`/chats/${encodeURIComponent(chat.id)}/messages`, { method: 'POST', body: { body }, token: chat.token })
+export const sendChat = (chat, body, image) =>
+  call(`/chats/${encodeURIComponent(chat.id)}/messages`, { method: 'POST', body: { body, image }, token: chat.token })
+
+// A picture on a message (#1130), as an object URL for <img>; the caller
+// revokes it. Pictures need the chat's token, so they can't be a plain src.
+export async function chatImageUrl(chat, messageId) {
+  const res = await fetch(`${api()}/help-desk/chats/${encodeURIComponent(chat.id)}/images/${encodeURIComponent(messageId)}`, { headers: { 'X-Help-Token': chat.token } })
+  if (!res.ok) throw new Error('Picture not found')
+  return URL.createObjectURL(await res.blob())
+}
+
+// Shrinks a picture to at most 1600 px on its longest side and re-encodes it
+// as a JPEG, which keeps it small and drops the photo's location and other
+// hidden data. Resolves a data: URL, or rejects if it isn't a picture we can
+// read or still comes out too big.
+export const MAX_IMAGE_BYTES = 700 * 1024
+export function shrinkImage(file, max = 1600) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type) || file.size > 20 * 1024 * 1024) { reject(new Error('not a picture')); return }
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
+      const w = Math.max(1, Math.round(img.naturalWidth * scale))
+      const h = Math.max(1, Math.round(img.naturalHeight * scale))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#fff' // a see-through PNG would otherwise turn black
+      ctx.fillRect(0, 0, w, h)
+      ctx.drawImage(img, 0, 0, w, h)
+      for (const q of [0.82, 0.7, 0.55, 0.4]) {
+        const data = canvas.toDataURL('image/jpeg', q)
+        if ((data.length - 23) * 0.75 <= MAX_IMAGE_BYTES) { resolve(data); return }
+      }
+      reject(new Error('too big'))
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not a picture')) }
+    img.src = url
+  })
+}
 export const endChat = (chat) =>
   call(`/chats/${encodeURIComponent(chat.id)}/end`, { method: 'POST', token: chat.token })
 

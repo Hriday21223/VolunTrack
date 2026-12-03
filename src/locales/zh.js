@@ -4172,4 +4172,8 @@ export default {
   "Start a new chat": "开始新的聊天",
   "Type a message": "输入消息",
   "End chat": "结束聊天",
+  "Picture": "图片",
+  "Could not add that picture. Try another one.": "无法添加这张图片，请换一张试试。",
+  "Remove picture": "移除图片",
+  "Add a picture": "添加图片",
 }

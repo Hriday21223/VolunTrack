@@ -1,13 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Send, ArrowLeft } from 'lucide-react'
+import { Send, ArrowLeft, ImagePlus, X } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import Turnstile from '@/components/Turnstile.jsx'
-import { startChat, readChat, sendChat, endChat, saveChat, forgetChat } from '@/lib/helpChat.js'
+import { startChat, readChat, sendChat, endChat, saveChat, forgetChat, chatImageUrl, shrinkImage } from '@/lib/helpChat.js'
+import ChatImage from '@/components/ChatImage.jsx'
 
 const POLL_MS = 4000
 const QUIET_MS = 3 * 60 * 1000 // no one has joined after this → offer Contact
+
+function MessageImage({ chat, id }) {
+  const load = useCallback(() => chatImageUrl(chat, id), [chat, id])
+  return <ChatImage load={load} alt={tr('Picture')} className="mt-1" />
+}
 
 function systemText(body) {
   return body === 'ended_by_team' || body === 'ended_by_visitor' ? tr('This chat has ended.') : ''
@@ -26,6 +32,8 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
   const [status, setStatus] = useState('waiting')
   const [agent, setAgent] = useState(null)
   const [text, setText] = useState('')
+  const [picture, setPicture] = useState(null) // data: URL waiting to be sent
+  const fileRef = useRef(null)
   const [startedAt] = useState(() => Date.now())
   const [, tick] = useState(0)
   const lastAt = useRef(null)
@@ -86,15 +94,24 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
     } finally { setBusy(false) }
   }
 
+  async function pickPicture(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setError('')
+    try { setPicture(await shrinkImage(file)) } catch { setError(tr('Could not add that picture. Try another one.')) }
+  }
+
   async function send(e) {
     e.preventDefault()
     const body = text.trim()
-    if (!body || !chat) return
+    if ((!body && !picture) || !chat) return
     setError('')
     setBusy(true)
     try {
-      await sendChat(chat, body)
+      await sendChat(chat, body, picture || undefined)
       setText('')
+      setPicture(null)
       const d = await readChat(chat, lastAt.current)
       if (d.messages.length) {
         lastAt.current = d.messages.at(-1).at
@@ -166,6 +183,7 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
             <div key={m.id} className={`flex ${m.sender === 'visitor' ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words ${m.sender === 'visitor' ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-white/5'}`}>
                 {m.sender === 'admin' && <span className="block text-[0.6875rem] font-semibold opacity-75">{m.name || tr('VolunTrack team')}</span>}
+                {m.image && <MessageImage chat={chat} id={m.id} />}
                 {m.body}
               </div>
             </div>
@@ -183,10 +201,22 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
           <button type="button" onClick={startOver} className="btn-secondary w-full">{tr('Start a new chat')}</button>
         ) : (
           <>
+            {picture && (
+              <div className="relative w-fit">
+                <img src={picture} alt={tr('Picture')} className="max-h-24 rounded-lg" />
+                <button type="button" onClick={() => setPicture(null)} className="absolute -top-2 -right-2 rounded-full bg-earth-700 text-white p-0.5" aria-label={tr('Remove picture')}>
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
             <form onSubmit={send} className="flex gap-2">
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="hidden" onChange={pickPicture} />
+              <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost px-2" aria-label={tr('Add a picture')} title={tr('Add a picture')} disabled={busy}>
+                <ImagePlus className="w-5 h-5" aria-hidden="true" />
+              </button>
               <label htmlFor="help-chat-input" className="sr-only">{tr('Type a message')}</label>
               <input id="help-chat-input" className="input flex-1" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder={tr('Type a message')} autoComplete="off" />
-              <button type="submit" className="btn-primary" disabled={busy || !text.trim()} aria-label={tr('Send')}>
+              <button type="submit" className="btn-primary" disabled={busy || (!text.trim() && !picture)} aria-label={tr('Send')}>
                 <Send className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>

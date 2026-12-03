@@ -2682,6 +2682,9 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_help_chat_messages ON help_chat_messages(chat_id, created_at)')
+    // A picture on a message (#1130), re-encoded on the sender's device.
+    await query('ALTER TABLE help_chat_messages ADD COLUMN IF NOT EXISTS image_data BYTEA')
+    await query('ALTER TABLE help_chat_messages ADD COLUMN IF NOT EXISTS image_type TEXT')
     await query(`
       CREATE TABLE IF NOT EXISTS help_answers (
         id         TEXT PRIMARY KEY,
