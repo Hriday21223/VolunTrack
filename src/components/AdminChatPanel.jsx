@@ -354,9 +354,12 @@ export default function AdminChatPanel({ onUnreadChange }) {
                   <span>{timeLabel(m.createdAt)}{m.edited ? ' · edited' : ''}</span>
                   {m.mine && editing?.id !== m.id && (
                     <>
+                      {/* Editable for 24 hours after sending (#1123); the server checks too. */}
+                      {m.canEdit && Date.now() - new Date(m.createdAt).getTime() < 24 * 60 * 60 * 1000 && (
                       <button type="button" onClick={() => setEditing({ id: m.id, body: m.body })} className="opacity-70 hover:opacity-100" aria-label="Edit this message" title="Edit">
                         <Pencil className="w-3 h-3" />
                       </button>
+                      )}
                       <button type="button" onClick={() => removeMessage(m.id)} className="opacity-70 hover:opacity-100" aria-label="Delete this message" title="Delete">
                         <Trash2 className="w-3 h-3" />
                       </button>
