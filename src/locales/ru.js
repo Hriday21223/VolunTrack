@@ -4141,4 +4141,16 @@ export default {
   "Join again": "Подключиться снова",
   "Joining checks you in automatically.": "Подключение автоматически отмечает вас как пришедшего.",
   "Refresh": "Обновить",
+  // Help assistant (#1122)
+  "Help assistant": "Помощник",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "Привет! Задайте мне вопрос о VolunTrack. Я отвечаю по нашим страницам справки.",
+  "Try asking:": "Попробуйте спросить:",
+  "Here's what I found:": "Вот что я нашёл:",
+  "Read more in Help": "Подробнее в справке",
+  "Hi! What can I help you with?": "Привет! Чем могу помочь?",
+  "You're welcome! Anything else?": "Пожалуйста! Что-нибудь ещё?",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "Я не нашёл ответа. Попробуйте другие слова или напишите человеку.",
+  "Type your question": "Введите вопрос",
+  "Nothing you type here is sent anywhere.": "То, что вы вводите здесь, никуда не отправляется.",
+  "Talk to a person": "Написать человеку",
 }

@@ -4141,4 +4141,16 @@ export default {
   "Join again": "انضم مرة أخرى",
   "Joining checks you in automatically.": "الانضمام يسجّل حضورك تلقائيًا.",
   "Refresh": "تحديث",
+  // Help assistant (#1122)
+  "Help assistant": "مساعد المساعدة",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "مرحبًا! اسألني عن VolunTrack. أجيب من صفحات المساعدة لدينا.",
+  "Try asking:": "جرّب أن تسأل:",
+  "Here's what I found:": "إليك ما وجدته:",
+  "Read more in Help": "اقرأ المزيد في المساعدة",
+  "Hi! What can I help you with?": "مرحبًا! كيف يمكنني مساعدتك؟",
+  "You're welcome! Anything else?": "على الرحب والسعة! هل من شيء آخر؟",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "لم أجد إجابة لذلك. جرّب كلمات أخرى، أو تحدّث إلى شخص.",
+  "Type your question": "اكتب سؤالك",
+  "Nothing you type here is sent anywhere.": "لا يُرسَل أي شيء تكتبه هنا إلى أي مكان.",
+  "Talk to a person": "تحدّث إلى شخص",
 }

@@ -4142,4 +4142,16 @@ export default {
   "Join again": "再次加入",
   "Joining checks you in automatically.": "加入即自动签到。",
   "Refresh": "刷新",
+  // Help assistant (#1122)
+  "Help assistant": "帮助助手",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "你好！问我任何关于 VolunTrack 的问题。我会根据帮助页面回答。",
+  "Try asking:": "试着问：",
+  "Here's what I found:": "我找到了这些：",
+  "Read more in Help": "在帮助中了解更多",
+  "Hi! What can I help you with?": "你好！有什么可以帮你？",
+  "You're welcome! Anything else?": "不客气！还有别的问题吗？",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "我没有找到答案。换个说法试试，或者联系真人。",
+  "Type your question": "输入你的问题",
+  "Nothing you type here is sent anywhere.": "你在这里输入的内容不会发送到任何地方。",
+  "Talk to a person": "联系真人",
 }

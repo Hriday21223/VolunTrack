@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { MessageCircleQuestion, X, Send, ChevronDown, ChevronUp } from 'lucide-react'
+import { tr } from '@/lib/i18n.js'
+import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
+
+// Pages where a floating button would get in the way: full-screen tools for
+// a door or a kiosk, printable pages, and one-time links opened from email.
+const HIDDEN_ON = [
+  /^\/events\/(checkin|kiosk)\//, /^\/kiosk/, /^\/school\/flyer/, /^\/badge\//, /^\/sign-certificate\//,
+  /^\/admin/, /^\/y\//, /^\/online\//, /^\/checkin\//,
+]
+
+const SUGGESTIONS = [
+  tr('How does supervisor verification work?'),
+  tr('How do I let a parent see my hours?'),
+  tr('How do I join a school?'),
+]
+
+function Answer({ item, open, onToggle }) {
+  return (
+    <div className="rounded-xl border border-earth-200 dark:border-white/10 bg-white dark:bg-white/5">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="w-full flex items-start gap-2 px-3 py-2 text-left text-sm font-semibold">
+        <span className="flex-1">{item.q}</span>
+        {open ? <ChevronUp className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /> : <ChevronDown className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />}
+      </button>
+      {open && <p className="px-3 pb-3 text-sm text-earth-700 dark:text-earth-200 whitespace-pre-line">{item.a}</p>}
+    </div>
+  )
+}
+
+// The help assistant (#1122): a chat-style box on every page, for visitors
+// and signed-in people alike, that answers from the FAQ. Free and private:
+// no AI service, nothing typed leaves the device (src/lib/helpAssistant.js).
+export default function HelpAssistant() {
+  const loc = useLocation()
+  const nav = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const [turns, setTurns] = useState([]) // { id, question, result }
+  const nextId = useRef(0)
+  const [expanded, setExpanded] = useState({}) // `${turn}:${i}` → bool
+  // The FAQ and the search load on the first open, so the button costs
+  // nothing on pages where nobody asks.
+  const [engine, setEngine] = useState(null) // { index, ask }
+  useEffect(() => {
+    if (!open || engine) return
+    Promise.all([import('@/lib/faqItems.js'), import('@/lib/helpAssistant.js')])
+      .then(([faq, search]) => setEngine({ index: search.buildIndex(faq.FAQ_ITEMS), ask: search.ask }))
+      .catch(() => {})
+  }, [open, engine])
+  const listRef = useRef(null)
+  const inputRef = useRef(null)
+
+  useEffect(() => {
+    const el = listRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [turns])
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus()
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    if (open) window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  if (HIDDEN_ON.some((re) => re.test(loc.pathname))) return null
+
+  function submit(question) {
+    const q = String(question || '').trim().slice(0, 300)
+    if (!q || !engine) return
+    const result = engine.ask(engine.index, q)
+    const id = nextId.current++
+    setTurns((t) => [...t.slice(-9), { id, question: q, result }])
+    // Open the best answer straight away.
+    setExpanded((e) => ({ ...e, [`${id}:0`]: true }))
+    setText('')
+  }
+
+  function talkToPerson() {
+    const last = turns.at(-1)?.question
+    if (last) {
+      try { sessionStorage.setItem(CONTACT_DRAFT_KEY, last) } catch { /* private mode */ }
+    }
+    setOpen(false)
+    nav('/contact')
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden"
+        aria-label={tr('Help assistant')}
+      >
+        <MessageCircleQuestion className="w-5 h-5" aria-hidden="true" />
+        <span>{tr('Help')}</span>
+      </button>
+    )
+  }
+
+  return (
+    <section
+      className="fixed z-50 inset-x-2 bottom-20 md:inset-x-auto md:right-6 md:bottom-6 md:w-96 max-h-[75vh] flex flex-col rounded-2xl border border-earth-200 dark:border-white/10 bg-earth-50 dark:bg-[#0b161c] shadow-2xl print:hidden"
+      role="dialog"
+      aria-label={tr('Help assistant')}
+    >
+      <header className="flex items-center gap-2 px-4 py-3 border-b border-earth-200 dark:border-white/10">
+        <MessageCircleQuestion className="w-5 h-5 text-brand-500" aria-hidden="true" />
+        <h2 className="font-semibold flex-1">{tr('Help assistant')}</h2>
+        <button type="button" onClick={() => setOpen(false)} className="p-1.5 rounded-md hover:bg-earth-200 dark:hover:bg-white/10" aria-label={tr('Close')}>
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </header>
+
+      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3" aria-live="polite">
+        <div className="rounded-2xl bg-earth-100 dark:bg-white/5 px-3 py-2 text-sm">
+          {tr('Hi! Ask me a question about VolunTrack. I answer from our Help pages.')}
+        </div>
+        {turns.length === 0 && (
+          <div>
+            <p className="text-xs text-earth-500 mb-1.5">{tr('Try asking:')}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {SUGGESTIONS.map((s) => (
+                <button key={s} type="button" onClick={() => submit(s)} disabled={!engine} className="text-xs rounded-full border border-brand-500/40 px-2.5 py-1 hover:bg-brand-500/10 text-left">
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {turns.map((t) => (
+          <div key={t.id} className="space-y-2">
+            <div className="flex justify-end">
+              <div className="max-w-[85%] rounded-2xl bg-brand-600 text-white px-3 py-2 text-sm whitespace-pre-wrap break-words">{t.question}</div>
+            </div>
+            {t.result.kind === 'answers' ? (
+              <div className="space-y-2">
+                <p className="text-sm">{tr("Here's what I found:")}</p>
+                {t.result.answers.map((item, i) => (
+                  <Answer
+                    key={item.q}
+                    item={item}
+                    open={Boolean(expanded[`${t.id}:${i}`])}
+                    onToggle={() => setExpanded((e) => ({ ...e, [`${t.id}:${i}`]: !e[`${t.id}:${i}`] }))}
+                  />
+                ))}
+                <Link to={`/help?q=${encodeURIComponent(t.result.answers[0].q.slice(0, 60))}`} onClick={() => setOpen(false)} className="inline-block text-xs underline">
+                  {tr('Read more in Help')}
+                </Link>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-earth-100 dark:bg-white/5 px-3 py-2 text-sm">
+                {t.result.kind === 'greeting'
+                  ? tr('Hi! What can I help you with?')
+                  : t.result.kind === 'thanks'
+                    ? tr("You're welcome! Anything else?")
+                    : tr("I couldn't find an answer to that. Try other words, or talk to a person.")}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="px-4 pt-2 pb-3 border-t border-earth-200 dark:border-white/10 space-y-2">
+        <form onSubmit={(e) => { e.preventDefault(); submit(text) }} className="flex gap-2">
+          <label htmlFor="help-assistant-input" className="sr-only">{tr('Type your question')}</label>
+          <input
+            id="help-assistant-input"
+            ref={inputRef}
+            className="input flex-1"
+            value={text}
+            maxLength={300}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={tr('Type your question')}
+            autoComplete="off"
+          />
+          <button type="submit" className="btn-primary" disabled={!text.trim() || !engine} aria-label={tr('Ask')}>
+            <Send className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </form>
+        <div className="flex items-center justify-between gap-2 text-xs text-earth-500">
+          <span>{tr('Nothing you type here is sent anywhere.')}</span>
+          <button type="button" onClick={talkToPerson} className="underline shrink-0">{tr('Talk to a person')}</button>
+        </div>
+      </div>
+    </section>
+  )
+}

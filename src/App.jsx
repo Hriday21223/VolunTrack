@@ -22,6 +22,7 @@ import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
+import HelpAssistant from '@/components/HelpAssistant.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
 const AppWelcome = lazy(() => import('@/pages/AppWelcome.jsx'))
 const Login = lazy(() => import('@/pages/Login.jsx'))
@@ -242,6 +243,7 @@ function Shell() {
       <AwayLock />
       <TestAccountBanner />
       <ReminderToasts />
+      <HelpAssistant />
     </>
   )
 }

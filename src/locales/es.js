@@ -4142,4 +4142,16 @@ export default {
   "Join again": "Unirme de nuevo",
   "Joining checks you in automatically.": "Al unirte quedas registrado automáticamente.",
   "Refresh": "Actualizar",
+  // Help assistant (#1122)
+  "Help assistant": "Asistente de ayuda",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "¡Hola! Hazme una pregunta sobre VolunTrack. Respondo con nuestras páginas de Ayuda.",
+  "Try asking:": "Prueba a preguntar:",
+  "Here's what I found:": "Esto es lo que encontré:",
+  "Read more in Help": "Leer más en Ayuda",
+  "Hi! What can I help you with?": "¡Hola! ¿En qué te puedo ayudar?",
+  "You're welcome! Anything else?": "¡De nada! ¿Algo más?",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "No encontré una respuesta a eso. Prueba con otras palabras o habla con una persona.",
+  "Type your question": "Escribe tu pregunta",
+  "Nothing you type here is sent anywhere.": "Nada de lo que escribes aquí se envía a ningún sitio.",
+  "Talk to a person": "Hablar con una persona",
 }

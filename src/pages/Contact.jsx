@@ -9,6 +9,7 @@ import Turnstile from '@/components/Turnstile.jsx'
 import { turnstileEnabled } from '@/lib/turnstile.js'
 import { useSeo } from '@/hooks/useSeo.js'
 import { OPERATOR_NAME, OPERATOR_LOCATION } from '@/lib/business.js'
+import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import { tr } from '@/lib/i18n.js'
 
 export default function Contact() {
@@ -24,7 +25,17 @@ export default function Contact() {
   // the partnership form rather than having to find it in the list.
   const [params] = useSearchParams()
   const initialSubject = params.get('topic') === 'school' ? 'School or organization partnership' : 'General question'
-  const [form, setForm] = useState({ name: '', email: '', subject: initialSubject, accountCode: '', couponCode: '', message: '' })
+  // The help assistant's *Talk to a person* leaves the last question here
+  // (#1122), never in the address; it's used once (cleared after the first
+  // render, since React may run this initializer twice).
+  const [form, setForm] = useState(() => {
+    let message = ''
+    try { message = sessionStorage.getItem(CONTACT_DRAFT_KEY) || '' } catch { /* private mode */ }
+    return { name: '', email: '', subject: initialSubject, accountCode: '', couponCode: '', message }
+  })
+  useEffect(() => {
+    try { sessionStorage.removeItem(CONTACT_DRAFT_KEY) } catch { /* private mode */ }
+  }, [])
   // The offer currently running, so a typed coupon can be confirmed against it.
   const [promo, setPromo] = useState(null)
   const [busy, setBusy] = useState(false)

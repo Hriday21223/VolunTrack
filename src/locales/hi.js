@@ -4141,4 +4141,16 @@ export default {
   "Join again": "फिर से जॉइन करें",
   "Joining checks you in automatically.": "जॉइन करते ही आपकी हाज़िरी अपने आप लग जाती है।",
   "Refresh": "रीफ़्रेश करें",
+  // Help assistant (#1122)
+  "Help assistant": "सहायता सहायक",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "नमस्ते! VolunTrack के बारे में मुझसे सवाल पूछें। मैं हमारे सहायता पेजों से जवाब देता हूँ।",
+  "Try asking:": "यह पूछकर देखें:",
+  "Here's what I found:": "मुझे यह मिला:",
+  "Read more in Help": "सहायता में और पढ़ें",
+  "Hi! What can I help you with?": "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?",
+  "You're welcome! Anything else?": "आपका स्वागत है! कुछ और?",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "मुझे इसका जवाब नहीं मिला। दूसरे शब्दों में पूछें, या किसी व्यक्ति से बात करें।",
+  "Type your question": "अपना सवाल लिखें",
+  "Nothing you type here is sent anywhere.": "आप यहाँ जो लिखते हैं वह कहीं नहीं भेजा जाता।",
+  "Talk to a person": "किसी व्यक्ति से बात करें",
 }
