@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MessageCircleQuestion, X, Send, ChevronDown, ChevronUp } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
+import { useAuth } from '@/hooks/useAuth.jsx'
 
 // Pages where a floating button would get in the way: full-screen tools for
 // a door or a kiosk, printable pages, and one-time links opened from email.
@@ -35,6 +36,7 @@ function Answer({ item, open, onToggle }) {
 export default function HelpAssistant() {
   const loc = useLocation()
   const nav = useNavigate()
+  const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [turns, setTurns] = useState([]) // { id, question, result }
@@ -69,7 +71,7 @@ export default function HelpAssistant() {
   function submit(question) {
     const q = String(question || '').trim().slice(0, 300)
     if (!q || !engine) return
-    const result = engine.ask(engine.index, q)
+    const result = engine.ask(engine.index, q, { role: user?.role })
     const id = nextId.current++
     setTurns((t) => [...t.slice(-9), { id, question: q, result }])
     // Open the best answer straight away.
