@@ -2647,6 +2647,52 @@ export async function initSchema() {
       )
     `)
   } catch (error) { console.error('admin team tables failed:', error.message) }
+  // Live help desk (#1128): a visitor or signed-in person chats with the
+  // admin team from the help box. token_hash is the visitor's credential
+  // (sha256 of a random token kept on their device); help_answers are
+  // replies an admin saved for the help assistant to give next time.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS help_chats (
+        id              TEXT PRIMARY KEY,
+        token_hash      TEXT NOT NULL,
+        user_id         TEXT REFERENCES users(id) ON DELETE SET NULL,
+        name            TEXT NOT NULL,
+        email           TEXT,
+        page            TEXT,
+        language        TEXT,
+        status          TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting','open','closed')),
+        claimed_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        visitor_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        emailed_at      TIMESTAMPTZ,
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        closed_at       TIMESTAMPTZ
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_help_chats_status ON help_chats(status, updated_at DESC)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS help_chat_messages (
+        id         TEXT PRIMARY KEY,
+        chat_id    TEXT NOT NULL REFERENCES help_chats(id) ON DELETE CASCADE,
+        sender     TEXT NOT NULL CHECK (sender IN ('visitor','admin','system')),
+        admin_id   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        body       TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_help_chat_messages ON help_chat_messages(chat_id, created_at)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS help_answers (
+        id         TEXT PRIMARY KEY,
+        question   TEXT NOT NULL,
+        answer     TEXT NOT NULL,
+        chat_id    TEXT REFERENCES help_chats(id) ON DELETE SET NULL,
+        created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+  } catch (error) { console.error('help desk tables failed:', error.message) }
   // SharePoint as a school's own storage (#924).
   try { await query('ALTER TABLE tenant_storage DROP CONSTRAINT IF EXISTS tenant_storage_provider_check') } catch {}
   try { await query(`ALTER TABLE tenant_storage ADD CONSTRAINT tenant_storage_provider_check CHECK (provider IN ('s3','r2','gcs','azure_blob','sharepoint','gdrive'))`) } catch {}
