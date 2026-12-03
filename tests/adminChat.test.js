@@ -19,3 +19,11 @@ test('cleanGroupName squeezes spaces and caps the length', async () => {
   assert.equal(cleanGroupName(''), null)
   assert.equal(cleanGroupName('x'.repeat(MAX_GROUP_NAME + 1)), null)
 })
+
+test('canStillEdit allows edits for 24 hours only', async () => {
+  const { canStillEdit } = await import('../server/routes/adminChat.js')
+  const now = Date.parse('2026-12-03T12:00:00Z')
+  assert.equal(canStillEdit('2026-12-02T12:00:01Z', now), true)
+  assert.equal(canStillEdit('2026-12-02T12:00:00Z', now), false)
+  assert.equal(canStillEdit('2026-12-01T09:00:00Z', now), false)
+})

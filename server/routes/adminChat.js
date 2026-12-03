@@ -21,6 +21,8 @@ const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: t
 
 export const MAX_BODY = 2000
 export const MAX_GROUP_NAME = 60
+// A message can be edited only this long after it was sent (#1123).
+export const EDIT_HOURS = 24
 const KEEP_DAYS = 365
 const PAGE = 200
 const MAX_GROUPS_PER_ADMIN = 20
@@ -35,6 +37,10 @@ export function cleanBody(body) {
   const text = String(body ?? '').replace(/\r\n/g, '\n').trim()
   if (!text || text.length > MAX_BODY) return null
   return text
+}
+
+export function canStillEdit(createdAt, now = Date.now()) {
+  return now - new Date(createdAt).getTime() < EDIT_HOURS * 60 * 60 * 1000
 }
 
 export function cleanGroupName(name) {
@@ -94,6 +100,7 @@ const shape = (row, me) => ({
   body: row.deleted_at ? '' : row.body,
   deleted: Boolean(row.deleted_at),
   edited: Boolean(row.edited_at),
+  canEdit: row.sender_id === me && !row.deleted_at && canStillEdit(row.created_at),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 })
@@ -254,7 +261,8 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
   }
 })
 
-// PATCH /api/admin/chat/messages/:id { body } — edit your own message.
+// PATCH /api/admin/chat/messages/:id { body } — edit your own message, within
+// EDIT_HOURS of sending it (checked in the UPDATE itself).
 router.patch('/messages/:id', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   const me = req.auth.sub
   try {
@@ -263,10 +271,15 @@ router.patch('/messages/:id', sendLimiter, requireDb, requireAuth('admin'), asyn
     const { rows } = await query(
       `UPDATE admin_chat_messages SET body = $3, edited_at = now(), updated_at = now()
         WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL
+          AND created_at > now() - make_interval(hours => $4)
         RETURNING ${SELECT_MSG.replaceAll('m.', '')}`,
-      [String(req.params.id), me, body],
+      [String(req.params.id), me, body, EDIT_HOURS],
     )
-    if (!rows[0]) return res.status(404).json({ error: 'That message is gone or isn\'t yours.' })
+    if (!rows[0]) {
+      const { rows: old } = await query('SELECT 1 FROM admin_chat_messages WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL', [String(req.params.id), me])
+      if (old[0]) return res.status(403).json({ error: `Messages can only be edited for ${EDIT_HOURS} hours after you send them.` })
+      return res.status(404).json({ error: 'That message is gone or isn\'t yours.' })
+    }
     return res.json({ message: shape(rows[0], me) })
   } catch (error) {
     console.error('admin chat edit failed:', error)
