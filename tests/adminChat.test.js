@@ -12,3 +12,10 @@ test('cleanBody refuses empty and too-long messages', () => {
   assert.equal(cleanBody('x'.repeat(MAX_BODY + 1)), null)
   assert.equal(cleanBody('x'.repeat(MAX_BODY)).length, MAX_BODY)
 })
+
+test('cleanGroupName squeezes spaces and caps the length', async () => {
+  const { cleanGroupName, MAX_GROUP_NAME } = await import('../server/routes/adminChat.js')
+  assert.equal(cleanGroupName('  Billing   team '), 'Billing team')
+  assert.equal(cleanGroupName(''), null)
+  assert.equal(cleanGroupName('x'.repeat(MAX_GROUP_NAME + 1)), null)
+})
