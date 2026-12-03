@@ -656,7 +656,7 @@ router.get('/me/export', authLimiter, requireDb, requireAuth(), async (req, res)
 })
 
 // --- Away lock (#869) -------------------------------------------------------
-// After 5 minutes away the app covers itself (src/components/AwayLock.jsx) and
+// After 3 minutes away the app covers itself (src/components/AwayLock.jsx) and
 // asks for the password again. It needs a live session, so it isn't a
 // password oracle for strangers, and no CAPTCHA: the person is already signed
 // in. The second step, if the account has one, is the same as at sign-in:

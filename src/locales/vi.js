@@ -3618,7 +3618,7 @@ export default {
   "Too many wrong tries, so we signed you out.": "Bạn đã nhập sai quá nhiều lần nên chúng tôi đã đăng xuất bạn.",
   "Wrong password. 1 try left.": "Sai mật khẩu. Còn 1 lần thử.",
   "Unlock PIN": "Mã PIN mở khóa",
-  "After 5 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "Sau 5 phút rời đi, VolunTrack sẽ khóa. Đặt mã PIN để mở khóa nhanh thay vì nhập mật khẩu. Sai 5 lần sẽ bị đăng xuất.",
+  "After 3 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "Sau 3 phút rời đi, VolunTrack sẽ khóa. Đặt mã PIN để mở khóa nhanh thay vì nhập mật khẩu. Sai 5 lần sẽ bị đăng xuất.",
   "An unlock PIN is set.": "Đã đặt mã PIN mở khóa.",
   "New PIN (4–8 digits)": "PIN mới (4–8 chữ số)",
   "PIN (4–8 digits)": "PIN (4–8 chữ số)",

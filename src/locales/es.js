@@ -3618,7 +3618,7 @@ export default {
   "Too many wrong tries, so we signed you out.": "Demasiados intentos fallidos, así que cerramos tu sesión.",
   "Wrong password. 1 try left.": "Contraseña incorrecta. Te queda 1 intento.",
   "Unlock PIN": "PIN de desbloqueo",
-  "After 5 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "Tras 5 minutos fuera, VolunTrack se bloquea. Crea un PIN para desbloquearlo rápido en lugar de escribir tu contraseña. Tras 5 intentos fallidos se cierra tu sesión.",
+  "After 3 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "Tras 3 minutos fuera, VolunTrack se bloquea. Crea un PIN para desbloquearlo rápido en lugar de escribir tu contraseña. Tras 5 intentos fallidos se cierra tu sesión.",
   "An unlock PIN is set.": "Tienes un PIN de desbloqueo.",
   "New PIN (4–8 digits)": "PIN nuevo (4–8 dígitos)",
   "PIN (4–8 digits)": "PIN (4–8 dígitos)",

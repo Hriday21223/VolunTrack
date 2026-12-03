@@ -3617,7 +3617,7 @@ export default {
   "Too many wrong tries, so we signed you out.": "बहुत अधिक गलत प्रयास, इसलिए हमने आपको साइन आउट कर दिया।",
   "Wrong password. 1 try left.": "गलत पासवर्ड। 1 प्रयास बाकी।",
   "Unlock PIN": "अनलॉक PIN",
-  "After 5 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "5 मिनट दूर रहने के बाद VolunTrack लॉक हो जाता है। पासवर्ड की जगह जल्दी अनलॉक करने के लिए PIN सेट करें। 5 गलत प्रयासों के बाद आप साइन आउट हो जाएँगे।",
+  "After 3 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "3 मिनट दूर रहने के बाद VolunTrack लॉक हो जाता है। पासवर्ड की जगह जल्दी अनलॉक करने के लिए PIN सेट करें। 5 गलत प्रयासों के बाद आप साइन आउट हो जाएँगे।",
   "An unlock PIN is set.": "अनलॉक PIN सेट है।",
   "New PIN (4–8 digits)": "नया PIN (4–8 अंक)",
   "PIN (4–8 digits)": "PIN (4–8 अंक)",
