@@ -3617,7 +3617,7 @@ export default {
   "Too many wrong tries, so we signed you out.": "Слишком много неверных попыток, поэтому мы вышли из вашего аккаунта.",
   "Wrong password. 1 try left.": "Неверный пароль. Осталась 1 попытка.",
   "Unlock PIN": "PIN для разблокировки",
-  "After 5 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "Через 5 минут отсутствия VolunTrack блокируется. Задайте PIN, чтобы быстро разблокировать вместо ввода пароля. После 5 неверных попыток вы выйдете из аккаунта.",
+  "After 3 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "Через 3 минуты отсутствия VolunTrack блокируется. Задайте PIN, чтобы быстро разблокировать вместо ввода пароля. После 5 неверных попыток вы выйдете из аккаунта.",
   "An unlock PIN is set.": "PIN для разблокировки задан.",
   "New PIN (4–8 digits)": "Новый PIN (4–8 цифр)",
   "PIN (4–8 digits)": "PIN (4–8 цифр)",

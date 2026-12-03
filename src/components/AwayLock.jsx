@@ -21,7 +21,7 @@ const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('volun
 // session token, so a fresh sign-in never inherits an old "last seen" and is
 // locked straight away. Server sessions only; a local-only account has no
 // password on the server to check.
-export const AWAY_MS = 5 * 60 * 1000
+export const AWAY_MS = 3 * 60 * 1000
 const HEARTBEAT_MS = 30 * 1000
 const LAST_KEY = 'voluntrack:last-active'
 const LOCK_KEY = 'voluntrack:away-locked'

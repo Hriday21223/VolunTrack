@@ -3617,7 +3617,7 @@ export default {
   "Too many wrong tries, so we signed you out.": "間違いが多すぎたため、サインアウトしました。",
   "Wrong password. 1 try left.": "パスワードが違います。残り 1 回です。",
   "Unlock PIN": "ロック解除用PIN",
-  "After 5 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "5分間離れるとVolunTrackはロックされます。パスワードの代わりにすばやく解除できるPINを設定しましょう。5回間違えるとサインアウトされます。",
+  "After 3 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.": "3分間離れるとVolunTrackはロックされます。パスワードの代わりにすばやく解除できるPINを設定しましょう。5回間違えるとサインアウトされます。",
   "An unlock PIN is set.": "ロック解除用PINが設定されています。",
   "New PIN (4–8 digits)": "新しいPIN（4〜8桁）",
   "PIN (4–8 digits)": "PIN（4〜8桁）",

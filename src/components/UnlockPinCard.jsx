@@ -56,7 +56,7 @@ export default function UnlockPinCard() {
         <h3 className="font-display font-semibold">{tr('Unlock PIN')}</h3>
       </div>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
-        {tr('After 5 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.')}
+        {tr('After 3 minutes away, VolunTrack locks. Set a PIN to unlock it quickly instead of typing your password. After 5 wrong tries you are signed out.')}
       </p>
       {hasPin && <p className="text-sm mb-3 text-emerald-600 dark:text-emerald-400">{tr('An unlock PIN is set.')}</p>}
       <form onSubmit={save} className="space-y-3 max-w-sm">
