@@ -1,6 +1,8 @@
 // Which account types may open each signed-in page (App.jsx passes these to
-// <Protected roles>). Admin may open every page and isn't listed. A blocked
-// page sends the account to its own home. Keep the menus in Sidebar.jsx and
+// <Protected roles>). A blocked page sends the account to its own home. Admin
+// is limited like everyone else (#1118): its home is the Admin panel, and to
+// see a student's or school's pages it signs in as a test account
+// (Admin → Users). Keep the menus in Sidebar.jsx and
 // MobileTabBar.jsx in step with this. Help, Status and the public pages are
 // open to everyone and aren't here.
 const STUDENT = ['student']
@@ -25,7 +27,7 @@ export const ROUTE_ROLES = {
   '/kiosk': [...PERSONAL, 'org'],
   '/attendance': [...PERSONAL, 'org'],
   '/profile': ['student', 'volunteer', 'school', 'school_staff', 'org', 'parent'],
-  '/settings': ['student', 'volunteer', 'school', 'school_staff', 'org', 'parent'],
+  '/settings': ['student', 'volunteer', 'school', 'school_staff', 'org', 'parent', 'admin'],
   // A linked student uploads verification PDFs here (Settings → School);
   // they only see that upload card.
   '/school/dashboard': ['school', 'school_staff', 'student'],
@@ -36,7 +38,6 @@ export const ROUTE_ROLES = {
 }
 
 export function canOpen(role, route) {
-  if (role === 'admin') return true
   const roles = ROUTE_ROLES[route]
   return !roles || roles.includes(role)
 }

@@ -104,8 +104,8 @@ function Protected({ children, roles }) {
   const { user } = useAuth()
   const loc = useLocation()
   if (!user) return <Navigate to="/login" state={{ from: loc }} replace />
-  // Admin may open every page; anyone else only their own (src/lib/roleAccess.js).
-  if (roles && user.role !== 'admin' && !roles.includes(user.role)) return <Navigate to="/" replace />
+  // Each account opens only its own pages (src/lib/roleAccess.js), admin included.
+  if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
   return children
 }
 
@@ -128,6 +128,7 @@ function AdminProtected({ children }) {
 function Home() {
   const { user } = useAuth()
   if (!user) return isNativeApp ? <AppWelcome /> : <About />
+  if (user.role === 'admin') return <Navigate to="/admin" replace />
   if (user.role === 'parent') return <Navigate to="/parent" replace />
   if (user.role === 'org') return <Navigate to="/organization/dashboard" replace />
   // School accounts are institutions, not volunteers — send them to their own
