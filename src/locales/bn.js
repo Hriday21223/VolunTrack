@@ -4141,4 +4141,16 @@ export default {
   "Join again": "আবার যোগ দিন",
   "Joining checks you in automatically.": "যোগ দিলেই আপনার উপস্থিতি স্বয়ংক্রিয়ভাবে নথিভুক্ত হয়।",
   "Refresh": "রিফ্রেশ",
+  // Help assistant (#1122)
+  "Help assistant": "সাহায্য সহকারী",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "হ্যালো! VolunTrack নিয়ে আমাকে প্রশ্ন করুন। আমি আমাদের সাহায্য পাতা থেকে উত্তর দিই।",
+  "Try asking:": "এভাবে জিজ্ঞেস করে দেখুন:",
+  "Here's what I found:": "আমি যা পেয়েছি:",
+  "Read more in Help": "সাহায্যে আরও পড়ুন",
+  "Hi! What can I help you with?": "হ্যালো! আমি কীভাবে সাহায্য করতে পারি?",
+  "You're welcome! Anything else?": "স্বাগতম! আর কিছু?",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "এর উত্তর খুঁজে পাইনি। অন্য শব্দে চেষ্টা করুন, বা একজন মানুষের সঙ্গে কথা বলুন।",
+  "Type your question": "আপনার প্রশ্ন লিখুন",
+  "Nothing you type here is sent anywhere.": "আপনি এখানে যা লেখেন তা কোথাও পাঠানো হয় না।",
+  "Talk to a person": "একজন মানুষের সঙ্গে কথা বলুন",
 }

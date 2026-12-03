@@ -4142,4 +4142,16 @@ export default {
   "Join again": "Tham gia lại",
   "Joining checks you in automatically.": "Tham gia sẽ tự động điểm danh cho bạn.",
   "Refresh": "Làm mới",
+  // Help assistant (#1122)
+  "Help assistant": "Trợ lý trợ giúp",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "Xin chào! Hãy hỏi tôi về VolunTrack. Tôi trả lời dựa trên các trang Trợ giúp.",
+  "Try asking:": "Thử hỏi:",
+  "Here's what I found:": "Đây là những gì tôi tìm thấy:",
+  "Read more in Help": "Đọc thêm trong Trợ giúp",
+  "Hi! What can I help you with?": "Xin chào! Tôi có thể giúp gì cho bạn?",
+  "You're welcome! Anything else?": "Không có gì! Bạn cần gì nữa không?",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "Tôi không tìm thấy câu trả lời. Hãy thử từ khác hoặc nói chuyện với một người.",
+  "Type your question": "Nhập câu hỏi của bạn",
+  "Nothing you type here is sent anywhere.": "Những gì bạn nhập ở đây không được gửi đi đâu cả.",
+  "Talk to a person": "Nói chuyện với một người",
 }

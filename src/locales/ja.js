@@ -4141,4 +4141,16 @@ export default {
   "Join again": "もう一度参加する",
   "Joining checks you in automatically.": "参加すると自動でチェックインされます。",
   "Refresh": "更新",
+  // Help assistant (#1122)
+  "Help assistant": "ヘルプアシスタント",
+  "Hi! Ask me a question about VolunTrack. I answer from our Help pages.": "こんにちは！VolunTrack について質問してください。ヘルプページの内容からお答えします。",
+  "Try asking:": "こんな質問をどうぞ：",
+  "Here's what I found:": "見つかった回答：",
+  "Read more in Help": "ヘルプで詳しく見る",
+  "Hi! What can I help you with?": "こんにちは！何をお手伝いしましょうか？",
+  "You're welcome! Anything else?": "どういたしまして！ほかに何かありますか？",
+  "I couldn't find an answer to that. Try other words, or talk to a person.": "答えが見つかりませんでした。別の言葉で試すか、担当者に問い合わせてください。",
+  "Type your question": "質問を入力",
+  "Nothing you type here is sent anywhere.": "ここに入力した内容はどこにも送信されません。",
+  "Talk to a person": "担当者に問い合わせる",
 }
