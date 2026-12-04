@@ -3,6 +3,8 @@
 
 export const DEFAULT_SETTINGS = Object.freeze({
   accepting: true,
+  // #1141: new chats only while at least one admin has pressed "I'm on".
+  needHelperOn: true,
   hours: { on: false, tz: 'America/Chicago', from: '09:00', to: '17:00', days: [1, 2, 3, 4, 5] },
 })
 
@@ -21,6 +23,7 @@ export function cleanSettings(input) {
   const days = Array.isArray(h.days) ? [...new Set(h.days.map(Number).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : d.days
   return {
     accepting: src.accepting !== false,
+    needHelperOn: src.needHelperOn !== false,
     hours: {
       on: h.on === true,
       tz: typeof h.tz === 'string' && validZone(h.tz) ? h.tz : d.tz,
@@ -40,10 +43,11 @@ export function localClock(now, tz) {
 }
 
 // Whether a new chat may start now. People already in line are answered
-// whatever this says.
-export function takingChats(settings, now = new Date()) {
+// whatever this says. `helperOn`: is any admin switched on right now.
+export function takingChats(settings, now = new Date(), helperOn = true) {
   const s = cleanSettings(settings)
   if (!s.accepting) return false
+  if (s.needHelperOn && !helperOn) return false
   if (!s.hours.on) return true
   const { day, time } = localClock(now, s.hours.tz)
   const { from, to, days } = s.hours

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Send, BookPlus, Trash2, Circle, X, ImagePlus, Search, Settings2, HeartHandshake } from 'lucide-react'
+import { Send, BookPlus, Trash2, Circle, X, ImagePlus, Search, Settings2, HeartHandshake, MessageSquareText, StickyNote, BarChart3, Bell, BellOff, ThumbsUp, ThumbsDown } from 'lucide-react'
+import { alertsOn, turnOnAlerts, turnOffAlerts, chime } from '@/lib/helpDeskAlerts.js'
 import Card from '@/components/Card.jsx'
 import { roleLabel } from '@/lib/roleLabels.js'
 import { shrinkImage } from '@/lib/helpChat.js'
@@ -59,6 +60,146 @@ function systemLabel(m) {
   }
 }
 
+// Quick replies (#1141): a few everyday lines, then the saved help answers.
+const QUICK = [
+  'Hi! I’m here to help. Give me a minute to look into this.',
+  'Thanks for waiting! Let me check that for you.',
+  'Could you tell me a bit more about what you see on your screen?',
+  'Could you send a picture of your screen? Use the picture button next to the message box.',
+  'Is there anything else I can help you with?',
+  'Thanks for chatting with us! Have a great day.',
+]
+
+function QuickReplies({ onPick }) {
+  const [open, setOpen] = useState(false)
+  const [answers, setAnswers] = useState(null)
+  useEffect(() => { if (open && !answers) call('/admin/answers').then((d) => setAnswers(d.answers)).catch(() => setAnswers([])) }, [open, answers])
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="btn-ghost px-2" aria-label="Quick replies" title="Quick replies" aria-expanded={open}>
+        <MessageSquareText className="w-5 h-5" />
+      </button>
+      {open && (
+        <div className="absolute bottom-full left-0 mb-2 z-20 w-80 max-h-72 overflow-y-auto rounded-xl border border-earth-200 dark:border-earth-700 bg-white dark:bg-earth-900 shadow-lg p-1 text-sm">
+          {QUICK.map((q) => (
+            <button key={q} type="button" className="block w-full text-left rounded-lg px-2 py-1.5 hover:bg-earth-100 dark:hover:bg-earth-800" onClick={() => { onPick(q); setOpen(false) }}>{q}</button>
+          ))}
+          {answers?.length > 0 && <p className="px-2 pt-2 pb-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-earth-500">Help answers</p>}
+          {(answers || []).map((a) => (
+            <button key={a.id} type="button" className="block w-full text-left rounded-lg px-2 py-1.5 hover:bg-earth-100 dark:hover:bg-earth-800" onClick={() => { onPick(a.answer); setOpen(false) }}>
+              <span className="font-medium">{a.question}</span>
+              <span className="block truncate text-xs text-earth-500">{a.answer}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Help desk numbers for the main admin (#1141).
+function DeskStats({ onClose }) {
+  const [days, setDays] = useState(7)
+  const [d, setD] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => { setD(null); call(`/admin/stats?days=${days}`).then(setD).catch((e) => setError(e.message)) }, [days])
+  const max = Math.max(1, ...(d?.byDay || []).map((x) => x.started))
+  return (
+    <Card className="p-4 space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-semibold flex-1">Help desk numbers</h3>
+        <select className="input w-auto py-1 text-sm" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
+          <option value={7}>Last 7 days</option>
+          <option value={30}>Last 30 days</option>
+        </select>
+        <button type="button" onClick={onClose} className="p-1 rounded hover:bg-earth-100 dark:hover:bg-earth-800" aria-label="Close"><X className="w-4 h-4" /></button>
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {d && (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+            {[
+              ['Chats', d.totals.started],
+              ['Helped', d.totals.taken],
+              ['Missed', d.totals.missed],
+              ['Typical wait', d.totals.medianWait == null ? '–' : `${d.totals.medianWait} min`],
+              ['Ratings', `👍 ${d.totals.up} · 👎 ${d.totals.down}`],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-earth-100 dark:bg-earth-800 p-2">
+                <p className="text-lg font-bold">{value}</p>
+                <p className="text-xs text-earth-500">{label}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-earth-500"><em>Missed</em> = they left (or ended the chat) before anyone took them. Many missed chats mean more helpers should be on at those times.</p>
+          {d.byDay.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-earth-500 mb-1">By day</h4>
+              <ul className="space-y-1 text-xs">
+                {d.byDay.map((x) => (
+                  <li key={x.day} className="flex items-center gap-2">
+                    <span className="w-20 text-earth-500">{new Date(`${x.day}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                    <span className="flex-1 flex h-3 rounded bg-earth-100 dark:bg-earth-800 overflow-hidden" aria-hidden="true">
+                      <span className="bg-brand-600" style={{ width: `${(x.taken / max) * 100}%` }} />
+                      <span className="bg-red-500" style={{ width: `${(x.missed / max) * 100}%` }} />
+                    </span>
+                    <span className="w-36 text-right">{x.started} chats · {x.taken} helped · {x.missed} missed</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-earth-500 mb-1">By admin</h4>
+            {d.byAdmin.length === 0 ? <p className="text-sm text-earth-500">No chats yet.</p> : (
+              <table className="w-full text-sm">
+                <thead><tr className="text-left text-xs text-earth-500"><th className="font-medium">Admin</th><th className="font-medium">Helped</th><th className="font-medium">👍</th><th className="font-medium">👎</th></tr></thead>
+                <tbody>{d.byAdmin.map((a) => <tr key={a.name}><td>{a.name}</td><td>{a.helped}</td><td>{a.up}</td><td>{a.down}</td></tr>)}</tbody>
+              </table>
+            )}
+          </div>
+          {d.comments.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-earth-500 mb-1">What people said</h4>
+              <ul className="space-y-1 text-sm">
+                {d.comments.map((c, i) => <li key={i}>{c.rating > 0 ? '👍' : '👎'} “{c.comment}” <span className="text-xs text-earth-500">— {c.name}{c.helper ? `, helped by ${c.helper}` : ''}</span></li>)}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  )
+}
+
+// "I'm on" / "I'm off", and alerts on this device (#1141).
+function OnSwitch({ on, onChange }) {
+  const [alerts, setAlerts] = useState(alertsOn)
+  const [note, setNote] = useState('')
+  async function toggleOn() {
+    try { const d = await call('/admin/me/on', { method: 'PUT', body: JSON.stringify({ on: !on }) }); onChange(d.on) } catch (e) { setNote(e.message) }
+  }
+  async function toggleAlerts() {
+    if (alerts) { turnOffAlerts(); setAlerts(false); setNote(''); return }
+    const perm = await turnOnAlerts()
+    setAlerts(true)
+    chime()
+    setNote(perm === 'granted' ? '' : 'Sound is on. Desktop notices are blocked by the browser; allow notifications for this site to get them too.')
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" onClick={toggleOn} className={`btn-sm ${on ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={on}>
+        <Circle className={`w-2.5 h-2.5 mr-1.5 ${on ? 'fill-green-400 text-green-400' : 'fill-earth-400 text-earth-400'}`} aria-hidden="true" />
+        {on ? 'I’m on' : 'I’m off'}
+      </button>
+      <button type="button" onClick={toggleAlerts} className="btn-ghost btn-sm" aria-pressed={alerts} title="A chime and a desktop notice when someone joins the line (while you're on)">
+        {alerts ? <Bell className="w-3.5 h-3.5 mr-1" /> : <BellOff className="w-3.5 h-3.5 mr-1" />} {alerts ? 'Alerts on' : 'Alerts off'}
+      </button>
+      {note && <span className="text-xs text-earth-500 w-full">{note}</span>}
+    </div>
+  )
+}
+
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu']
 
@@ -79,7 +220,7 @@ function DeskSettings() {
       setBusy(true); setError(''); setMsg('Saving…')
       try {
         const x = await call('/admin/settings', { method: 'PUT', body: JSON.stringify(draft) })
-        setD((old) => ({ ...old, settings: x.settings, takingChats: x.takingChats })); setMsg('Saved')
+        setD((old) => ({ ...old, settings: x.settings, takingChats: x.takingChats, helperOn: x.helperOn })); setMsg('Saved')
       } catch (e) { setError(e.message); setMsg('') } finally { setBusy(false) }
     }, 700)
     return () => clearTimeout(t)
@@ -93,7 +234,7 @@ function DeskSettings() {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold flex-1">Chat hours</h3>
         <span className={`text-xs rounded-full px-2 py-0.5 ${d.takingChats ? 'bg-green-600 text-white' : 'bg-earth-500 text-white'}`}>
-          {d.takingChats ? 'Taking new chats now' : 'Not taking new chats now'}
+          {d.takingChats ? 'Taking new chats now' : d.settings.needHelperOn && !d.helperOn && d.settings.accepting ? 'Not taking new chats: no one is on' : 'Not taking new chats now'}
         </span>
       </div>
       {!d.canEdit ? (
@@ -103,6 +244,10 @@ function DeskSettings() {
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={draft.accepting} onChange={(e) => change({ ...draft, accepting: e.target.checked })} />
             Take new chats (untick to stop new chats now; people already in line are still answered)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.needHelperOn} onChange={(e) => change({ ...draft, needHelperOn: e.target.checked })} disabled={!draft.accepting} />
+            Only when an admin is on (pressed <em>I’m on</em>); otherwise people are sent to the Contact page
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={h.on} onChange={(e) => setHours({ on: e.target.checked })} disabled={!draft.accepting} />
@@ -156,7 +301,7 @@ function TransferMenu({ chatId, onDone, onError }) {
         <option value="line">Back to the line</option>
         {(agents || []).map((a) => (
           <option key={a.id} value={a.id} disabled={!a.isMain && a.openChats > 0}>
-            {a.name}{a.isMain ? ' (main admin)' : a.openChats > 0 ? ' (busy)' : ''}
+            {a.name}{a.isMain ? ' (main admin)' : a.openChats > 0 ? ' (busy)' : ''}{a.online ? '' : ' · off'}
           </option>
         ))}
       </select>
@@ -252,6 +397,8 @@ function SavedAnswers({ onClose }) {
 export default function AdminHelpDeskPanel({ onCountChange }) {
   const [chats, setChats] = useState(null)
   const [current, setCurrent] = useState(null)
+  const [confirmEnd, setConfirmEnd] = useState(false)
+  useEffect(() => { setConfirmEnd(false) }, [current])
   const [messages, setMessages] = useState([])
   const [info, setInfo] = useState({ status: null, online: false, draft: null })
   const [text, setText] = useState('')
@@ -263,6 +410,9 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   const [saved, setSaved] = useState('')
   const [showAnswers, setShowAnswers] = useState(false)
   const [showHours, setShowHours] = useState(false)
+  const [showStats, setShowStats] = useState(false)
+  const [on, setOn] = useState(false)
+  const [noteMode, setNoteMode] = useState(false)
   const [isMain, setIsMain] = useState(false)
   const [helpedToday, setHelpedToday] = useState(null)
   const [q, setQ] = useState('')
@@ -275,6 +425,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
     setChats(d.chats)
     setIsMain(Boolean(d.isMain))
     setHelpedToday(d.helpedToday ?? null)
+    setOn(Boolean(d.on))
     onCountChange?.(d.chats.filter((c) => c.needs_reply).length)
   }).catch((e) => setError(e.message)), [onCountChange, q])
 
@@ -332,7 +483,8 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
     setBusy(true)
     setError('')
     try {
-      await call(`/admin/chats/${encodeURIComponent(current)}/messages`, { method: 'POST', body: JSON.stringify({ body: text.trim(), image: picture || undefined }) })
+      if (noteMode) await call(`/admin/chats/${encodeURIComponent(current)}/notes`, { method: 'POST', body: JSON.stringify({ body: text.trim() }) })
+      else await call(`/admin/chats/${encodeURIComponent(current)}/messages`, { method: 'POST', body: JSON.stringify({ body: text.trim(), image: picture || undefined }) })
       setText('')
       setPicture(null)
       await loadChat(current)
@@ -348,7 +500,8 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   }
 
   async function end() {
-    if (!current || !window.confirm('End this chat? They will see that it has ended.')) return
+    if (!current) return
+    setConfirmEnd(false)
     try {
       await call(`/admin/chats/${encodeURIComponent(current)}/end`, { method: 'POST' })
       await loadChat(current)
@@ -389,6 +542,11 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-earth-500">People who press <em>Talk to a person</em> in the Help box wait here. Every chat is kept and the main admin can read all of them; chats can't be deleted.</p>
         <span className="flex gap-1">
+          {isMain && (
+            <button type="button" onClick={() => setShowStats((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
+              <BarChart3 className="w-3.5 h-3.5 mr-1" /> Numbers
+            </button>
+          )}
           <button type="button" onClick={() => setShowHours((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
             <Settings2 className="w-3.5 h-3.5 mr-1" /> Chat hours
           </button>
@@ -398,12 +556,14 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
         </span>
       </div>
       {helpedToday != null && (
-        <Card className="p-3 flex items-center gap-3">
+        <Card className="p-3 flex flex-wrap items-center gap-3">
           <HeartHandshake className="w-6 h-6 text-brand-600" aria-hidden="true" />
           <p className="text-sm"><span className="text-2xl font-bold mr-1">{helpedToday}</span> {helpedToday === 1 ? 'person' : 'people'} you helped today</p>
+          <OnSwitch on={on} onChange={setOn} />
           {!isMain && <p className="ml-auto text-xs text-earth-500">You help one person at a time. When you end or transfer a chat, you can take the next one. The main admin can see what you type, even before you send it.</p>}
         </Card>
       )}
+      {showStats && isMain && <DeskStats onClose={() => setShowStats(false)} />}
       {showHours && <DeskSettings />}
       {showAnswers && <SavedAnswers onClose={() => setShowAnswers(false)} />}
 
@@ -446,6 +606,12 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                     {info.status !== 'closed' ? (info.online ? ' · online now' : ' · away') : ''}
                     {chat.claimed_name ? ` · with ${chat.claimed_name}` : ''}
                   </p>
+                  {chat.rating != null && (
+                    <p className="text-xs mt-0.5 flex items-center gap-1">
+                      {chat.rating > 0 ? <ThumbsUp className="w-3.5 h-3.5 text-green-600" aria-label="Rated good" /> : <ThumbsDown className="w-3.5 h-3.5 text-red-600" aria-label="Rated not good" />}
+                      {chat.rating_comment ? <span className="truncate">“{chat.rating_comment}”</span> : <span className="text-earth-500">{chat.rating > 0 ? 'Rated good' : 'Rated not good'}</span>}
+                    </p>
+                  )}
                 </div>
                 {lastReply && !saving && (
                   <button type="button" onClick={() => setSaving(true)} className="btn-ghost btn-sm whitespace-nowrap" title="Teach the help assistant this answer">
@@ -453,12 +619,23 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                   </button>
                 )}
                 {info.status !== 'closed' && canAct && chat.claimed_by && <TransferMenu key={current} chatId={current} onDone={transferred} onError={setError} />}
-                {info.status !== 'closed' && canAct && <button type="button" onClick={end} className="btn-ghost btn-sm whitespace-nowrap">End chat</button>}
+                {info.status !== 'closed' && canAct && (confirmEnd ? (
+                  <span className="flex items-center gap-1.5 text-xs text-earth-200 whitespace-nowrap">
+                    End this chat? They will see that it has ended.
+                    <button type="button" onClick={end} className="btn-primary btn-sm">Yes, end it</button>
+                    <button type="button" onClick={() => setConfirmEnd(false)} className="btn-ghost btn-sm">Cancel</button>
+                  </span>
+                ) : <button type="button" onClick={() => setConfirmEnd(true)} className="btn-ghost btn-sm whitespace-nowrap">End chat</button>)}
               </div>
               <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
                 {messages.map((m) => (
                   m.sender === 'system' ? (
                     <p key={m.id} className="text-center text-xs text-earth-500">{systemLabel(m)} · {timeLabel(m.at)}</p>
+                  ) : m.sender === 'note' ? (
+                    <div key={m.id} className="mx-auto max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-wrap break-words bg-amber-100 text-amber-950 dark:bg-amber-500/15 dark:text-amber-100 border border-amber-400/50">
+                      <span className="flex items-center gap-1 text-[0.6875rem] opacity-80"><StickyNote className="w-3 h-3" aria-hidden="true" /> Team note from {m.name || 'an admin'} · only the team sees this · {timeLabel(m.at)}</span>
+                      {m.body}
+                    </div>
                   ) : (
                     <div key={m.id} className={`flex ${m.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words ${m.sender === 'admin' ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
@@ -511,19 +688,24 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                     </div>
                   )}
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="hidden" onChange={pickPicture} />
-                  <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost px-2" aria-label="Add a picture" title="Add a picture" disabled={busy}><ImagePlus className="w-5 h-5" /></button>
+                  <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost px-2" aria-label="Add a picture" title="Add a picture" disabled={busy || noteMode}><ImagePlus className="w-5 h-5" /></button>
+                  {!noteMode && <QuickReplies onPick={(q) => setText((t) => (t.trim() ? `${t.trimEnd()} ${q}` : q))} />}
                   <label htmlFor="help-desk-reply" className="sr-only">Reply</label>
                   <textarea
                     id="help-desk-reply"
-                    className="input flex-1"
+                    className={`input flex-1 ${noteMode ? 'ring-2 ring-amber-400' : ''}`}
                     rows={2}
                     value={text}
                     maxLength={MAX_BODY}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }}
-                    placeholder="Reply"
+                    placeholder={noteMode ? (isMain ? 'Private tip for the helper (they won’t see it)' : 'Note for the team (they won’t see it)') : 'Reply'}
                   />
-                  <button type="submit" className="btn-primary" disabled={busy || (!text.trim() && !picture)} aria-label="Send"><Send className="w-4 h-4" /></button>
+                  <button type="submit" className="btn-primary" disabled={busy || (!text.trim() && !picture)} aria-label={noteMode ? 'Add team note' : 'Send'}><Send className="w-4 h-4" /></button>
+                  <label className="w-full flex items-center gap-1.5 text-xs text-earth-500">
+                    <input type="checkbox" checked={noteMode} onChange={(e) => { setNoteMode(e.target.checked); if (e.target.checked) setPicture(null) }} />
+                    <StickyNote className="w-3.5 h-3.5" aria-hidden="true" /> Team note: only admins see it, not the person you’re helping
+                  </label>
                 </form>
               )}
               {error && <p className="px-4 pb-2 text-xs text-red-600" role="alert">{error}</p>}

@@ -28,6 +28,8 @@ import ReportsPanel from '@/components/ReportsPanel.jsx'
 import FeedbackPanel from '@/components/FeedbackPanel.jsx'
 import AdminChatPanel from '@/components/AdminChatPanel.jsx'
 import AdminHelpDeskPanel from '@/components/AdminHelpDeskPanel.jsx'
+import AdminAttentionBar from '@/components/AdminAttentionBar.jsx'
+import { alertsOn, chime, desktopNotice, unlockSound } from '@/lib/helpDeskAlerts.js'
 import AppErrorsCard from '@/components/AppErrorsCard.jsx'
 import { generateDraft, replyLanguage, topicIn, DRAFT_LANGUAGES } from '@/lib/inboxDraft.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
@@ -264,19 +266,42 @@ export default function Admin() {
     const id = setInterval(check, 30000)
     return () => clearInterval(id)
   }, [tab])
-  // Help desk (#1128): chats waiting for a reply, for the tab badge.
+  // Help desk (#1128): chats waiting for a reply, for the tab badge. An admin
+  // who is switched on (#1141) keeps checking in every 15 s even with the tab
+  // in the background, and gets a chime and desktop notice when someone new
+  // joins the line (if they turned alerts on for this device).
   const [helpWaiting, setHelpWaiting] = useState(0)
+  const helpOn = useRef(false)
+  const newestWaiting = useRef(undefined)
   useEffect(() => {
-    if (tab === 'helpdesk') return undefined
-    const check = () => {
-      if (document.hidden) return
-      fetch(`${apiUrl}/help-desk/admin/count`, { headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` } })
-        .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setHelpWaiting(d.needsReply) }).catch(() => {})
+    let timer
+    let stop = false
+    const check = async () => {
+      if (stop) return
+      if (!document.hidden || helpOn.current) {
+        try {
+          const r = await fetch(`${apiUrl}/help-desk/admin/count`, { headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` } })
+          const d = r.ok ? await r.json() : null
+          if (d && !stop) {
+            helpOn.current = Boolean(d.on)
+            if (tab !== 'helpdesk') setHelpWaiting(d.needsReply)
+            const newest = d.newestWaiting ? Date.parse(d.newestWaiting) : 0
+            if (newestWaiting.current !== undefined && newest > newestWaiting.current && d.on && alertsOn()) {
+              chime()
+              desktopNotice('Someone is waiting for help', `${d.waiting} in the VolunTrack help line`, () => setTab('helpdesk'))
+            }
+            newestWaiting.current = newest
+          }
+        } catch { /* offline */ }
+      }
+      timer = setTimeout(check, helpOn.current ? 15000 : 30000)
     }
     check()
-    const id = setInterval(check, 30000)
-    return () => clearInterval(id)
-  }, [tab])
+    // Sound needs one click on the page after a reload.
+    const unlock = () => { if (alertsOn()) unlockSound() }
+    window.addEventListener('pointerdown', unlock)
+    return () => { stop = true; clearTimeout(timer); window.removeEventListener('pointerdown', unlock) }
+  }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps -- setTab is a fresh closure each render
   const [schools, setSchools] = useState([])
   const [loadingSchools, setLoadingSchools] = useState(false)
   const [payModal, setPayModal] = useState(null) // school id
@@ -1703,6 +1728,7 @@ export default function Admin() {
         </div>
       }
     >
+      <AdminAttentionBar />
       {tab === 'inbox' && !loadingThreads && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />
       )}

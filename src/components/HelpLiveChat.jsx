@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Send, ArrowLeft, ImagePlus, X, Clock } from 'lucide-react'
+import { Send, ArrowLeft, ImagePlus, X, Clock, ThumbsUp, ThumbsDown } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import Turnstile from '@/components/Turnstile.jsx'
-import { deskStatus, startChat, readChat, sendChat, endChat, saveChat, forgetChat, chatImageUrl, shrinkImage } from '@/lib/helpChat.js'
+import { deskStatus, startChat, readChat, sendChat, endChat, rateChat, saveChat, forgetChat, chatImageUrl, shrinkImage } from '@/lib/helpChat.js'
 import ChatImage from '@/components/ChatImage.jsx'
 
 const POLL_MS = 4000
@@ -54,7 +54,11 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
   const [joinedAt, setJoinedAt] = useState(null) // from the server, so a reload doesn't reset the timer
   const [position, setPosition] = useState(null)
   const [estimate, setEstimate] = useState(null)
-  const [desk, setDesk] = useState(null) // { accepting, estimateMinutes } before a chat starts
+  const [desk, setDesk] = useState(null) // { accepting, noHelper, estimateMinutes } before a chat starts
+  const [canRate, setCanRate] = useState(false)
+  const [rating, setRating] = useState(null) // 'up' | 'down' once picked
+  const [ratingNote, setRatingNote] = useState('')
+  const [rated, setRated] = useState(false)
   const [, tick] = useState(0)
   const lastAt = useRef(null)
   const listRef = useRef(null)
@@ -76,6 +80,8 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
           setAgent(d.agent)
           if (d.createdAt) setJoinedAt(new Date(d.createdAt).getTime())
           setPosition(d.position ?? null)
+          setCanRate(Boolean(d.canRate))
+          if (d.rated) setRated(true)
           setEstimate(d.estimateMinutes ?? null)
           if (d.messages.length) {
             lastAt.current = d.messages.at(-1).at
@@ -126,7 +132,7 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
       saveChat(c)
       setChat(c)
     } catch (err) {
-      if (err.data?.closedHours) setDesk({ accepting: false, estimateMinutes: null })
+      if (err.data?.closedHours) setDesk({ accepting: false, noHelper: Boolean(err.data.noHelper), estimateMinutes: null })
       setError(err.status && err.status < 500 && err.status !== 503 ? err.message : tr('Could not start the chat. Please send us a message instead.'))
       setCaptcha('')
       setCaptchaKey((k) => k + 1)
@@ -181,7 +187,25 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
     setJoinedAt(null)
     setPosition(null)
     setEstimate(null)
+    setCanRate(false)
+    setRating(null)
+    setRatingNote('')
+    setRated(false)
   }
+
+  async function sendRating(e) {
+    e?.preventDefault()
+    if (!rating || !chat) return
+    try { await rateChat(chat, rating, ratingNote.trim()) } catch { /* already rated */ }
+    setRated(true)
+  }
+
+  // After an ended chat: a last poll so the rating offer appears.
+  useEffect(() => {
+    if (!chat || status !== 'closed' || canRate || rated) return undefined
+    const t = setTimeout(() => readChat(chat).then((d) => { setCanRate(Boolean(d.canRate)); if (d.rated) setRated(true) }).catch(() => {}), 1500)
+    return () => clearTimeout(t)
+  }, [chat, status, canRate, rated])
 
   function toContact() {
     const words = messages.filter((m) => m.sender === 'visitor').map((m) => m.body).join('\n') || first
@@ -195,7 +219,7 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
         <button type="button" onClick={onBack} className="flex items-center gap-1 text-xs underline">
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {tr('Back to answers')}
         </button>
-        <p className="text-sm">{tr("Our team isn't taking new chats right now. Send us a message and we'll reply by email.")}</p>
+        <p className="text-sm">{desk.noHelper ? tr("No one from our team is online right now. Send us a message and we'll reply by email.") : tr("Our team isn't taking new chats right now. Send us a message and we'll reply by email.")}</p>
         <Link to="/contact" onClick={toContact} className="btn-primary w-full text-center">{tr('Send a message instead')}</Link>
       </div>
     )
@@ -262,7 +286,26 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
       </div>
       <div className="px-4 pt-2 pb-3 border-t border-earth-200 dark:border-white/10 space-y-2">
         {status === 'closed' ? (
-          <button type="button" onClick={startOver} className="btn-secondary w-full">{tr('Start a new chat')}</button>
+          <>
+            {canRate && !rated && (
+              <form onSubmit={sendRating} className="rounded-xl bg-earth-100 dark:bg-white/5 p-3 space-y-2">
+                <p className="text-sm font-medium">{tr('How did we do?')}</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setRating('up')} aria-pressed={rating === 'up'} className={`btn-sm ${rating === 'up' ? 'btn-primary' : 'btn-secondary'}`}><ThumbsUp className="w-4 h-4 mr-1" aria-hidden="true" /> {tr('Helpful')}</button>
+                  <button type="button" onClick={() => setRating('down')} aria-pressed={rating === 'down'} className={`btn-sm ${rating === 'down' ? 'btn-primary' : 'btn-secondary'}`}><ThumbsDown className="w-4 h-4 mr-1" aria-hidden="true" /> {tr('Not helpful')}</button>
+                </div>
+                {rating && (
+                  <>
+                    <label htmlFor="help-chat-rating-note" className="sr-only">{tr('Anything to add? (optional)')}</label>
+                    <input id="help-chat-rating-note" className="input w-full" maxLength={500} value={ratingNote} onChange={(e) => setRatingNote(e.target.value)} placeholder={tr('Anything to add? (optional)')} />
+                    <button type="submit" className="btn-primary btn-sm">{tr('Send')}</button>
+                  </>
+                )}
+              </form>
+            )}
+            {rated && <p className="text-sm text-center text-earth-500">{tr('Thanks for telling us!')}</p>}
+            <button type="button" onClick={startOver} className="btn-secondary w-full">{tr('Start a new chat')}</button>
+          </>
         ) : (
           <>
             {picture && (

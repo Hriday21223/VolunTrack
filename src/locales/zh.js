@@ -4190,4 +4190,9 @@ export default {
   "Organization or district": "机构或学区",
   "Someone else": "其他人",
   "Filled in from your account.": "已根据你的账户填写。",
+  "No one from our team is online right now. Send us a message and we'll reply by email.": "我们的团队现在没有人在线。请给我们留言，我们会通过电子邮件回复。",
+  "How did we do?": "我们做得怎么样？",
+  "Helpful": "有帮助",
+  "Not helpful": "没有帮助",
+  "Thanks for telling us!": "谢谢你的反馈！",
 }

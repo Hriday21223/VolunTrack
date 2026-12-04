@@ -1,0 +1,53 @@
+name: Admin needs-attention email
+
+# Each morning: emails every admin who has something waiting in their areas
+# (unanswered Inbox messages, bug reports and requests to review, people in
+# the help line), and nobody on a quiet day (#1141). Admins turn it off on the
+# admin panel's "Needs attention" bar. The backend claims the day in
+# site_settings, so a repeated run sends nothing twice.
+#
+# Setup: repo secret CRON_SECRET (matching the backend's env var) and repo
+# variable PUBLIC_BACKEND_URL.
+
+on:
+  schedule:
+    # ~14:00 UTC (~8:00 US Central in winter).
+    - cron: '0 14 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Count who would be emailed instead of emailing them
+        type: boolean
+        default: false
+
+jobs:
+  email:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the needs-attention email endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BACKEND_URL: ${{ vars.PUBLIC_BACKEND_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || false }}
+        run: |
+          set -uo pipefail
+          url="$BACKEND_URL/api/help-desk/internal/attention-email"
+          body="$(mktemp)"
+          attempt=1
+          while :; do
+            code=$(curl -sS -X POST --connect-timeout 30 --max-time 300 \
+              -o "$body" -w '%{http_code}' \
+              -H "x-cron-key: $CRON_SECRET" -H 'content-type: application/json' \
+              -d "{\"dryRun\": $DRY_RUN }" "$url") || code=000
+            echo "HTTP $code"; cat "$body"; echo
+            # 503 + maintenance: the database is down or MAINTENANCE_MODE is on
+            # (#1061). Skip this run quietly instead of failing and emailing.
+            if [ "$code" = 503 ] && grep -q '"maintenance":true' "$body"; then echo "::warning::VolunTrack is down for maintenance; skipped this run."; exit 0; fi
+            case "$code" in
+              2??) exit 0 ;;
+              000) : ;;
+              *) echo "::error::unexpected HTTP $code from the needs-attention email endpoint."; exit 1 ;;
+            esac
+            if [ "$attempt" -ge 3 ]; then echo "::error::backend unreachable after $attempt attempts."; exit 1; fi
+            attempt=$((attempt + 1)); sleep 30
+          done
