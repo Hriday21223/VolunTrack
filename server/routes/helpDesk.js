@@ -394,6 +394,40 @@ router.get('/admin/chats', ...admin, async (req, res) => {
   }
 })
 
+// What a helper is typing, for the main admin to watch live (#1139). Kept in
+// memory only, for 30 seconds after the last keystroke, and never saved.
+const DRAFT_MS = 30 * 1000
+const MAX_DRAFT = 1000
+const drafts = new Map() // chatId → { adminId, name, text, at }
+const draftLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: json('Too many requests. Please try again later.') })
+
+function liveDraft(chatId) {
+  const d = drafts.get(chatId)
+  if (!d) return null
+  if (Date.now() - d.at > DRAFT_MS) { drafts.delete(chatId); return null }
+  return { name: d.name, text: d.text, at: new Date(d.at).toISOString() }
+}
+
+router.put('/admin/chats/:id/draft', draftLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const chatId = String(req.params.id)
+    const text = String(req.body?.text || '').slice(0, MAX_DRAFT)
+    // Only the helper of an open chat; nobody watches the main admin's own drafts.
+    const { rows: [c] } = await query(
+      `SELECT c.claimed_by, u.name FROM help_chats c JOIN users u ON u.id = c.claimed_by WHERE c.id = $1 AND c.status = 'open'`,
+      [chatId],
+    )
+    if (!c || c.claimed_by !== req.auth.sub) { drafts.delete(chatId); return res.json({ ok: true }) }
+    if (!text.trim()) drafts.delete(chatId)
+    else drafts.set(chatId, { adminId: req.auth.sub, name: firstName(c.name), text, at: Date.now() })
+    if (drafts.size > 500) for (const [k, d] of drafts) if (Date.now() - d.at > DRAFT_MS) drafts.delete(k)
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('help desk draft failed:', error.message)
+    return res.status(500).json(json('Could not update.'))
+  }
+})
+
 router.get('/admin/chats/:id/messages', ...admin, async (req, res) => {
   try {
     const chatId = String(req.params.id)
@@ -403,7 +437,13 @@ router.get('/admin/chats/:id/messages', ...admin, async (req, res) => {
       [chatId],
     )
     if (!rows[0]) return res.status(404).json(json('Chat not found.'))
-    return res.json({ status: rows[0].status, claimedBy: rows[0].claimed_by, online: rows[0].online, messages: await messagesAfter(chatId, req.query.after) })
+    const main = await isMain(req)
+    const draft = main && rows[0].status === 'open' ? liveDraft(chatId) : null
+    return res.json({
+      status: rows[0].status, claimedBy: rows[0].claimed_by, online: rows[0].online,
+      draft: draft && drafts.get(chatId)?.adminId !== req.auth.sub ? draft : null,
+      messages: await messagesAfter(chatId, req.query.after),
+    })
   } catch (error) {
     console.error('help desk read failed:', error.message)
     return res.status(500).json(json('Could not load the chat.'))
@@ -463,6 +503,7 @@ router.post('/admin/chats/:id/messages', sendLimiter, requireDb, requireAuth('ad
     if (!rows[0]) return res.status(409).json(json('Someone else just joined this chat.'))
     if (!chat.claimed_by) await systemMessage(chatId, me, 'joined')
     const id = await insertMessage(chatId, 'admin', me, msg)
+    drafts.delete(chatId)
     return res.status(201).json({ id })
   } catch (error) {
     console.error('help desk reply failed:', error.message)

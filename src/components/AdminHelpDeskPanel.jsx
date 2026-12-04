@@ -253,7 +253,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   const [chats, setChats] = useState(null)
   const [current, setCurrent] = useState(null)
   const [messages, setMessages] = useState([])
-  const [info, setInfo] = useState({ status: null, online: false })
+  const [info, setInfo] = useState({ status: null, online: false, draft: null })
   const [text, setText] = useState('')
   const [picture, setPicture] = useState(null)
   const fileRef = useRef(null)
@@ -286,7 +286,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
 
   const loadChat = useCallback(async (id) => {
     const d = await call(`/admin/chats/${encodeURIComponent(id)}/messages${lastAt.current ? `?after=${encodeURIComponent(lastAt.current)}` : ''}`)
-    setInfo({ status: d.status, online: d.online })
+    setInfo({ status: d.status, online: d.online, draft: d.draft || null })
     if (d.messages.length) {
       lastAt.current = d.messages.at(-1).at
       setMessages((m) => {
@@ -303,14 +303,28 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
     setSaving(false)
     setSaved('')
     loadChat(current).catch((e) => setError(e.message))
-    const t = setInterval(() => { if (document.visibilityState === 'visible') loadChat(current).catch(() => {}) }, CHAT_MS)
+    // The main admin checks more often, to watch a helper's typing live.
+    const t = setInterval(() => { if (document.visibilityState === 'visible') loadChat(current).catch(() => {}) }, isMain ? 2000 : CHAT_MS)
     return () => clearInterval(t)
-  }, [current, loadChat])
+  }, [current, loadChat, isMain])
 
   useEffect(() => {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages])
+  }, [messages, info.draft?.text])
+
+  // Share what I'm typing (#1139) so the main admin can watch live. Sent a
+  // moment after typing stops; the server ignores it unless I'm the helper.
+  const typingFor = useRef(null)
+  useEffect(() => {
+    if (!current || isMain) return undefined
+    const t = setTimeout(() => {
+      if (!text.trim() && typingFor.current !== current) return
+      typingFor.current = text.trim() ? current : null
+      call(`/admin/chats/${encodeURIComponent(current)}/draft`, { method: 'PUT', body: JSON.stringify({ text }) }).catch(() => {})
+    }, 700)
+    return () => clearTimeout(t)
+  }, [text, current, isMain])
 
   async function send(e) {
     e.preventDefault()
@@ -387,7 +401,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
         <Card className="p-3 flex items-center gap-3">
           <HeartHandshake className="w-6 h-6 text-brand-600" aria-hidden="true" />
           <p className="text-sm"><span className="text-2xl font-bold mr-1">{helpedToday}</span> {helpedToday === 1 ? 'person' : 'people'} you helped today</p>
-          {!isMain && <p className="ml-auto text-xs text-earth-500">You help one person at a time. When you end or transfer a chat, you can take the next one.</p>}
+          {!isMain && <p className="ml-auto text-xs text-earth-500">You help one person at a time. When you end or transfer a chat, you can take the next one. The main admin can see what you type, even before you send it.</p>}
         </Card>
       )}
       {showHours && <DeskSettings />}
@@ -455,6 +469,14 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                     </div>
                   )
                 ))}
+                {isMain && info.draft && (
+                  <div className="flex justify-end" aria-live="off">
+                    <div className="max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words border border-dashed border-brand-500 text-earth-700 dark:text-earth-200">
+                      <span className="block text-[0.6875rem] opacity-75">{info.draft.name} is typing (not sent yet)</span>
+                      {info.draft.text}
+                    </div>
+                  </div>
+                )}
               </div>
               {saved && <p className="px-4 py-2 text-xs text-green-700 dark:text-green-400 border-t border-earth-200 dark:border-earth-700">{saved}</p>}
               {saving && (
