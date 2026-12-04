@@ -4189,4 +4189,9 @@ export default {
   "Organization or district": "সংস্থা বা জেলা",
   "Someone else": "অন্য কেউ",
   "Filled in from your account.": "আপনার অ্যাকাউন্ট থেকে পূরণ করা হয়েছে।",
+  "No one from our team is online right now. Send us a message and we'll reply by email.": "এখন আমাদের দলের কেউ অনলাইনে নেই। আমাদের একটি বার্তা পাঠান, আমরা ইমেলে উত্তর দেব।",
+  "How did we do?": "আমরা কেমন করলাম?",
+  "Helpful": "সহায়ক",
+  "Not helpful": "সহায়ক নয়",
+  "Thanks for telling us!": "জানানোর জন্য ধন্যবাদ!",
 }

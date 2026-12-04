@@ -84,6 +84,9 @@ export function shrinkImage(file, max = 1600) {
     img.src = url
   })
 }
+// Rate an ended chat once (#1141): 'up' or 'down', with an optional comment.
+export const rateChat = (chat, rating, comment) =>
+  call(`/chats/${encodeURIComponent(chat.id)}/rating`, { method: 'POST', body: { rating, comment }, token: chat.token })
 export const endChat = (chat) =>
   call(`/chats/${encodeURIComponent(chat.id)}/end`, { method: 'POST', token: chat.token })
 

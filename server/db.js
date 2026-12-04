@@ -2687,6 +2687,16 @@ export async function initSchema() {
     await query('ALTER TABLE help_chat_messages ADD COLUMN IF NOT EXISTS image_type TEXT')
     // When the team first answered (#1132), for the wait estimate.
     await query('ALTER TABLE help_chats ADD COLUMN IF NOT EXISTS first_reply_at TIMESTAMPTZ')
+    // Admin helpers (#1141): team notes in a chat, the visitor's rating, each
+    // admin's on/off switch and the morning "needs attention" email.
+    await query('ALTER TABLE help_chat_messages DROP CONSTRAINT IF EXISTS help_chat_messages_sender_check')
+    await query(`ALTER TABLE help_chat_messages ADD CONSTRAINT help_chat_messages_sender_check CHECK (sender IN ('visitor','admin','system','note'))`)
+    await query('ALTER TABLE help_chats ADD COLUMN IF NOT EXISTS rating SMALLINT')
+    await query('ALTER TABLE help_chats ADD COLUMN IF NOT EXISTS rating_comment TEXT')
+    await query('ALTER TABLE help_chats ADD COLUMN IF NOT EXISTS rated_at TIMESTAMPTZ')
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS help_desk_on BOOLEAN NOT NULL DEFAULT false')
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS help_desk_seen_at TIMESTAMPTZ')
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS attention_email_opt_out BOOLEAN NOT NULL DEFAULT false')
     await query(`
       CREATE TABLE IF NOT EXISTS help_answers (
         id         TEXT PRIMARY KEY,

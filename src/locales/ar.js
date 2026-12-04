@@ -4189,4 +4189,9 @@ export default {
   "Organization or district": "منظمة أو منطقة تعليمية",
   "Someone else": "شخص آخر",
   "Filled in from your account.": "تم ملؤه من حسابك.",
+  "No one from our team is online right now. Send us a message and we'll reply by email.": "لا يوجد أحد من فريقنا متصلًا الآن. أرسل لنا رسالة وسنرد عليك بالبريد الإلكتروني.",
+  "How did we do?": "كيف كان أداؤنا؟",
+  "Helpful": "مفيد",
+  "Not helpful": "غير مفيد",
+  "Thanks for telling us!": "شكرًا لإخبارنا!",
 }

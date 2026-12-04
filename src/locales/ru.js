@@ -4189,4 +4189,9 @@ export default {
   "Organization or district": "Организация или округ",
   "Someone else": "Другое",
   "Filled in from your account.": "Заполнено из вашего аккаунта.",
+  "No one from our team is online right now. Send us a message and we'll reply by email.": "Сейчас никого из нашей команды нет в сети. Отправьте нам сообщение, и мы ответим по электронной почте.",
+  "How did we do?": "Как мы справились?",
+  "Helpful": "Полезно",
+  "Not helpful": "Не помогло",
+  "Thanks for telling us!": "Спасибо, что рассказали!",
 }

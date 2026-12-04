@@ -9,6 +9,8 @@ import { perPersonKey } from '../rateKey.js'
 import { emailMainAdmin, adminAccess } from '../adminPermissions.js'
 import { cleanSettings, takingChats, estimateMinutes } from '../helpDeskRules.js'
 import { escapeHtml } from '../html.js'
+import { requireCronKey, cronLimiter } from '../cronAuth.js'
+import { sendEmail } from '../email.js'
 
 // Live help desk (#1128). From the help assistant, a visitor or signed-in
 // person presses *Talk to a person* and chats with the admin team; every
@@ -86,14 +88,15 @@ function shapeMessage(m) {
   return { id: m.id, sender: m.sender, body: m.body, image: Boolean(m.has_image), at: m.created_at, name: m.sender !== 'visitor' ? firstName(m.admin_name) : null }
 }
 
-async function messagesAfter(chatId, after) {
+// Team notes (#1141) are only ever returned to admins (`team`).
+async function messagesAfter(chatId, after, { team = false } = {}) {
   const since = after && !Number.isNaN(Date.parse(after)) ? new Date(after) : new Date(0)
   const { rows } = await query(
     `SELECT m.id, m.sender, m.body, m.image_type IS NOT NULL AS has_image, m.created_at, u.name AS admin_name
        FROM help_chat_messages m LEFT JOIN users u ON u.id = m.admin_id
-      WHERE m.chat_id = $1 AND m.created_at > $2
+      WHERE m.chat_id = $1 AND m.created_at > $2 AND ($3 OR m.sender <> 'note')
       ORDER BY m.created_at, m.id LIMIT 300`,
-    [chatId, since],
+    [chatId, since, team],
   )
   return rows.map(shapeMessage)
 }
@@ -167,6 +170,23 @@ async function deskSettings() {
   return value
 }
 
+// Is any admin switched on (#1141)? "On" lasts while their admin panel keeps
+// checking in (every 15–30 s), so closing the tab turns them off in 2 min.
+let helperCache = null
+async function anyHelperOn() {
+  if (helperCache && Date.now() - helperCache.at < 10 * 1000) return helperCache.value
+  const { rows: [r] } = await query(
+    `SELECT EXISTS (SELECT 1 FROM users WHERE role = 'admin' AND help_desk_on AND help_desk_seen_at > now() - interval '2 minutes') AS on`,
+  )
+  helperCache = { value: Boolean(r.on), at: Date.now() }
+  return helperCache.value
+}
+async function deskOpen() {
+  const settings = await deskSettings()
+  const helperOn = await anyHelperOn()
+  return { settings, helperOn, open: takingChats(settings, new Date(), helperOn), noHelper: takingChats(settings) && !takingChats(settings, new Date(), helperOn) }
+}
+
 // How long recent chats waited for the team, in minutes (last 30 days).
 async function recentWaits() {
   const { rows } = await query(
@@ -191,9 +211,9 @@ async function placeInLine(chat) {
 // Whether the team is taking new chats, and about how long the wait is.
 router.get('/status', pollLimiter, requireDb, async (_req, res) => {
   try {
-    const accepting = takingChats(await deskSettings())
+    const { open: accepting, noHelper } = await deskOpen()
     const { rows: [{ n }] } = await query(`SELECT COUNT(*)::int AS n FROM help_chats WHERE status = 'waiting'`)
-    return res.json({ accepting, estimateMinutes: accepting ? estimateMinutes(await recentWaits(), n + 1) : null })
+    return res.json({ accepting, noHelper, estimateMinutes: accepting ? estimateMinutes(await recentWaits(), n + 1) : null })
   } catch (error) {
     console.error('help desk status failed:', error.message)
     return res.status(500).json(json('Could not load the help desk.'))
@@ -218,8 +238,11 @@ router.post('/chats', startLimiter, requireDb, verifyTurnstile(), async (req, re
   if (!name) return res.status(400).json(json('Please enter your name.'))
   if (!message) return res.status(400).json(json('Please type your question.'))
   try {
-    if (!takingChats(await deskSettings())) {
-      return res.status(409).json({ error: 'Our team isn’t taking new chats right now. Please send us a message instead.', closedHours: true })
+    const desk = await deskOpen()
+    if (!desk.open) {
+      return desk.noHelper
+        ? res.status(409).json({ error: 'No one from our team is online right now. Please send us a message instead.', closedHours: true, noHelper: true })
+        : res.status(409).json({ error: 'Our team isn’t taking new chats right now. Please send us a message instead.', closedHours: true })
     }
     const { rows: [{ n }] } = await query(`SELECT COUNT(*)::int AS n FROM help_chats WHERE status = 'waiting'`)
     if (n >= MAX_WAITING) return res.status(503).json({ error: 'Our team is busy right now. Please send us a message instead.', busy: true })
@@ -260,6 +283,9 @@ router.get('/chats/:id', pollLimiter, requireDb, async (req, res) => {
     }
     return res.json({
       status: chat.status, agent, createdAt: chat.created_at, position, estimateMinutes: estimate,
+      // A chat someone on the team answered can be rated once it ends (#1141).
+      canRate: chat.status === 'closed' && Boolean(chat.first_reply_at) && !chat.rated_at,
+      rated: Boolean(chat.rated_at),
       messages: await messagesAfter(chat.id, req.query.after),
     })
   } catch (error) {
@@ -295,6 +321,27 @@ router.get('/chats/:id/images/:messageId', pollLimiter, requireDb, async (req, r
   }
 })
 
+// The visitor rates an ended chat, once (#1141): 1 = good, -1 = not good.
+router.post('/chats/:id/rating', sendLimiter, requireDb, async (req, res) => {
+  try {
+    const chat = await visitorChat(req)
+    if (!chat) return res.status(404).json(json('Chat not found.'))
+    const rating = req.body?.rating === 'up' ? 1 : req.body?.rating === 'down' ? -1 : 0
+    if (!rating) return res.status(400).json(json('Pick 👍 or 👎.'))
+    const comment = cleanText(req.body?.comment, 500) || null
+    const { rowCount } = await query(
+      `UPDATE help_chats SET rating = $2, rating_comment = $3, rated_at = now()
+        WHERE id = $1 AND status = 'closed' AND first_reply_at IS NOT NULL AND rated_at IS NULL`,
+      [chat.id, rating, comment],
+    )
+    if (!rowCount) return res.status(409).json(json('This chat can’t be rated.'))
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('help chat rating failed:', error.message)
+    return res.status(500).json(json('Could not save your rating.'))
+  }
+})
+
 router.post('/chats/:id/end', sendLimiter, requireDb, async (req, res) => {
   try {
     const chat = await visitorChat(req)
@@ -316,7 +363,7 @@ const admin = [pollLimiter, requireDb, requireAuth('admin')]
 
 // Waiting chats, and open ones whose last word is the visitor's.
 const NEEDS_REPLY_SQL = `c.status <> 'closed' AND (
-  SELECT m.sender FROM help_chat_messages m WHERE m.chat_id = c.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) = 'visitor'`
+  SELECT m.sender FROM help_chat_messages m WHERE m.chat_id = c.id AND m.sender <> 'note' ORDER BY m.created_at DESC, m.id DESC LIMIT 1) = 'visitor'`
 
 // Who sees what (#1132). The main admin sees every chat in full, so nothing
 // the team writes can be hidden from them, and no one can delete a chat. Any
@@ -341,15 +388,45 @@ async function busyElsewhere(adminId, chatId) {
 const systemMessage = (chatId, adminId, body) =>
   query(`INSERT INTO help_chat_messages (id, chat_id, sender, admin_id, body) VALUES ($1, $2, 'system', $3, $4)`, [uid('hm'), chatId, adminId, body])
 
+// An admin who is switched on checks in while their panel is open (#1141);
+// written at most every 20 s. Returns whether they're on.
+async function checkIn(adminId) {
+  const { rows: [r] } = await query(
+    `UPDATE users SET help_desk_seen_at = now()
+      WHERE id = $1 AND help_desk_on AND (help_desk_seen_at IS NULL OR help_desk_seen_at < now() - interval '20 seconds')
+      RETURNING true AS on`,
+    [adminId],
+  )
+  if (r) return true
+  const { rows: [u] } = await query('SELECT help_desk_on FROM users WHERE id = $1', [adminId])
+  return Boolean(u?.help_desk_on)
+}
+
+// "I'm on" / "I'm off" (#1141).
+router.put('/admin/me/on', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const on = req.body?.on === true
+    await query(`UPDATE users SET help_desk_on = $2, help_desk_seen_at = CASE WHEN $2 THEN now() ELSE help_desk_seen_at END WHERE id = $1`, [req.auth.sub, on])
+    helperCache = null
+    return res.json({ on })
+  } catch (error) {
+    console.error('help desk on/off failed:', error.message)
+    return res.status(500).json(json('Could not update.'))
+  }
+})
+
 router.get('/admin/count', ...admin, async (req, res) => {
   try {
     const main = await isMain(req)
+    const on = await checkIn(req.auth.sub)
     const { rows: [r] } = await query(
-      `SELECT COUNT(*) FILTER (WHERE ${NEEDS_REPLY_SQL} AND (c.status = 'waiting' OR $1 OR c.claimed_by = $2))::int AS needs_reply
+      `SELECT COUNT(*) FILTER (WHERE ${NEEDS_REPLY_SQL} AND (c.status = 'waiting' OR $1 OR c.claimed_by = $2))::int AS needs_reply,
+              COUNT(*) FILTER (WHERE c.status = 'waiting')::int AS waiting,
+              MAX(c.created_at) FILTER (WHERE c.status = 'waiting') AS newest_waiting
          FROM help_chats c WHERE c.status <> 'closed'`,
       [main, req.auth.sub],
     )
-    return res.json({ needsReply: r.needs_reply })
+    return res.json({ needsReply: r.needs_reply, waiting: r.waiting, newestWaiting: r.newest_waiting, on })
   } catch (error) {
     console.error('help desk count failed:', error.message)
     return res.status(500).json(json('Could not load the help desk.'))
@@ -360,6 +437,7 @@ router.get('/admin/count', ...admin, async (req, res) => {
 router.get('/admin/chats', ...admin, async (req, res) => {
   try {
     const main = await isMain(req)
+    const on = await checkIn(req.auth.sub)
     const q = String(req.query.q || '').trim().slice(0, 80)
     const params = [req.auth.sub]
     let where = main ? `(c.status <> 'closed' OR c.closed_at > now() - interval '14 days' OR $2 <> '')` : MINE_SQL('$1')
@@ -367,9 +445,9 @@ router.get('/admin/chats', ...admin, async (req, res) => {
     if (q) { params.push(`%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`); where += ` AND c.name ILIKE $${params.length}` }
     const { rows } = await query(
       `SELECT c.id, c.name, c.page, c.language, c.status, c.claimed_by, u.name AS claimed_name, c.user_id, a.role AS user_role,
-              c.claimed_by = $1 AS mine, c.created_at, c.updated_at, c.closed_at, c.first_reply_at,
+              c.claimed_by = $1 AS mine, c.created_at, c.updated_at, c.closed_at, c.first_reply_at, c.rating, c.rating_comment,
               c.visitor_seen_at > now() - interval '30 seconds' AS online,
-              (SELECT CASE WHEN m.body = '' THEN '[picture]' ELSE m.body END FROM help_chat_messages m WHERE m.chat_id = c.id AND m.sender <> 'system' ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_body,
+              (SELECT CASE WHEN m.body = '' THEN '[picture]' ELSE m.body END FROM help_chat_messages m WHERE m.chat_id = c.id AND m.sender NOT IN ('system', 'note') ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_body,
               ${NEEDS_REPLY_SQL} AS needs_reply
          FROM help_chats c
          LEFT JOIN users u ON u.id = c.claimed_by
@@ -387,7 +465,7 @@ router.get('/admin/chats', ...admin, async (req, res) => {
           AND created_at >= (date_trunc('day', now() AT TIME ZONE 'America/Chicago') AT TIME ZONE 'America/Chicago')`,
       [req.auth.sub],
     )
-    return res.json({ chats: rows, isMain: main, helpedToday: h.n })
+    return res.json({ chats: rows, isMain: main, helpedToday: h.n, on })
   } catch (error) {
     console.error('help desk list failed:', error.message)
     return res.status(500).json(json('Could not load the help desk.'))
@@ -442,7 +520,7 @@ router.get('/admin/chats/:id/messages', ...admin, async (req, res) => {
     return res.json({
       status: rows[0].status, claimedBy: rows[0].claimed_by, online: rows[0].online,
       draft: draft && drafts.get(chatId)?.adminId !== req.auth.sub ? draft : null,
-      messages: await messagesAfter(chatId, req.query.after),
+      messages: await messagesAfter(chatId, req.query.after, { team: true }),
     })
   } catch (error) {
     console.error('help desk read failed:', error.message)
@@ -548,11 +626,12 @@ router.get('/admin/agents', ...admin, async (_req, res) => {
   try {
     const { rows } = await query(
       `SELECT u.id, u.name, u.email,
-              (SELECT COUNT(*)::int FROM help_chats c WHERE c.claimed_by = u.id AND c.status = 'open') AS open_chats
+              (SELECT COUNT(*)::int FROM help_chats c WHERE c.claimed_by = u.id AND c.status = 'open') AS open_chats,
+              (u.help_desk_on AND u.help_desk_seen_at > now() - interval '2 minutes') AS online
          FROM users u WHERE u.role = 'admin' ORDER BY u.name`,
     )
     const main = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
-    return res.json({ agents: rows.map((r) => ({ id: r.id, name: r.name, isMain: Boolean(main) && String(r.email).toLowerCase() === main, openChats: r.open_chats })) })
+    return res.json({ agents: rows.map((r) => ({ id: r.id, name: r.name, isMain: Boolean(main) && String(r.email).toLowerCase() === main, openChats: r.open_chats, online: Boolean(r.online) })) })
   } catch (error) {
     console.error('help desk agents failed:', error.message)
     return res.status(500).json(json('Could not load the team.'))
@@ -592,7 +671,7 @@ router.post('/admin/chats/:id/end', sendLimiter, requireDb, requireAuth('admin')
 router.get('/admin/settings', ...admin, async (req, res) => {
   try {
     const settings = await deskSettings()
-    return res.json({ settings, takingChats: takingChats(settings), canEdit: await isMain(req) })
+    return res.json({ settings, takingChats: takingChats(settings, new Date(), await anyHelperOn()), helperOn: await anyHelperOn(), canEdit: await isMain(req) })
   } catch (error) {
     console.error('help desk settings failed:', error.message)
     return res.status(500).json(json('Could not load the help desk settings.'))
@@ -609,10 +688,169 @@ router.put('/admin/settings', sendLimiter, requireDb, requireAuth('admin'), asyn
       [JSON.stringify(settings)],
     )
     settingsCache = null
-    return res.json({ settings, takingChats: takingChats(settings) })
+    return res.json({ settings, takingChats: takingChats(settings, new Date(), await anyHelperOn()), helperOn: await anyHelperOn() })
   } catch (error) {
     console.error('help desk settings save failed:', error.message)
     return res.status(500).json(json('Could not save the help desk settings.'))
+  }
+})
+
+// A team note in a chat (#1141): only admins see it, never the person being
+// helped. The main admin uses it to whisper to a helper; the helper can answer.
+router.post('/admin/chats/:id/notes', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const chatId = String(req.params.id)
+    const body = cleanText(req.body?.body, MAX_BODY)
+    if (!body) return res.status(400).json(json('Type a note.'))
+    const main = await isMain(req)
+    const { rows: [c] } = await query('SELECT claimed_by FROM help_chats WHERE id = $1', [chatId])
+    if (!c || (!main && c.claimed_by !== req.auth.sub)) return res.status(403).json(json('Only the helper of this chat or the main admin can add a note.'))
+    const id = uid('hm')
+    await query(`INSERT INTO help_chat_messages (id, chat_id, sender, admin_id, body) VALUES ($1, $2, 'note', $3, $4)`, [id, chatId, req.auth.sub, body])
+    return res.status(201).json({ id })
+  } catch (error) {
+    console.error('help desk note failed:', error.message)
+    return res.status(500).json(json('Could not add the note.'))
+  }
+})
+
+// Help desk numbers for the main admin (#1141). Days are Chicago days.
+const DAY = `(c.created_at AT TIME ZONE 'America/Chicago')::date`
+const MISSED_SQL = `c.first_reply_at IS NULL AND (c.status = 'closed' OR c.visitor_seen_at < now() - interval '10 minutes')`
+router.get('/admin/stats', ...admin, async (req, res) => {
+  try {
+    if (!(await isMain(req))) return res.status(403).json(json('Only the main admin can see help desk numbers.'))
+    const days = req.query.days === '30' ? 30 : 7
+    const since = `now() - interval '${days} days'`
+    const { rows: [t] } = await query(
+      `SELECT COUNT(*)::int AS started,
+              COUNT(*) FILTER (WHERE c.first_reply_at IS NOT NULL)::int AS taken,
+              COUNT(*) FILTER (WHERE ${MISSED_SQL})::int AS missed,
+              percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (c.first_reply_at - c.created_at)) / 60)
+                FILTER (WHERE c.first_reply_at IS NOT NULL) AS median_wait,
+              COUNT(*) FILTER (WHERE c.rating = 1)::int AS up,
+              COUNT(*) FILTER (WHERE c.rating = -1)::int AS down
+         FROM help_chats c WHERE c.created_at > ${since}`,
+    )
+    const { rows: byDay } = await query(
+      `SELECT to_char(${DAY}, 'YYYY-MM-DD') AS day, COUNT(*)::int AS started,
+              COUNT(*) FILTER (WHERE c.first_reply_at IS NOT NULL)::int AS taken,
+              COUNT(*) FILTER (WHERE ${MISSED_SQL})::int AS missed
+         FROM help_chats c WHERE c.created_at > ${since} GROUP BY 1 ORDER BY 1`,
+    )
+    const { rows: byAdmin } = await query(
+      `SELECT u.name, COUNT(DISTINCT m.chat_id)::int AS helped,
+              (SELECT COUNT(*)::int FROM help_chats c WHERE c.claimed_by = u.id AND c.rating = 1 AND c.created_at > ${since}) AS up,
+              (SELECT COUNT(*)::int FROM help_chats c WHERE c.claimed_by = u.id AND c.rating = -1 AND c.created_at > ${since}) AS down
+         FROM help_chat_messages m JOIN users u ON u.id = m.admin_id
+        WHERE m.created_at > ${since} AND (m.sender = 'admin' OR (m.sender = 'system' AND m.body IN ('joined', 'transferred')))
+        GROUP BY u.id, u.name ORDER BY helped DESC`,
+    )
+    const { rows: comments } = await query(
+      `SELECT c.name, c.rating, c.rating_comment AS comment, c.rated_at, u.name AS helper
+         FROM help_chats c LEFT JOIN users u ON u.id = c.claimed_by
+        WHERE c.rated_at > ${since} AND c.rating_comment IS NOT NULL ORDER BY c.rated_at DESC LIMIT 20`,
+    )
+    return res.json({
+      days,
+      totals: { started: t.started, taken: t.taken, missed: t.missed, up: t.up, down: t.down, medianWait: t.median_wait == null ? null : Math.round(Number(t.median_wait) * 10) / 10 },
+      byDay, byAdmin, comments,
+    })
+  } catch (error) {
+    console.error('help desk stats failed:', error.message)
+    return res.status(500).json(json('Could not load the numbers.'))
+  }
+})
+
+// What needs someone on the team (#1141), counted for one admin's areas:
+// unanswered Inbox messages and bug reports/requests waiting for approval
+// (both need the Inbox area), and people in the help line (everyone).
+async function attentionFor(adminId) {
+  const { permissions } = await adminAccess(adminId)
+  const inboxArea = permissions.includes('inbox')
+  const { rows: [r] } = await query(
+    `SELECT (SELECT COUNT(*)::int FROM help_chats WHERE status = 'waiting') AS help_line,
+            CASE WHEN $1 THEN (SELECT COUNT(*)::int FROM (
+              SELECT DISTINCT ON (thread_id) direction FROM contact_messages ORDER BY thread_id, created_at DESC) t
+              WHERE t.direction = 'inbound') END AS inbox,
+            CASE WHEN $1 THEN (SELECT COUNT(*)::int FROM feedback_items WHERE status = 'pending') END AS feedback`,
+    [inboxArea],
+  )
+  return { helpLine: r.help_line, inbox: r.inbox, feedback: r.feedback }
+}
+
+router.get('/admin/attention', ...admin, async (req, res) => {
+  try {
+    const counts = await attentionFor(req.auth.sub)
+    const { rows: [u] } = await query('SELECT attention_email_opt_out FROM users WHERE id = $1', [req.auth.sub])
+    return res.json({ ...counts, emailMe: !u?.attention_email_opt_out })
+  } catch (error) {
+    console.error('attention failed:', error.message)
+    return res.status(500).json(json('Could not load.'))
+  }
+})
+
+router.put('/admin/attention/email', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const on = req.body?.on === true
+    await query('UPDATE users SET attention_email_opt_out = $2 WHERE id = $1', [req.auth.sub, !on])
+    return res.json({ emailMe: on })
+  } catch (error) {
+    console.error('attention email setting failed:', error.message)
+    return res.status(500).json(json('Could not update.'))
+  }
+})
+
+function attentionEmail(c) {
+  const site = process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app'
+  const lines = []
+  if (c.inbox) lines.push([`${c.inbox} message${c.inbox === 1 ? '' : 's'} waiting for a reply`, '/admin/inbox'])
+  if (c.feedback) lines.push([`${c.feedback} bug report${c.feedback === 1 ? '' : 's'} or request${c.feedback === 1 ? '' : 's'} to review`, '/admin/feedback'])
+  if (c.helpLine) lines.push([`${c.helpLine} ${c.helpLine === 1 ? 'person' : 'people'} waiting in the help line`, '/admin/helpdesk'])
+  const total = (c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0)
+  return {
+    subject: `VolunTrack: ${total} thing${total === 1 ? '' : 's'} need${total === 1 ? 's' : ''} you today`,
+    html: `<p>Good morning! Here's what's waiting in the VolunTrack admin panel:</p><ul>${
+      lines.map(([text, path]) => `<li><a href="${escapeHtml(site + path)}">${escapeHtml(text)}</a></li>`).join('')
+    }</ul><p style="color:#666;font-size:13px">You get this each morning when something is waiting. Turn it off on the admin panel's "Needs attention" bar.</p>`,
+  }
+}
+
+// POST /api/help-desk/internal/attention-email { dryRun? } (x-cron-key), from
+// .github/workflows/admin-attention-email.yml (#1141): each admin with
+// something waiting in their areas gets one email; nothing on a quiet day.
+// Claimed once per Chicago day in site_settings, so a re-run sends nothing.
+const ATTENTION_KEY = 'admin_attention_emailed_on'
+router.post('/internal/attention-email', cronLimiter(), requireCronKey, requireDb, async (req, res) => {
+  const dryRun = req.body?.dryRun === true
+  try {
+    const { rows: admins } = await query(
+      `SELECT id, email FROM users WHERE role = 'admin' AND NOT attention_email_opt_out AND email NOT ILIKE '%@test.com'`,
+    )
+    const plan = []
+    for (const a of admins) {
+      const c = await attentionFor(a.id)
+      if ((c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) > 0) plan.push({ a, c })
+    }
+    if (dryRun || !plan.length) return res.json({ ok: true, dryRun, admins: admins.length, toEmail: plan.length, sent: 0 })
+    const { rows: [{ today }] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS today`)
+    const claim = await query(
+      `INSERT INTO site_settings (key, value) VALUES ($1, $2)
+       ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = now() WHERE site_settings.value <> $2`,
+      [ATTENTION_KEY, today],
+    )
+    if (!claim.rowCount) return res.json({ ok: true, sent: 0, reason: 'already sent today' })
+    let sent = 0
+    for (const { a, c } of plan) {
+      const r = await sendEmail({ to: a.email, ...attentionEmail(c) }).catch((e) => { console.error('attention email failed:', e.message); return null })
+      if (r?.sent) sent += 1
+    }
+    // Nothing went out (no email provider?): give the day back for a re-run.
+    if (!sent) await query('DELETE FROM site_settings WHERE key = $1 AND value = $2', [ATTENTION_KEY, today]).catch(() => {})
+    return res.json({ ok: true, admins: admins.length, toEmail: plan.length, sent })
+  } catch (error) {
+    console.error('attention email run failed:', error.message)
+    return res.status(500).json({ error: 'Could not send the attention emails.' })
   }
 })
 

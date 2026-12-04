@@ -4190,4 +4190,9 @@ export default {
   "Organization or district": "Organización o distrito",
   "Someone else": "Otra persona",
   "Filled in from your account.": "Completado desde tu cuenta.",
+  "No one from our team is online right now. Send us a message and we'll reply by email.": "No hay nadie de nuestro equipo en línea ahora. Envíanos un mensaje y te responderemos por correo.",
+  "How did we do?": "¿Qué tal lo hicimos?",
+  "Helpful": "Útil",
+  "Not helpful": "No fue útil",
+  "Thanks for telling us!": "¡Gracias por decírnoslo!",
 }

@@ -43,3 +43,11 @@ test('estimateMinutes from the median wait', () => {
   assert.equal(estimateMinutes([0.1], 1), 1)
   assert.equal(estimateMinutes([90], 5), 120)
 })
+
+test('takingChats: needs a helper on unless switched off', () => {
+  assert.equal(takingChats({}, new Date(), false), false)
+  assert.equal(takingChats({}, new Date(), true), true)
+  assert.equal(takingChats({ needHelperOn: false }, new Date(), false), true)
+  assert.equal(cleanSettings({}).needHelperOn, true)
+  assert.equal(cleanSettings({ needHelperOn: false }).needHelperOn, false)
+})
