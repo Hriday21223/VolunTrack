@@ -335,6 +335,18 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
     } catch (err) { setError(err.message) }
   }
 
+  async function take() {
+    if (!current) return
+    setBusy(true)
+    setError('')
+    try {
+      await call(`/admin/chats/${encodeURIComponent(current)}/take`, { method: 'POST' })
+    } catch (err) { setError(err.message) }
+    await loadChat(current).catch(() => {})
+    await loadList()
+    setBusy(false)
+  }
+
   async function transferred() {
     setError('')
     await loadChat(current).catch(() => {})
@@ -449,10 +461,19 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
               {info.status !== 'closed' && !saving && claimedByOther && !isMain && (
                 <p className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 text-xs text-earth-500">{chat.claimed_name || 'Another admin'} is helping this person. They can transfer it to you.</p>
               )}
-              {info.status !== 'closed' && !saving && chat.status === 'waiting' && busyWithOther && (
-                <p className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 text-xs text-earth-500">You're already helping someone. End or transfer that chat to take this one.</p>
+              {info.status === 'waiting' && !saving && (
+                <div className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 flex flex-wrap items-center gap-3">
+                  {busyWithOther ? (
+                    <p className="text-xs text-earth-500">You're already helping someone. End or transfer that chat to take this one.</p>
+                  ) : (
+                    <>
+                      <button type="button" className="btn-primary" disabled={busy} onClick={take}>Take this chat</button>
+                      <p className="text-xs text-earth-500 flex-1">The first admin to take them helps them. They'll see your first name and that the chat is recorded.</p>
+                    </>
+                  )}
+                </div>
               )}
-              {info.status !== 'closed' && !saving && !(claimedByOther && !isMain) && !(chat.status === 'waiting' && busyWithOther) && (
+              {info.status === 'open' && !saving && !(claimedByOther && !isMain) && (
                 <form onSubmit={send} className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 flex flex-wrap gap-2">
                   {picture && (
                     <div className="relative w-full">
@@ -471,7 +492,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                     maxLength={MAX_BODY}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }}
-                    placeholder={chat.status === 'waiting' ? 'Reply to join this chat' : 'Reply'}
+                    placeholder="Reply"
                   />
                   <button type="submit" className="btn-primary" disabled={busy || (!text.trim() && !picture)} aria-label="Send"><Send className="w-4 h-4" /></button>
                 </form>

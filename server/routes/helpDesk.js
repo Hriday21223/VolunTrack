@@ -379,10 +379,11 @@ router.get('/admin/chats', ...admin, async (req, res) => {
         LIMIT 200`,
       params,
     )
-    // People this admin helped today (Chicago day): chats they wrote in.
+    // People this admin helped today (Chicago day): chats they took, were
+// handed or wrote in.
     const { rows: [h] } = await query(
       `SELECT COUNT(DISTINCT chat_id)::int AS n FROM help_chat_messages
-        WHERE admin_id = $1 AND sender = 'admin'
+        WHERE admin_id = $1 AND (sender = 'admin' OR (sender = 'system' AND body IN ('joined', 'transferred')))
           AND created_at >= (date_trunc('day', now() AT TIME ZONE 'America/Chicago') AT TIME ZONE 'America/Chicago')`,
       [req.auth.sub],
     )
@@ -411,6 +412,29 @@ router.get('/admin/chats/:id/messages', ...admin, async (req, res) => {
 
 // Replying to a waiting chat joins it. A chat someone else is helping is
 // theirs until they transfer it (the main admin can still step in).
+// Take a waiting person (#1134): the first admin to press it gets them, in
+// one conditional UPDATE, so two admins can't both take the same person.
+router.post('/admin/chats/:id/take', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const chatId = String(req.params.id)
+    const me = req.auth.sub
+    if (!(await isMain(req)) && await busyElsewhere(me, chatId)) {
+      return res.status(409).json(json('You’re already helping someone. End or transfer that chat first.'))
+    }
+    const { rows } = await query(
+      `UPDATE help_chats SET status = 'open', claimed_by = $2, first_reply_at = COALESCE(first_reply_at, now()), updated_at = now()
+        WHERE id = $1 AND status = 'waiting' AND claimed_by IS NULL RETURNING id`,
+      [chatId, me],
+    )
+    if (!rows[0]) return res.status(409).json(json('Someone else already took this person.'))
+    await systemMessage(chatId, me, 'joined')
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('help desk take failed:', error.message)
+    return res.status(500).json(json('Could not take the chat.'))
+  }
+})
+
 router.post('/admin/chats/:id/messages', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const chatId = String(req.params.id)
