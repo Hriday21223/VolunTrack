@@ -70,17 +70,24 @@ function DeskSettings() {
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(0) // bumps on every change; saving follows by itself
   useEffect(() => { call('/admin/settings').then((x) => { setD(x); setDraft(x.settings) }).catch((e) => setError(e.message)) }, [])
+  // Saves on its own a moment after the last change (no Save button).
+  useEffect(() => {
+    if (!dirty || !draft) return undefined
+    const t = setTimeout(async () => {
+      setBusy(true); setError(''); setMsg('Saving…')
+      try {
+        const x = await call('/admin/settings', { method: 'PUT', body: JSON.stringify(draft) })
+        setD((old) => ({ ...old, settings: x.settings, takingChats: x.takingChats })); setMsg('Saved')
+      } catch (e) { setError(e.message); setMsg('') } finally { setBusy(false) }
+    }, 700)
+    return () => clearTimeout(t)
+  }, [dirty]) // eslint-disable-line react-hooks/exhaustive-deps -- draft is read when the timer fires
   if (!d) return error ? <p className="text-sm text-red-600">{error}</p> : null
-  async function save(next) {
-    setBusy(true); setError(''); setMsg('')
-    try {
-      const x = await call('/admin/settings', { method: 'PUT', body: JSON.stringify(next) })
-      setD({ ...d, settings: x.settings, takingChats: x.takingChats }); setDraft(x.settings); setMsg('Saved.')
-    } catch (e) { setError(e.message) } finally { setBusy(false) }
-  }
+  const change = (next) => { setDraft(next); setDirty((n) => n + 1); setMsg('') }
   const h = draft.hours
-  const setHours = (patch) => setDraft({ ...draft, hours: { ...h, ...patch } })
+  const setHours = (patch) => change({ ...draft, hours: { ...h, ...patch } })
   return (
     <Card className="p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +101,7 @@ function DeskSettings() {
       ) : (
         <>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.accepting} onChange={(e) => setDraft({ ...draft, accepting: e.target.checked })} />
+            <input type="checkbox" checked={draft.accepting} onChange={(e) => change({ ...draft, accepting: e.target.checked })} />
             Take new chats (untick to stop new chats now; people already in line are still answered)
           </label>
           <label className="flex items-center gap-2 text-sm">
@@ -119,11 +126,11 @@ function DeskSettings() {
               </span>
             </div>
           )}
-          <div className="flex items-center gap-2">
-            <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={() => save(draft)}>Save</button>
-            {msg && <span className="text-xs text-green-700 dark:text-green-400">{msg}</span>}
-            {error && <span className="text-xs text-red-600" role="alert">{error}</span>}
-          </div>
+          <p className="text-xs min-h-4" aria-live="polite">
+            {error ? <span className="text-red-600" role="alert">{error}</span>
+              : msg ? <span className={busy ? 'text-earth-500' : 'text-green-700 dark:text-green-400'}>{msg}</span>
+                : <span className="text-earth-500">Changes save by themselves.</span>}
+          </p>
         </>
       )}
     </Card>
