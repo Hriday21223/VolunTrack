@@ -192,14 +192,17 @@ or moves the map pin.
 All of the following are *Linked to the user*, *not used for tracking*,
 purpose *App Functionality* — matching `PrivacyInfo.xcprivacy`:
 
-- Contact Info → Name, Email Address
-- Identifiers → User ID
+- Contact Info → Name, Email Address, Phone Number (optional: an emergency
+  phone a linked parent adds for their child's events, and a supervisor's
+  mobile number a student adds for a text)
+- Identifiers → User ID, Device ID (the random sign-in-device id, and a push
+  token only if notifications are turned on)
 - Location → Precise Location (only when the user taps *Use current location*
   or turns on nearby tasks)
 - User Content → Photos or Videos (proof photos, task cover photos), Other User Content (entries, app
   reviews, questions to task organizers, and reports about volunteer
   tasks), Customer Support
-  (contact-form messages)
+  (contact-form messages, live help chats with the team and their ratings)
 
 *Not linked to the user*, *not used for tracking*, purpose *App Functionality*:
 
