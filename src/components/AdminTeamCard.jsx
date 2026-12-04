@@ -84,6 +84,9 @@ export default function AdminTeamCard() {
           <input type="checkbox" checked={value.includes(id)} onChange={() => onChange(toggle(value, id))} /> {label}
         </label>
       ))}
+      <p className="basis-full text-xs text-earth-400">
+        Every admin also gets <strong>Team chat</strong> and the <strong>Help desk</strong> (live chat), whatever is ticked: there they help one person at a time, see only their own chats, and you can read every chat and what they type.
+      </p>
     </div>
   )
 

@@ -9,7 +9,7 @@ import { escapeHtml } from './html.js'
 // refuses an admin-only route whose area the admin doesn't have, so a
 // hidden tab can't be reached by typing its address.
 export const AREAS = {
-  inbox: 'Inbox',
+  inbox: 'Inbox and bugs & requests',
   reviews: 'Reviews',
   schools: 'Schools, organizations & billing',
   invites: 'Invites & codes',
