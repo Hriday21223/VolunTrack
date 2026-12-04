@@ -11,6 +11,10 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { OPERATOR_NAME, OPERATOR_LOCATION } from '@/lib/business.js'
 import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import { tr } from '@/lib/i18n.js'
+import { useAuth } from '@/hooks/useAuth.jsx'
+
+// "I am a…" (#1137). Signed in, it's filled from the account and locked.
+const ROLE_OF_ACCOUNT = { student: 'student', parent: 'parent', volunteer: 'volunteer', school: 'school', school_staff: 'school', org: 'organization', admin: 'other' }
 
 export default function Contact() {
   useSeo({
@@ -21,6 +25,8 @@ export default function Contact() {
   })
 
   useEffect(() => { window.scrollTo(0, 0) }, [])
+  const { user } = useAuth()
+  const accountRole = user ? ROLE_OF_ACCOUNT[user.role] || '' : ''
   // /for-schools links here with ?topic=school (#491), so an adviser lands on
   // the partnership form rather than having to find it in the list.
   const [params] = useSearchParams()
@@ -31,11 +37,21 @@ export default function Contact() {
   const [form, setForm] = useState(() => {
     let message = ''
     try { message = sessionStorage.getItem(CONTACT_DRAFT_KEY) || '' } catch { /* private mode */ }
-    return { name: '', email: '', subject: initialSubject, accountCode: '', couponCode: '', message }
+    return { name: '', email: '', subject: initialSubject, accountCode: '', couponCode: '', message, senderRole: '' }
   })
   useEffect(() => {
     try { sessionStorage.removeItem(CONTACT_DRAFT_KEY) } catch { /* private mode */ }
   }, [])
+  // Signed in: fill in who they are, and their name and email if still empty.
+  useEffect(() => {
+    if (!user) return
+    setForm((f) => ({
+      ...f,
+      senderRole: accountRole || f.senderRole,
+      name: f.name || user.name || '',
+      email: f.email || user.email || '',
+    }))
+  }, [user, accountRole])
   // The offer currently running, so a typed coupon can be confirmed against it.
   const [promo, setPromo] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -128,9 +144,10 @@ export default function Contact() {
     setBusy(true)
     try {
       const apiUrl = import.meta.env.VITE_API_URL || '/api'
+      const token = localStorage.getItem('voluntrack:auth_token')
       const res = await fetch(`${apiUrl}/contact`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           name: form.name,
           email: form.email,
@@ -138,6 +155,7 @@ export default function Contact() {
           accountCode: form.accountCode,
           couponCode: form.couponCode,
           message: form.message,
+          senderRole: form.senderRole,
           turnstileToken: captchaToken,
         }),
       })
@@ -145,7 +163,7 @@ export default function Contact() {
       if (!res.ok) throw new Error(data.error || 'Failed to send message.')
       // Bug reports and feature requests get their own thanks (wording only).
       setDone(form.subject)
-      setForm({ name: '', email: '', subject: 'General question', accountCode: '', couponCode: '', message: '' })
+      setForm({ name: user?.name || '', email: user?.email || '', subject: 'General question', accountCode: '', couponCode: '', message: '', senderRole: accountRole })
       setAccountCheck(null)
       setCaptchaToken('')
       setCaptchaKey((k) => k + 1)
@@ -189,6 +207,19 @@ export default function Contact() {
                   <label className="label" htmlFor="contact-email">{tr('Email')}</label>
                   <input id="contact-email" type="email" className="input" value={form.email} onChange={onChange('email')} required />
                 </div>
+              </div>
+              <div>
+                <label className="label" htmlFor="contact-sender-role">{tr('I am a…')}</label>
+                <select id="contact-sender-role" className="input" value={form.senderRole} onChange={onChange('senderRole')} disabled={Boolean(accountRole)} required>
+                  <option value="" disabled>{tr('Choose one')}</option>
+                  <option value="student">{tr('Student')}</option>
+                  <option value="parent">{tr('Parent or guardian')}</option>
+                  <option value="volunteer">{tr('Volunteer Task Maker')}</option>
+                  <option value="school">{tr('School or club adviser')}</option>
+                  <option value="organization">{tr('Organization or district')}</option>
+                  <option value="other">{tr('Someone else')}</option>
+                </select>
+                {accountRole && <p className="text-xs text-earth-500 mt-1">{tr('Filled in from your account.')}</p>}
               </div>
               <div>
                 <label className="label" htmlFor="contact-subject">{tr('What is it about?')}</label>

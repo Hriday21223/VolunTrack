@@ -4183,4 +4183,10 @@ export default {
   "Estimated wait: about {n} min": "予想待ち時間：約 {n} 分",
   "Waiting {time}": "待ち時間 {time}",
   "You're number {n} in line": "あなたは {n} 番目です",
+  "I am a…": "私は…",
+  "Parent or guardian": "保護者",
+  "School or club adviser": "学校またはクラブの顧問",
+  "Organization or district": "団体または学区",
+  "Someone else": "その他",
+  "Filled in from your account.": "アカウントから入力しました。",
 }

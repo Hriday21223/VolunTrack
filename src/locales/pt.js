@@ -4183,4 +4183,10 @@ export default {
   "Estimated wait: about {n} min": "Espera estimada: cerca de {n} min",
   "Waiting {time}": "Aguardando {time}",
   "You're number {n} in line": "Você é o número {n} na fila",
+  "I am a…": "Eu sou…",
+  "Parent or guardian": "Pai, mãe ou responsável",
+  "School or club adviser": "Escola ou orientador de clube",
+  "Organization or district": "Organização ou distrito",
+  "Someone else": "Outra pessoa",
+  "Filled in from your account.": "Preenchido a partir da sua conta.",
 }

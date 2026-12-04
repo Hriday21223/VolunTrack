@@ -82,6 +82,10 @@ router.get('/verify-account/:code', verifyLimiter, requireDb, async (req, res) =
 const FEEDBACK_SUBJECTS = { 'Bug report': 'bug', 'Feature request': 'feature' }
 
 // Submit a contact-form message (public). Starts a new thread.
+// "I am a…" on the Contact form (#1137).
+const SENDER_ROLES = ['student', 'parent', 'volunteer', 'school', 'organization', 'other']
+const SENDER_ROLE_OF_ACCOUNT = { student: 'student', parent: 'parent', volunteer: 'volunteer', school: 'school', school_staff: 'school', org: 'organization', admin: 'other' }
+
 router.post('/', submitLimiter, requireDb, verifyTurnstile(), async (req, res) => {
   const name = String(req.body.name || '').trim()
   const email = String(req.body.email || '').trim().toLowerCase()
@@ -92,6 +96,10 @@ router.post('/', submitLimiter, requireDb, verifyTurnstile(), async (req, res) =
   const accountCode = String(req.body.accountCode || '').trim().toUpperCase()
   // Same posture, but never a reason to reject the message — see db.js.
   const couponCode = String(req.body.couponCode || '').trim().toUpperCase().replace(/\s+/g, '')
+  // "I am a…" (#1137). Signed in, the account's own kind wins over the form.
+  const accountKind = req.auth ? SENDER_ROLE_OF_ACCOUNT[req.auth.role] : null
+  const picked = String(req.body.senderRole || '')
+  const senderRole = accountKind || (SENDER_ROLES.includes(picked) ? picked : null)
 
   if (!name || name.length > 100) return res.status(400).json({ error: 'Invalid name.' })
   if (!email || !validator.isEmail(email) || email.length > 254) return res.status(400).json({ error: 'Invalid email.' })
@@ -118,9 +126,9 @@ router.post('/', submitLimiter, requireDb, verifyTurnstile(), async (req, res) =
   try {
     const id = uid('cmsg')
     await query(
-      `INSERT INTO contact_messages (id, thread_id, direction, name, email, subject, message, account_code, coupon_code, language)
-       VALUES ($1, $1, 'inbound', $2, $3, $4, $5, $6, $7, $8)`,
-      [id, name, email, subject, message, accountCode || null, couponCode || null, requestLang(req)],
+      `INSERT INTO contact_messages (id, thread_id, direction, name, email, subject, message, account_code, coupon_code, language, sender_role, sender_signed_in)
+       VALUES ($1, $1, 'inbound', $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [id, name, email, subject, message, accountCode || null, couponCode || null, requestLang(req), senderRole, Boolean(accountKind)],
     )
     // A bug report or feature request also waits in Admin → Bugs & requests
     // for approval (#1065). Nothing goes public until an admin approves it.
@@ -159,7 +167,7 @@ router.get('/admin/threads', limiter, requireDb, requireAuth('admin'), async (re
   try {
     const { rows } = await query(`
       SELECT
-        first.thread_id, first.name, first.email, first.subject, first.message, first.account_code, first.coupon_code, first.language,
+        first.thread_id, first.name, first.email, first.subject, first.message, first.account_code, first.coupon_code, first.language, first.sender_role, first.sender_signed_in,
         COALESCE(
           (SELECT s.name FROM schools s WHERE s.account_code = first.account_code),
           (SELECT o.name FROM organizations o WHERE o.account_code = first.account_code)
@@ -167,7 +175,7 @@ router.get('/admin/threads', limiter, requireDb, requireAuth('admin'), async (re
         latest.direction, latest.created_at,
         (SELECT COUNT(*) FROM contact_messages m2 WHERE m2.thread_id = first.thread_id) AS message_count
       FROM (
-        SELECT DISTINCT ON (thread_id) thread_id, name, email, subject, message, account_code, coupon_code, language
+        SELECT DISTINCT ON (thread_id) thread_id, name, email, subject, message, account_code, coupon_code, language, sender_role, sender_signed_in
         FROM contact_messages
         ORDER BY thread_id, created_at ASC
       ) first

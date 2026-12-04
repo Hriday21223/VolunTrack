@@ -4184,4 +4184,10 @@ export default {
   "Estimated wait: about {n} min": "Thời gian chờ ước tính: khoảng {n} phút",
   "Waiting {time}": "Đang chờ {time}",
   "You're number {n} in line": "Bạn đứng thứ {n} trong hàng chờ",
+  "I am a…": "Tôi là…",
+  "Parent or guardian": "Phụ huynh hoặc người giám hộ",
+  "School or club adviser": "Trường học hoặc cố vấn câu lạc bộ",
+  "Organization or district": "Tổ chức hoặc học khu",
+  "Someone else": "Người khác",
+  "Filled in from your account.": "Đã điền từ tài khoản của bạn.",
 }

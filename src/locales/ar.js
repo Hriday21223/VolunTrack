@@ -4183,4 +4183,10 @@ export default {
   "Estimated wait: about {n} min": "الانتظار المتوقع: حوالي {n} دقيقة",
   "Waiting {time}": "في الانتظار منذ {time}",
   "You're number {n} in line": "ترتيبك {n} في قائمة الانتظار",
+  "I am a…": "أنا…",
+  "Parent or guardian": "ولي أمر أو وصي",
+  "School or club adviser": "مدرسة أو مشرف نادٍ",
+  "Organization or district": "منظمة أو منطقة تعليمية",
+  "Someone else": "شخص آخر",
+  "Filled in from your account.": "تم ملؤه من حسابك.",
 }
