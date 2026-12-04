@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Send, ArrowLeft, ImagePlus, X } from 'lucide-react'
+import { Send, ArrowLeft, ImagePlus, X, Clock } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import Turnstile from '@/components/Turnstile.jsx'
-import { startChat, readChat, sendChat, endChat, saveChat, forgetChat, chatImageUrl, shrinkImage } from '@/lib/helpChat.js'
+import { deskStatus, startChat, readChat, sendChat, endChat, saveChat, forgetChat, chatImageUrl, shrinkImage } from '@/lib/helpChat.js'
 import ChatImage from '@/components/ChatImage.jsx'
 
 const POLL_MS = 4000
@@ -15,8 +15,25 @@ function MessageImage({ chat, id }) {
   return <ChatImage load={load} alt={tr('Picture')} className="mt-1" />
 }
 
-function systemText(body) {
-  return body === 'ended_by_team' || body === 'ended_by_visitor' ? tr('This chat has ended.') : ''
+function systemText(m) {
+  const name = m.name || tr('VolunTrack team')
+  switch (m.body) {
+    case 'ended_by_team':
+    case 'ended_by_visitor': return tr('This chat has ended.')
+    case 'joined': return tr('{name} joined the chat. This chat is recorded, so please be kind to our helper.', { name })
+    case 'transferred': return tr('You were passed to {name}, who will help you from here.', { name })
+    case 'returned': return tr("You're back in line. The next person on our team will help you.")
+    default: return ''
+  }
+}
+
+// 0:42, 12:05, 1:02:09
+function clock(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(t / 3600)
+  const m = Math.floor((t % 3600) / 60)
+  const sec = String(t % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
 }
 
 // The live help desk inside the help box (#1128). Without a chat yet it shows
@@ -34,7 +51,10 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
   const [text, setText] = useState('')
   const [picture, setPicture] = useState(null) // data: URL waiting to be sent
   const fileRef = useRef(null)
-  const [startedAt] = useState(() => Date.now())
+  const [joinedAt, setJoinedAt] = useState(null) // from the server, so a reload doesn't reset the timer
+  const [position, setPosition] = useState(null)
+  const [estimate, setEstimate] = useState(null)
+  const [desk, setDesk] = useState(null) // { accepting, estimateMinutes } before a chat starts
   const [, tick] = useState(0)
   const lastAt = useRef(null)
   const listRef = useRef(null)
@@ -54,6 +74,9 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
           if (stop) return
           setStatus(d.status)
           setAgent(d.agent)
+          if (d.createdAt) setJoinedAt(new Date(d.createdAt).getTime())
+          setPosition(d.position ?? null)
+          setEstimate(d.estimateMinutes ?? null)
           if (d.messages.length) {
             lastAt.current = d.messages.at(-1).at
             setMessages((m) => {
@@ -74,6 +97,21 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
     return () => { stop = true; clearTimeout(timer) }
   }, [chat, setChat, onActivity])
 
+  // Before a chat: is the team taking chats right now?
+  useEffect(() => {
+    if (chat) return undefined
+    let gone = false
+    deskStatus().then((d) => { if (!gone) setDesk(d) }).catch(() => { if (!gone) setDesk({ accepting: true, estimateMinutes: null }) })
+    return () => { gone = true }
+  }, [chat])
+
+  // The wait timer ticks every second while waiting.
+  useEffect(() => {
+    if (!chat || status !== 'waiting') return undefined
+    const t = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [chat, status])
+
   useEffect(() => {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
@@ -88,6 +126,7 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
       saveChat(c)
       setChat(c)
     } catch (err) {
+      if (err.data?.closedHours) setDesk({ accepting: false, estimateMinutes: null })
       setError(err.status && err.status < 500 && err.status !== 503 ? err.message : tr('Could not start the chat. Please send us a message instead.'))
       setCaptcha('')
       setCaptchaKey((k) => k + 1)
@@ -139,12 +178,27 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
     setMessages([])
     setStatus('waiting')
     setAgent(null)
+    setJoinedAt(null)
+    setPosition(null)
+    setEstimate(null)
   }
 
   function toContact() {
     const words = messages.filter((m) => m.sender === 'visitor').map((m) => m.body).join('\n') || first
     try { if (words) sessionStorage.setItem(CONTACT_DRAFT_KEY, words.slice(0, 2000)) } catch { /* private mode */ }
     onClosePanel?.()
+  }
+
+  if (!chat && desk && !desk.accepting) {
+    return (
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+        <button type="button" onClick={onBack} className="flex items-center gap-1 text-xs underline">
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {tr('Back to answers')}
+        </button>
+        <p className="text-sm">{tr("Our team isn't taking new chats right now. Send us a message and we'll reply by email.")}</p>
+        <Link to="/contact" onClick={toContact} className="btn-primary w-full text-center">{tr('Send a message instead')}</Link>
+      </div>
+    )
   }
 
   if (!chat) {
@@ -154,6 +208,8 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {tr('Back to answers')}
         </button>
         <p className="text-sm">{tr('Someone from the VolunTrack team will join this chat. Your name and messages are kept for 90 days.')}</p>
+        <p className="text-sm rounded-lg bg-earth-100 dark:bg-white/5 px-3 py-2">{tr('This chat is recorded. Please be kind to our helpers.')}</p>
+        {desk?.estimateMinutes != null && <p className="text-xs text-earth-500">{tr('Estimated wait: about {n} min', { n: desk.estimateMinutes })}</p>}
         <div>
           <label htmlFor="help-chat-name" className="block text-xs font-medium mb-1">{tr('Your name')}</label>
           <input id="help-chat-name" className="input w-full" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="given-name" required />
@@ -169,16 +225,24 @@ export default function HelpLiveChat({ chat, setChat, defaultName, draft, page, 
     )
   }
 
-  const quiet = status === 'waiting' && Date.now() - startedAt > QUIET_MS
+  const waited = joinedAt ? Date.now() - joinedAt : 0
+  const quiet = status === 'waiting' && waited > QUIET_MS
   return (
     <>
       <div className="px-4 py-2 text-xs border-b border-earth-200 dark:border-white/10" aria-live="polite">
         {status === 'closed' ? tr('This chat has ended.') : agent ? tr("You're chatting with {name}", { name: agent }) : tr('Waiting for someone from our team…')}
+        {status === 'waiting' && joinedAt && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-earth-500">
+            <span className="flex items-center gap-1" aria-live="off"><Clock className="w-3 h-3" aria-hidden="true" /> {tr('Waiting {time}', { time: clock(waited) })}</span>
+            {position != null && <span>{tr("You're number {n} in line", { n: position })}</span>}
+            {estimate != null && <span>{tr('Estimated wait: about {n} min', { n: estimate })}</span>}
+          </span>
+        )}
       </div>
       <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2" aria-live="polite">
         {messages.map((m) => (
           m.sender === 'system' ? (
-            <p key={m.id} className="text-center text-xs text-earth-500">{systemText(m.body)}</p>
+            <p key={m.id} className="text-center text-xs text-earth-500">{systemText(m)}</p>
           ) : (
             <div key={m.id} className={`flex ${m.sender === 'visitor' ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words ${m.sender === 'visitor' ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-white/5'}`}>

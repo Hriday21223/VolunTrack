@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Send, BookPlus, Trash2, Circle, X, ImagePlus } from 'lucide-react'
+import { Send, BookPlus, Trash2, Circle, X, ImagePlus, Search, Settings2, HeartHandshake } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { roleLabel } from '@/lib/roleLabels.js'
 import { shrinkImage } from '@/lib/helpChat.js'
@@ -47,7 +47,116 @@ function AdminImage({ chatId, id }) {
   return <ChatImage load={load} alt="Picture" className="mt-1" />
 }
 
-const SYSTEM = { ended_by_team: 'The team ended this chat.', ended_by_visitor: 'They ended this chat.' }
+function systemLabel(m) {
+  const who = m.name || 'An admin'
+  switch (m.body) {
+    case 'ended_by_team': return 'The team ended this chat.'
+    case 'ended_by_visitor': return 'They ended this chat.'
+    case 'joined': return `${who} joined. They were told the chat is recorded.`
+    case 'transferred': return `Transferred to ${who}.`
+    case 'returned': return 'Put back in line.'
+    default: return m.body
+  }
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu']
+
+// Chat hours and the on/off switch (#1132). Everyone sees the state; only
+// the main admin can change it. People already in line are still answered.
+function DeskSettings() {
+  const [d, setD] = useState(null)
+  const [draft, setDraft] = useState(null)
+  const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { call('/admin/settings').then((x) => { setD(x); setDraft(x.settings) }).catch((e) => setError(e.message)) }, [])
+  if (!d) return error ? <p className="text-sm text-red-600">{error}</p> : null
+  async function save(next) {
+    setBusy(true); setError(''); setMsg('')
+    try {
+      const x = await call('/admin/settings', { method: 'PUT', body: JSON.stringify(next) })
+      setD({ ...d, settings: x.settings, takingChats: x.takingChats }); setDraft(x.settings); setMsg('Saved.')
+    } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+  const h = draft.hours
+  const setHours = (patch) => setDraft({ ...draft, hours: { ...h, ...patch } })
+  return (
+    <Card className="p-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-semibold flex-1">Chat hours</h3>
+        <span className={`text-xs rounded-full px-2 py-0.5 ${d.takingChats ? 'bg-green-600 text-white' : 'bg-earth-500 text-white'}`}>
+          {d.takingChats ? 'Taking new chats now' : 'Not taking new chats now'}
+        </span>
+      </div>
+      {!d.canEdit ? (
+        <p className="text-sm text-earth-500">Only the main admin can change chat hours.</p>
+      ) : (
+        <>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={draft.accepting} onChange={(e) => setDraft({ ...draft, accepting: e.target.checked })} />
+            Take new chats (untick to stop new chats now; people already in line are still answered)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={h.on} onChange={(e) => setHours({ on: e.target.checked })} disabled={!draft.accepting} />
+            Only during set hours
+          </label>
+          {h.on && draft.accepting && (
+            <div className="flex flex-wrap items-center gap-2 text-sm pl-6">
+              <input type="time" className="input w-28" value={h.from} onChange={(e) => setHours({ from: e.target.value })} aria-label="From" />
+              to
+              <input type="time" className="input w-28" value={h.to} onChange={(e) => setHours({ to: e.target.value })} aria-label="To" />
+              <select className="input w-auto" value={h.tz} onChange={(e) => setHours({ tz: e.target.value })} aria-label="Time zone">
+                {[...new Set([h.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.split('/')[1].replace('_', ' ')}</option>)}
+              </select>
+              <span className="flex flex-wrap gap-1 w-full">
+                {DAYS.map((name, i) => (
+                  <label key={name} className={`cursor-pointer rounded-full border px-2 py-0.5 text-xs ${h.days.includes(i) ? 'bg-brand-600 text-white border-brand-600' : 'border-earth-300 dark:border-earth-600'}`}>
+                    <input type="checkbox" className="sr-only" checked={h.days.includes(i)} onChange={(e) => setHours({ days: e.target.checked ? [...h.days, i].sort() : h.days.filter((x) => x !== i) })} />
+                    {name}
+                  </label>
+                ))}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={() => save(draft)}>Save</button>
+            {msg && <span className="text-xs text-green-700 dark:text-green-400">{msg}</span>}
+            {error && <span className="text-xs text-red-600" role="alert">{error}</span>}
+          </div>
+        </>
+      )}
+    </Card>
+  )
+}
+
+// Pass a chat to another admin, or back to the line.
+function TransferMenu({ chatId, onDone, onError }) {
+  const [agents, setAgents] = useState(null)
+  const [to, setTo] = useState('')
+  useEffect(() => { call('/admin/agents').then((d) => setAgents(d.agents)).catch((e) => onError(e.message)) }, [onError])
+  async function go() {
+    try {
+      await call(`/admin/chats/${encodeURIComponent(chatId)}/transfer`, { method: 'POST', body: JSON.stringify({ to: to === 'line' ? null : to }) })
+      onDone()
+    } catch (e) { onError(e.message) }
+  }
+  return (
+    <span className="flex items-center gap-1">
+      <label htmlFor="help-transfer" className="sr-only">Transfer to</label>
+      <select id="help-transfer" className="input py-1 text-xs w-auto" value={to} onChange={(e) => setTo(e.target.value)}>
+        <option value="">Transfer to…</option>
+        <option value="line">Back to the line</option>
+        {(agents || []).map((a) => (
+          <option key={a.id} value={a.id} disabled={!a.isMain && a.openChats > 0}>
+            {a.name}{a.isMain ? ' (main admin)' : a.openChats > 0 ? ' (busy)' : ''}
+          </option>
+        ))}
+      </select>
+      <button type="button" className="btn-ghost btn-sm" disabled={!to} onClick={go}>Transfer</button>
+    </span>
+  )
+}
 
 function ChatRow({ c, active, onPick }) {
   return (
@@ -146,13 +255,21 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
   const [showAnswers, setShowAnswers] = useState(false)
+  const [showHours, setShowHours] = useState(false)
+  const [isMain, setIsMain] = useState(false)
+  const [helpedToday, setHelpedToday] = useState(null)
+  const [q, setQ] = useState('')
+  const [typed, setTyped] = useState('')
+  useEffect(() => { const t = setTimeout(() => setQ(typed), 300); return () => clearTimeout(t) }, [typed])
   const lastAt = useRef(null)
   const listRef = useRef(null)
 
-  const loadList = useCallback(() => call('/admin/chats').then((d) => {
+  const loadList = useCallback(() => call(`/admin/chats${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`).then((d) => {
     setChats(d.chats)
+    setIsMain(Boolean(d.isMain))
+    setHelpedToday(d.helpedToday ?? null)
     onCountChange?.(d.chats.filter((c) => c.needs_reply).length)
-  }).catch((e) => setError(e.message)), [onCountChange])
+  }).catch((e) => setError(e.message)), [onCountChange, q])
 
   useEffect(() => {
     loadList()
@@ -218,7 +335,17 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
     } catch (err) { setError(err.message) }
   }
 
+  async function transferred() {
+    setError('')
+    await loadChat(current).catch(() => {})
+    loadList()
+  }
+
   const chat = chats?.find((c) => c.id === current)
+  // A co-admin helps one person at a time (the main admin isn't limited).
+  const busyWithOther = !isMain && (chats || []).some((c) => c.status === 'open' && c.mine && c.id !== current)
+  const claimedByOther = chat && chat.status === 'open' && chat.claimed_by && !chat.mine
+  const canAct = chat && (isMain || chat.mine)
   const active = (chats || []).filter((c) => c.status !== 'closed')
   const closed = (chats || []).filter((c) => c.status === 'closed')
   const firstQuestion = messages.find((m) => m.sender === 'visitor')?.body || ''
@@ -227,15 +354,35 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-earth-500">People who press <em>Talk to a person</em> in the Help box wait here. The main admin gets an email when someone starts waiting (at most every 15 minutes).</p>
-        <button type="button" onClick={() => setShowAnswers((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
-          <BookPlus className="w-3.5 h-3.5 mr-1" /> Help answers
-        </button>
+        <p className="text-sm text-earth-500">People who press <em>Talk to a person</em> in the Help box wait here. Every chat is kept and the main admin can read all of them; chats can't be deleted.</p>
+        <span className="flex gap-1">
+          <button type="button" onClick={() => setShowHours((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
+            <Settings2 className="w-3.5 h-3.5 mr-1" /> Chat hours
+          </button>
+          <button type="button" onClick={() => setShowAnswers((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
+            <BookPlus className="w-3.5 h-3.5 mr-1" /> Help answers
+          </button>
+        </span>
       </div>
+      {helpedToday != null && (
+        <Card className="p-3 flex items-center gap-3">
+          <HeartHandshake className="w-6 h-6 text-brand-600" aria-hidden="true" />
+          <p className="text-sm"><span className="text-2xl font-bold mr-1">{helpedToday}</span> {helpedToday === 1 ? 'person' : 'people'} you helped today</p>
+          {!isMain && <p className="ml-auto text-xs text-earth-500">You help one person at a time. When you end or transfer a chat, you can take the next one.</p>}
+        </Card>
+      )}
+      {showHours && <DeskSettings />}
       {showAnswers && <SavedAnswers onClose={() => setShowAnswers(false)} />}
 
       <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
         <Card className="p-2 h-fit">
+          {isMain && (
+            <div className="px-2 pb-2 relative">
+              <Search className="w-3.5 h-3.5 absolute left-4 top-2.5 text-earth-400" aria-hidden="true" />
+              <label htmlFor="help-desk-search" className="sr-only">Search every chat by name</label>
+              <input id="help-desk-search" className="input w-full pl-7 py-1 text-sm" placeholder="Search every chat by name" value={typed} onChange={(e) => setTyped(e.target.value)} />
+            </div>
+          )}
           <h3 className="px-3 pt-1 pb-1 text-xs font-semibold uppercase tracking-wide text-earth-500">Now</h3>
           <ul className="space-y-1" aria-label="Open chats">
             {chats && active.length === 0 && <li className="px-3 py-1 text-xs text-earth-500">No one is waiting.</li>}
@@ -243,7 +390,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
           </ul>
           {closed.length > 0 && (
             <>
-              <h3 className="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-earth-500">Ended (last 14 days)</h3>
+              <h3 className="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-earth-500">{q.trim() ? 'Ended' : 'Ended (last 14 days)'}</h3>
               <ul className="space-y-1" aria-label="Ended chats">
                 {closed.map((c) => <li key={c.id}><ChatRow c={c} active={current === c.id} onPick={setCurrent} /></li>)}
               </ul>
@@ -272,12 +419,13 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                     <BookPlus className="w-3.5 h-3.5 mr-1" /> Save as help answer
                   </button>
                 )}
-                {info.status !== 'closed' && <button type="button" onClick={end} className="btn-ghost btn-sm whitespace-nowrap">End chat</button>}
+                {info.status !== 'closed' && canAct && chat.claimed_by && <TransferMenu key={current} chatId={current} onDone={transferred} onError={setError} />}
+                {info.status !== 'closed' && canAct && <button type="button" onClick={end} className="btn-ghost btn-sm whitespace-nowrap">End chat</button>}
               </div>
               <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
                 {messages.map((m) => (
                   m.sender === 'system' ? (
-                    <p key={m.id} className="text-center text-xs text-earth-500">{SYSTEM[m.body] || m.body} · {timeLabel(m.at)}</p>
+                    <p key={m.id} className="text-center text-xs text-earth-500">{systemLabel(m)} · {timeLabel(m.at)}</p>
                   ) : (
                     <div key={m.id} className={`flex ${m.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words ${m.sender === 'admin' ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
@@ -298,7 +446,13 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                   onDone={(ok) => { setSaving(false); if (ok) setSaved('Saved. The help assistant will give this answer from now on.') }}
                 />
               )}
-              {info.status !== 'closed' && !saving && (
+              {info.status !== 'closed' && !saving && claimedByOther && !isMain && (
+                <p className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 text-xs text-earth-500">{chat.claimed_name || 'Another admin'} is helping this person. They can transfer it to you.</p>
+              )}
+              {info.status !== 'closed' && !saving && chat.status === 'waiting' && busyWithOther && (
+                <p className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 text-xs text-earth-500">You're already helping someone. End or transfer that chat to take this one.</p>
+              )}
+              {info.status !== 'closed' && !saving && !(claimedByOther && !isMain) && !(chat.status === 'waiting' && busyWithOther) && (
                 <form onSubmit={send} className="px-4 py-3 border-t border-earth-200 dark:border-earth-700 flex flex-wrap gap-2">
                   {picture && (
                     <div className="relative w-full">

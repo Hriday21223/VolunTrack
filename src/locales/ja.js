@@ -4175,4 +4175,12 @@ export default {
   "Could not add that picture. Try another one.": "この画像を追加できませんでした。別の画像をお試しください。",
   "Remove picture": "画像を削除",
   "Add a picture": "画像を追加",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "{name} がチャットに参加しました。このチャットは記録されます。対応する担当者に親切にしてください。",
+  "You were passed to {name}, who will help you from here.": "{name} に引き継がれました。ここからは {name} が対応します。",
+  "You're back in line. The next person on our team will help you.": "順番待ちに戻りました。チームの次の担当者が対応します。",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "現在、新しいチャットは受け付けていません。メッセージを送っていただければ、メールでお返事します。",
+  "This chat is recorded. Please be kind to our helpers.": "このチャットは記録されます。担当者に親切にしてください。",
+  "Estimated wait: about {n} min": "予想待ち時間：約 {n} 分",
+  "Waiting {time}": "待ち時間 {time}",
+  "You're number {n} in line": "あなたは {n} 番目です",
 }

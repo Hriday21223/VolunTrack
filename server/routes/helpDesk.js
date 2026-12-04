@@ -6,7 +6,8 @@ import { uid, generateToken } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { perPersonKey } from '../rateKey.js'
-import { emailMainAdmin } from '../adminPermissions.js'
+import { emailMainAdmin, adminAccess } from '../adminPermissions.js'
+import { cleanSettings, takingChats, estimateMinutes } from '../helpDeskRules.js'
 import { escapeHtml } from '../html.js'
 
 // Live help desk (#1128). From the help assistant, a visitor or signed-in
@@ -37,7 +38,9 @@ const json = (msg) => ({ error: msg })
 // Public and guessable, so keyed on the address only.
 const startLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, message: json('Too many chats started. Please try again later.') })
 // The open chat polls every few seconds.
-const pollLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 400, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: json('Too many requests. Please try again later.') })
+// An admin with a chat open polls the list (5 s) and the chat (4 s): ~405
+// requests in 15 minutes, so leave room.
+const pollLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 900, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: json('Too many requests. Please try again later.') })
 const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: json('You are sending messages too fast. Wait a moment.') })
 
 function requireDb(_req, res, next) {
@@ -80,7 +83,7 @@ export function parseImage(dataUrl) {
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || null
 
 function shapeMessage(m) {
-  return { id: m.id, sender: m.sender, body: m.body, image: Boolean(m.has_image), at: m.created_at, name: m.sender === 'admin' ? firstName(m.admin_name) : null }
+  return { id: m.id, sender: m.sender, body: m.body, image: Boolean(m.has_image), at: m.created_at, name: m.sender !== 'visitor' ? firstName(m.admin_name) : null }
 }
 
 async function messagesAfter(chatId, after) {
@@ -152,7 +155,50 @@ async function visitorChat(req) {
   return rows[0] || null
 }
 
+// Chat hours and the on/off switch (#1132), set by the main admin.
+let settingsCache = null
+async function deskSettings() {
+  if (settingsCache && Date.now() - settingsCache.at < 30 * 1000) return settingsCache.value
+  const { rows } = await query(`SELECT value FROM site_settings WHERE key = 'help_desk_settings'`)
+  let raw = rows[0]?.value
+  if (typeof raw === 'string') { try { raw = JSON.parse(raw) } catch { raw = null } }
+  const value = cleanSettings(raw)
+  settingsCache = { value, at: Date.now() }
+  return value
+}
+
+// How long recent chats waited for the team, in minutes (last 30 days).
+async function recentWaits() {
+  const { rows } = await query(
+    `SELECT EXTRACT(EPOCH FROM (first_reply_at - created_at)) / 60 AS m FROM help_chats
+      WHERE first_reply_at IS NOT NULL AND created_at > now() - interval '30 days'
+      ORDER BY created_at DESC LIMIT 30`,
+  )
+  return rows.map((r) => Number(r.m))
+}
+
+// 1 = next in line.
+async function placeInLine(chat) {
+  const { rows: [{ n }] } = await query(
+    `SELECT COUNT(*)::int AS n FROM help_chats WHERE status = 'waiting' AND (created_at, id) < ($1, $2)`,
+    [chat.created_at, chat.id],
+  )
+  return n + 1
+}
+
 // ── Public ──────────────────────────────────────────────────────────────
+
+// Whether the team is taking new chats, and about how long the wait is.
+router.get('/status', pollLimiter, requireDb, async (_req, res) => {
+  try {
+    const accepting = takingChats(await deskSettings())
+    const { rows: [{ n }] } = await query(`SELECT COUNT(*)::int AS n FROM help_chats WHERE status = 'waiting'`)
+    return res.json({ accepting, estimateMinutes: accepting ? estimateMinutes(await recentWaits(), n + 1) : null })
+  } catch (error) {
+    console.error('help desk status failed:', error.message)
+    return res.status(500).json(json('Could not load the help desk.'))
+  }
+})
 
 // Answers the team saved, for the help assistant.
 router.get('/answers', pollLimiter, requireDb, async (_req, res) => {
@@ -172,6 +218,9 @@ router.post('/chats', startLimiter, requireDb, verifyTurnstile(), async (req, re
   if (!name) return res.status(400).json(json('Please enter your name.'))
   if (!message) return res.status(400).json(json('Please type your question.'))
   try {
+    if (!takingChats(await deskSettings())) {
+      return res.status(409).json({ error: 'Our team isn’t taking new chats right now. Please send us a message instead.', closedHours: true })
+    }
     const { rows: [{ n }] } = await query(`SELECT COUNT(*)::int AS n FROM help_chats WHERE status = 'waiting'`)
     if (n >= MAX_WAITING) return res.status(503).json({ error: 'Our team is busy right now. Please send us a message instead.', busy: true })
     const id = uid('hc')
@@ -201,7 +250,18 @@ router.get('/chats/:id', pollLimiter, requireDb, async (req, res) => {
       const { rows } = await query('SELECT name FROM users WHERE id = $1', [chat.claimed_by])
       agent = firstName(rows[0]?.name)
     }
-    return res.json({ status: chat.status, agent, messages: await messagesAfter(chat.id, req.query.after) })
+    // The timer counts from when they joined the line, so leaving and coming
+    // back doesn't restart it.
+    let position = null
+    let estimate = null
+    if (chat.status === 'waiting') {
+      position = await placeInLine(chat)
+      estimate = estimateMinutes(await recentWaits(), position)
+    }
+    return res.json({
+      status: chat.status, agent, createdAt: chat.created_at, position, estimateMinutes: estimate,
+      messages: await messagesAfter(chat.id, req.query.after),
+    })
   } catch (error) {
     console.error('help chat read failed:', error.message)
     return res.status(500).json(json('Could not load the chat.'))
@@ -258,9 +318,37 @@ const admin = [pollLimiter, requireDb, requireAuth('admin')]
 const NEEDS_REPLY_SQL = `c.status <> 'closed' AND (
   SELECT m.sender FROM help_chat_messages m WHERE m.chat_id = c.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) = 'visitor'`
 
-router.get('/admin/count', ...admin, async (_req, res) => {
+// Who sees what (#1132). The main admin sees every chat in full, so nothing
+// the team writes can be hidden from them, and no one can delete a chat. Any
+// other admin sees only the line (waiting chats, so they can take the next
+// person) and their own chats: once a chat is transferred away, it's gone
+// from their list.
+const isMain = async (req) => (await adminAccess(req.auth.sub)).isMain
+const MINE_SQL = (p) => `(c.status = 'waiting' OR c.claimed_by = ${p})`
+
+async function canRead(req, chatId) {
+  if (await isMain(req)) return true
+  const { rows } = await query(`SELECT 1 FROM help_chats c WHERE c.id = $1 AND ${MINE_SQL('$2')}`, [chatId, req.auth.sub])
+  return Boolean(rows[0])
+}
+
+// A co-admin helps one person at a time; the main admin isn't limited.
+async function busyElsewhere(adminId, chatId) {
+  const { rows } = await query(`SELECT 1 FROM help_chats WHERE claimed_by = $1 AND status = 'open' AND id <> $2 LIMIT 1`, [adminId, chatId])
+  return Boolean(rows[0])
+}
+
+const systemMessage = (chatId, adminId, body) =>
+  query(`INSERT INTO help_chat_messages (id, chat_id, sender, admin_id, body) VALUES ($1, $2, 'system', $3, $4)`, [uid('hm'), chatId, adminId, body])
+
+router.get('/admin/count', ...admin, async (req, res) => {
   try {
-    const { rows: [r] } = await query(`SELECT COUNT(*) FILTER (WHERE ${NEEDS_REPLY_SQL})::int AS needs_reply FROM help_chats c WHERE c.status <> 'closed'`)
+    const main = await isMain(req)
+    const { rows: [r] } = await query(
+      `SELECT COUNT(*) FILTER (WHERE ${NEEDS_REPLY_SQL} AND (c.status = 'waiting' OR $1 OR c.claimed_by = $2))::int AS needs_reply
+         FROM help_chats c WHERE c.status <> 'closed'`,
+      [main, req.auth.sub],
+    )
     return res.json({ needsReply: r.needs_reply })
   } catch (error) {
     console.error('help desk count failed:', error.message)
@@ -268,21 +356,37 @@ router.get('/admin/count', ...admin, async (_req, res) => {
   }
 })
 
-router.get('/admin/chats', ...admin, async (_req, res) => {
+// ?q= searches names (main admin's full history).
+router.get('/admin/chats', ...admin, async (req, res) => {
   try {
+    const main = await isMain(req)
+    const q = String(req.query.q || '').trim().slice(0, 80)
+    const params = [req.auth.sub]
+    let where = main ? `(c.status <> 'closed' OR c.closed_at > now() - interval '14 days' OR $2 <> '')` : MINE_SQL('$1')
+    if (main) params.push(q)
+    if (q) { params.push(`%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`); where += ` AND c.name ILIKE $${params.length}` }
     const { rows } = await query(
       `SELECT c.id, c.name, c.page, c.language, c.status, c.claimed_by, u.name AS claimed_name, c.user_id, a.role AS user_role,
-              c.created_at, c.updated_at, c.closed_at, c.visitor_seen_at > now() - interval '30 seconds' AS online,
+              c.claimed_by = $1 AS mine, c.created_at, c.updated_at, c.closed_at, c.first_reply_at,
+              c.visitor_seen_at > now() - interval '30 seconds' AS online,
               (SELECT CASE WHEN m.body = '' THEN '[picture]' ELSE m.body END FROM help_chat_messages m WHERE m.chat_id = c.id AND m.sender <> 'system' ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_body,
               ${NEEDS_REPLY_SQL} AS needs_reply
          FROM help_chats c
          LEFT JOIN users u ON u.id = c.claimed_by
          LEFT JOIN users a ON a.id = c.user_id
-        WHERE c.status <> 'closed' OR c.closed_at > now() - interval '14 days'
-        ORDER BY (c.status = 'closed'), c.updated_at DESC
-        LIMIT 100`,
+        WHERE ${where}
+        ORDER BY (c.status = 'closed'), (c.status = 'waiting') DESC, c.updated_at DESC
+        LIMIT 200`,
+      params,
     )
-    return res.json({ chats: rows })
+    // People this admin helped today (Chicago day): chats they wrote in.
+    const { rows: [h] } = await query(
+      `SELECT COUNT(DISTINCT chat_id)::int AS n FROM help_chat_messages
+        WHERE admin_id = $1 AND sender = 'admin'
+          AND created_at >= (date_trunc('day', now() AT TIME ZONE 'America/Chicago') AT TIME ZONE 'America/Chicago')`,
+      [req.auth.sub],
+    )
+    return res.json({ chats: rows, isMain: main, helpedToday: h.n })
   } catch (error) {
     console.error('help desk list failed:', error.message)
     return res.status(500).json(json('Could not load the help desk.'))
@@ -291,30 +395,50 @@ router.get('/admin/chats', ...admin, async (_req, res) => {
 
 router.get('/admin/chats/:id/messages', ...admin, async (req, res) => {
   try {
+    const chatId = String(req.params.id)
+    if (!(await canRead(req, chatId))) return res.status(404).json(json('Chat not found.'))
     const { rows } = await query(
-      `SELECT c.status, c.visitor_seen_at > now() - interval '30 seconds' AS online FROM help_chats c WHERE c.id = $1`,
-      [String(req.params.id)],
+      `SELECT c.status, c.claimed_by, c.visitor_seen_at > now() - interval '30 seconds' AS online FROM help_chats c WHERE c.id = $1`,
+      [chatId],
     )
     if (!rows[0]) return res.status(404).json(json('Chat not found.'))
-    return res.json({ status: rows[0].status, online: rows[0].online, messages: await messagesAfter(String(req.params.id), req.query.after) })
+    return res.json({ status: rows[0].status, claimedBy: rows[0].claimed_by, online: rows[0].online, messages: await messagesAfter(chatId, req.query.after) })
   } catch (error) {
     console.error('help desk read failed:', error.message)
     return res.status(500).json(json('Could not load the chat.'))
   }
 })
 
-// Replying joins a waiting chat (the visitor then sees who they're talking to).
+// Replying to a waiting chat joins it. A chat someone else is helping is
+// theirs until they transfer it (the main admin can still step in).
 router.post('/admin/chats/:id/messages', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
-    const msg = await readMessage(req, String(req.params.id))
+    const chatId = String(req.params.id)
+    const me = req.auth.sub
+    const main = await isMain(req)
+    const { rows: [chat] } = await query(
+      `SELECT c.status, c.claimed_by, u.name AS claimed_name FROM help_chats c LEFT JOIN users u ON u.id = c.claimed_by WHERE c.id = $1`,
+      [chatId],
+    )
+    if (!chat) return res.status(404).json(json('Chat not found.'))
+    if (chat.status === 'closed') return res.status(409).json(json('This chat has ended.'))
+    if (chat.claimed_by && chat.claimed_by !== me && !main) {
+      return res.status(403).json(json(`${firstName(chat.claimed_name) || 'Another admin'} is helping this person. Ask them to transfer the chat to you.`))
+    }
+    if (!chat.claimed_by && !main && await busyElsewhere(me, chatId)) {
+      return res.status(409).json(json('You’re already helping someone. End or transfer that chat first.'))
+    }
+    const msg = await readMessage(req, chatId)
     if (msg.error) return res.status(400).json(json(msg.error))
     const { rows } = await query(
-      `UPDATE help_chats SET status = 'open', claimed_by = COALESCE(claimed_by, $2), updated_at = now()
-        WHERE id = $1 AND status <> 'closed' RETURNING id`,
-      [String(req.params.id), req.auth.sub],
+      `UPDATE help_chats SET status = 'open', claimed_by = COALESCE(claimed_by, $2), first_reply_at = COALESCE(first_reply_at, now()), updated_at = now()
+        WHERE id = $1 AND status <> 'closed' AND (claimed_by IS NULL OR claimed_by = $2 OR $3)
+        RETURNING id, (xmax = 0) AS fresh`,
+      [chatId, me, main],
     )
-    if (!rows[0]) return res.status(409).json(json('This chat has ended.'))
-    const id = await insertMessage(rows[0].id, 'admin', req.auth.sub, msg)
+    if (!rows[0]) return res.status(409).json(json('Someone else just joined this chat.'))
+    if (!chat.claimed_by) await systemMessage(chatId, me, 'joined')
+    const id = await insertMessage(chatId, 'admin', me, msg)
     return res.status(201).json({ id })
   } catch (error) {
     console.error('help desk reply failed:', error.message)
@@ -322,8 +446,57 @@ router.post('/admin/chats/:id/messages', sendLimiter, requireDb, requireAuth('ad
   }
 })
 
+// Hand a chat to another admin, or back to the line ({ to: null }). The admin
+// helping it, or the main admin, may do this.
+router.post('/admin/chats/:id/transfer', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const chatId = String(req.params.id)
+    const me = req.auth.sub
+    const main = await isMain(req)
+    const to = req.body?.to ? String(req.body.to) : null
+    const { rows: [chat] } = await query('SELECT status, claimed_by FROM help_chats WHERE id = $1', [chatId])
+    if (!chat) return res.status(404).json(json('Chat not found.'))
+    if (chat.status === 'closed') return res.status(409).json(json('This chat has ended.'))
+    if (chat.claimed_by !== me && !main) return res.status(403).json(json('Only the admin helping this person (or the main admin) can transfer it.'))
+    if (to) {
+      if (to === chat.claimed_by) return res.status(400).json(json('They’re already helping this person.'))
+      const { rows: [target] } = await query(`SELECT id, email FROM users WHERE id = $1 AND role = 'admin'`, [to])
+      if (!target) return res.status(400).json(json('Pick an admin on the team.'))
+      if (!(await adminAccess(to)).isMain && await busyElsewhere(to, chatId)) {
+        return res.status(409).json(json('That admin is already helping someone. Pick someone else, or put the chat back in line.'))
+      }
+      await query(`UPDATE help_chats SET claimed_by = $2, status = 'open', updated_at = now() WHERE id = $1 AND status <> 'closed'`, [chatId, to])
+      await systemMessage(chatId, to, 'transferred')
+    } else {
+      await query(`UPDATE help_chats SET claimed_by = NULL, status = 'waiting', updated_at = now() WHERE id = $1 AND status <> 'closed'`, [chatId])
+      await systemMessage(chatId, me, 'returned')
+    }
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('help desk transfer failed:', error.message)
+    return res.status(500).json(json('Could not transfer the chat.'))
+  }
+})
+
+// The team, for the transfer menu: who's busy with a chat right now.
+router.get('/admin/agents', ...admin, async (_req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT u.id, u.name, u.email,
+              (SELECT COUNT(*)::int FROM help_chats c WHERE c.claimed_by = u.id AND c.status = 'open') AS open_chats
+         FROM users u WHERE u.role = 'admin' ORDER BY u.name`,
+    )
+    const main = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
+    return res.json({ agents: rows.map((r) => ({ id: r.id, name: r.name, isMain: Boolean(main) && String(r.email).toLowerCase() === main, openChats: r.open_chats })) })
+  } catch (error) {
+    console.error('help desk agents failed:', error.message)
+    return res.status(500).json(json('Could not load the team.'))
+  }
+})
+
 router.get('/admin/chats/:id/images/:messageId', ...admin, async (req, res) => {
   try {
+    if (!(await canRead(req, String(req.params.id)))) return res.status(404).json(json('Picture not found.'))
     return await sendImage(res, String(req.params.id), String(req.params.messageId))
   } catch (error) {
     console.error('help desk picture failed:', error.message)
@@ -331,17 +504,50 @@ router.get('/admin/chats/:id/images/:messageId', ...admin, async (req, res) => {
   }
 })
 
+// The admin helping, or the main admin, can end a chat.
 router.post('/admin/chats/:id/end', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
+    const main = await isMain(req)
     const { rows } = await query(
-      `UPDATE help_chats SET status = 'closed', closed_at = now(), updated_at = now() WHERE id = $1 AND status <> 'closed' RETURNING id`,
-      [String(req.params.id)],
+      `UPDATE help_chats SET status = 'closed', closed_at = now(), updated_at = now()
+        WHERE id = $1 AND status <> 'closed' AND (claimed_by = $2 OR $3) RETURNING id`,
+      [String(req.params.id), req.auth.sub, main],
     )
-    if (rows[0]) await query(`INSERT INTO help_chat_messages (id, chat_id, sender, admin_id, body) VALUES ($1, $2, 'system', $3, 'ended_by_team')`, [uid('hm'), rows[0].id, req.auth.sub])
+    if (!rows[0]) return res.status(403).json(json('Only the admin helping this person (or the main admin) can end this chat.'))
+    await systemMessage(rows[0].id, req.auth.sub, 'ended_by_team')
     return res.json({ ok: true })
   } catch (error) {
     console.error('help desk end failed:', error.message)
     return res.status(500).json(json('Could not end the chat.'))
+  }
+})
+
+// Chat hours and the on/off switch: every admin can read them, only the main
+// admin can change them.
+router.get('/admin/settings', ...admin, async (req, res) => {
+  try {
+    const settings = await deskSettings()
+    return res.json({ settings, takingChats: takingChats(settings), canEdit: await isMain(req) })
+  } catch (error) {
+    console.error('help desk settings failed:', error.message)
+    return res.status(500).json(json('Could not load the help desk settings.'))
+  }
+})
+
+router.put('/admin/settings', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    if (!(await isMain(req))) return res.status(403).json(json('Only the main admin can change chat hours.'))
+    const settings = cleanSettings(req.body)
+    await query(
+      `INSERT INTO site_settings (key, value, updated_at) VALUES ('help_desk_settings', $1, now())
+       ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = now()`,
+      [JSON.stringify(settings)],
+    )
+    settingsCache = null
+    return res.json({ settings, takingChats: takingChats(settings) })
+  } catch (error) {
+    console.error('help desk settings save failed:', error.message)
+    return res.status(500).json(json('Could not save the help desk settings.'))
   }
 })
 

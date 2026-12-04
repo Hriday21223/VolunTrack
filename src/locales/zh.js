@@ -4176,4 +4176,12 @@ export default {
   "Could not add that picture. Try another one.": "无法添加这张图片，请换一张试试。",
   "Remove picture": "移除图片",
   "Add a picture": "添加图片",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "{name} 已加入聊天。此聊天会被记录，请友善对待帮助你的人。",
+  "You were passed to {name}, who will help you from here.": "你已被转给 {name}，接下来由其为你提供帮助。",
+  "You're back in line. The next person on our team will help you.": "你已回到排队中。我们团队的下一位成员会帮助你。",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "我们的团队现在不接受新的聊天。请给我们留言，我们会通过电子邮件回复。",
+  "This chat is recorded. Please be kind to our helpers.": "此聊天会被记录。请友善对待我们的帮助人员。",
+  "Estimated wait: about {n} min": "预计等待：约 {n} 分钟",
+  "Waiting {time}": "已等待 {time}",
+  "You're number {n} in line": "你排在第 {n} 位",
 }
