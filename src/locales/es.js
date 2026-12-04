@@ -4176,4 +4176,12 @@ export default {
   "Could not add that picture. Try another one.": "No se pudo añadir esa imagen. Prueba con otra.",
   "Remove picture": "Quitar imagen",
   "Add a picture": "Añadir una imagen",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "{name} se unió al chat. Este chat se graba, así que por favor sé amable con quien te ayuda.",
+  "You were passed to {name}, who will help you from here.": "Te pasamos con {name}, que te ayudará a partir de ahora.",
+  "You're back in line. The next person on our team will help you.": "Volviste a la fila. La próxima persona de nuestro equipo te ayudará.",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "Nuestro equipo no está aceptando chats nuevos en este momento. Envíanos un mensaje y te responderemos por correo.",
+  "This chat is recorded. Please be kind to our helpers.": "Este chat se graba. Por favor sé amable con quienes te ayudan.",
+  "Estimated wait: about {n} min": "Espera estimada: unos {n} min",
+  "Waiting {time}": "Esperando {time}",
+  "You're number {n} in line": "Eres el número {n} en la fila",
 }

@@ -34,6 +34,9 @@ async function call(path, { method = 'GET', body, token } = {}) {
   return data
 }
 
+// Whether the team is taking new chats, and about how long the wait is (#1132).
+export const deskStatus = () => call('/status')
+
 export const startChat = ({ name, message, page, turnstileToken }) =>
   call('/chats', { method: 'POST', body: { name, message, page, turnstileToken } })
 export const readChat = (chat, after) =>

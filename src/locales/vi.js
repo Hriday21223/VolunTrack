@@ -4176,4 +4176,12 @@ export default {
   "Could not add that picture. Try another one.": "Không thể thêm hình này. Hãy thử hình khác.",
   "Remove picture": "Xóa hình",
   "Add a picture": "Thêm hình ảnh",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "{name} đã tham gia cuộc trò chuyện. Cuộc trò chuyện này được ghi lại, vì vậy hãy lịch sự với người hỗ trợ bạn.",
+  "You were passed to {name}, who will help you from here.": "Bạn đã được chuyển cho {name}, người sẽ giúp bạn từ đây.",
+  "You're back in line. The next person on our team will help you.": "Bạn đã quay lại hàng chờ. Người tiếp theo trong nhóm sẽ giúp bạn.",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "Nhóm của chúng tôi hiện không nhận cuộc trò chuyện mới. Hãy gửi tin nhắn và chúng tôi sẽ trả lời qua email.",
+  "This chat is recorded. Please be kind to our helpers.": "Cuộc trò chuyện này được ghi lại. Hãy lịch sự với người hỗ trợ.",
+  "Estimated wait: about {n} min": "Thời gian chờ ước tính: khoảng {n} phút",
+  "Waiting {time}": "Đang chờ {time}",
+  "You're number {n} in line": "Bạn đứng thứ {n} trong hàng chờ",
 }

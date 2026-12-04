@@ -2685,6 +2685,8 @@ export async function initSchema() {
     // A picture on a message (#1130), re-encoded on the sender's device.
     await query('ALTER TABLE help_chat_messages ADD COLUMN IF NOT EXISTS image_data BYTEA')
     await query('ALTER TABLE help_chat_messages ADD COLUMN IF NOT EXISTS image_type TEXT')
+    // When the team first answered (#1132), for the wait estimate.
+    await query('ALTER TABLE help_chats ADD COLUMN IF NOT EXISTS first_reply_at TIMESTAMPTZ')
     await query(`
       CREATE TABLE IF NOT EXISTS help_answers (
         id         TEXT PRIMARY KEY,

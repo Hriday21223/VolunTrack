@@ -4175,4 +4175,12 @@ export default {
   "Could not add that picture. Try another one.": "تعذّرت إضافة هذه الصورة. جرّب صورة أخرى.",
   "Remove picture": "إزالة الصورة",
   "Add a picture": "إضافة صورة",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "انضم {name} إلى المحادثة. هذه المحادثة مسجّلة، لذا يُرجى التعامل بلطف مع من يساعدك.",
+  "You were passed to {name}, who will help you from here.": "تم تحويلك إلى {name}، وسيساعدك من الآن.",
+  "You're back in line. The next person on our team will help you.": "عدت إلى قائمة الانتظار. سيساعدك الشخص التالي من فريقنا.",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "فريقنا لا يستقبل محادثات جديدة الآن. أرسل لنا رسالة وسنرد عليك بالبريد الإلكتروني.",
+  "This chat is recorded. Please be kind to our helpers.": "هذه المحادثة مسجّلة. يُرجى التعامل بلطف مع من يساعدونك.",
+  "Estimated wait: about {n} min": "الانتظار المتوقع: حوالي {n} دقيقة",
+  "Waiting {time}": "في الانتظار منذ {time}",
+  "You're number {n} in line": "ترتيبك {n} في قائمة الانتظار",
 }

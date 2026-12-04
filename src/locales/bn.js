@@ -4175,4 +4175,12 @@ export default {
   "Could not add that picture. Try another one.": "এই ছবিটি যোগ করা যায়নি। অন্য একটি চেষ্টা করুন।",
   "Remove picture": "ছবি সরান",
   "Add a picture": "একটি ছবি যোগ করুন",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "{name} চ্যাটে যোগ দিয়েছেন। এই চ্যাট রেকর্ড করা হয়, তাই আমাদের সহায়কের সাথে ভদ্রভাবে কথা বলুন।",
+  "You were passed to {name}, who will help you from here.": "আপনাকে {name}-এর কাছে পাঠানো হয়েছে, যিনি এখন থেকে আপনাকে সাহায্য করবেন।",
+  "You're back in line. The next person on our team will help you.": "আপনি আবার সারিতে আছেন। আমাদের দলের পরবর্তী ব্যক্তি আপনাকে সাহায্য করবেন।",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "আমাদের দল এখন নতুন চ্যাট নিচ্ছে না। আমাদের একটি বার্তা পাঠান, আমরা ইমেলে উত্তর দেব।",
+  "This chat is recorded. Please be kind to our helpers.": "এই চ্যাট রেকর্ড করা হয়। আমাদের সহায়কদের সাথে ভদ্রভাবে কথা বলুন।",
+  "Estimated wait: about {n} min": "আনুমানিক অপেক্ষা: প্রায় {n} মিনিট",
+  "Waiting {time}": "অপেক্ষা করছেন {time}",
+  "You're number {n} in line": "সারিতে আপনার নম্বর {n}",
 }

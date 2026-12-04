@@ -4175,4 +4175,12 @@ export default {
   "Could not add that picture. Try another one.": "यह तस्वीर नहीं जोड़ी जा सकी। कोई दूसरी आज़माएँ।",
   "Remove picture": "तस्वीर हटाएँ",
   "Add a picture": "तस्वीर जोड़ें",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "{name} चैट में शामिल हुए। यह चैट रिकॉर्ड की जाती है, इसलिए कृपया हमारे सहायक से विनम्रता से बात करें।",
+  "You were passed to {name}, who will help you from here.": "आपको {name} के पास भेजा गया है, जो अब आपकी मदद करेंगे।",
+  "You're back in line. The next person on our team will help you.": "आप फिर से कतार में हैं। हमारी टीम का अगला व्यक्ति आपकी मदद करेगा।",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "हमारी टीम अभी नई चैट नहीं ले रही है। हमें संदेश भेजें, हम ईमेल से जवाब देंगे।",
+  "This chat is recorded. Please be kind to our helpers.": "यह चैट रिकॉर्ड की जाती है। कृपया हमारे सहायकों से विनम्रता से बात करें।",
+  "Estimated wait: about {n} min": "अनुमानित प्रतीक्षा: लगभग {n} मिनट",
+  "Waiting {time}": "प्रतीक्षा {time}",
+  "You're number {n} in line": "कतार में आपका नंबर {n} है",
 }

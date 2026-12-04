@@ -4175,4 +4175,12 @@ export default {
   "Could not add that picture. Try another one.": "Не удалось добавить это изображение. Попробуйте другое.",
   "Remove picture": "Убрать изображение",
   "Add a picture": "Добавить изображение",
+  "{name} joined the chat. This chat is recorded, so please be kind to our helper.": "{name} присоединился к чату. Этот чат записывается, поэтому, пожалуйста, будьте вежливы с тем, кто вам помогает.",
+  "You were passed to {name}, who will help you from here.": "Вас передали {name}, дальше вам поможет этот человек.",
+  "You're back in line. The next person on our team will help you.": "Вы снова в очереди. Вам поможет следующий человек из нашей команды.",
+  "Our team isn't taking new chats right now. Send us a message and we'll reply by email.": "Сейчас наша команда не принимает новые чаты. Отправьте нам сообщение, и мы ответим по электронной почте.",
+  "This chat is recorded. Please be kind to our helpers.": "Этот чат записывается. Пожалуйста, будьте вежливы с нашими помощниками.",
+  "Estimated wait: about {n} min": "Примерное ожидание: около {n} мин",
+  "Waiting {time}": "Ожидание {time}",
+  "You're number {n} in line": "Вы {n}-й в очереди",
 }
