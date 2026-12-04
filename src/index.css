@@ -111,6 +111,21 @@ html[data-font='easy'] :is(body, .font-sans, .font-display) {
            focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500
            dark:bg-[#0f1a14] dark:border-[#243529] dark:text-earth-100 dark:placeholder:text-earth-500;
   }
+  /* iPhone Safari draws date and time boxes its own way: wider than the card
+     (it ignores width: 100% without min-width: 0), the date centred, and an
+     empty time box squashed. Make them line up with every other box. */
+  input.input[type='date'],
+  input.input[type='time'],
+  input.input[type='datetime-local'],
+  input.input[type='month'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    display: block;
+    min-height: 2.625rem;
+  }
+  input.input::-webkit-date-and-time-value { text-align: left; }
   .label { @apply text-sm font-medium text-earth-700 dark:text-earth-200 mb-1.5 block; }
   .hint  { @apply text-xs text-earth-500 dark:text-earth-400 mt-1; }
 
