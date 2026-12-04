@@ -1069,8 +1069,8 @@ export default function Dashboard() {
           ) : (
             <ul className="divide-y divide-earth-900">
               {recent.map((l) => (
-                <li key={l.id} className="py-2.5 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-brand-500/10 grid place-items-center text-brand-500 font-bold text-sm">
+                <li key={l.id} className="py-2.5 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5">
+                  <div className="w-9 h-9 shrink-0 rounded-lg bg-brand-500/10 grid place-items-center text-brand-500 font-bold text-sm">
                     {fmtHours(Number(l.hours) || 0)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -1081,10 +1081,13 @@ export default function Dashboard() {
                       <span>{fromNow(l.createdAt)}</span>
                     </div>
                   </div>
-                  <VerificationBadge status={l.verificationStatus} bySchool={l.reviewedBySchool} note={l.reviewNote} unsent={Boolean(l.syncPending && !l.serverId)} />
-                  {l.category && (
-                    <span className={`chip ${categoryColor(l.category)}`}>{tr(l.category)}</span>
-                  )}
+                  {/* On a phone the badges get their own line under the text, so they never sit on top of it. */}
+                  <div className="basis-full sm:basis-auto pl-12 sm:pl-0 flex flex-wrap items-center gap-2 sm:shrink-0">
+                    <VerificationBadge status={l.verificationStatus} bySchool={l.reviewedBySchool} note={l.reviewNote} unsent={Boolean(l.syncPending && !l.serverId)} />
+                    {l.category && (
+                      <span className={`chip ${categoryColor(l.category)}`}>{tr(l.category)}</span>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
