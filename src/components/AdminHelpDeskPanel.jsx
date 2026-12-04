@@ -397,6 +397,8 @@ function SavedAnswers({ onClose }) {
 export default function AdminHelpDeskPanel({ onCountChange }) {
   const [chats, setChats] = useState(null)
   const [current, setCurrent] = useState(null)
+  const [confirmEnd, setConfirmEnd] = useState(false)
+  useEffect(() => { setConfirmEnd(false) }, [current])
   const [messages, setMessages] = useState([])
   const [info, setInfo] = useState({ status: null, online: false, draft: null })
   const [text, setText] = useState('')
@@ -498,7 +500,8 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   }
 
   async function end() {
-    if (!current || !window.confirm('End this chat? They will see that it has ended.')) return
+    if (!current) return
+    setConfirmEnd(false)
     try {
       await call(`/admin/chats/${encodeURIComponent(current)}/end`, { method: 'POST' })
       await loadChat(current)
@@ -616,7 +619,13 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
                   </button>
                 )}
                 {info.status !== 'closed' && canAct && chat.claimed_by && <TransferMenu key={current} chatId={current} onDone={transferred} onError={setError} />}
-                {info.status !== 'closed' && canAct && <button type="button" onClick={end} className="btn-ghost btn-sm whitespace-nowrap">End chat</button>}
+                {info.status !== 'closed' && canAct && (confirmEnd ? (
+                  <span className="flex items-center gap-1.5 text-xs text-earth-200 whitespace-nowrap">
+                    End this chat? They will see that it has ended.
+                    <button type="button" onClick={end} className="btn-primary btn-sm">Yes, end it</button>
+                    <button type="button" onClick={() => setConfirmEnd(false)} className="btn-ghost btn-sm">Cancel</button>
+                  </span>
+                ) : <button type="button" onClick={() => setConfirmEnd(true)} className="btn-ghost btn-sm whitespace-nowrap">End chat</button>)}
               </div>
               <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
                 {messages.map((m) => (
