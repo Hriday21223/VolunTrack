@@ -4183,4 +4183,10 @@ export default {
   "Estimated wait: about {n} min": "Примерное ожидание: около {n} мин",
   "Waiting {time}": "Ожидание {time}",
   "You're number {n} in line": "Вы {n}-й в очереди",
+  "I am a…": "Я…",
+  "Parent or guardian": "Родитель или опекун",
+  "School or club adviser": "Школа или руководитель клуба",
+  "Organization or district": "Организация или округ",
+  "Someone else": "Другое",
+  "Filled in from your account.": "Заполнено из вашего аккаунта.",
 }

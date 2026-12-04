@@ -35,6 +35,8 @@ import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 
 // Opens Google Translate in a new tab (free, no key). Only on the admin's click.
+// "I am a…" from the Contact form (#1137).
+const SENDER_ROLE_LABELS = { student: 'Student', parent: 'Parent or guardian', volunteer: 'Volunteer Task Maker', school: 'School or club adviser', organization: 'Organization or district', other: 'Someone else' }
 const googleTranslateUrl = (text, to) => `https://translate.google.com/?sl=auto&tl=${to}&op=translate&text=${encodeURIComponent(String(text || '').slice(0, 4500))}`
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -3117,6 +3119,12 @@ export default function Admin() {
                       Written in {DRAFT_LANGUAGES[replyLanguage(c)]}
                       {' · '}
                       <a href={googleTranslateUrl(c.message, 'en')} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 dark:text-brand-300 hover:underline">Translate to English ↗</a>
+                    </div>
+                  )}
+                  {c.sender_role && (
+                    <div className="mt-1 text-xs text-earth-500">
+                      I am a: <span className="font-medium text-earth-700 dark:text-earth-200">{SENDER_ROLE_LABELS[c.sender_role] || c.sender_role}</span>
+                      {c.sender_signed_in ? ' · signed in (from their account)' : ' · not signed in (they picked it)'}
                     </div>
                   )}
                   {c.account_code && (

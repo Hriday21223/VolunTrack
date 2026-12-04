@@ -4184,4 +4184,10 @@ export default {
   "Estimated wait: about {n} min": "预计等待：约 {n} 分钟",
   "Waiting {time}": "已等待 {time}",
   "You're number {n} in line": "你排在第 {n} 位",
+  "I am a…": "我是…",
+  "Parent or guardian": "家长或监护人",
+  "School or club adviser": "学校或社团指导老师",
+  "Organization or district": "机构或学区",
+  "Someone else": "其他人",
+  "Filled in from your account.": "已根据你的账户填写。",
 }

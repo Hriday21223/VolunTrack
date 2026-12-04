@@ -4183,4 +4183,10 @@ export default {
   "Estimated wait: about {n} min": "अनुमानित प्रतीक्षा: लगभग {n} मिनट",
   "Waiting {time}": "प्रतीक्षा {time}",
   "You're number {n} in line": "कतार में आपका नंबर {n} है",
+  "I am a…": "मैं हूँ…",
+  "Parent or guardian": "माता-पिता या अभिभावक",
+  "School or club adviser": "स्कूल या क्लब सलाहकार",
+  "Organization or district": "संगठन या ज़िला",
+  "Someone else": "कोई और",
+  "Filled in from your account.": "आपके खाते से भरा गया।",
 }

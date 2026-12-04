@@ -3014,6 +3014,9 @@ export async function initSchema() {
   // The site language a contact message was sent from (#757), so the admin
   // inbox can reply in it. NULL for older messages and emailed replies.
   try { await query(`ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS language TEXT`) } catch {}
+  // Who wrote in (#1137): what they picked, or their account's own kind when signed in.
+  try { await query(`ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS sender_role TEXT`) } catch {}
+  try { await query(`ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS sender_signed_in BOOLEAN NOT NULL DEFAULT false`) } catch {}
 
   // Bug reports and feature requests from the Contact form (#1065). One row
   // per contact thread whose topic is "Bug report" or "Feature request". It
