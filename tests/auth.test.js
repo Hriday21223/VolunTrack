@@ -55,3 +55,12 @@ test('staff-type roles require MFA, ordinary users do not', () => {
     assert.equal(mfaRequiredForRole(role), false, `${role} should not require MFA`)
   }
 })
+
+test('passkeys: sign-in always offers "use a phone" (hybrid)', async () => {
+  const { withPhone } = await import('../server/routes/passkeys.js')
+  assert.deepEqual(withPhone(['internal']), ['internal', 'hybrid'])
+  assert.deepEqual(withPhone(['hybrid', 'internal']), ['hybrid', 'internal'])
+  assert.deepEqual(withPhone(['usb']), ['usb', 'hybrid'])
+  assert.equal(withPhone([]), undefined)
+  assert.equal(withPhone(null), undefined)
+})
