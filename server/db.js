@@ -3016,6 +3016,21 @@ export async function initSchema() {
     await query('CREATE INDEX IF NOT EXISTS idx_admin_user_notes_user ON admin_user_notes(user_id, created_at DESC)')
   } catch {}
 
+  // Inbox assignment (#1164): who is handling a Contact conversation and
+  // where it stands. 'open' = needs us, 'waiting' = waiting on them, 'done'.
+  // A newer message from them makes it open again (worked out when listing).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS contact_thread_state (
+        thread_id   TEXT PRIMARY KEY,
+        assigned_to TEXT REFERENCES users(id) ON DELETE SET NULL,
+        status      TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'waiting', 'done')),
+        updated_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+  } catch {}
+
   // Email check (#1162, server/emailLog.js): each email we tried to send, its
   // outcome and (from Brevo's webhook) delivery. Kept 30 days.
   try {

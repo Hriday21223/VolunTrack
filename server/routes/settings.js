@@ -8,6 +8,8 @@ import { hasEncryptionKey } from '../secrets.js'
 import { emailStatus, emailHealthSnapshot, refreshEmailHealth, sendEmail } from '../email.js'
 import { EMAIL_KEY_FIELDS, saveEmailOverrides } from '../emailSettings.js'
 import { recordAudit, AUDIT } from '../audit.js'
+import { readMaintenance, saveMaintenance, DEFAULT_MESSAGE } from '../maintenance.js'
+import { perPersonKey } from '../rateKey.js'
 
 const router = express.Router()
 
@@ -29,6 +31,26 @@ const DEFAULT_OFFICE_HOURS = {
   hours: '9:00 AM – 5:00 PM (CT)',
   note: 'Replies may take up to 48 hours.',
 }
+
+// Maintenance switch (#1164). GET is public: the app checks it on load and
+// while its maintenance notice is showing, so it has its own roomier limit.
+const statusLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
+router.get('/maintenance', statusLimiter, async (_req, res) => {
+  const m = await readMaintenance().catch(() => ({ on: false }))
+  res.set('Cache-Control', 'no-store')
+  return res.json({ on: m.on, message: m.on ? (m.message || null) : null, since: m.on ? m.since : null })
+})
+
+router.put('/maintenance', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  if (typeof req.body?.on !== 'boolean') return res.status(400).json({ error: 'Say whether to turn it on or off.' })
+  try {
+    const m = await saveMaintenance(req.body, req.auth.sub)
+    return res.json({ on: m.on, message: m.message, since: m.since, defaultMessage: DEFAULT_MESSAGE })
+  } catch (error) {
+    console.error('maintenance save failed:', error.message)
+    return res.status(500).json({ error: 'Could not change maintenance mode.' })
+  }
+})
 
 // Public: the Contact page reads this to render the office-hours card.
 router.get('/office-hours', limiter, requireDb, async (_req, res) => {

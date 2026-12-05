@@ -37,6 +37,8 @@ import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
+import InboxThreadState from '@/components/InboxThreadState.jsx'
+import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
 
 // Opens Google Translate in a new tab (free, no key). Only on the admin's click.
 // "I am a…" from the Contact form (#1137).
@@ -114,16 +116,19 @@ function SignupBreakdown({ rows, total }) {
 }
 
 // Twelve weekly bars, oldest first; each week starts on its Monday.
-function WeeklySignups({ weeks }) {
+// A bar per week (sign-ups, hours, help chats: #1164). `unit` is
+// [one, many] for the hover text; numbers are shown rounded.
+function WeeklySignups({ weeks, unit = ['sign-up', 'sign-ups'], bar = 'bg-brand-500' }) {
   const max = Math.max(1, ...weeks.map((w) => w.count))
   const label = (weekStart) => new Date(`${weekStart}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const shown = (n) => (Number.isInteger(n) ? n : n.toFixed(1))
   return (
     <div className="flex items-end gap-1.5 sm:gap-2">
       {weeks.map((w) => (
-        <div key={w.weekStart} className="flex-1 min-w-0 text-center" title={`Week of ${label(w.weekStart)}: ${w.count} sign-up${w.count === 1 ? '' : 's'}`}>
-          <p className="text-[0.6875rem] font-semibold tabular-nums text-earth-700 dark:text-earth-200">{w.count}</p>
+        <div key={w.weekStart} className="flex-1 min-w-0 text-center" title={`Week of ${label(w.weekStart)}: ${shown(w.count)} ${w.count === 1 ? unit[0] : unit[1]}`}>
+          <p className="text-[0.6875rem] font-semibold tabular-nums text-earth-700 dark:text-earth-200">{shown(w.count)}</p>
           <div className="h-24 flex items-end">
-            <div className="w-full rounded-t bg-brand-500" style={{ height: `${Math.max((w.count / max) * 100, w.count > 0 ? 6 : 1)}%` }} />
+            <div className={`w-full rounded-t ${bar}`} style={{ height: `${Math.max((w.count / max) * 100, w.count > 0 ? 6 : 1)}%` }} />
           </div>
           <p className="mt-1 text-[0.625rem] text-earth-500 dark:text-earth-400 truncate">{label(w.weekStart)}</p>
         </div>
@@ -132,6 +137,15 @@ function WeeklySignups({ weeks }) {
   )
 }
 
+// Inbox by who has it and where it stands (#1164).
+const INBOX_WHO = [
+  ['all', 'Everything'],
+  ['mine', 'Mine'],
+  ['unassigned', 'Nobody’s'],
+  ['open', 'Needs us'],
+  ['waiting', 'Waiting on them'],
+  ['done', 'Done'],
+]
 // Inbox topic filter (#1065): the Contact form's topics.
 const INBOX_TOPICS = [
   ['all', 'All'],
@@ -226,6 +240,7 @@ export default function Admin() {
   const { user } = useAuth()
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [threads, setThreads] = useState([])
+  const [inboxTeam, setInboxTeam] = useState({ admins: [], me: null }) // for assigning conversations (#1164)
   const [loadingThreads, setLoadingThreads] = useState(false)
   const [reviews, setReviews] = useState([])
   const [loadingReviews, setLoadingReviews] = useState(false)
@@ -1400,6 +1415,7 @@ export default function Admin() {
       if (!res.ok) return
       const data = await res.json()
       setThreads(data.threads || [])
+      setInboxTeam({ admins: data.admins || [], me: data.me || null })
     } catch {} finally {
       setLoadingThreads(false)
     }
@@ -1500,7 +1516,22 @@ export default function Admin() {
     setSearchParams(next, { replace: true })
   }
   const topicCounts = Object.fromEntries(INBOX_TOPICS.map(([k]) => [k, k === 'all' ? threads.length : threads.filter((t) => threadTopic(t) === k).length]))
-  const shownThreads = inboxTopic === 'all' ? threads : threads.filter((t) => threadTopic(t) === inboxTopic || t.thread_id === linkedThread)
+  // Who has it and where it stands (#1164), also in the address (?who=mine).
+  const inboxWho = INBOX_WHO.some(([k]) => k === searchParams.get('who')) ? searchParams.get('who') : 'all'
+  const setInboxWho = (k) => {
+    const next = new URLSearchParams(searchParams)
+    if (k === 'all') next.delete('who'); else next.set('who', k)
+    next.delete('thread')
+    setSearchParams(next, { replace: true })
+  }
+  const whoMatches = (t, k) => (k === 'all' ? true
+    : k === 'mine' ? t.assigned_to === inboxTeam.me && t.state !== 'done'
+      : k === 'unassigned' ? !t.assigned_to && t.state !== 'done'
+        : (t.state || 'open') === k)
+  const topicThreads = inboxTopic === 'all' ? threads : threads.filter((t) => threadTopic(t) === inboxTopic)
+  const whoCounts = Object.fromEntries(INBOX_WHO.map(([k]) => [k, topicThreads.filter((t) => whoMatches(t, k)).length]))
+  const shownThreads = threads.filter((t) => t.thread_id === linkedThread || ((inboxTopic === 'all' || threadTopic(t) === inboxTopic) && whoMatches(t, inboxWho)))
+  const patchThread = (id, patch) => setThreads((prev) => prev.map((t) => (t.thread_id === id ? { ...t, ...patch } : t)))
   const openedLinked = useRef(null)
   useEffect(() => {
     if (!linkedThread || openedLinked.current === linkedThread) return
@@ -2351,6 +2382,7 @@ export default function Admin() {
         </>
       ) : tab === 'settings' ? (
         <div className="space-y-6">
+        <MaintenanceSwitchCard />
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-brand-600" /> Office hours
@@ -2842,6 +2874,20 @@ export default function Admin() {
                 <h3 className="font-display font-semibold text-base mb-3">Sign-ups per week</h3>
                 <WeeklySignups weeks={userStats.weekly} />
               </Card>
+              {userStats.weeklyHours && (
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <Card>
+                    <h3 className="font-display font-semibold text-base mb-1">Hours logged per week</h3>
+                    <p className="text-[0.6875rem] text-earth-500 dark:text-earth-400 mb-3">By when they were logged; rejected entries left out.</p>
+                    <WeeklySignups weeks={userStats.weeklyHours} unit={['hour', 'hours']} bar="bg-emerald-500" />
+                  </Card>
+                  <Card>
+                    <h3 className="font-display font-semibold text-base mb-1">Help desk chats per week</h3>
+                    <p className="text-[0.6875rem] text-earth-500 dark:text-earth-400 mb-3">Chats people started from the Help box.</p>
+                    <WeeklySignups weeks={userStats.weeklyChats} unit={['chat', 'chats']} bar="bg-amber-500" />
+                  </Card>
+                </div>
+              )}
 
               {userStats.excluded > 0 && (
                 <p className="text-[0.6875rem] text-earth-500 dark:text-earth-400">
@@ -3121,8 +3167,15 @@ export default function Admin() {
               </button>
             ))}
           </div>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by who has it">
+            {INBOX_WHO.map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={inboxWho === k} onClick={() => setInboxWho(k)} className={`text-xs rounded-full px-3 py-1 border ${inboxWho === k ? 'bg-brand-600 text-white border-brand-600' : 'border-earth-200 dark:border-earth-700 text-earth-700 dark:text-earth-200 hover:bg-earth-50 dark:hover:bg-earth-800'}`}>
+                {label} <span className="ml-0.5 opacity-70">{whoCounts[k]}</span>
+              </button>
+            ))}
+          </div>
           {shownThreads.length === 0 && (
-            <Card><p className="text-center text-earth-500 py-8 text-sm">No conversations with this topic.</p></Card>
+            <Card><p className="text-center text-earth-500 py-8 text-sm">No conversations here.</p></Card>
           )}
           {shownThreads.map((c) => {
             const id = c.thread_id
@@ -3144,8 +3197,9 @@ export default function Admin() {
                     )}
                   </div>
                   <div className="mt-1 text-xs font-medium uppercase tracking-wide text-earth-600 dark:text-earth-300">
-                    {c.subject || 'General question'} {c.direction === 'outbound' && <span className="text-brand-500 normal-case">· awaiting their reply</span>}
+                    {c.subject || 'General question'}
                   </div>
+                  <InboxThreadState thread={c} admins={inboxTeam.admins} me={inboxTeam.me} onChange={(patch) => patchThread(id, patch)} />
                   {replyLanguage(c) !== 'en' && (
                     <div className="mt-1 text-xs text-earth-500">
                       Written in {DRAFT_LANGUAGES[replyLanguage(c)]}

@@ -30,7 +30,7 @@ const WEEKS = 12
 // an email — so it reads no student's records and records no audit event.
 router.get('/admin/signups', limiter, requireDb, requireAuth('admin'), async (_req, res) => {
   try {
-    const [totals, roles, platforms, weekly, active, tenants] = await Promise.all([
+    const [totals, roles, platforms, weekly, active, tenants, weeklyHours, weeklyChats] = await Promise.all([
       query(
         `SELECT COUNT(*) FILTER (WHERE ${REAL_USER})::int AS total,
                 COUNT(*) FILTER (WHERE ${REAL_USER} AND created_at >= now() - interval '7 days')::int AS last7,
@@ -59,6 +59,24 @@ router.get('/admin/signups', limiter, requireDb, requireAuth('admin'), async (_r
             AND u.role <> 'admin' AND u.email NOT ILIKE '%@test.com'`,
       ),
       query(`SELECT (SELECT COUNT(*) FROM schools)::int AS schools, (SELECT COUNT(*) FROM organizations)::int AS organizations`),
+      // Hours logged and help chats per week (#1164), the same 12 weeks.
+      query(
+        `SELECT to_char(w.week, 'YYYY-MM-DD') AS week_start, COALESCE(SUM(l.hours), 0)::float AS count
+           FROM generate_series(date_trunc('week', now()) - ($1::int - 1) * interval '1 week',
+                                date_trunc('week', now()), interval '1 week') AS w(week)
+           LEFT JOIN (logs l JOIN users u ON u.id = l.user_id AND u.role <> 'admin' AND u.email NOT ILIKE '%@test.com')
+             ON date_trunc('week', l.created_at) = w.week AND l.verification_status <> 'rejected'
+          GROUP BY w.week ORDER BY w.week`,
+        [WEEKS],
+      ),
+      query(
+        `SELECT to_char(w.week, 'YYYY-MM-DD') AS week_start, COUNT(c.id)::int AS count
+           FROM generate_series(date_trunc('week', now()) - ($1::int - 1) * interval '1 week',
+                                date_trunc('week', now()), interval '1 week') AS w(week)
+           LEFT JOIN help_chats c ON date_trunc('week', c.created_at) = w.week
+          GROUP BY w.week ORDER BY w.week`,
+        [WEEKS],
+      ),
     ])
 
     const byRole = Object.fromEntries(SIGNUP_ROLES.map((r) => [r, 0]))
@@ -79,6 +97,8 @@ router.get('/admin/signups', limiter, requireDb, requireAuth('admin'), async (_r
       byRole,
       byPlatform,
       weekly: weekly.rows.map((row) => ({ weekStart: row.week_start, count: row.count })),
+      weeklyHours: weeklyHours.rows.map((row) => ({ weekStart: row.week_start, count: Math.round(row.count * 10) / 10 })),
+      weeklyChats: weeklyChats.rows.map((row) => ({ weekStart: row.week_start, count: row.count })),
       activeLast30Days: active.rows[0].count,
       schools: tenants.rows[0].schools,
       organizations: tenants.rows[0].organizations,
