@@ -90,10 +90,12 @@ export const rateChat = (chat, rating, comment) =>
 export const endChat = (chat) =>
   call(`/chats/${encodeURIComponent(chat.id)}/end`, { method: 'POST', token: chat.token })
 
-// Answers the team saved for the help assistant ([{ q, a }]); [] on any failure.
+// Answers the team saved for the help assistant ([{ q, a }]), plus the
+// signed-in person's school's own (#1178, `school: true`); [] on any failure.
 export async function learnedAnswers() {
   try {
-    const res = await fetch(`${api()}/help-desk/answers`)
+    const token = localStorage.getItem('voluntrack:auth_token')
+    const res = await fetch(`${api()}/help-desk/answers`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
     if (!res.ok) return []
     const data = await res.json()
     return Array.isArray(data.answers) ? data.answers.filter((x) => x && x.q && x.a) : []

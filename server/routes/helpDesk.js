@@ -28,6 +28,8 @@ export const MAX_NAME = 80
 export const MAX_QUESTION = 200
 export const MAX_ANSWER = 2000
 const MAX_ANSWERS = 300
+// A school's own help answers for its students (#1178).
+export const MAX_SCHOOL_ANSWERS = 100
 // Pictures (#1130): the device shrinks and re-encodes them (which also drops
 // the photo's location data) before sending, so this is a backstop.
 export const MAX_IMAGE_BYTES = 700 * 1024
@@ -227,12 +229,23 @@ router.get('/status', pollLimiter, requireDb, async (_req, res) => {
   }
 })
 
-// Answers the team saved, for the help assistant.
-router.get('/answers', pollLimiter, requireDb, async (_req, res) => {
+// Answers the team saved, for the help assistant, plus the signed-in
+// person's school's own answers (#1178) first.
+router.get('/answers', pollLimiter, requireDb, async (req, res) => {
   try {
-    const { rows } = await query('SELECT question, answer FROM help_answers ORDER BY created_at DESC LIMIT $1', [MAX_ANSWERS])
-    res.set('Cache-Control', 'public, max-age=60')
-    return res.json({ answers: rows.map((r) => ({ q: r.question, a: r.answer })) })
+    let schoolId = null
+    if (req.auth?.sub) {
+      const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+      schoolId = me?.school_id || null
+    }
+    const { rows } = await query(
+      `SELECT question, answer, school_id FROM help_answers
+        WHERE school_id IS NULL OR school_id = $2
+        ORDER BY (school_id IS NULL), created_at DESC LIMIT $1`,
+      [MAX_ANSWERS + MAX_SCHOOL_ANSWERS, schoolId],
+    )
+    res.set('Cache-Control', schoolId ? 'private, max-age=60' : 'public, max-age=60')
+    return res.json({ answers: rows.map((r) => ({ q: r.question, a: r.answer, ...(r.school_id ? { school: true } : {}) })) })
   } catch (error) {
     console.error('help answers failed:', error.message)
     return res.status(500).json(json('Could not load help answers.'))
@@ -924,51 +937,115 @@ router.delete('/admin/chats/:id/person/notes/:noteId', sendLimiter, requireDb, r
   }
 })
 
-// Help answers: what the assistant learned from the team.
-router.get('/admin/answers', ...admin, async (_req, res) => {
-  try {
-    const { rows } = await query(
-      `SELECT h.id, h.question, h.answer, h.chat_id, h.created_at, u.name AS created_by_name
-         FROM help_answers h LEFT JOIN users u ON u.id = h.created_by ORDER BY h.created_at DESC LIMIT $1`,
-      [MAX_ANSWERS],
-    )
-    return res.json({ answers: rows })
-  } catch (error) {
-    console.error('help answers list failed:', error.message)
-    return res.status(500).json(json('Could not load help answers.'))
-  }
-})
+// Help answers: what the assistant learned from the team (school_id NULL),
+// and each school's own (#1178). Saved from a chat or taught by hand.
+const answerFields = (body) => {
+  const question = cleanText(body?.question, MAX_QUESTION)
+  const answer = cleanText(body?.answer, MAX_ANSWER)
+  if (!question) return { error: `Write the question (up to ${MAX_QUESTION} characters).` }
+  if (!answer) return { error: `Write the answer (up to ${MAX_ANSWER} characters).` }
+  return { question, answer }
+}
 
-router.post('/admin/answers', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
-  const question = cleanText(req.body?.question, MAX_QUESTION)
-  const answer = cleanText(req.body?.answer, MAX_ANSWER)
-  if (!question) return res.status(400).json(json(`Write the question (up to ${MAX_QUESTION} characters).`))
-  if (!answer) return res.status(400).json(json(`Write the answer (up to ${MAX_ANSWER} characters).`))
+async function listAnswers(schoolId) {
+  const { rows } = await query(
+    `SELECT h.id, h.question, h.answer, h.chat_id, h.created_at, h.updated_at, u.name AS created_by_name
+       FROM help_answers h LEFT JOIN users u ON u.id = h.created_by
+      WHERE h.school_id IS NOT DISTINCT FROM $1
+      ORDER BY h.created_at DESC LIMIT $2`,
+    [schoolId, schoolId ? MAX_SCHOOL_ANSWERS : MAX_ANSWERS],
+  )
+  return rows
+}
+
+async function addAnswer(req, res, schoolId) {
+  const f = answerFields(req.body)
+  if (f.error) return res.status(400).json(json(f.error))
+  const max = schoolId ? MAX_SCHOOL_ANSWERS : MAX_ANSWERS
   try {
-    const { rows: [{ n }] } = await query('SELECT COUNT(*)::int AS n FROM help_answers')
-    if (n >= MAX_ANSWERS) return res.status(400).json(json(`There are already ${MAX_ANSWERS} help answers. Delete one first.`))
-    const chatId = req.body?.chatId ? String(req.body.chatId).slice(0, 80) : null
+    const { rows: [{ n }] } = await query('SELECT COUNT(*)::int AS n FROM help_answers WHERE school_id IS NOT DISTINCT FROM $1', [schoolId])
+    if (n >= max) return res.status(400).json(json(`There are already ${max} help answers. Delete one first.`))
+    const chatId = !schoolId && req.body?.chatId ? String(req.body.chatId).slice(0, 80) : null
     const id = uid('ha')
     await query(
-      `INSERT INTO help_answers (id, question, answer, chat_id, created_by)
-       VALUES ($1, $2, $3, (SELECT id FROM help_chats WHERE id = $4), $5)`,
-      [id, question, answer, chatId, req.auth.sub],
+      `INSERT INTO help_answers (id, question, answer, chat_id, created_by, school_id)
+       VALUES ($1, $2, $3, (SELECT id FROM help_chats WHERE id = $4), $5, $6)`,
+      [id, f.question, f.answer, chatId, req.auth.sub, schoolId],
     )
     return res.status(201).json({ id })
   } catch (error) {
     console.error('help answer save failed:', error.message)
     return res.status(500).json(json('Could not save the help answer.'))
   }
-})
+}
 
-router.delete('/admin/answers/:id', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+async function editAnswer(req, res, schoolId) {
+  const f = answerFields(req.body)
+  if (f.error) return res.status(400).json(json(f.error))
   try {
-    await query('DELETE FROM help_answers WHERE id = $1', [String(req.params.id)])
+    const r = await query(
+      `UPDATE help_answers SET question = $2, answer = $3, updated_at = now()
+        WHERE id = $1 AND school_id IS NOT DISTINCT FROM $4`,
+      [String(req.params.id), f.question, f.answer, schoolId],
+    )
+    if (!r.rowCount) return res.status(404).json(json('Help answer not found.'))
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('help answer edit failed:', error.message)
+    return res.status(500).json(json('Could not save the help answer.'))
+  }
+}
+
+async function removeAnswer(req, res, schoolId) {
+  try {
+    await query('DELETE FROM help_answers WHERE id = $1 AND school_id IS NOT DISTINCT FROM $2', [String(req.params.id), schoolId])
     return res.json({ ok: true })
   } catch (error) {
     console.error('help answer delete failed:', error.message)
     return res.status(500).json(json('Could not delete the help answer.'))
   }
+}
+
+router.get('/admin/answers', ...admin, async (_req, res) => {
+  try {
+    return res.json({ answers: await listAnswers(null) })
+  } catch (error) {
+    console.error('help answers list failed:', error.message)
+    return res.status(500).json(json('Could not load help answers.'))
+  }
+})
+router.post('/admin/answers', sendLimiter, requireDb, requireAuth('admin'), (req, res) => addAnswer(req, res, null))
+router.put('/admin/answers/:id', sendLimiter, requireDb, requireAuth('admin'), (req, res) => editAnswer(req, res, null))
+router.delete('/admin/answers/:id', sendLimiter, requireDb, requireAuth('admin'), (req, res) => removeAnswer(req, res, null))
+
+// A school teaching its own students' help assistant (#1178).
+const schoolOnly = requireAuth('school', 'school_staff')
+async function schoolOf(req, res) {
+  const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+  if (!me?.school_id) { res.status(404).json(json('School not found.')); return null }
+  return me.school_id
+}
+router.get('/school/answers', pollLimiter, requireDb, schoolOnly, async (req, res) => {
+  try {
+    const schoolId = await schoolOf(req, res)
+    if (!schoolId) return undefined
+    return res.json({ answers: await listAnswers(schoolId), max: MAX_SCHOOL_ANSWERS })
+  } catch (error) {
+    console.error('school help answers list failed:', error.message)
+    return res.status(500).json(json('Could not load help answers.'))
+  }
+})
+router.post('/school/answers', sendLimiter, requireDb, schoolOnly, async (req, res) => {
+  const schoolId = await schoolOf(req, res).catch(() => null)
+  return schoolId ? addAnswer(req, res, schoolId) : (res.headersSent ? undefined : res.status(500).json(json('Could not save the help answer.')))
+})
+router.put('/school/answers/:id', sendLimiter, requireDb, schoolOnly, async (req, res) => {
+  const schoolId = await schoolOf(req, res).catch(() => null)
+  return schoolId ? editAnswer(req, res, schoolId) : (res.headersSent ? undefined : res.status(500).json(json('Could not save the help answer.')))
+})
+router.delete('/school/answers/:id', sendLimiter, requireDb, schoolOnly, async (req, res) => {
+  const schoolId = await schoolOf(req, res).catch(() => null)
+  return schoolId ? removeAnswer(req, res, schoolId) : (res.headersSent ? undefined : res.status(500).json(json('Could not delete the help answer.')))
 })
 
 export default router
