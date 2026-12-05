@@ -4,7 +4,7 @@ import validator from 'validator'
 import * as oidc from 'openid-client'
 import { query, hasDatabase } from '../db.js'
 import { uid, generateToken } from '../ids.js'
-import { signToken, requireAuth } from '../auth.js'
+import { signToken, requireAuth, refusePaused } from '../auth.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { isPublicHost, publicFetchAsFetch } from '../publicHost.js'
 import { encryptSecret, decryptSecret, hasEncryptionKey } from '../secrets.js'
@@ -504,6 +504,7 @@ router.post('/exchange', ssoLimiter, requireDb, async (req, res) => {
 
     const found = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.id = $1`, [row.user_id])
     if (!found.rows[0]) return res.status(400).json({ error: 'Account no longer exists.' })
+    if (refusePaused(found.rows[0], res)) return
 
     const user = publicUser(found.rows[0])
     noteSignIn(req, user) // new-device email (#886); not awaited

@@ -2,20 +2,18 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import validator from 'validator'
 import { query, hasDatabase } from '../db.js'
-import { requireAuth, hashPassword, endSessions, mfaRequiredForRole } from '../auth.js'
+import { requireAuth, hashPassword, endSessions, mfaRequiredForRole, forgetSessionState } from '../auth.js'
 import { perPersonKey } from '../rateKey.js'
 import { generateNumericCode } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
 import { escapeHtml } from '../html.js'
-import { requireMainAdmin } from './adminTeam.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
-// and help with their account. Any admin with the Users area can search, open
-// an account and email a password-reset code. Turning off two-step sign-in and
-// changing the email address hand the account to whoever holds the inbox, so
-// only the main admin can do those, and the person is always emailed about
-// it. Admin accounts are left alone here: the Admin team card manages them.
-// Every request lands in the admin activity log (adminActivity.js).
+// and help with their account: email a reset code, turn off two-step sign-in,
+// change the email, pause it (#1152). Any admin with the Users area can do all
+// of it (the owner's choice); the person is always emailed about each change,
+// and every request lands in the admin activity log (adminActivity.js). Admin
+// accounts are left alone here: the Admin team card manages them.
 const router = express.Router()
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
@@ -53,7 +51,7 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   if (q.length > 100) return res.status(400).json({ error: 'That search is too long.' })
   try {
     const { rows } = await query(
-      `SELECT u.id, u.name, u.email, u.role, u.created_at, s.name AS school_name, o.name AS org_name
+      `SELECT u.id, u.name, u.email, u.role, u.created_at, u.paused_at, s.name AS school_name, o.name AS org_name
          FROM users u
          LEFT JOIN schools s ON s.id = u.school_id
          LEFT JOIN organizations o ON o.id = u.organization_id
@@ -66,6 +64,7 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
       users: rows.map((r) => ({
         id: r.id, name: r.name, email: r.email, role: r.role, createdAt: r.created_at,
         place: r.school_name || r.org_name || null,
+        paused: !!r.paused_at,
       })),
     })
   } catch (error) {
@@ -78,7 +77,7 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
 router.get('/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const { rows } = await query(
-      `SELECT u.*, s.name AS school_name, o.name AS org_name,
+      `SELECT u.*, s.name AS school_name, o.name AS org_name, pb.name AS paused_by_name,
               (SELECT MAX(last_seen) FROM known_devices d WHERE d.user_id = u.id) AS last_seen,
               (SELECT COUNT(*) FROM passkeys p WHERE p.user_id = u.id)::int AS passkey_count,
               (SELECT COUNT(*) FROM logs l WHERE l.user_id = u.id)::int AS log_count,
@@ -86,6 +85,7 @@ router.get('/:id', limiter, requireDb, requireAuth('admin'), async (req, res) =>
          FROM users u
          LEFT JOIN schools s ON s.id = u.school_id
          LEFT JOIN organizations o ON o.id = u.organization_id
+         LEFT JOIN users pb ON pb.id = u.paused_by
         WHERE u.id = $1`,
       [String(req.params.id || '')],
     )
@@ -110,6 +110,7 @@ router.get('/:id', limiter, requireDb, requireAuth('admin'), async (req, res) =>
         under13: !!r.under_13,
         parentalConsent: r.parental_consent_status || null,
         postingSuspended: !!r.posting_suspended_at,
+        paused: r.paused_at ? { at: r.paused_at, reason: r.paused_reason || null, by: r.paused_by_name || null } : null,
         twoStep: {
           authenticator: !!r.totp_enabled,
           emailCodes: !!r.email_otp_enabled,
@@ -172,7 +173,7 @@ ${emailFooterHtml()}`,
 // POST /api/admin/users/:id/two-step-off — for someone who lost the phone
 // their sign-in codes come from. Removes every second step and signs them out
 // everywhere. Roles that must use two-step get 7 days to set it up again.
-router.post('/:id/two-step-off', actionLimiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+router.post('/:id/two-step-off', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const row = await loadTarget(req, res)
     if (!row) return
@@ -207,7 +208,7 @@ ${emailFooterHtml()}`,
 
 // PUT /api/admin/users/:id/email { email } — for someone who can't get into
 // their old inbox. Both addresses are told, and they're signed out.
-router.put('/:id/email', actionLimiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+router.put('/:id/email', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   const raw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
   if (!raw || raw.length > 254 || !validator.isEmail(raw)) return res.status(400).json({ error: 'Enter a valid email address.' })
   try {
@@ -248,6 +249,56 @@ ${emailFooterHtml()}`,
   } catch (error) {
     console.error('admin email change failed:', error)
     return res.status(500).json({ error: 'Could not change the email.' })
+  }
+})
+
+// POST /api/admin/users/:id/pause { reason } — stop an account signing in
+// without deleting anything: every session ends and new sign-ins are refused
+// (auth.js). The reason is for admins only; they're emailed that it's paused.
+router.post('/:id/pause', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : ''
+  if (!reason) return res.status(400).json({ error: 'Write why you’re pausing it, so other admins know.' })
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    if (row.paused_at) return res.status(409).json({ error: 'This account is already paused.' })
+    await query('UPDATE users SET paused_at = now(), paused_reason = $2, paused_by = $3 WHERE id = $1', [row.id, reason, req.auth.sub])
+    forgetSessionState(row.id)
+    await endSessions(row.id)
+    if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
+      to: row.email,
+      subject: 'Your VolunTrack account is paused',
+      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
+<p>The VolunTrack team paused your account, so it can’t sign in for now. Nothing in it was deleted.</p>
+<p>If you think this is a mistake, contact us: <a href="${siteUrl()}/contact">${siteUrl()}/contact</a></p>
+${emailFooterHtml()}`,
+    }).catch((error) => console.error('pause notice failed:', error))
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('admin pause failed:', error)
+    return res.status(500).json({ error: 'Could not pause the account.' })
+  }
+})
+
+// POST /api/admin/users/:id/unpause — let them sign in again.
+router.post('/:id/unpause', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    if (!row.paused_at) return res.status(409).json({ error: 'This account isn’t paused.' })
+    await query('UPDATE users SET paused_at = NULL, paused_reason = NULL, paused_by = NULL WHERE id = $1', [row.id])
+    forgetSessionState(row.id)
+    if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
+      to: row.email,
+      subject: 'Your VolunTrack account is back on',
+      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
+<p>Your VolunTrack account isn’t paused anymore. You can sign in again: <a href="${siteUrl()}/login">${siteUrl()}/login</a></p>
+${emailFooterHtml()}`,
+    }).catch((error) => console.error('unpause notice failed:', error))
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('admin unpause failed:', error)
+    return res.status(500).json({ error: 'Could not un-pause the account.' })
   }
 })
 

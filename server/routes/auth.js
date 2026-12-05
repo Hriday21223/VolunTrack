@@ -13,7 +13,7 @@ import { signupPlatform } from '../platform.js'
 import { escapeHtml } from '../html.js'
 import { noteSignIn, spendSignOutLink, signOutLinkUser } from '../signInAlerts.js'
 import { hashPassword, verifyPassword, signToken, signTempToken, verifyTempToken, requireAuth,
-         signEnrollmentToken, requireAuthOrEnrollment, mfaRequiredForRole, endSessions } from '../auth.js'
+         signEnrollmentToken, requireAuthOrEnrollment, mfaRequiredForRole, endSessions, refusePaused } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
 import { signInPolicyForEmail, policyForUser } from '../policy.js'
 import { gradeAllowed } from '../requirements.js'
@@ -826,6 +826,7 @@ router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (r
     if (!ok) {
       return res.status(401).json({ error: 'Invalid email or password.' })
     }
+    if (refusePaused(row, res)) return
     // A school can require that its students arrive through its own IdP. The
     // check sits after the password verify on purpose: answering "this account
     // must use SSO" before knowing the password is right would turn the login
@@ -1237,6 +1238,7 @@ router.post('/sync-pin-auth', authLimiter, requireDb, async (req, res) => {
     // Same answer, in the same time, whether or not the account exists (as /login).
     const ok = (await verifyPassword(password, rows[0]?.password_hash)) && rows.length > 0
     if (!ok) return res.status(401).json({ error: 'Invalid email or password.' })
+    if (refusePaused(rows[0], res)) return
 
     // Gate before the PIN is written: a PIN set on a password alone would be
     // a standing second-factor bypass for POST /sync-login. The client

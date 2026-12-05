@@ -140,16 +140,17 @@ function bearer(req) {
 const CUTOFF_TTL_MS = 60 * 1000
 const cutoffCache = new Map()
 
-async function sessionCutoffSeconds(userId) {
+// The cutoff and whether an admin paused the account (#1152), read together.
+async function sessionState(userId) {
   const hit = cutoffCache.get(userId)
-  if (hit && Date.now() - hit.at < CUTOFF_TTL_MS) return hit.seconds
+  if (hit && Date.now() - hit.at < CUTOFF_TTL_MS) return hit
   const { rows } = await query(
-    'SELECT EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff FROM users WHERE id = $1',
+    'SELECT EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused FROM users WHERE id = $1',
     [userId],
   )
-  const seconds = rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0
-  cutoffCache.set(userId, { seconds, at: Date.now() })
-  return seconds
+  const state = { seconds: rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0, paused: !!rows[0]?.paused, at: Date.now() }
+  cutoffCache.set(userId, state)
+  return state
 }
 
 // Signs every existing session for this account out. Call it before issuing
@@ -158,10 +159,27 @@ async function sessionCutoffSeconds(userId) {
 export async function endSessions(userId) {
   const { rows } = await query(
     `UPDATE users SET sessions_valid_after = date_trunc('second', now()) WHERE id = $1
-     RETURNING EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff`,
+     RETURNING EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused`,
     [userId],
   )
-  if (rows[0]) cutoffCache.set(userId, { seconds: Math.floor(Number(rows[0].cutoff)), at: Date.now() })
+  if (rows[0]) cutoffCache.set(userId, { seconds: Math.floor(Number(rows[0].cutoff)), paused: !!rows[0].paused, at: Date.now() })
+}
+
+// After pausing or un-pausing, so the next request reads the new state.
+export function forgetSessionState(userId) {
+  cutoffCache.delete(userId)
+}
+
+// What a paused account is told, at sign-in and on any request.
+export const ACCOUNT_PAUSED_MESSAGE = 'This account is paused, so it can’t sign in right now. If you think this is a mistake, contact us from the Contact page.'
+
+// For sign-in routes: refuse a paused account before handing out a token.
+// Call it only after the password (or other proof) checked out, so it can't
+// be used to find out which addresses are paused.
+export function refusePaused(row, res) {
+  if (!row?.paused_at) return false
+  res.status(403).json({ error: ACCOUNT_PAUSED_MESSAGE, accountPaused: true })
+  return true
 }
 
 // Attaches req.auth = { sub, role, email } when a valid token is present.
@@ -173,7 +191,9 @@ export async function authenticate(req, _res, next) {
   if (payload && payload.purpose) { req.auth = null; return next() }
   if (payload && hasDatabase()) {
     try {
-      if ((payload.iat || 0) < (await sessionCutoffSeconds(payload.sub))) { req.auth = null; return next() }
+      const state = await sessionState(payload.sub)
+      if (state.paused) { req.auth = null; req.authPaused = true; return next() }
+      if ((payload.iat || 0) < state.seconds) { req.auth = null; return next() }
     } catch (error) {
       // A database blip must not sign everyone out; the token itself is valid.
       console.error('session cutoff check failed:', error.message)
@@ -186,6 +206,7 @@ export async function authenticate(req, _res, next) {
 // Gate a route behind a valid token, optionally restricted to roles.
 export function requireAuth(...roles) {
   return (req, res, next) => {
+    if (!req.auth && req.authPaused) return res.status(401).json({ error: ACCOUNT_PAUSED_MESSAGE, accountPaused: true })
     if (!req.auth) return res.status(401).json({ error: 'Authentication required.' })
     if (roles.length && !roles.includes(req.auth.role)) {
       return res.status(403).json({ error: 'Not allowed.' })
