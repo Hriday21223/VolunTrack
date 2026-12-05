@@ -36,6 +36,7 @@ import PasswordInput from '@/components/PasswordInput.jsx'
 import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
+import { adminDownload } from '@/lib/adminDownload.js'
 
 // Opens Google Translate in a new tab (free, no key). Only on the admin's click.
 // "I am a…" from the Contact form (#1137).
@@ -1867,6 +1868,9 @@ export default function Admin() {
               })()}
               <button onClick={exportCsv} className="btn-sm btn-ghost">
                 <Download className="w-3.5 h-3.5 mr-1" /> Export CSV
+              </button>
+              <button onClick={() => adminDownload('/invoices/admin/export', 'voluntrack-invoices.csv').catch((e) => window.alert(e.message))} className="btn-sm btn-ghost">
+                <Download className="w-3.5 h-3.5 mr-1" /> Invoices CSV
               </button>
               <button onClick={() => { setNotifySchoolId(null); setShowNotifyModal(true) }} className="btn-sm btn-ghost">
                 <Bell className="w-3.5 h-3.5 mr-1" /> Notify all schools

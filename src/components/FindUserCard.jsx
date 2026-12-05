@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AdminUserNotes from '@/components/AdminUserNotes.jsx'
-import { Search, KeyRound, ShieldOff, Mail, X, UserRound, PauseCircle, PlayCircle } from 'lucide-react'
+import { Search, KeyRound, ShieldOff, Mail, X, UserRound, PauseCircle, PlayCircle, Download } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
+import { adminDownload } from '@/lib/adminDownload.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/admin/users`
@@ -118,9 +119,14 @@ export default function FindUserCard() {
 
   return (
     <Card>
-      <h3 className="font-display font-semibold text-base flex items-center gap-2 mb-1">
-        <Search className="w-4 h-4 text-brand-600" /> Find a user
-      </h3>
+      <div className="flex items-start justify-between gap-2 mb-1">
+        <h3 className="font-display font-semibold text-base flex items-center gap-2">
+          <Search className="w-4 h-4 text-brand-600" /> Find a user
+        </h3>
+        <button type="button" onClick={() => adminDownload('/admin/users/export', 'voluntrack-users.csv').catch((e) => setError(e.message))} className="btn-ghost btn-sm shrink-0" title="Every account except admins, as a spreadsheet">
+          <Download className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> All accounts (CSV)
+        </button>
+      </div>
       <p className="text-xs text-earth-500 dark:text-earth-400 mb-3">
         Search by name, email or account ID (like VT-USR-4F2K9A, shown in their Settings) to see someone’s account and help them get back in.
       </p>
