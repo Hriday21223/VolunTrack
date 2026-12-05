@@ -35,6 +35,7 @@ import { generateDraft, replyLanguage, topicIn, DRAFT_LANGUAGES } from '@/lib/in
 import PasswordInput from '@/components/PasswordInput.jsx'
 import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
+import FindUserCard from '@/components/FindUserCard.jsx'
 
 // Opens Google Translate in a new tab (free, no key). Only on the admin's click.
 // "I am a…" from the Contact form (#1137).
@@ -2761,6 +2762,7 @@ export default function Admin() {
         </div>
       ) : tab === 'users' ? (
         <div className="space-y-6">
+          <FindUserCard isMain={!!access?.isMain} />
           <AdminTeamCard />
           {canArea('test_accounts') && <TestAccountsCard />}
           <div className="flex items-center justify-between gap-3">

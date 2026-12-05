@@ -35,7 +35,7 @@ const MAX_ADMINS = 10
 
 // The caller must be the main admin. Checked against the database email, not
 // the token's, so an old token can't outlive an email change.
-async function requireMainAdmin(req, res, next) {
+export async function requireMainAdmin(req, res, next) {
   try {
     const { rows } = await query('SELECT email FROM users WHERE id = $1 AND role = $2', [req.auth.sub, 'admin'])
     const email = String(rows[0]?.email || '').toLowerCase()

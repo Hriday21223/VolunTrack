@@ -1,0 +1,254 @@
+import express from 'express'
+import rateLimit from 'express-rate-limit'
+import validator from 'validator'
+import { query, hasDatabase } from '../db.js'
+import { requireAuth, hashPassword, endSessions, mfaRequiredForRole } from '../auth.js'
+import { perPersonKey } from '../rateKey.js'
+import { generateNumericCode } from '../ids.js'
+import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
+import { escapeHtml } from '../html.js'
+import { requireMainAdmin } from './adminTeam.js'
+
+// Admin → Users → Find a user (#1150). Look one person up by name or email
+// and help with their account. Any admin with the Users area can search, open
+// an account and email a password-reset code. Turning off two-step sign-in and
+// changing the email address hand the account to whoever holds the inbox, so
+// only the main admin can do those, and the person is always emailed about
+// it. Admin accounts are left alone here: the Admin team card manages them.
+// Every request lands in the admin activity log (adminActivity.js).
+const router = express.Router()
+
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const actionLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many account changes. Please try again later.' } })
+
+function requireDb(_req, res, next) {
+  if (!hasDatabase()) return res.status(503).json({ error: 'Server database is not configured.' })
+  next()
+}
+
+export const RESET_CODE_MINUTES = 60
+const SEARCH_LIMIT = 20
+
+function siteUrl() {
+  return (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')
+}
+
+// LIKE treats % and _ as wildcards; a search for "a_b" means those letters.
+export function likePattern(text) {
+  return `%${String(text).replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+}
+
+async function loadTarget(req, res) {
+  const { rows } = await query('SELECT * FROM users WHERE id = $1', [String(req.params.id || '')])
+  const row = rows[0]
+  if (!row) { res.status(404).json({ error: 'No account with that ID.' }); return null }
+  if (row.role === 'admin') { res.status(403).json({ error: 'Admin accounts are managed in the Admin team card.' }); return null }
+  return row
+}
+
+// GET /api/admin/users?q= — up to 20 accounts whose name or email contains q.
+router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const q = String(req.query.q || '').trim()
+  if (q.length < 2) return res.json({ users: [] })
+  if (q.length > 100) return res.status(400).json({ error: 'That search is too long.' })
+  try {
+    const { rows } = await query(
+      `SELECT u.id, u.name, u.email, u.role, u.created_at, s.name AS school_name, o.name AS org_name
+         FROM users u
+         LEFT JOIN schools s ON s.id = u.school_id
+         LEFT JOIN organizations o ON o.id = u.organization_id
+        WHERE u.email ILIKE $1 OR u.name ILIKE $1
+        ORDER BY (LOWER(u.email) = LOWER($2)) DESC, u.created_at DESC
+        LIMIT ${SEARCH_LIMIT}`,
+      [likePattern(q), q],
+    )
+    return res.json({
+      users: rows.map((r) => ({
+        id: r.id, name: r.name, email: r.email, role: r.role, createdAt: r.created_at,
+        place: r.school_name || r.org_name || null,
+      })),
+    })
+  } catch (error) {
+    console.error('admin user search failed:', error)
+    return res.status(500).json({ error: 'Could not search accounts.' })
+  }
+})
+
+// GET /api/admin/users/:id — one account, with what an admin needs to help.
+router.get('/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT u.*, s.name AS school_name, o.name AS org_name,
+              (SELECT MAX(last_seen) FROM known_devices d WHERE d.user_id = u.id) AS last_seen,
+              (SELECT COUNT(*) FROM passkeys p WHERE p.user_id = u.id)::int AS passkey_count,
+              (SELECT COUNT(*) FROM logs l WHERE l.user_id = u.id)::int AS log_count,
+              (SELECT COALESCE(SUM(hours), 0) FROM logs l WHERE l.user_id = u.id AND l.verification_status <> 'rejected') AS hours
+         FROM users u
+         LEFT JOIN schools s ON s.id = u.school_id
+         LEFT JOIN organizations o ON o.id = u.organization_id
+        WHERE u.id = $1`,
+      [String(req.params.id || '')],
+    )
+    const r = rows[0]
+    if (!r) return res.status(404).json({ error: 'No account with that ID.' })
+    return res.json({
+      user: {
+        id: r.id,
+        name: r.name,
+        email: r.email,
+        role: r.role,
+        isAdmin: r.role === 'admin',
+        school: r.school_name || null,
+        organization: r.org_name || null,
+        grade: r.grade || null,
+        createdAt: r.created_at,
+        lastSeen: r.last_seen || null,
+        signInWith: r.auth_provider || 'password',
+        hasPassword: !!r.password_hash,
+        signupPlatform: r.signup_platform || null,
+        language: r.language || 'en',
+        under13: !!r.under_13,
+        parentalConsent: r.parental_consent_status || null,
+        postingSuspended: !!r.posting_suspended_at,
+        twoStep: {
+          authenticator: !!r.totp_enabled,
+          emailCodes: !!r.email_otp_enabled,
+          passkeys: r.passkey_count,
+          backupCodes: !!r.backup_codes,
+          lockedUntil: r.totp_locked_until && new Date(r.totp_locked_until) > new Date() ? r.totp_locked_until : null,
+        },
+        hours: Number(r.hours) || 0,
+        entries: r.log_count,
+      },
+    })
+  } catch (error) {
+    console.error('admin user read failed:', error)
+    return res.status(500).json({ error: 'Could not open that account.' })
+  }
+})
+
+// POST /api/admin/users/:id/reset-password — email them a one-time code for
+// the Reset password page. Their password keeps working until they use it.
+router.post('/:id/reset-password', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    if (row.auth_provider === 'sso') {
+      return res.status(400).json({ error: "This account signs in through their school, so it has no VolunTrack password. Their school resets it." })
+    }
+    const devLog = !hasEmail() && process.env.NODE_ENV !== 'production'
+    if (!hasEmail() && !devLog) return res.status(503).json({ error: 'Email is not set up, so the code cannot be sent.' })
+    const code = generateNumericCode(6)
+    await query(
+      `UPDATE users SET reset_code_hash = $1, reset_code_expires_at = now() + make_interval(mins => $2), reset_code_attempts = 0
+        WHERE id = $3`,
+      [await hashPassword(code), RESET_CODE_MINUTES, row.id],
+    )
+    // @test.com is a real domain someone else owns: never mail it.
+    if (devLog || String(row.email).toLowerCase().endsWith('@test.com')) {
+      if (process.env.NODE_ENV !== 'production') console.log(`[dev] admin reset code for ${forLog(row.email)}: ${code}`)
+      return res.json({ ok: true, sentTo: row.email, notEmailed: true })
+    }
+    const link = `${siteUrl()}/reset-password`
+    const sent = await sendEmail({
+      to: row.email,
+      priority: 'high',
+      subject: 'Reset your VolunTrack password',
+      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
+<p>The VolunTrack team sent you this so you can choose a new password. Your code is:</p>
+<p style="font-size:28px;font-weight:600;letter-spacing:0.2em;">${code}</p>
+<p>Open <a href="${link}">${link}</a>, enter your email, this code and a new password. The code works once and expires in ${RESET_CODE_MINUTES} minutes.</p>
+<p>If you didn't ask us for help, you can ignore this email. Your password stays the same.</p>
+${emailFooterHtml()}`,
+    })
+    if (!sent.sent) return res.status(502).json({ error: 'The email could not be sent. Try again in a minute.' })
+    return res.json({ ok: true, sentTo: row.email })
+  } catch (error) {
+    console.error('admin reset password failed:', error)
+    return res.status(500).json({ error: 'Could not send the reset code.' })
+  }
+})
+
+// POST /api/admin/users/:id/two-step-off — for someone who lost the phone
+// their sign-in codes come from. Removes every second step and signs them out
+// everywhere. Roles that must use two-step get 7 days to set it up again.
+router.post('/:id/two-step-off', actionLimiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    const rearm = mfaRequiredForRole(row.role) && row.auth_provider !== 'sso'
+    await query('DELETE FROM passkeys WHERE user_id = $1', [row.id])
+    await query('DELETE FROM email_otp_codes WHERE user_id = $1', [row.id]).catch(() => {})
+    await query(
+      `UPDATE users
+          SET totp_enabled = false, totp_secret = NULL, totp_last_step = NULL, backup_codes = NULL,
+              email_otp_enabled = false, totp_failed_attempts = 0, totp_locked_until = NULL,
+              mfa_required_at = CASE WHEN $2 THEN now() + interval '7 days' ELSE NULL END
+        WHERE id = $1`,
+      [row.id, rearm],
+    )
+    await endSessions(row.id)
+    if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
+      to: row.email,
+      priority: 'high',
+      subject: 'Two-step sign-in was turned off on your VolunTrack account',
+      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
+<p>The VolunTrack team turned off two-step sign-in on your account, as you asked. Your authenticator app, email codes, passkeys and backup codes no longer work, and you were signed out everywhere. Sign in with your password.</p>
+${rearm ? '<p>Your account needs two-step sign-in, so please set it up again within 7 days under Settings → Security.</p>' : '<p>We recommend turning it back on under Settings → Security.</p>'}
+<p>If you didn't ask for this, contact us right away: <a href="${siteUrl()}/contact">${siteUrl()}/contact</a></p>
+${emailFooterHtml()}`,
+    }).catch((error) => console.error('two-step off notice failed:', error))
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('admin two-step off failed:', error)
+    return res.status(500).json({ error: 'Could not turn off two-step sign-in.' })
+  }
+})
+
+// PUT /api/admin/users/:id/email { email } — for someone who can't get into
+// their old inbox. Both addresses are told, and they're signed out.
+router.put('/:id/email', actionLimiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  const raw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  if (!raw || raw.length > 254 || !validator.isEmail(raw)) return res.status(400).json({ error: 'Enter a valid email address.' })
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    if (row.auth_provider === 'sso') {
+      return res.status(400).json({ error: "This account's email comes from their school's sign-in. Their school changes it." })
+    }
+    if (raw === String(row.email).toLowerCase()) return res.status(400).json({ error: 'That is already their email address.' })
+    try {
+      await query('UPDATE users SET email = $1 WHERE id = $2', [raw, row.id])
+    } catch (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Another account already uses that email.' })
+      throw error
+    }
+    await query('DELETE FROM email_change_codes WHERE user_id = $1', [row.id]).catch(() => {})
+    await endSessions(row.id)
+    const name = escapeHtml(row.name || 'there')
+    const contact = `${siteUrl()}/contact`
+    const mailable = (a) => !String(a).toLowerCase().endsWith('@test.com')
+    if (mailable(row.email)) sendEmail({
+      to: row.email,
+      subject: 'Your VolunTrack email address was changed',
+      html: `<p>Hi ${name},</p>
+<p>The VolunTrack team changed the email address on your account to <strong>${escapeHtml(raw)}</strong>, as you asked. From now on, sign in and get emails there.</p>
+<p>If you didn't ask for this, contact us right away: <a href="${contact}">${contact}</a></p>
+${emailFooterHtml()}`,
+    }).catch((error) => console.error('admin email change notice (old) failed:', error))
+    if (mailable(raw)) sendEmail({
+      to: raw,
+      subject: 'This is now your VolunTrack email',
+      html: `<p>Hi ${name},</p>
+<p>The VolunTrack team moved your account to this email address. Sign in at <a href="${siteUrl()}/login">${siteUrl()}/login</a> with this address and your password.</p>
+<p>If this isn't your account, contact us: <a href="${contact}">${contact}</a></p>
+${emailFooterHtml()}`,
+    }).catch((error) => console.error('admin email change notice (new) failed:', error))
+    return res.json({ ok: true, email: raw })
+  } catch (error) {
+    console.error('admin email change failed:', error)
+    return res.status(500).json({ error: 'Could not change the email.' })
+  }
+})
+
+export default router
