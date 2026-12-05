@@ -26,6 +26,14 @@ const SYNONYMS = {
   badge: ['badge'], goal: ['goal'], streak: ['streak'], bug: ['bug'], broken: ['bug'],
   code: ['code', 'join'], charge: ['price'], expensive: ['price'], plan: ['plan', 'price'],
   approve: ['approve', 'supervisor', 'verif'], signed: ['sign', 'supervisor'], forgot: ['password', 'reset'], forget: ['password', 'reset'],
+  // Newcomer questions (#1182).
+  voluntrack: ['app'], permission: ['parent', '13', 'consent'], consent: ['parent', '13'],
+  '8': ['13'], '9': ['13'], '10': ['13'], '11': ['13'], '12': ['13'], young: ['13'], age: ['13', 'age'],
+  stop: ['turn', 'off'], unsubscribe: ['turn', 'off', 'email'], spam: ['email'],
+  switch: ['mov', 'new', 'school'], transf: ['mov', 'new', 'school'],
+  pvsa: ['president', 'award'], support: ['contact', 'help'], help: ['contact'],
+  offline: ['internet', 'offline'], internet: ['internet', 'offline'], wifi: ['internet'],
+  co: ['more', 'one', 'person', 'manage'], attendance: ['attendance', 'present', 'check'],
   info: ['data', 'private'], information: ['data', 'private'], secure: ['private', 'secure'],
 }
 
@@ -36,6 +44,8 @@ const SYNONYMS = {
 const AUDIENCE_WORDS = {
   school: /\b(advisers?|school account|as a school|co-?admins?|counselors?|principal|roster|whole class|our school|club assignments|partner nonprofits|district website|seniors)\b/i,
   organizer: /\b(task makers?|my volunteers|let volunteers|my tasks|organizer ask|run the same task|thank my volunteers|supervise many)\b/i,
+  // Student-only wording, so "approve hours" from a school finds the adviser answer (#1182).
+  student: /\b(get my hours approved|sign up as a student)\b/i,
   parent: /\bmy (young )?(child|kid|son|daughter)(ren|s|'s|s')?(?![a-z])/i,
 }
 export function audienceOf(question) {
@@ -140,6 +150,11 @@ export function ask(index, question, { role } = {}) {
     // in the answer's own question, at least two of the typed words must match.
     if (!covered && typed.filter((w) => hit(d.a, w) || (SYNONYMS[w] || []).some((x) => hit(d.a, x))).length < 2) continue
     score *= 1 + covered
+    // …and the other way: how much of that question was asked. A short title
+    // asked word for word ("What is VolunTrack?") beats a long one that only
+    // shares a word with it (#1182).
+    const asks = [...d.q].filter((t) => query.has(t)).length / (d.q.size || 1)
+    score *= 1 + asks / 2
     // Written for another kind of account, and the question isn't about them.
     if (d.audience && d.audience !== viewer && d.audience !== asked) score *= 0.6
     scored.push({ item: d.item, score, matched })

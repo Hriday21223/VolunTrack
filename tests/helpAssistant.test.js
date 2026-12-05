@@ -51,3 +51,49 @@ test('help assistant: one rare word deep in an answer is not an answer (#1180)',
   assert.equal(ask(index, 'can my dog come with me to the zoo trip', { role: 'student' }).kind, 'none')
   assert.equal(ask(index, 'how do i upgrade my club', { role: 'school' }).kind, 'answers')
 })
+
+// Questions a newcomer asks in their own words (#1182): each gets the answer
+// written for it.
+test('help assistant: newcomer questions find their answers (#1182)', () => {
+  const cases = {
+    'what is voluntrack': 'What is VolunTrack?',
+    'is this app free': 'Is VolunTrack free?',
+    'how do i sign up': 'How do I sign up as a student?',
+    'im 12 can i use it': null,
+    'does babysitting count': 'What counts as volunteer hours?',
+    'how many hours do i need': 'How many volunteer hours do I need?',
+    'how do i log hours': 'How do I log my volunteer hours?',
+    'how do i get my hours approved': 'How do I get my hours approved?',
+    'can i edit my hours after submitting': 'Can I edit my hours after I log them?',
+    'why were my hours rejected': 'Why were my hours rejected?',
+    'how do i cancel my spot': 'How do I cancel my spot at an event?',
+    'what is a waitlist': 'What is a waitlist?',
+    'check in at an event': 'How do I check in at an event?',
+    'i forgot my password': 'I forgot my password.',
+    'how do i change my email': 'How do I change my email?',
+    'how do i delete my account': 'How do I delete my account?',
+    'how do i stop getting emails': 'How do I turn off emails?',
+    'how do i change the language': 'How do I change the language?',
+    'i switched schools': 'I moved to a new school. What do I do?',
+    'my school isnt on here': 'My school isn\'t on VolunTrack. Can I still use it?',
+    'how do i message my school': 'How do I message my school?',
+    'what is a streak': 'What is a weekly streak?',
+    'how do i get a certificate': 'How do I get a certificate of my hours?',
+    'what is pvsa': 'What is the President\'s Volunteer Service Award?',
+    'how do i contact support': 'How do I contact VolunTrack?',
+    'why is the app so slow': 'Why is VolunTrack slow sometimes?',
+    'does it work offline': 'Can I use VolunTrack without internet?',
+    'my account is inactive': 'My account says it\'s inactive. What do I do?',
+    'what is a passkey': 'How do I use a passkey?',
+    'how do i add students': 'As a school, how do I add students?',
+    'how do i post an event': 'How do I post a volunteer event?',
+    'can people sign up without an account': 'Can people sign up for my event without an account?',
+    'take attendance at my event': 'How do I take attendance at my event?',
+    'add a co-adviser': 'Can more than one person manage a school account?',
+  }
+  for (const [q, want] of Object.entries(cases)) {
+    const got = top(q, 'student')
+    if (want) assert.equal(got, want, q)
+    else assert.match(got, /under 13/i, q)
+  }
+})
