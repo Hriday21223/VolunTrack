@@ -17,7 +17,7 @@ export const AREAS = {
   reports: 'Reported tasks',
   announcements: 'Announcements',
   settings: 'Site settings',
-  users: 'Users (sign-up numbers)',
+  users: 'Users (find a user, sign-up numbers)',
   test_accounts: 'Sign in as a test account',
   api: 'API',
   blueprint: 'Blueprint',
@@ -50,6 +50,7 @@ const RULES = [
   [/^\/settings\/(email|office-hours)/, 'settings'],
   [/^\/parent\/admin/, 'settings'],
   [/^\/stats\/admin/, 'users'],
+  [/^\/admin\/users/, 'users'],
   [/^\/admin\/test-accounts/, 'test_accounts'],
   [/^\/status\/routes/, 'api'],
 ]
