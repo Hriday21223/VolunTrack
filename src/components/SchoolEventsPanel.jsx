@@ -7,7 +7,7 @@ import { EVENT_TIME_ZONES, utcToZoned, isUpcoming } from '@schoolEvents'
 // Loaded only when opened, with the PowerPoint maker behind it (#1069).
 const EventSlidesPreview = lazy(() => import('@/components/EventSlidesPreview.jsx'))
 
-// Admin → Invites → Events for schools (#995). Sessions VolunTrack runs for
+// Admin → Events → Events for schools (#995). Sessions VolunTrack runs for
 // school staff and organizations. The public /events page and the banner on
 // the home and For schools pages show the next published one while it's
 // coming up. Admin-only, so English.

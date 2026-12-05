@@ -237,7 +237,7 @@ export default function EventCheckinDesk() {
     <div className="min-h-screen bg-[#0B1A12] text-[#EEF3EC]">
       <header className="sticky top-0 z-10 bg-[#0B1A12]/95 backdrop-blur border-b border-white/10">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link to="/admin/invites" className="p-2 -ml-2 rounded-lg hover:bg-white/10" aria-label="Back to the admin panel"><ArrowLeft className="w-5 h-5" /></Link>
+          <Link to="/admin/events" className="p-2 -ml-2 rounded-lg hover:bg-white/10" aria-label="Back to the admin panel"><ArrowLeft className="w-5 h-5" /></Link>
           <div className="min-w-0 flex-1">
             <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-amber-300">{online ? 'Online check-in' : 'Check-in'}</p>
             <h1 className="font-bold leading-tight truncate">{ev?.title || 'Loading…'}</h1>
