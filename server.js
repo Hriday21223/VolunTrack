@@ -24,6 +24,7 @@ import adminApprovalsRoutes from './server/routes/adminApprovals.js'
 import { maintenanceGuard } from './server/maintenance.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
+import schoolChatRoutes from './server/routes/schoolChat.js'
 import { adminActivityLogger } from './server/adminActivity.js'
 import { adminPermissionGuard } from './server/adminPermissions.js'
 import authSsoRoutes from './server/routes/authSso.js'
@@ -233,6 +234,7 @@ app.use('/api/admin/summary', adminSummaryRoutes)
 app.use('/api/admin/approvals', adminApprovalsRoutes)
 app.use('/api/email-events', emailEventsRoutes)
 app.use('/api/help-desk', helpDeskRoutes)
+app.use('/api/school-chat', schoolChatRoutes)
 // Organizer profiles; ahead of /api/school, which has no /organizers routes.
 app.use('/api/school/organizers', organizerProfileRoutes)
 app.use('/api/school', schoolRoutes)

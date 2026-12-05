@@ -371,7 +371,7 @@ router.post('/join', limiter, requireDb, requireAuth('student'), async (req, res
     if (rows.length === 0) return res.status(404).json({ error: 'No school found with that code.' })
     const target = rows[0]
 
-    const { rows: meRows } = await query('SELECT school_id, email, grade FROM users WHERE id = $1', [req.auth.sub])
+    const { rows: meRows } = await query('SELECT school_id, email, grade, student_id_number FROM users WHERE id = $1', [req.auth.sub])
     const currentSchoolId = meRows[0]?.school_id || null
 
     // A school may restrict which email domains can join it — the code alone
@@ -397,14 +397,25 @@ router.post('/join', limiter, requireDb, requireAuth('student'), async (req, res
     // set for good once the student is linked (applyRosterGrade below).
     const roster = await rosterEntry(target.id, meRows[0]?.email)
     const fromRoster = roster?.grade ? rosterGrade(targetPolicy?.policy, roster.grade) : null
-    if (targetPolicy && !fromRoster && !gradeAllowed(targetPolicy.policy, meRows[0]?.grade)) {
-      const picked = req.body?.grade ? gradeKey(String(req.body.grade)) : null
-      const grades = schoolGrades(targetPolicy.policy)
-      if (!picked || !grades.includes(picked)) {
-        return res.status(400).json({ error: `Pick your grade at ${target.name}.`, needsGrade: true, grades, schoolName: target.name })
-      }
-      await query('UPDATE users SET grade = $1 WHERE id = $2', [picked, req.auth.sub])
+    // A school can also ask for its student ID number (#1174). Both are asked
+    // together, so the student fills in one form.
+    const needGrade = targetPolicy && !fromRoster && !gradeAllowed(targetPolicy.policy, meRows[0]?.grade)
+    const picked = req.body?.grade ? gradeKey(String(req.body.grade)) : null
+    const grades = needGrade ? schoolGrades(targetPolicy.policy) : null
+    const gradeMissing = needGrade && (!picked || !grades.includes(picked))
+    const needId = targetPolicy?.policy?.signIn?.requireStudentId && !String(meRows[0]?.student_id_number || '').trim()
+    const typedId = String(req.body?.studentIdNumber || '').trim()
+    const idMissing = needId && (!typedId || typedId.length > 40)
+    if (gradeMissing || idMissing) {
+      return res.status(400).json({
+        error: gradeMissing ? `Pick your grade at ${target.name}.` : `${target.name} needs your school ID number.`,
+        ...(gradeMissing ? { needsGrade: true, grades } : {}),
+        ...(idMissing ? { needsStudentId: true } : {}),
+        schoolName: target.name,
+      })
     }
+    if (needGrade) await query('UPDATE users SET grade = $1 WHERE id = $2', [picked, req.auth.sub])
+    if (needId) await query('UPDATE users SET student_id_number = $1 WHERE id = $2', [typedId, req.auth.sub])
 
     // First join links immediately — that is the documented flow, and there is
     // no existing school whose roster the student is leaving.
@@ -669,7 +680,7 @@ router.post('/students/:id/reactivate', limiter, requireDb, requireAuth('school'
   try {
     const st = await inactiveStudentHere(req)
     if (!st) return res.status(404).json({ error: 'Student not found.' })
-    const r = await reactivateWithPin(st.id, req.body?.pin)
+    const r = await reactivateWithPin(st.id, req.body?.pin, req.body?.studentIdNumber)
     if (!r.ok) return res.status(r.status).json({ error: r.error })
     recordAudit(req, { action: AUDIT.STUDENT_REACTIVATED, subjectUserId: st.id, schoolId: st.schoolId })
     return res.json({ ok: true })

@@ -2647,6 +2647,39 @@ export async function initSchema() {
       )
     `)
   } catch (error) { console.error('admin team tables failed:', error.message) }
+  // Messages with your school (#1174, server/schoolChat.js): one chat per
+  // student per school, between the student and the school's admins and
+  // co-admins. *_read_at drive the unread dots on each side. Kept 365 days.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS school_chats (
+        id              TEXT PRIMARY KEY,
+        school_id       TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        student_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status          TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
+        student_read_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        school_read_at  TIMESTAMPTZ,
+        last_student_at TIMESTAMPTZ,
+        last_school_at  TIMESTAMPTZ,
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (school_id, student_id)
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_school_chats_school ON school_chats(school_id, updated_at DESC)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS school_chat_messages (
+        id         TEXT PRIMARY KEY,
+        chat_id    TEXT NOT NULL REFERENCES school_chats(id) ON DELETE CASCADE,
+        sender     TEXT NOT NULL CHECK (sender IN ('student','school')),
+        sender_id  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        body       TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_school_chat_messages ON school_chat_messages(chat_id, created_at)')
+  } catch (error) { console.error('school chat tables failed:', error.message) }
+
   // Live help desk (#1128): a visitor or signed-in person chats with the
   // admin team from the help box. token_hash is the visitor's credential
   // (sha256 of a random token kept on their device); help_answers are

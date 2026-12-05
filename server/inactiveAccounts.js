@@ -167,7 +167,7 @@ ${emailFooterHtml(language)}`,
 // email: the school's name, or null for our team ("The VolunTrack team").
 export async function sendReactivatePin(userId, who) {
   const devLog = !hasEmail() && process.env.NODE_ENV !== 'production'
-  const { rows: [u] } = await query('SELECT id, name, email, language, inactive_at FROM users WHERE id = $1', [String(userId)])
+  const { rows: [u] } = await query('SELECT id, name, email, language, inactive_at, role, school_id, student_id_number FROM users WHERE id = $1', [String(userId)])
   if (!u) return { status: 404, error: 'No account with that ID.' }
   if (!u.inactive_at) return { status: 409, error: 'This account isn’t inactive.' }
   if (!u.email) return { status: 400, error: 'This account has no email address to send a PIN to.' }
@@ -189,14 +189,25 @@ export async function sendReactivatePin(userId, who) {
       return { status: 502, error: 'The PIN email couldn’t be sent. Try again in a few minutes.' }
     }
   }
-  return { ok: true, sentTo: u.email }
+  return { ok: true, sentTo: u.email, needsStudentId: !!idNumberOf(u) }
 }
 
 // Checks the PIN and, when it matches, makes the account active and emails
 // them. → { ok: true } or { status, error }.
-export async function reactivateWithPin(userId, pin) {
+// A student linked to a school who saved a school ID number (#1174) must
+// also give it, so whoever helps can check it against what they say.
+const idKey = (v) => String(v || '').toLowerCase().replace(/[\s-]/g, '')
+function idNumberOf(u) {
+  return u?.role === 'student' && u.school_id && idKey(u.student_id_number) ? idKey(u.student_id_number) : null
+}
+export const studentIdMatches = (saved, typed) => !idKey(saved) || idKey(saved) === idKey(typed)
+
+export async function reactivateWithPin(userId, pin, studentIdNumber) {
   const code = String(pin || '').replace(/\D/g, '')
   if (code.length !== 6) return { status: 400, error: 'Type the 6-digit PIN they read out to you.' }
+  const { rows: [who] } = await query('SELECT role, school_id, student_id_number FROM users WHERE id = $1', [String(userId)])
+  const savedId = idNumberOf(who)
+  if (savedId && !String(studentIdNumber || '').trim()) return { status: 400, error: 'Type their school ID number too. Ask them for it.', needsStudentId: true }
   // The try is counted in the same UPDATE, so guesses in parallel can't beat the limit.
   const { rows: [u] } = await query(
     `UPDATE users SET reactivate_code_tries = reactivate_code_tries + 1
@@ -206,6 +217,11 @@ export async function reactivateWithPin(userId, pin) {
     [String(userId)],
   )
   if (!u) return { status: 409, error: 'There’s no PIN waiting for this account (it expired or had too many wrong tries). Email them a new one.' }
+  // A wrong ID number uses up a try, like a wrong PIN.
+  if (savedId && idKey(studentIdNumber) !== savedId) {
+    const left = PIN_TRIES - u.reactivate_code_tries
+    return { status: 400, error: left > 0 ? `That school ID number doesn’t match the one on their account. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That school ID number doesn’t match, and that was the last try. Email them a new PIN.' }
+  }
   if (!(await bcrypt.compare(code, u.reactivate_code_hash))) {
     const left = PIN_TRIES - u.reactivate_code_tries
     return { status: 400, error: left > 0 ? `That PIN isn’t right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That PIN isn’t right, and that was the last try. Email them a new one.' }

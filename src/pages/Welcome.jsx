@@ -1,4 +1,4 @@
-import GradePicker from '@/components/GradePicker.jsx'
+import GradePicker, { joinExtras } from '@/components/GradePicker.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Award, CalendarDays, Check, GraduationCap, Hash, School, Sparkles, Target } from 'lucide-react'
@@ -51,7 +51,7 @@ export default function Welcome() {
 
   // A school that set its grades asks for one (#581).
   const [gradeAsk, setGradeAsk] = useState(null)
-  const joinSchool = async (code, grade = null) => {
+  const joinSchool = async (code, extra = null) => {
     const pin = String(code || '').trim()
     if (!pin) return
     setJoin({ status: 'busy', message: '' })
@@ -60,10 +60,10 @@ export default function Welcome() {
       const res = await fetch(`${apiUrl}/school/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ pin, ...(grade ? { grade } : {}) }),
+        body: JSON.stringify({ pin, ...joinExtras(extra) }),
       })
       const data = await res.json().catch(() => ({}))
-      if (data.needsGrade) { setGradeAsk({ pin, grades: data.grades || [], schoolName: data.schoolName }); setJoin({ status: 'idle', message: '' }); return }
+      if (data.needsGrade || data.needsStudentId) { setGradeAsk({ pin, grades: data.grades || [], schoolName: data.schoolName, needsGrade: !!data.needsGrade, needsStudentId: !!data.needsStudentId }); setJoin({ status: 'idle', message: '' }); return }
       setGradeAsk(null)
       // 409 means this account is already on that school's roster — the
       // outcome the student wanted, so it reads as success.
@@ -218,7 +218,7 @@ export default function Welcome() {
                 </div>
               ) : (
                 gradeAsk ? (
-                  <GradePicker grades={gradeAsk.grades} schoolName={gradeAsk.schoolName} busy={join.status === 'busy'} onPick={(g) => joinSchool(gradeAsk.pin, g)} />
+                  <GradePicker grades={gradeAsk.grades} schoolName={gradeAsk.schoolName} needsGrade={gradeAsk.needsGrade} needsStudentId={gradeAsk.needsStudentId} busy={join.status === 'busy'} onPick={(x) => joinSchool(gradeAsk.pin, x)} />
                 ) : (
                 <form onSubmit={(e) => { e.preventDefault(); joinSchool(schoolCode) }} className="space-y-3">
                   {join.status === 'error' && (

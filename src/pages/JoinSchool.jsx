@@ -1,4 +1,4 @@
-import GradePicker from '@/components/GradePicker.jsx'
+import GradePicker, { joinExtras } from '@/components/GradePicker.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { School, Loader2, CheckCircle2, ArrowRight, Clock } from 'lucide-react'
@@ -52,16 +52,16 @@ export default function JoinSchool() {
 
   // A school that set its grades asks for one (#581).
   const [gradeAsk, setGradeAsk] = useState(null)
-  const doJoin = async (grade = null) => {
+  const doJoin = async (extra = null) => {
     setJoin({ status: 'busy', message: '' })
     try {
       const res = await fetch(`${apiUrl}/school/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
-        body: JSON.stringify({ pin: code, ...(grade ? { grade } : {}) }),
+        body: JSON.stringify({ pin: code, ...joinExtras(extra) }),
       })
       const data = await res.json().catch(() => ({}))
-      if (data.needsGrade) { setGradeAsk({ grades: data.grades || [], schoolName: data.schoolName }); setJoin({ status: 'idle', message: '' }); return }
+      if (data.needsGrade || data.needsStudentId) { setGradeAsk({ grades: data.grades || [], schoolName: data.schoolName, needsGrade: !!data.needsGrade, needsStudentId: !!data.needsStudentId }); setJoin({ status: 'idle', message: '' }); return }
       setGradeAsk(null)
       if (res.status === 409) { setJoin({ status: 'linked', message: '' }); return }
       if (!res.ok) throw new Error(data.error || tr('Could not join that school.'))
@@ -158,7 +158,7 @@ export default function JoinSchool() {
           {join.status === 'error' && <p className="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">{join.message}</p>}
           <div className="mt-6">
             {gradeAsk ? (
-              <GradePicker grades={gradeAsk.grades} schoolName={gradeAsk.schoolName} busy={join.status === 'busy'} onPick={(g) => doJoin(g)} />
+              <GradePicker grades={gradeAsk.grades} schoolName={gradeAsk.schoolName} needsGrade={gradeAsk.needsGrade} needsStudentId={gradeAsk.needsStudentId} busy={join.status === 'busy'} onPick={(x) => doJoin(x)} />
             ) : (
             <button type="button" className="btn-primary" onClick={() => doJoin()} disabled={join.status === 'busy'}>
               {join.status === 'busy' ? <><Loader2 className="w-4 h-4 animate-spin" /> {tr('Joining…')}</> : tr('Join {school}', { school: school.name })}

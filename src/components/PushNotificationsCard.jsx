@@ -13,16 +13,17 @@ const GROUPS = [
   { key: 'tasks', label: () => tr('Volunteer tasks'), help: () => tr('Sign-ups approved, a waitlist spot, new tasks, answers, thank-you notes.') },
   { key: 'family', label: () => tr('Family'), help: () => tr('Cheers from a parent, and tasks waiting for a parent’s OK.') },
   { key: 'reminders', label: () => tr('Reminders'), help: () => tr('Deadlines coming up and reminders to log hours.') },
+  { key: 'messages', label: () => tr('Messages with your school'), help: () => tr('A new message from your school, or from a student.') },
 ]
 
 // Which switches each kind of account sees (#829): only the notices it can
 // actually get. Hidden groups stay on server-side (cleanPrefs defaults to on).
 const GROUPS_FOR_ROLE = {
-  student: ['hours', 'tasks', 'family', 'reminders'],
+  student: ['hours', 'tasks', 'family', 'reminders', 'messages'],
   volunteer: ['hours', 'tasks'],
   parent: ['family', 'hours'],
-  school: ['tasks'],
-  school_staff: ['tasks'],
+  school: ['tasks', 'messages'],
+  school_staff: ['tasks', 'messages'],
   org: ['tasks'],
 }
 

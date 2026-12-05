@@ -1,4 +1,4 @@
-import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, Download, Handshake, UserPlus } from 'lucide-react'
+import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus } from 'lucide-react'
 import { schoolLock } from '@/lib/schoolLock.js'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { cn } from '@/utils/cn.js'
@@ -19,7 +19,7 @@ const SCHOOL_SECTIONS = [
   { to: `${SCHOOL_BASE}/students`, section: `${SCHOOL_BASE}/students`, label: 'Students', icon: Users, tour: 'tab-students' },
   { to: `${SCHOOL_BASE}/volunteer`, section: `${SCHOOL_BASE}/volunteer`, label: 'Volunteer', icon: ClipboardList },
   { to: `${SCHOOL_BASE}/setup`, section: `${SCHOOL_BASE}/setup`, label: 'School setup', icon: ShieldCheck, tour: 'tab-staff', mainAdminOnly: true },
-  { to: `${SCHOOL_BASE}/messages`, section: `${SCHOOL_BASE}/messages`, label: 'Announcements', icon: Megaphone, tour: 'tab-chat' },
+  { to: `${SCHOOL_BASE}/messages`, section: `${SCHOOL_BASE}/messages`, label: 'Messages', icon: MessagesSquare, tour: 'tab-chat' },
 ]
 const ORG_SECTIONS = [
   { to: ORG_BASE, section: `${ORG_BASE}/schools`, home: true, label: 'Schools', icon: School, tour: 'org-schools-tab' },
