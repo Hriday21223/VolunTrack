@@ -45,6 +45,9 @@ export async function accountSummary(userId) {
     parentalConsent: r.parental_consent_status || null,
     postingSuspended: !!r.posting_suspended_at,
     paused: r.paused_at ? { at: r.paused_at, reason: r.paused_reason || null, by: r.paused_by_name || null } : null,
+    lastActive: r.last_active_at || null,
+    inactive: r.inactive_at ? { at: r.inactive_at } : null,
+    goingInactive: !r.inactive_at && r.inactive_warning_stage ? { on: r.inactive_deadline, warnings: r.inactive_warning_stage } : null,
     twoStep: {
       authenticator: !!r.totp_enabled,
       emailCodes: !!r.email_otp_enabled,

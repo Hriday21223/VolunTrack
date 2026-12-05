@@ -4196,4 +4196,11 @@ export default {
   "Thanks for telling us!": "Спасибо, что рассказали!",
   "Your account ID": "ID вашего аккаунта",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "Если обратитесь в VolunTrack за помощью, назовите этот ID, чтобы вашу учётную запись быстро нашли.",
+  "Inactive": "Неактивен",
+  "Show inactive students ({n})": "Показать неактивных учеников ({n})",
+  "Hide inactive students": "Скрыть неактивных учеников",
+  "Make active": "Включить",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "Снова включить аккаунт {name}? Ему придёт письмо, и он сразу сможет войти.",
+  "Account made active. They were emailed.": "Аккаунт включён. Ему отправлено письмо.",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "Неактивные аккаунты: в них никто не входил 18 месяцев. Войти нельзя, пока вы их не включите.",
 }

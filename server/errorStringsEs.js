@@ -396,4 +396,5 @@ export const ERRORS_ES = {
   "You can't log hours for a future date.": "No puedes registrar horas en una fecha futura.",
   "You already picked a volunteer of the month. Undo it first to pick someone else.": "Ya elegiste un voluntario del mes. Deshazlo primero para elegir a otra persona.",
   "Only this month’s pick can be undone.": "Solo se puede deshacer la elección de este mes.",
+  'This account is inactive because nobody signed in to it for 18 months. Nothing in it was deleted. To use it again, contact us from the Contact page, or your school if you’re linked to one, and we’ll make it active.': 'Esta cuenta está inactiva porque nadie inició sesión en ella durante 18 meses. No se borró nada. Para volver a usarla, contáctanos desde la página de Contacto, o a tu escuela si estás vinculado a una, y la activaremos.',
 }

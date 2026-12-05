@@ -18,6 +18,7 @@ const AUDIT_LABELS = {
   'account.handover_accepted': 'Took over a school or organization account',
   'student.added': 'Added to a school by an adviser',
   'student.grade_set': 'Grade changed by an adviser',
+  'student.reactivated': 'Made active again by their school',
   'transfer.decided': 'School transfer decided',
   'staff.added': 'Added as school staff',
   'staff.removed': 'Removed from school staff',
@@ -44,7 +45,7 @@ export async function historyFor(userId) {
   const [user, devices, admin, audit, chats, reportsAbout, reportsBy] = await Promise.all([
     query(
       `SELECT created_at, signup_platform, auth_provider, parental_consent_status, parent_consent_requested_at,
-              parental_consent_at, legal_accepted_at, paused_at, posting_suspended_at, mfa_required_at
+              parental_consent_at, legal_accepted_at, paused_at, posting_suspended_at, mfa_required_at, inactive_at
          FROM users WHERE id = $1`,
       [id],
     ),
@@ -78,6 +79,7 @@ export async function historyFor(userId) {
     u.parental_consent_at && ev(u.parental_consent_at, 'consent', 'A parent approved the account'),
     u.legal_accepted_at && ev(u.legal_accepted_at, 'account', 'Agreed to the Terms and Privacy Policy'),
     u.posting_suspended_at && ev(u.posting_suspended_at, 'admin', 'Posting tasks suspended'),
+    u.inactive_at && ev(u.inactive_at, 'account', 'Marked inactive (18 months without signing in)'),
   ]
   const deviceEvents = devices.rows.map((d) => ev(d.first_seen, 'signin', `Signed in on a new device (${d.label || 'unknown device'})`))
   const adminEvents = admin.rows.map((a) => {

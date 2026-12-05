@@ -66,6 +66,7 @@ import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode
 import { publicFetch } from '../publicHost.js'
 import { noteSignIn } from '../signInAlerts.js'
 import { requireOwnerOk } from '../approvals.js'
+import { reactivateAccount } from '../inactiveAccounts.js'
 const router = express.Router()
 
 // Closed-out events (#865): once an event is signed off (or 30 days old), the
@@ -614,7 +615,8 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
     if (userRows.length === 0 || !userRows[0].school_id) return res.status(404).json({ error: 'School not found.' })
 
     const { rows } = await query(
-      `SELECT id, name, email, grade, created_at, (parental_consent_status = 'pending') AS consent_pending FROM users
+      `SELECT id, name, email, grade, created_at, (parental_consent_status = 'pending') AS consent_pending,
+              (inactive_at IS NOT NULL) AS inactive FROM users
        WHERE school_id = $1 AND role = 'student'
        ORDER BY created_at DESC`,
       [userRows[0].school_id],
@@ -631,6 +633,27 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
   } catch (error) {
     console.error('school students failed:', error)
     return res.status(500).json({ error: 'Could not fetch students.' })
+  }
+})
+
+// POST /students/:id/reactivate (#1170): a student at this school whose
+// account went inactive (18 months without signing in) can be made active
+// again by the school's admin or a co-admin (within their club scope), the
+// same as our team can. The student is emailed; audited.
+router.post('/students/:id/reactivate', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  try {
+    const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+    const { rows: [st] } = await query(
+      `SELECT id FROM users WHERE id = $1 AND role = 'student' AND school_id IS NOT NULL AND school_id = $2`,
+      [String(req.params.id), me?.school_id || null],
+    )
+    if (!st || !inScope(await clubScope(req.auth.sub), st.id)) return res.status(404).json({ error: 'Student not found.' })
+    if (!(await reactivateAccount(st.id))) return res.status(409).json({ error: 'This account isn’t inactive.' })
+    recordAudit(req, { action: AUDIT.STUDENT_REACTIVATED, subjectUserId: st.id, schoolId: me.school_id })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('school reactivate failed:', error)
+    return res.status(500).json({ error: 'Could not make the account active.' })
   }
 })
 

@@ -94,6 +94,9 @@ export default function FindUserCard() {
       } else if (kind === 'unpause') {
         await call(`/${encodeURIComponent(user.id)}/unpause`, { method: 'POST' })
         setNotice('Un-paused. They can sign in again.')
+      } else if (kind === 'reactivate') {
+        await call(`/${encodeURIComponent(user.id)}/reactivate`, { method: 'POST' })
+        setNotice('Active again. They were emailed and can sign in now.')
       }
       setConfirm(null)
       setHistoryVersion((v) => v + 1)
@@ -161,7 +164,7 @@ export default function FindUserCard() {
                   <button type="button" onClick={() => open(r.id)} disabled={busy === 'open'} className="w-full text-left py-2.5 px-1 flex items-center gap-3 hover:bg-earth-50 dark:hover:bg-earth-800/50 rounded-lg">
                     <UserRound className="w-4 h-4 text-earth-400 shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium text-sm text-earth-900 dark:text-earth-100 truncate">{r.name}{r.paused && <span className="ml-2 text-[0.6875rem] font-semibold text-red-600 dark:text-red-300">Paused</span>}</span>
+                      <span className="block font-medium text-sm text-earth-900 dark:text-earth-100 truncate">{r.name}{r.paused && <span className="ml-2 text-[0.6875rem] font-semibold text-red-600 dark:text-red-300">Paused</span>}{r.inactive && <span className="ml-2 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">Inactive</span>}</span>
                       <span className="block text-xs text-earth-500 dark:text-earth-400 truncate">{r.email}{r.accountCode && <span className="font-mono"> · {r.accountCode}</span>}</span>
                     </span>
                     <span className="text-xs text-earth-500 dark:text-earth-400 text-right shrink-0">
@@ -193,7 +196,7 @@ export default function FindUserCard() {
               ['Organization', user.organization],
               ['Grade', user.grade],
               ['Joined', user.createdAt ? fmtDate(user.createdAt) : null],
-              ['Last active', user.lastSeen ? fmtDate(user.lastSeen) : 'Not recorded'],
+              ['Last active', (user.lastActive || user.lastSeen) ? fmtDate(user.lastActive || user.lastSeen) : 'Not recorded'],
               ['Signs in with', SIGN_IN[user.signInWith] || user.signInWith],
               ['Signed up on', PLATFORM[user.signupPlatform] || 'Unknown'],
               ['Hours', `${user.hours} (${user.entries} ${user.entries === 1 ? 'entry' : 'entries'})`],
@@ -210,6 +213,19 @@ export default function FindUserCard() {
           {user.paused && (
             <p className="text-sm rounded-xl bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 p-3 mt-3">
               Paused {fmtDate(user.paused.at)}{user.paused.by ? ` by ${user.paused.by}` : ''}: {user.paused.reason || 'no reason given'}
+            </p>
+          )}
+          {user.inactive && (
+            <div className="text-sm rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 p-3 mt-3">
+              <p>Inactive since {fmtDate(user.inactive.at)}: nobody signed in for 18 months. They can’t sign in until it’s made active again (by us, or by their school for a student).</p>
+              <button type="button" onClick={() => act('reactivate')} disabled={!!busy} className="btn-primary btn-sm mt-2">
+                <PlayCircle className="w-3.5 h-3.5 mr-1" /> {busy === 'reactivate' ? 'Working…' : 'Make active'}
+              </button>
+            </div>
+          )}
+          {user.goingInactive && (
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-2">
+              Warned {user.goingInactive.warnings === 1 ? 'once' : 'twice'}: goes inactive {fmtDate(user.goingInactive.on)} unless they sign in.
             </p>
           )}
           {ts?.lockedUntil && (

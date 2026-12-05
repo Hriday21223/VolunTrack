@@ -4196,4 +4196,11 @@ export default {
   "Thanks for telling us!": "教えてくれてありがとう！",
   "Your account ID": "あなたのアカウントID",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "VolunTrack にサポートを依頼するときは、このIDを伝えると、すぐにアカウントを見つけてもらえます。",
+  "Inactive": "休止中",
+  "Show inactive students ({n})": "休止中の生徒を表示（{n}）",
+  "Hide inactive students": "休止中の生徒を隠す",
+  "Make active": "有効にする",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "{name}さんのアカウントを再び有効にしますか？メールが届き、すぐにサインインできるようになります。",
+  "Account made active. They were emailed.": "アカウントを有効にしました。本人にメールで知らせました。",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "休止中のアカウント：18か月間サインインがありません。有効にするまでサインインできません。",
 }

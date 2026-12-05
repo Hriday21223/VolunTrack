@@ -2967,6 +2967,26 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS paused_reason TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS paused_by TEXT REFERENCES users(id) ON DELETE SET NULL`) } catch {}
 
+  // Inactive accounts (#1170, server/inactiveAccounts.js). last_active_at is
+  // the last signed-in request (written at most every 6 hours). After 18
+  // months without one the account is warned twice (inactive_warning_stage
+  // 1, 2; inactive_deadline is when it goes inactive), then inactive_at is set:
+  // it can't sign in until an admin makes it active again. Nothing is deleted.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS inactive_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS inactive_warning_stage SMALLINT`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS inactive_deadline TIMESTAMPTZ`) } catch {}
+  // Start from what's already known: the newest of sign-up, a device seen, a
+  // log written. Only rows never filled in, so this runs once per account.
+  try {
+    await query(`
+      UPDATE users u SET last_active_at = GREATEST(
+        u.created_at,
+        (SELECT MAX(k.last_seen) FROM known_devices k WHERE k.user_id = u.id),
+        (SELECT MAX(l.created_at) FROM logs l WHERE l.user_id = u.id))
+      WHERE u.last_active_at IS NULL`)
+  } catch (error) { console.error('last_active_at backfill failed:', error.message) }
+
   // Every account's own short ID (#1158, e.g. VT-USR-4F2K9A), shown in Settings
   // so a person can quote it to the help desk, and searchable by admins. Made
   // by the database on insert, so every way of creating an account gets one;

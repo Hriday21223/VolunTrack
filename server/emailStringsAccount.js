@@ -310,6 +310,28 @@ const T7 = {
   "オンラインミーティングに参加するには、VolunTrack の参加ページを開いてください：{link} 「参加する」ボタンは開始の10分前に表示され、参加するとチェックインされます。"
  ]
 }
+// Inactive accounts (#1170).
+const K8 = [
+  'Your VolunTrack account will be marked inactive on {date}',
+  'Nobody has signed in to your VolunTrack account ({email}) for a long time.',
+  'If nobody signs in by {date}, it will be marked inactive. After that, to use it again you’ll need to contact us, or your school if you’re linked to one, to make it active. Nothing in it is deleted.',
+  'To keep it active, just sign in before then.',
+  'Sign in to VolunTrack',
+  'Your VolunTrack account is active again',
+  'Your VolunTrack account is active again. You can sign in as usual.',
+]
+const T8 = {
+  es: ['Tu cuenta de VolunTrack se marcará como inactiva el {date}', 'Hace mucho tiempo que nadie inicia sesión en tu cuenta de VolunTrack ({email}).', 'Si nadie inicia sesión antes del {date}, se marcará como inactiva. Después, para volver a usarla tendrás que contactarnos a nosotros, o a tu escuela si estás vinculado a una, para que la activemos. No se borra nada.', 'Para mantenerla activa, solo inicia sesión antes de esa fecha.', 'Iniciar sesión en VolunTrack', 'Tu cuenta de VolunTrack está activa de nuevo', 'Tu cuenta de VolunTrack está activa de nuevo. Puedes iniciar sesión como siempre.'],
+  vi: ['Tài khoản VolunTrack của bạn sẽ bị đánh dấu là không hoạt động vào {date}', 'Đã lâu không có ai đăng nhập vào tài khoản VolunTrack của bạn ({email}).', 'Nếu không ai đăng nhập trước {date}, tài khoản sẽ bị đánh dấu là không hoạt động. Sau đó, để dùng lại, bạn cần liên hệ với chúng tôi, hoặc trường của bạn nếu bạn đã liên kết với một trường, để kích hoạt lại. Không có gì bị xóa.', 'Để giữ tài khoản hoạt động, chỉ cần đăng nhập trước ngày đó.', 'Đăng nhập VolunTrack', 'Tài khoản VolunTrack của bạn đã hoạt động trở lại', 'Tài khoản VolunTrack của bạn đã hoạt động trở lại. Bạn có thể đăng nhập như bình thường.'],
+  zh: ['你的 VolunTrack 账号将于 {date} 被标记为不活跃', '你的 VolunTrack 账号（{email}）已经很久没有人登录了。', '如果在 {date} 之前没有人登录，账号将被标记为不活跃。之后如需再次使用，你需要联系我们，或联系你关联的学校，来重新启用它。账号里的内容都不会被删除。', '要保持账号活跃，只需在那之前登录一次。', '登录 VolunTrack', '你的 VolunTrack 账号已重新启用', '你的 VolunTrack 账号已重新启用，你可以像往常一样登录。'],
+  hi: ['आपका VolunTrack खाता {date} को निष्क्रिय चिह्नित किया जाएगा', 'आपके VolunTrack खाते ({email}) में काफ़ी समय से किसी ने साइन इन नहीं किया है।', 'अगर {date} तक कोई साइन इन नहीं करता, तो इसे निष्क्रिय चिह्नित कर दिया जाएगा। उसके बाद इसे फिर से इस्तेमाल करने के लिए आपको हमसे, या अगर आप किसी स्कूल से जुड़े हैं तो अपने स्कूल से, इसे सक्रिय करवाना होगा। इसमें से कुछ भी मिटाया नहीं जाता।', 'इसे सक्रिय रखने के लिए, बस उससे पहले साइन इन करें।', 'VolunTrack में साइन इन करें', 'आपका VolunTrack खाता फिर से सक्रिय है', 'आपका VolunTrack खाता फिर से सक्रिय है। आप हमेशा की तरह साइन इन कर सकते हैं।'],
+  ar: ['سيتم وضع علامة "غير نشط" على حسابك في VolunTrack في {date}', 'لم يسجّل أحد الدخول إلى حسابك في VolunTrack ({email}) منذ وقت طويل.', 'إذا لم يسجّل أحد الدخول قبل {date}، فسيتم وضع علامة "غير نشط" عليه. بعد ذلك، لاستخدامه مرة أخرى ستحتاج إلى التواصل معنا، أو مع مدرستك إن كنت مرتبطًا بها، لإعادة تفعيله. لن يُحذف أي شيء منه.', 'لإبقائه نشطًا، يكفي أن تسجّل الدخول قبل ذلك التاريخ.', 'تسجيل الدخول إلى VolunTrack', 'حسابك في VolunTrack نشط مرة أخرى', 'حسابك في VolunTrack نشط مرة أخرى. يمكنك تسجيل الدخول كالمعتاد.'],
+  pt: ['Sua conta do VolunTrack será marcada como inativa em {date}', 'Faz muito tempo que ninguém entra na sua conta do VolunTrack ({email}).', 'Se ninguém entrar até {date}, ela será marcada como inativa. Depois disso, para usá-la de novo você precisará falar conosco, ou com sua escola se estiver vinculado a uma, para reativá-la. Nada nela é apagado.', 'Para mantê-la ativa, basta entrar antes dessa data.', 'Entrar no VolunTrack', 'Sua conta do VolunTrack está ativa de novo', 'Sua conta do VolunTrack está ativa de novo. Você pode entrar normalmente.'],
+  fr: ['Votre compte VolunTrack sera marqué comme inactif le {date}', 'Personne ne s’est connecté à votre compte VolunTrack ({email}) depuis longtemps.', 'Si personne ne se connecte d’ici le {date}, il sera marqué comme inactif. Ensuite, pour l’utiliser à nouveau, vous devrez nous contacter, ou contacter votre école si vous y êtes rattaché, pour le réactiver. Rien n’y est supprimé.', 'Pour le garder actif, il suffit de vous connecter avant cette date.', 'Se connecter à VolunTrack', 'Votre compte VolunTrack est de nouveau actif', 'Votre compte VolunTrack est de nouveau actif. Vous pouvez vous connecter comme d’habitude.'],
+  bn: ['আপনার VolunTrack অ্যাকাউন্ট {date} তারিখে নিষ্ক্রিয় হিসেবে চিহ্নিত হবে', 'অনেক দিন ধরে কেউ আপনার VolunTrack অ্যাকাউন্টে ({email}) সাইন ইন করেনি।', '{date}-এর মধ্যে কেউ সাইন ইন না করলে এটি নিষ্ক্রিয় হিসেবে চিহ্নিত হবে। তারপর আবার ব্যবহার করতে আপনাকে আমাদের সঙ্গে, বা কোনো স্কুলের সঙ্গে যুক্ত থাকলে আপনার স্কুলের সঙ্গে, যোগাযোগ করে এটি সক্রিয় করাতে হবে। এর কিছুই মুছে ফেলা হয় না।', 'এটি সক্রিয় রাখতে, শুধু তার আগে একবার সাইন ইন করুন।', 'VolunTrack-এ সাইন ইন করুন', 'আপনার VolunTrack অ্যাকাউন্ট আবার সক্রিয়', 'আপনার VolunTrack অ্যাকাউন্ট আবার সক্রিয়। আপনি আগের মতোই সাইন ইন করতে পারেন।'],
+  ru: ['Ваш аккаунт VolunTrack будет отмечен как неактивный {date}', 'В ваш аккаунт VolunTrack ({email}) уже долго никто не входил.', 'Если до {date} никто не войдёт, аккаунт будет отмечен как неактивный. После этого, чтобы снова им пользоваться, нужно будет связаться с нами или с вашей школой, если вы к ней привязаны, чтобы его снова включили. Ничего из него не удаляется.', 'Чтобы аккаунт остался активным, просто войдите до этой даты.', 'Войти в VolunTrack', 'Ваш аккаунт VolunTrack снова активен', 'Ваш аккаунт VolunTrack снова активен. Вы можете входить как обычно.'],
+  ja: ['あなたのVolunTrackアカウントは{date}に休止中になります', 'あなたのVolunTrackアカウント（{email}）には長い間サインインがありません。', '{date}までにサインインがない場合、アカウントは休止中になります。その後もう一度使うには、私たちか、学校とつながっている場合はその学校に連絡して、有効に戻してもらう必要があります。中のデータは削除されません。', 'アカウントを有効なままにするには、それまでにサインインするだけで大丈夫です。', 'VolunTrackにサインイン', 'あなたのVolunTrackアカウントは再び有効になりました', 'あなたのVolunTrackアカウントは再び有効になりました。いつも通りサインインできます。'],
+}
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -319,5 +341,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K5.map((k, i) => [k, T5[lang][i]])),
     ...Object.fromEntries(K6.map((k, i) => [k, T6[lang][i]])),
     ...Object.fromEntries(K7.map((k, i) => [k, T7[lang][i]])),
+    ...Object.fromEntries(K8.map((k, i) => [k, T8[lang][i]])),
   }]),
 )

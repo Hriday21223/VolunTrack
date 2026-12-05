@@ -247,6 +247,22 @@ export default function SchoolDashboard() {
       setStudents((list) => list.map((st) => (st.id === id ? { ...st, grade: data.grade } : st)))
     } catch (e) { setToastMsg(e.message); setToast(true) }
   }
+  // Inactive accounts (#1170): hidden from the list until asked for; the
+  // school can make one active again.
+  const [showInactive, setShowInactive] = useState(false)
+  const reactivateStudent = async (st) => {
+    if (!window.confirm(tr('Make {name}’s account active again? They’ll be emailed and can sign in right away.', { name: st.name }))) return
+    try {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      const res = await fetch(`${apiUrl}/school/students/${encodeURIComponent(st.id)}/reactivate`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not make the account active.')
+      setStudents((list) => list.map((x) => (x.id === st.id ? { ...x, inactive: false } : x)))
+      setToastMsg(tr('Account made active. They were emailed.')); setToast(true)
+    } catch (e) { setToastMsg(e.message); setToast(true) }
+  }
+  const inactiveCount = students.filter((st) => st.inactive).length
+  const listedStudents = showInactive ? students : students.filter((st) => !st.inactive)
   const [noteCounts, setNoteCounts] = useState({})
   useEffect(() => {
     if (tab === 'students' && subTab === 'list') fetchNoteCounts().then(setNoteCounts)
@@ -1105,19 +1121,28 @@ export default function SchoolDashboard() {
 
             {subTab === 'list' && (
               <Card>
-                <h3 className="font-semibold mb-3 flex items-center gap-2"><Search className="w-4 h-4 text-brand-600" />{' '}{tr('Students ({n})', { n: students.length })}</h3>
+                <h3 className="font-semibold mb-3 flex items-center gap-2"><Search className="w-4 h-4 text-brand-600" />{' '}{tr('Students ({n})', { n: students.length - inactiveCount })}</h3>
+                {inactiveCount > 0 && (
+                  <div className="mb-3 text-sm">
+                    <button type="button" className="btn-ghost btn-sm" onClick={() => setShowInactive((v) => !v)} aria-expanded={showInactive}>
+                      {showInactive ? tr('Hide inactive students') : tr('Show inactive students ({n})', { n: inactiveCount })}
+                    </button>
+                    {showInactive && <p className="text-xs text-earth-500 mt-1">{tr('Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.')}</p>}
+                  </div>
+                )}
                 {students.length === 0 ? (
                   <p className="text-sm text-earth-500">{tr('No students linked to your school yet.')}</p>
                 ) : (
                   <div className="divide-y divide-white/10">
-                    {students.map((s) => (
+                    {listedStudents.map((s) => (
                       <div key={s.id} className="py-3">
                         <div className="flex justify-between items-center gap-2">
                           <div className="min-w-0">
-                            <p className="font-medium text-sm">{s.name}</p>
+                            <p className="font-medium text-sm">{s.name}{s.inactive && <span className="ml-2 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">{tr('Inactive')}</span>}</p>
                             <p className="text-xs text-earth-400">{s.email}</p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
+                            {s.inactive && <button type="button" className="btn-primary btn-sm" onClick={() => reactivateStudent(s)}>{tr('Make active')}</button>}
                             <select
                               className="input py-1 text-xs w-auto"
                               value={gradeKey(s.grade) || ''}
