@@ -69,17 +69,21 @@ export function cleanPage(value) {
 }
 // { buf, type } from a data: URL, if it's really a JPEG, PNG or WebP picture
 // within the size limit; else null.
-const MAGIC = new Map([
-  ['image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
-  ['image/png', (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))],
-  ['image/webp', (b) => b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP'],
-])
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+// A plain switch, so no function is picked by a value from the request.
+function looksLike(type, b) {
+  switch (type) {
+    case 'image/jpeg': return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff
+    case 'image/png': return b.subarray(0, 8).equals(PNG_MAGIC)
+    case 'image/webp': return b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP'
+    default: return false
+  }
+}
 export function parseImage(dataUrl) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl || ''))
   if (!m) return null
   const buf = Buffer.from(m[2], 'base64')
-  const looksRight = MAGIC.get(m[1])
-  if (!looksRight || buf.length < 12 || buf.length > MAX_IMAGE_BYTES || !looksRight(buf)) return null
+  if (buf.length < 12 || buf.length > MAX_IMAGE_BYTES || !looksLike(m[1], buf)) return null
   return { buf, type: m[1] }
 }
 
