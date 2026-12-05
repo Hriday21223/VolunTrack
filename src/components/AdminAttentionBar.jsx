@@ -28,6 +28,7 @@ export default function AdminAttentionBar() {
   const items = [
     d.inbox ? { n: d.inbox, text: `message${d.inbox === 1 ? '' : 's'} waiting for a reply`, to: '/admin/inbox' } : null,
     d.feedback ? { n: d.feedback, text: `bug report${d.feedback === 1 ? '' : 's'} or request${d.feedback === 1 ? '' : 's'} to review`, to: '/admin/feedback' } : null,
+    d.approvals ? { n: d.approvals, text: `co-admin request${d.approvals === 1 ? '' : 's'} waiting for your OK`, to: '/admin' } : null,
     d.helpLine ? { n: d.helpLine, text: `${d.helpLine === 1 ? 'person' : 'people'} in the help line`, to: '/admin/helpdesk' } : null,
   ].filter(Boolean)
   return (

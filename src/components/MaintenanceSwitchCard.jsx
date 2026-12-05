@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Wrench } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDateTime } from '@/utils/date.js'
+import { approvalMessage } from '@/lib/ownerApproval.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const MAX_MESSAGE = 300
@@ -16,6 +17,7 @@ export default function MaintenanceSwitchCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [confirming, setConfirming] = useState(false)
+  const [notice, setNotice] = useState(null)
 
   useEffect(() => {
     fetch(`${apiUrl}/settings/maintenance`).then((r) => r.json()).then((d) => { setState(d); setMessage(d.message || '') }).catch(() => setError('Could not load maintenance mode.'))
@@ -31,7 +33,9 @@ export default function MaintenanceSwitchCard() {
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || 'Could not change it.')
-      setState(d); setConfirming(false)
+      const waiting = approvalMessage(d)
+      if (waiting) { setError(null); setConfirming(false); setNotice(waiting); return }
+      setState(d); setConfirming(false); setNotice(null)
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -79,6 +83,7 @@ export default function MaintenanceSwitchCard() {
               <button type="button" onClick={() => setConfirming(true)} className="btn-secondary btn-sm">Turn it on…</button>
             )}
           </div>
+          {notice && <p className="text-sm text-brand-700 dark:text-brand-300 mt-2">{notice}</p>}
           {error && <p className="text-sm text-red-600 dark:text-red-300 mt-2" role="alert">{error}</p>}
         </>
       )}

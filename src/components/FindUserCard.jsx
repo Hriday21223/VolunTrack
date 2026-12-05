@@ -7,6 +7,7 @@ import { Search, KeyRound, ShieldOff, Mail, X, UserRound, PauseCircle, PlayCircl
 import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
 import { adminDownload } from '@/lib/adminDownload.js'
+import { approvalMessage } from '@/lib/ownerApproval.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/admin/users`
@@ -80,11 +81,11 @@ export default function FindUserCard() {
         const d = await call(`/${encodeURIComponent(user.id)}/reset-password`, { method: 'POST' })
         setNotice(d.notEmailed ? `${d.sentTo} is a test address, so no email was sent.` : `Sent a reset code to ${d.sentTo}. It works for 60 minutes on the Reset password page.`)
       } else if (kind === 'twostep') {
-        await call(`/${encodeURIComponent(user.id)}/two-step-off`, { method: 'POST' })
-        setNotice('Two-step sign-in is off and they were signed out everywhere. They were emailed about it.')
+        const d = await call(`/${encodeURIComponent(user.id)}/two-step-off`, { method: 'POST' })
+        setNotice(approvalMessage(d) || 'Two-step sign-in is off and they were signed out everywhere. They were emailed about it.')
       } else if (kind === 'email') {
         const d = await call(`/${encodeURIComponent(user.id)}/email`, { method: 'PUT', body: JSON.stringify({ email: newEmail }) })
-        setNotice(`Their email is now ${d.email}. Both addresses were emailed, and they were signed out.`)
+        setNotice(approvalMessage(d) || `Their email is now ${d.email}. Both addresses were emailed, and they were signed out.`)
         setNewEmail('')
       } else if (kind === 'pause') {
         await call(`/${encodeURIComponent(user.id)}/pause`, { method: 'POST', body: JSON.stringify({ reason }) })

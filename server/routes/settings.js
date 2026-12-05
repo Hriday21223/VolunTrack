@@ -10,6 +10,7 @@ import { EMAIL_KEY_FIELDS, saveEmailOverrides } from '../emailSettings.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { readMaintenance, saveMaintenance, DEFAULT_MESSAGE } from '../maintenance.js'
 import { perPersonKey } from '../rateKey.js'
+import { requireOwnerOk } from '../approvals.js'
 
 const router = express.Router()
 
@@ -41,7 +42,7 @@ router.get('/maintenance', statusLimiter, async (_req, res) => {
   return res.json({ on: m.on, message: m.on ? (m.message || null) : null, since: m.on ? m.since : null })
 })
 
-router.put('/maintenance', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.put('/maintenance', limiter, requireDb, requireAuth('admin'), requireOwnerOk('maintenance.on'), async (req, res) => {
   if (typeof req.body?.on !== 'boolean') return res.status(400).json({ error: 'Say whether to turn it on or off.' })
   try {
     const m = await saveMaintenance(req.body, req.auth.sub)

@@ -51,6 +51,7 @@ import adminTeamRouter from './adminTeam.js'
 import adminChatRouter from './adminChat.js'
 import adminUsersRouter from './adminUsers.js'
 import adminSummaryRouter from './adminSummary.js'
+import adminApprovalsRouter from './adminApprovals.js'
 import emailEventsRouter from './emailEvents.js'
 import helpDeskRouter from './helpDesk.js'
 
@@ -295,6 +296,7 @@ const MOUNTED_ROUTERS = [
   ['admin', '/api/admin/chat', adminChatRouter],
   ['admin', '/api/admin/users', adminUsersRouter],
   ['admin', '/api/admin/summary', adminSummaryRouter],
+  ['admin', '/api/admin/approvals', adminApprovalsRouter],
   ['email-events', '/api/email-events', emailEventsRouter],
   ['admin', '/api/help-desk', helpDeskRouter],
   ['school', '/api/school', schoolRouter],

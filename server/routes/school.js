@@ -65,6 +65,7 @@ import { LEGAL_VERSION } from '../legal.js'
 import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode, SIGNUP_CODE_TTL_MINUTES } from '../signupCodes.js'
 import { publicFetch } from '../publicHost.js'
 import { noteSignIn } from '../signInAlerts.js'
+import { requireOwnerOk } from '../approvals.js'
 const router = express.Router()
 
 // Closed-out events (#865): once an event is signed off (or 30 days old), the
@@ -8731,7 +8732,7 @@ router.delete('/admin/invite/:id', limiter, requireDb, requireAuth('admin'), asy
 })
 
 // Delete a school and unlink its students (admin only)
-router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), requireOwnerOk('school.delete'), async (req, res) => {
   try {
     // The school's own logins go with it: an admin or co-admin account linked
     // to no school can still sign in but has nothing to manage. Students keep
