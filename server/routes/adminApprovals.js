@@ -4,7 +4,8 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { perPersonKey } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
-import { listApprovals } from '../approvals.js'
+import { listApprovals, ownerOkChoices, saveOwnerOkChoices, riskyList } from '../approvals.js'
+import { recordAudit, AUDIT } from '../audit.js'
 
 // The owner's OK for risky actions (#1166, server/approvals.js). Every admin
 // can open this (no RULES entry): a co-admin sees and cancels their own
@@ -22,6 +23,33 @@ router.get('/', ...admin, async (req, res) => {
   } catch (error) {
     console.error('list approvals failed:', error.message)
     return res.status(500).json({ error: 'Could not load the approvals.' })
+  }
+})
+
+// Which actions need the owner's OK (#1168). Every admin can read it (a
+// co-admin sees what will wait); only the main admin changes it.
+router.get('/settings', ...admin, async (req, res) => {
+  try {
+    const { isMain } = await adminAccess(req.auth.sub)
+    return res.json({ isMain, actions: riskyList(await ownerOkChoices()) })
+  } catch (error) {
+    console.error('load owner-ok settings failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the settings.' })
+  }
+})
+
+router.put('/settings', ...admin, async (req, res) => {
+  try {
+    const { isMain } = await adminAccess(req.auth.sub)
+    if (!isMain) return res.status(403).json({ error: 'Only the main admin can choose which actions need their OK.' })
+    const choices = req.body?.choices
+    if (!choices || typeof choices !== 'object' || Array.isArray(choices)) return res.status(400).json({ error: 'Send the choices.' })
+    const saved = await saveOwnerOkChoices(choices)
+    recordAudit(req, { action: AUDIT.OWNER_OK_CHANGED, meta: { on: Object.keys(saved).filter((k) => saved[k]) } })
+    return res.json({ isMain, actions: riskyList(saved) })
+  } catch (error) {
+    console.error('save owner-ok settings failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the settings.' })
   }
 })
 

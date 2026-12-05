@@ -8285,7 +8285,7 @@ router.patch('/admin/:id/notes', limiter, requireDb, requireAuth('admin'), async
 
 // Set a school's custom price (e.g. amount "$200" billed "monthly" or
 // "yearly"). Used as the default when sending that school a payment notice.
-router.patch('/admin/:id/price', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.patch('/admin/:id/price', limiter, requireDb, requireAuth('admin'), requireOwnerOk('price.change'), async (req, res) => {
   const amount = String(req.body.amount ?? '').trim().replace(/^\$/, '').replace(/,/g, '')
   // Shown to the customer and used to pre-fill their invoices, so a typo is
   // refused here rather than billed: a plain amount, up to two decimals.
@@ -8307,7 +8307,7 @@ router.patch('/admin/:id/price', limiter, requireDb, requireAuth('admin'), async
 
 // Switch a school between the free club plan and the paid school plan (#506).
 // Moving a club to 'school' makes the payment lock apply, so invoice it first.
-router.patch('/admin/:id/plan', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.patch('/admin/:id/plan', limiter, requireDb, requireAuth('admin'), requireOwnerOk('school.plan'), async (req, res) => {
   const plan = String(req.body.plan || '')
   if (!PLANS.includes(plan)) return res.status(400).json({ error: 'Plan must be club or school.' })
   try {
@@ -8553,7 +8553,7 @@ router.get('/admin/submissions', limiter, requireDb, requireAuth('admin'), async
 })
 
 // Update payment status for a school (admin only)
-router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), requireOwnerOk('school.payment'), async (req, res) => {
   const { status, notes } = req.body
   if (!status || !['paid', 'unpaid', 'rejected'].includes(status)) {
     return res.status(400).json({ error: 'Status must be paid, unpaid, or rejected.' })

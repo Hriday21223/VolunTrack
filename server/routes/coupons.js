@@ -5,6 +5,7 @@ import { requireAuth } from '../auth.js'
 import { uid, generateUpgradeCode } from '../ids.js'
 import { perPersonKey } from '../rateKey.js'
 import { readCouponRequest, hashCoupon, couponHint, couponLabel } from '../coupons.js'
+import { requireOwnerOk } from '../approvals.js'
 
 // Coupons for one named school or organization (#966); see server/coupons.js.
 const router = express.Router()
@@ -47,7 +48,7 @@ async function callerEntity(req) {
 
 // POST /api/coupons/admin — make a coupon for one account. The response is the
 // only time the full code is shown.
-router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.post('/admin', limiter, requireDb, requireAuth('admin'), requireOwnerOk('coupon.create'), async (req, res) => {
   const entityType = String(req.body.entityType || '')
   const entityId = String(req.body.entityId || '')
   if (!TABLES[entityType] || !entityId) return res.status(400).json({ error: 'Pick a school or organization.' })

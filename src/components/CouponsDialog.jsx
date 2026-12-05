@@ -3,6 +3,7 @@ import { Ticket, X, Copy, Check } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import useEscapeKey from '@/hooks/useEscapeKey.js'
 import { fmtDate } from '@/utils/date.js'
+import { approvalMessage } from '@/lib/ownerApproval.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -19,6 +20,7 @@ export default function CouponsDialog({ entityType, entity, onClose }) {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('') // sent to the owner to approve (#1168)
   const [made, setMade] = useState(null) // { code, label }
   const [copied, setCopied] = useState(false)
   const [voiding, setVoiding] = useState(null) // id waiting for the second click
@@ -42,6 +44,8 @@ export default function CouponsDialog({ entityType, entity, onClose }) {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { setError(data.error || 'Could not make the coupon.'); return }
+      const waiting = approvalMessage(data)
+      if (waiting) { setNotice(`${waiting} The code is shown to the main admin when they approve it.`); return }
       setMade({ code: data.code, label: data.coupon.label })
       setNote('')
       load()
@@ -119,6 +123,7 @@ export default function CouponsDialog({ entityType, entity, onClose }) {
             <input id="cpn-note" className="input" maxLength={200} placeholder="e.g. Thank you for 3 years" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           {error && <p className="text-sm text-red-400">{error}</p>}
+          {notice && <p className="text-sm text-amber-700 dark:text-amber-300" role="status">{notice}</p>}
           <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? 'Making…' : 'Make coupon'}</button>
         </form>
 

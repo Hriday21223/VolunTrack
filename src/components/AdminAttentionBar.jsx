@@ -18,7 +18,10 @@ export default function AdminAttentionBar() {
   useEffect(() => {
     load()
     const t = setInterval(load, 60000)
-    return () => clearInterval(t)
+    // An approval decided or asked for changes the count straight away.
+    const events = ['voluntrack:approvals-changed', 'voluntrack:approved-action']
+    events.forEach((e) => window.addEventListener(e, load))
+    return () => { clearInterval(t); events.forEach((e) => window.removeEventListener(e, load)) }
   }, [load])
   if (!d) return null
   async function setEmail(on) {

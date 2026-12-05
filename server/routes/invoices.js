@@ -13,6 +13,7 @@ import { stripeEnabled, checkoutParams, createCheckoutSession, verifyStripeSigna
 import { emailMainAdmin } from '../adminPermissions.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { csvCell } from '../../src/lib/csv.js'
+import { requireOwnerOk } from '../approvals.js'
 
 const router = express.Router()
 
@@ -468,7 +469,7 @@ export async function markInvoicePaid(invoiceId, { via = 'manual', cardSessionId
 // Mark an invoice paid or void (admin only). Marking an invoice paid also
 // unlocks the school or organization it bills (markInvoicePaid), since that's
 // what actually gates them.
-router.patch('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.patch('/admin/:id', limiter, requireDb, requireAuth('admin'), requireOwnerOk('invoice.void'), async (req, res) => {
   const status = String(req.body.status || '')
   if (!['paid', 'void'].includes(status)) return res.status(400).json({ error: 'Status must be paid or void.' })
 
