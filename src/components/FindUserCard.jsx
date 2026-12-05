@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AdminUserNotes from '@/components/AdminUserNotes.jsx'
+import AccountHistory from '@/components/AccountHistory.jsx'
+import UserLists from '@/components/UserLists.jsx'
 import { Search, KeyRound, ShieldOff, Mail, X, UserRound, PauseCircle, PlayCircle, Download } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
@@ -35,6 +37,7 @@ export default function FindUserCard() {
   const [newEmail, setNewEmail] = useState('')
   const [reason, setReason] = useState('')
   const [noteData, setNoteData] = useState({ notes: [] })
+  const [historyVersion, setHistoryVersion] = useState(0) // reloads the history after an action
   const seq = useRef(0)
 
   // Search as they type, once they stop for a moment.
@@ -92,6 +95,7 @@ export default function FindUserCard() {
         setNotice('Un-paused. They can sign in again.')
       }
       setConfirm(null)
+      setHistoryVersion((v) => v + 1)
       const d = await call(`/${encodeURIComponent(user.id)}`)
       setUser(d.user); setNoteData({ notes: d.notes || [], me: d.me, isMain: d.isMain })
     } catch (err) { setError(err.message) } finally { setBusy(null) }
@@ -144,6 +148,7 @@ export default function FindUserCard() {
               aria-label="Search users by name, email or account ID"
             />
           </div>
+          {!q.trim() && <UserLists onOpen={open} />}
           {error && <p className="text-sm text-red-600 dark:text-red-300 mt-2">{error}</p>}
           {searching && <p className="text-xs text-earth-400 mt-2">Searching…</p>}
           {results && !searching && (results.length === 0 ? (
@@ -292,6 +297,7 @@ export default function FindUserCard() {
               onChange={(notes) => setNoteData((n) => ({ ...n, notes }))}
             />
           </div>
+          <AccountHistory key={`${user.id}-${historyVersion}`} userId={user.id} />
         </div>
       )}
     </Card>

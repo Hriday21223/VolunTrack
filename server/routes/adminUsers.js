@@ -11,6 +11,8 @@ import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo
 import { adminAccess } from '../adminPermissions.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { csvCell } from '../../src/lib/csv.js'
+import { historyFor } from '../accountHistory.js'
+import { emailsTo } from '../emailLog.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
 // and help with their account: email a reset code, turn off two-step sign-in,
@@ -118,6 +120,99 @@ router.get('/export', limiter, requireDb, requireAuth('admin'), async (req, res)
   } catch (error) {
     console.error('admin users export failed:', error.message)
     return res.status(500).json({ error: 'Could not export the accounts.' })
+  }
+})
+
+// GET /api/admin/users/lists/:list[?format=csv] (#1162): ready-made lists of
+// accounts that may need an admin. Declared before /:id.
+const LISTS = {
+  paused: {
+    title: 'Paused accounts',
+    kind: 'users',
+    sql: `SELECT u.id, u.name, u.email, u.role, u.account_code, u.created_at, COALESCE(s.name, o.name) AS place,
+                 u.paused_at AS since, u.paused_reason AS why
+            FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN organizations o ON o.id = u.organization_id
+           WHERE u.paused_at IS NOT NULL ORDER BY u.paused_at DESC LIMIT 500`,
+  },
+  consent: {
+    title: 'Under 13, waiting for a parent',
+    kind: 'users',
+    sql: `SELECT u.id, u.name, u.email, u.role, u.account_code, u.created_at, COALESCE(s.name, o.name) AS place,
+                 COALESCE(u.parent_consent_sent_at, u.parent_consent_requested_at, u.created_at) AS since,
+                 'Parent asked: ' || COALESCE(u.parent_consent_email, 'no email') AS why
+            FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN organizations o ON o.id = u.organization_id
+           WHERE u.parental_consent_status = 'pending' ORDER BY u.created_at DESC LIMIT 500`,
+  },
+  locked: {
+    title: 'Locked out of two-step sign-in',
+    kind: 'users',
+    sql: `SELECT u.id, u.name, u.email, u.role, u.account_code, u.created_at, COALESCE(s.name, o.name) AS place,
+                 u.totp_locked_until AS since, 'Too many wrong codes; unlocks by itself' AS why
+            FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN organizations o ON o.id = u.organization_id
+           WHERE u.totp_locked_until > now() ORDER BY u.totp_locked_until DESC LIMIT 500`,
+  },
+  'quiet-schools': {
+    title: 'Schools with no students yet',
+    kind: 'schools',
+    sql: `SELECT sc.id, sc.name, sc.contact_email AS email, sc.account_code, sc.created_at, sc.plan, sc.payment_status
+            FROM schools sc
+           WHERE sc.created_at < now() - interval '3 days'
+             AND NOT EXISTS (SELECT 1 FROM users u WHERE u.school_id = sc.id AND u.role = 'student')
+           ORDER BY sc.created_at DESC LIMIT 500`,
+  },
+}
+export const LIST_NAMES = Object.keys(LISTS)
+
+router.get('/lists', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const counts = await Promise.all(LIST_NAMES.map((k) => query(`SELECT COUNT(*)::int AS n FROM (${LISTS[k].sql}) x`)))
+    return res.json({ lists: LIST_NAMES.map((k, i) => ({ id: k, title: LISTS[k].title, count: counts[i].rows[0].n })) })
+  } catch (error) {
+    console.error('admin user lists failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the lists.' })
+  }
+})
+
+router.get('/lists/:list', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const list = LISTS[String(req.params.list)]
+  if (!list || !Object.hasOwn(LISTS, req.params.list)) return res.status(404).json({ error: 'No such list.' })
+  try {
+    const { rows } = await query(list.sql)
+    const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
+    if (req.query.format === 'csv') {
+      const lines = list.kind === 'schools'
+        ? [['School', 'Account ID', 'Contact email', 'Plan', 'Payment', 'Signed up'], ...rows.map((r) => [r.name, r.account_code || '', r.email || '', r.plan || '', r.payment_status || '', day(r.created_at)])]
+        : [['Name', 'Account ID', 'Email', 'Account type', 'School or organization', 'Since', 'Note'], ...rows.map((r) => [r.name, r.account_code || '', r.email, ROLE_NAMES[r.role] || r.role, r.place || '', day(r.since), r.why || ''])]
+      recordAudit(req, { action: AUDIT.USERS_EXPORTED, meta: { list: req.params.list, rows: rows.length } })
+      res.set('Content-Type', 'text/csv; charset=utf-8')
+      res.set('Content-Disposition', `attachment; filename="voluntrack-${req.params.list}-${day(new Date())}.csv"`)
+      res.set('Cache-Control', 'no-store')
+      return res.send('\uFEFF' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n'))
+    }
+    return res.json({
+      title: list.title,
+      kind: list.kind,
+      rows: rows.map((r) => (list.kind === 'schools'
+        ? { id: r.id, name: r.name, email: r.email, accountCode: r.account_code, createdAt: r.created_at, plan: r.plan, paymentStatus: r.payment_status }
+        : { id: r.id, name: r.name, email: r.email, role: r.role, accountCode: r.account_code, place: r.place, since: r.since, why: r.why })),
+    })
+  } catch (error) {
+    console.error('admin user list failed:', error.message)
+    return res.status(500).json({ error: 'Could not load that list.' })
+  }
+})
+
+// GET /api/admin/users/:id/history (#1162): the account's timeline and the
+// emails we tried to send to its address in the last 30 days.
+router.get('/:id/history', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows: [u] } = await query('SELECT email FROM users WHERE id = $1', [String(req.params.id)])
+    if (!u) return res.status(404).json({ error: 'No account with that ID.' })
+    const [history, emails] = await Promise.all([historyFor(req.params.id), emailsTo(u.email)])
+    return res.json({ ...history, emails, emailEvents: Boolean(process.env.BREVO_WEBHOOK_SECRET) })
+  } catch (error) {
+    console.error('admin user history failed:', error.message)
+    return res.status(500).json({ error: 'Could not load their history.' })
   }
 })
 

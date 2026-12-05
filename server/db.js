@@ -3016,6 +3016,25 @@ export async function initSchema() {
     await query('CREATE INDEX IF NOT EXISTS idx_admin_user_notes_user ON admin_user_notes(user_id, created_at DESC)')
   } catch {}
 
+  // Email check (#1162, server/emailLog.js): each email we tried to send, its
+  // outcome and (from Brevo's webhook) delivery. Kept 30 days.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS email_log (
+        id         TEXT PRIMARY KEY,
+        to_email   TEXT NOT NULL,
+        subject    TEXT NOT NULL,
+        status     TEXT NOT NULL,
+        detail     TEXT,
+        message_id TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_email_log_to ON email_log(to_email, created_at DESC)')
+    await query('CREATE INDEX IF NOT EXISTS idx_email_log_message ON email_log(message_id) WHERE message_id IS NOT NULL')
+  } catch {}
+
   // Backfill privileged password accounts that have no deadline yet.
   // Deliberately excludes auth_provider='sso': those users have no VolunTrack
   // password, MFA is their school IdP's responsibility, and pushing them into
