@@ -9,6 +9,8 @@ import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
 import { adminAccess } from '../adminPermissions.js'
+import { recordAudit, AUDIT } from '../audit.js'
+import { csvCell } from '../../src/lib/csv.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
 // and help with their account: email a reset code, turn off two-step sign-in,
@@ -80,6 +82,42 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   } catch (error) {
     console.error('admin user search failed:', error)
     return res.status(500).json({ error: 'Could not search accounts.' })
+  }
+})
+
+// GET /api/admin/users/export — every account (admins left out) as a CSV
+// (#1160), for a spreadsheet. Formula-safe cells; audited, since it's
+// everyone's name and email. Declared before /:id so "export" isn't an id.
+export const USERS_CSV_HEADER = ['Account ID', 'Name', 'Email', 'Account type', 'School', 'Organization', 'Grade', 'Joined', 'Last active', 'Sign-up from', 'Paused', 'Test account']
+const ROLE_NAMES = { student: 'Student', volunteer: 'Volunteer Task Maker', parent: 'Parent', school: 'School admin', school_staff: 'School co-admin', org: 'Organization' }
+export function usersCsv(rows) {
+  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
+  const lines = [USERS_CSV_HEADER, ...rows.map((r) => [
+    r.account_code || '', r.name || '', r.email || '', ROLE_NAMES[r.role] || r.role, r.school_name || '', r.org_name || '', r.grade || '',
+    day(r.created_at), day(r.last_seen), r.signup_platform || '', r.paused_at ? 'Yes' : '', /@test\.com$/i.test(r.email || '') ? 'Yes' : '',
+  ])]
+  return '\uFEFF' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n')
+}
+router.get('/export', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT u.account_code, u.name, u.email, u.role, u.grade, u.created_at, u.signup_platform, u.paused_at,
+              s.name AS school_name, o.name AS org_name,
+              (SELECT MAX(last_seen) FROM known_devices d WHERE d.user_id = u.id) AS last_seen
+         FROM users u
+         LEFT JOIN schools s ON s.id = u.school_id
+         LEFT JOIN organizations o ON o.id = u.organization_id
+        WHERE u.role <> 'admin'
+        ORDER BY u.created_at DESC`,
+    )
+    recordAudit(req, { action: AUDIT.USERS_EXPORTED, meta: { rows: rows.length } })
+    res.set('Content-Type', 'text/csv; charset=utf-8')
+    res.set('Content-Disposition', `attachment; filename="voluntrack-users-${new Date().toISOString().slice(0, 10)}.csv"`)
+    res.set('Cache-Control', 'no-store')
+    return res.send(usersCsv(rows))
+  } catch (error) {
+    console.error('admin users export failed:', error.message)
+    return res.status(500).json({ error: 'Could not export the accounts.' })
   }
 })
 

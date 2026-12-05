@@ -11,6 +11,8 @@ import { markReferralEarned, earnedCredits } from './referral.js'
 import { escapeHtml } from '../html.js'
 import { stripeEnabled, checkoutParams, createCheckoutSession, verifyStripeSignature, paidCheckout, toCents } from '../stripe.js'
 import { emailMainAdmin } from '../adminPermissions.js'
+import { recordAudit, AUDIT } from '../audit.js'
+import { csvCell } from '../../src/lib/csv.js'
 
 const router = express.Router()
 
@@ -337,6 +339,38 @@ router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res)
     })
   } catch (error) {
     return invoiceFailed(res, error, 'create invoice')
+  }
+})
+
+// GET /api/invoices/admin/export — every invoice as a CSV (#1160), with the
+// school's or organization's name, for the books. Schools area; audited.
+export function invoicesCsv(rows) {
+  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
+  const header = ['Invoice', 'Customer', 'Type', 'Amount', 'List price', 'Discount', 'Status', 'Billing period', 'Description', 'Sent', 'Due', 'Paid', 'Paid by', 'PO number']
+  const lines = [header, ...rows.map((r) => [
+    r.invoice_number || r.id, r.customer || '(deleted)', r.entity_type === 'organization' ? 'Organization' : 'School',
+    Number(r.amount).toFixed(2), r.subtotal != null ? Number(r.subtotal).toFixed(2) : '', r.discount_label || '',
+    r.status, r.billing_period || '', r.description || '', day(r.created_at), r.due_date ? String(r.due_date).slice(0, 10) : '', day(r.paid_at), r.paid_via || '', r.po_number || '',
+  ])]
+  return '\uFEFF' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n')
+}
+router.get('/admin/export', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT i.*, to_char(i.due_date, 'YYYY-MM-DD') AS due_date, COALESCE(s.name, o.name) AS customer
+         FROM invoices i
+         LEFT JOIN schools s ON i.entity_type = 'school' AND s.id = i.entity_id
+         LEFT JOIN organizations o ON i.entity_type = 'organization' AND o.id = i.entity_id
+        ORDER BY i.created_at DESC`,
+    )
+    recordAudit(req, { action: AUDIT.INVOICES_EXPORTED, meta: { rows: rows.length } })
+    res.set('Content-Type', 'text/csv; charset=utf-8')
+    res.set('Content-Disposition', `attachment; filename="voluntrack-invoices-${new Date().toISOString().slice(0, 10)}.csv"`)
+    res.set('Cache-Control', 'no-store')
+    return res.send(invoicesCsv(rows))
+  } catch (error) {
+    console.error('invoice export failed:', error.message)
+    return res.status(500).json({ error: 'Could not export the invoices.' })
   }
 })
 

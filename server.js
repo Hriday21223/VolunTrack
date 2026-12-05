@@ -19,6 +19,7 @@ import testAccountRoutes, { returnRouter as testReturnRoutes } from './server/ro
 import adminTeamRoutes from './server/routes/adminTeam.js'
 import adminChatRoutes from './server/routes/adminChat.js'
 import adminUsersRoutes from './server/routes/adminUsers.js'
+import adminSummaryRoutes from './server/routes/adminSummary.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
 import { adminActivityLogger } from './server/adminActivity.js'
 import { adminPermissionGuard } from './server/adminPermissions.js'
@@ -222,6 +223,7 @@ app.use('/api/test-return', testReturnRoutes)
 app.use('/api/admin/team', adminTeamRoutes)
 app.use('/api/admin/chat', adminChatRoutes)
 app.use('/api/admin/users', adminUsersRoutes)
+app.use('/api/admin/summary', adminSummaryRoutes)
 app.use('/api/help-desk', helpDeskRoutes)
 // Organizer profiles; ahead of /api/school, which has no /organizers routes.
 app.use('/api/school/organizers', organizerProfileRoutes)

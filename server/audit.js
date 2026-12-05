@@ -68,6 +68,9 @@ export const AUDIT = {
   ADMIN_REMOVED: 'admin.removed',
   ADMIN_PERMISSIONS_CHANGED: 'admin.permissions_changed',
   UNLOCK_PIN_REMOVED: 'admin.unlock_pin_removed',
+  // An admin downloaded every account, or every invoice, as a CSV (#1160).
+  USERS_EXPORTED: 'admin.users_exported',
+  INVOICES_EXPORTED: 'admin.invoices_exported',
   // A tenant's own hour-logging rules. Changing them retroactively decides
   // whose entries count, so the current value of the column is not enough of
   // an answer on its own.
