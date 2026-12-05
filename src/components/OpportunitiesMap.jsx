@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Calendar as CalIcon, Users, Globe } from 'lucide-react'
 import { fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
+import MapTiles from '@/components/MapTiles.jsx'
 
 // Map view of Opportunities (#496). Loaded only when someone opens the map
 // (React.lazy in Opportunities.jsx), so the list never pays for Leaflet.
@@ -84,10 +85,7 @@ export default function OpportunitiesMap({ tasks, userLoc, onOpenTask, onShowOnl
     <div className="space-y-2">
       <div className="relative rounded-2xl overflow-hidden border border-earth-200 dark:border-white/10 h-[60vh] min-h-[320px] max-h-[620px]">
         <MapContainer center={center} zoom={groups.length || userLoc ? 12 : 4} scrollWheelZoom className="w-full h-full z-0">
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
+          <MapTiles />
           <FitBounds groups={groups} userLoc={userLoc} />
           {userLoc && (
             <CircleMarker
