@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Search, KeyRound, ShieldOff, Mail, X, UserRound } from 'lucide-react'
+import { Search, KeyRound, ShieldOff, Mail, X, UserRound, PauseCircle, PlayCircle } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
 
@@ -19,9 +19,8 @@ async function call(path, options = {}) {
 }
 
 // Admin → Users (#1150): find one person by name or email, see their account
-// and help with it. Turning off two-step sign-in and changing the email are
-// for the main admin only; the server checks that too.
-export default function FindUserCard({ isMain }) {
+// and help with it, or pause it (#1152). Any admin with the Users area can.
+export default function FindUserCard() {
   const [q, setQ] = useState('')
   const [results, setResults] = useState(null)
   const [searching, setSearching] = useState(false)
@@ -31,6 +30,7 @@ export default function FindUserCard({ isMain }) {
   const [notice, setNotice] = useState(null)
   const [confirm, setConfirm] = useState(null) // 'reset' | 'twostep' | 'email'
   const [newEmail, setNewEmail] = useState('')
+  const [reason, setReason] = useState('')
   const seq = useRef(0)
 
   // Search as they type, once they stop for a moment.
@@ -49,7 +49,7 @@ export default function FindUserCard({ isMain }) {
   }, [q])
 
   const open = async (id) => {
-    setBusy('open'); setError(null); setNotice(null); setConfirm(null); setNewEmail('')
+    setBusy('open'); setError(null); setNotice(null); setConfirm(null); setNewEmail(''); setReason('')
     try {
       const d = await call(`/${encodeURIComponent(id)}`)
       setUser(d.user)
@@ -69,6 +69,13 @@ export default function FindUserCard({ isMain }) {
         const d = await call(`/${encodeURIComponent(user.id)}/email`, { method: 'PUT', body: JSON.stringify({ email: newEmail }) })
         setNotice(`Their email is now ${d.email}. Both addresses were emailed, and they were signed out.`)
         setNewEmail('')
+      } else if (kind === 'pause') {
+        await call(`/${encodeURIComponent(user.id)}/pause`, { method: 'POST', body: JSON.stringify({ reason }) })
+        setNotice('Paused. They were signed out everywhere and can’t sign in until it’s un-paused.')
+        setReason('')
+      } else if (kind === 'unpause') {
+        await call(`/${encodeURIComponent(user.id)}/unpause`, { method: 'POST' })
+        setNotice('Un-paused. They can sign in again.')
       }
       setConfirm(null)
       const d = await call(`/${encodeURIComponent(user.id)}`)
@@ -129,7 +136,7 @@ export default function FindUserCard({ isMain }) {
                   <button type="button" onClick={() => open(r.id)} disabled={busy === 'open'} className="w-full text-left py-2.5 px-1 flex items-center gap-3 hover:bg-earth-50 dark:hover:bg-earth-800/50 rounded-lg">
                     <UserRound className="w-4 h-4 text-earth-400 shrink-0" />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium text-sm text-earth-900 dark:text-earth-100 truncate">{r.name}</span>
+                      <span className="block font-medium text-sm text-earth-900 dark:text-earth-100 truncate">{r.name}{r.paused && <span className="ml-2 text-[0.6875rem] font-semibold text-red-600 dark:text-red-300">Paused</span>}</span>
                       <span className="block text-xs text-earth-500 dark:text-earth-400 truncate">{r.email}</span>
                     </span>
                     <span className="text-xs text-earth-500 dark:text-earth-400 text-right shrink-0">
@@ -174,6 +181,11 @@ export default function FindUserCard({ isMain }) {
               </div>
             ))}
           </dl>
+          {user.paused && (
+            <p className="text-sm rounded-xl bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 p-3 mt-3">
+              Paused {fmtDate(user.paused.at)}{user.paused.by ? ` by ${user.paused.by}` : ''}: {user.paused.reason || 'no reason given'}
+            </p>
+          )}
           {ts?.lockedUntil && (
             <p className="text-xs text-amber-700 dark:text-amber-300 mt-2">Two-step codes are locked after too many wrong tries, until {fmtDate(ts.lockedUntil)}.</p>
           )}
@@ -197,40 +209,58 @@ export default function FindUserCard({ isMain }) {
                 )}
               </div>
 
-              {isMain ? (
-                <>
-                  <div>
-                    <button type="button" onClick={() => setConfirm('twostep')} disabled={!!busy || !hasTwoStep} className="btn-ghost btn-sm">
-                      <ShieldOff className="w-3.5 h-3.5 mr-1" /> Turn off two-step sign-in
-                    </button>
-                    {!hasTwoStep && <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">They don’t have two-step sign-in on.</p>}
-                    {confirm === 'twostep' && (
-                      <ConfirmRow kind="twostep" label="Turn it off" text="Only do this after checking it’s really them (for example, they wrote from the email on the account). It removes their authenticator, email codes, passkeys and backup codes, signs them out everywhere and emails them." />
-                    )}
-                  </div>
+              <div>
+                <button type="button" onClick={() => setConfirm('twostep')} disabled={!!busy || !hasTwoStep} className="btn-ghost btn-sm">
+                  <ShieldOff className="w-3.5 h-3.5 mr-1" /> Turn off two-step sign-in
+                </button>
+                {!hasTwoStep && <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">They don’t have two-step sign-in on.</p>}
+                {confirm === 'twostep' && (
+                  <ConfirmRow kind="twostep" label="Turn it off" text="Only do this after checking it’s really them (for example, they wrote from the email on the account). It removes their authenticator, email codes, passkeys and backup codes, signs them out everywhere and emails them." />
+                )}
+              </div>
 
-                  <div>
-                    {confirm !== 'email' ? (
-                      <button type="button" onClick={() => setConfirm('email')} disabled={!!busy || isSso} className="btn-ghost btn-sm">
-                        <Mail className="w-3.5 h-3.5 mr-1" /> Change email address
-                      </button>
-                    ) : (
-                      <form onSubmit={(e) => { e.preventDefault(); act('email') }} className="rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm space-y-2">
-                        <label className="label" htmlFor="admin-new-email">New email address</label>
-                        <input id="admin-new-email" type="email" required className="input" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="name@example.com" />
-                        <p className="text-xs text-earth-600 dark:text-earth-300">Both addresses are emailed and they’re signed out everywhere. Check it’s really them first.</p>
-                        <div className="flex gap-2">
-                          <button type="submit" disabled={!!busy || !newEmail.trim()} className="btn-primary btn-sm">{busy === 'email' ? 'Working…' : 'Change it'}</button>
-                          <button type="button" onClick={() => { setConfirm(null); setNewEmail('') }} className="btn-ghost btn-sm">Cancel</button>
-                        </div>
-                      </form>
-                    )}
-                    {isSso && <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">Their email comes from their school’s sign-in.</p>}
-                  </div>
-                </>
-              ) : (
-                <p className="text-xs text-earth-500 dark:text-earth-400">Only the main admin can turn off two-step sign-in or change an email address.</p>
-              )}
+              <div>
+                {confirm !== 'email' ? (
+                  <button type="button" onClick={() => setConfirm('email')} disabled={!!busy || isSso} className="btn-ghost btn-sm">
+                    <Mail className="w-3.5 h-3.5 mr-1" /> Change email address
+                  </button>
+                ) : (
+                  <form onSubmit={(e) => { e.preventDefault(); act('email') }} className="rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm space-y-2">
+                    <label className="label" htmlFor="admin-new-email">New email address</label>
+                    <input id="admin-new-email" type="email" required className="input" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="name@example.com" />
+                    <p className="text-xs text-earth-600 dark:text-earth-300">Both addresses are emailed and they’re signed out everywhere. Check it’s really them first.</p>
+                    <div className="flex gap-2">
+                      <button type="submit" disabled={!!busy || !newEmail.trim()} className="btn-primary btn-sm">{busy === 'email' ? 'Working…' : 'Change it'}</button>
+                      <button type="button" onClick={() => { setConfirm(null); setNewEmail('') }} className="btn-ghost btn-sm">Cancel</button>
+                    </div>
+                  </form>
+                )}
+                {isSso && <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">Their email comes from their school’s sign-in.</p>}
+              </div>
+              <div>
+                {user.paused ? (
+                  <button type="button" onClick={() => setConfirm('unpause')} disabled={!!busy} className="btn-ghost btn-sm">
+                    <PlayCircle className="w-3.5 h-3.5 mr-1" /> Un-pause account
+                  </button>
+                ) : confirm !== 'pause' ? (
+                  <button type="button" onClick={() => setConfirm('pause')} disabled={!!busy} className="btn-ghost btn-sm text-red-600 dark:text-red-300">
+                    <PauseCircle className="w-3.5 h-3.5 mr-1" /> Pause account
+                  </button>
+                ) : (
+                  <form onSubmit={(e) => { e.preventDefault(); act('pause') }} className="rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm space-y-2">
+                    <label className="label" htmlFor="admin-pause-reason">Why are you pausing it?</label>
+                    <input id="admin-pause-reason" required maxLength={500} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: posting spam tasks" />
+                    <p className="text-xs text-earth-600 dark:text-earth-300">They’re signed out everywhere and can’t sign in until an admin un-pauses it. Nothing is deleted. They’re emailed that it’s paused; only admins see the reason.</p>
+                    <div className="flex gap-2">
+                      <button type="submit" disabled={!!busy || !reason.trim()} className="btn-primary btn-sm">{busy === 'pause' ? 'Working…' : 'Pause it'}</button>
+                      <button type="button" onClick={() => { setConfirm(null); setReason('') }} className="btn-ghost btn-sm">Cancel</button>
+                    </div>
+                  </form>
+                )}
+                {confirm === 'unpause' && (
+                  <ConfirmRow kind="unpause" label="Un-pause" text="Let them sign in again? They’re emailed that their account is back on." />
+                )}
+              </div>
             </div>
           )}
         </div>

@@ -20,3 +20,8 @@ test('account help shows up in the activity log in words', () => {
   assert.equal(activityLabel('PUT', '/api/admin/users/usr_1/email'), 'Changed someone’s email address')
   assert.equal(activityLabel('GET', '/api/admin/users/usr_1'), 'Opened someone’s account')
 })
+
+test('pausing shows up in the activity log in words', () => {
+  assert.equal(activityLabel('POST', '/api/admin/users/usr_1/pause'), 'Paused someone’s account')
+  assert.equal(activityLabel('POST', '/api/admin/users/usr_1/unpause'), 'Un-paused someone’s account')
+})

@@ -2961,6 +2961,12 @@ export async function initSchema() {
   // server/platform.js.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS signup_platform TEXT`) } catch {}
 
+  // An admin paused the account (#1152): it can't sign in and every session
+  // is refused, but nothing is deleted. NULL = not paused.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS paused_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS paused_reason TEXT`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS paused_by TEXT REFERENCES users(id) ON DELETE SET NULL`) } catch {}
+
   // Backfill privileged password accounts that have no deadline yet.
   // Deliberately excludes auth_provider='sso': those users have no VolunTrack
   // password, MFA is their school IdP's responsibility, and pushing them into

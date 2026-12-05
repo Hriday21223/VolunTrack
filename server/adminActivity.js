@@ -57,6 +57,8 @@ const LABELS = [
   ['POST', /^\/api\/admin\/users\/[^/]+\/reset-password/, 'Emailed someone a password-reset code'],
   ['POST', /^\/api\/admin\/users\/[^/]+\/two-step-off/, 'Turned off someone’s two-step sign-in'],
   ['PUT', /^\/api\/admin\/users\/[^/]+\/email/, 'Changed someone’s email address'],
+  ['POST', /^\/api\/admin\/users\/[^/]+\/pause/, 'Paused someone’s account'],
+  ['POST', /^\/api\/admin\/users\/[^/]+\/unpause/, 'Un-paused someone’s account'],
   ['GET', /^\/api\/admin\/users\/[^/]+/, 'Opened someone’s account'],
   ['GET', /^\/api\/admin\/users/, 'Searched for a user'],
   [null, /^\/api\/reports\//, 'Worked on reported tasks'],

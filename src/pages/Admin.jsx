@@ -2762,7 +2762,7 @@ export default function Admin() {
         </div>
       ) : tab === 'users' ? (
         <div className="space-y-6">
-          <FindUserCard isMain={!!access?.isMain} />
+          <FindUserCard />
           <AdminTeamCard />
           {canArea('test_accounts') && <TestAccountsCard />}
           <div className="flex items-center justify-between gap-3">
