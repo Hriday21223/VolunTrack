@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet'
+import { MapContainer, Marker, useMapEvents, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import markerIconUrl from 'leaflet/dist/images/marker-icon.png'
@@ -9,6 +9,7 @@ import { Navigation, MapPin } from 'lucide-react'
 import { searchPlaces, reverseGeocode } from '@/lib/geocode.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
+import MapTiles from '@/components/MapTiles.jsx'
 
 // Bundlers break Leaflet's default marker icon URLs, so import the images and
 // let Vite bundle them. Served from our own site: a CDN would see every visitor.
@@ -200,10 +201,7 @@ export default function LocationPicker({ address, lat, lng, onChange, placeholde
         <div className="mt-3">
           <div className="rounded-lg overflow-hidden border border-earth-800 h-40">
             <MapContainer center={position} zoom={PICKED_ZOOM} style={{ height: '100%', width: '100%' }}>
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
+              <MapTiles />
               <ClickToPlace onPick={pickOnMap} />
               <RecenterOnChange position={position} />
               <Marker

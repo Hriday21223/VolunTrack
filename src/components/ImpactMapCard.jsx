@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, CircleMarker, Tooltip, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapPin, Download, Printer } from 'lucide-react'
 import Card from '@/components/Card.jsx'
@@ -7,6 +7,7 @@ import { searchPlaces } from '@/lib/geocode.js'
 import { csvCell } from '@/lib/csv.js'
 import { schoolYears } from '@/lib/yearEndPacket.js'
 import { tr } from '@/lib/i18n.js'
+import MapTiles from '@/components/MapTiles.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -109,7 +110,7 @@ export default function ImpactMapCard() {
         <>
           <div className="h-80 rounded-xl overflow-hidden border border-earth-200 dark:border-white/10">
             <MapContainer center={[39.5, -98.35]} zoom={4} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-              <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              <MapTiles />
               {points.map((p) => (
                 <CircleMarker key={p.place} center={[p.lat, p.lng]} radius={6 + 18 * Math.sqrt(p.hours / maxHours)} pathOptions={{ color: '#3f8344', fillColor: '#3f8344', fillOpacity: 0.45 }}>
                   <Tooltip>{p.place}: {p.hours} h · {p.students} {p.students === 1 ? tr('student') : tr('students')}</Tooltip>
