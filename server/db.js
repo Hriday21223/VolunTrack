@@ -2604,6 +2604,15 @@ export async function initSchema() {
     // Which parts of the admin panel an admin may use (#911); NULL = all.
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_permissions TEXT[]')
     await query('ALTER TABLE admin_invites ADD COLUMN IF NOT EXISTS permissions TEXT[]')
+    // Events became their own area (#1187), split from Invites & codes. Once,
+    // everyone who had Invites gets Events too, so nobody loses what they had;
+    // after that the main admin's ticks decide.
+    const { rowCount: firstTime } = await query(
+      "INSERT INTO site_settings (key, value) VALUES ('area_events_split', 'done') ON CONFLICT (key) DO NOTHING")
+    if (firstTime) {
+      await query("UPDATE users SET admin_permissions = array_append(admin_permissions, 'events') WHERE admin_permissions @> ARRAY['invites'] AND NOT admin_permissions @> ARRAY['events']")
+      await query("UPDATE admin_invites SET permissions = array_append(permissions, 'events') WHERE permissions @> ARRAY['invites'] AND NOT permissions @> ARRAY['events']")
+    }
     // Admin team chat (#1116): recipient_id NULL = the shared room.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_chat_messages (

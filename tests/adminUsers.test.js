@@ -39,3 +39,11 @@ test('notes and pauses have plain activity labels', () => {
   assert.equal(activityLabel('POST', '/api/admin/users/usr_1/notes'), 'Added a note about someone')
   assert.equal(activityLabel('DELETE', '/api/help-desk/admin/chats/hc_1/person/notes/aun_1'), 'Deleted a note about someone')
 })
+
+test('events have their own admin area, apart from invites (#1187)', () => {
+  assert.equal(areaForPath('/events/admin/evt_1/checkin/scan'), 'events')
+  assert.equal(areaForPath('/registration-codes/admin/event'), 'events')
+  assert.equal(areaForPath('/registration-codes/admin/event/ec_1'), 'events')
+  assert.equal(areaForPath('/registration-codes/admin'), 'invites')
+  assert.equal(areaForPath('/registration-codes/admin/upgrade'), 'invites')
+})
