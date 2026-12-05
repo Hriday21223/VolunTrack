@@ -30,6 +30,7 @@ import { spendEventCode, releaseEventCode, recordEventCodeUse } from '../eventCo
 
 import { LEGAL_VERSION } from '../legal.js'
 import { noteSignIn } from '../signInAlerts.js'
+import { requireOwnerOk } from '../approvals.js'
 const router = express.Router()
 
 // Shared across every route in this file, including reads — see the same
@@ -377,7 +378,7 @@ router.post('/admin/notify-org/:organizationId', limiter, requireDb, requireAuth
 // Delete an organization (admin only). Schools/users linked via
 // organization_id are unlinked automatically (ON DELETE SET NULL) rather
 // than deleted — the org is just a grouping, not the schools' owner.
-router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), requireOwnerOk('organization.delete'), async (req, res) => {
   try {
     // Same as deleting a school: the organization's login goes with it.
     await query(`DELETE FROM users WHERE organization_id = $1 AND role = 'org'`, [req.params.id])

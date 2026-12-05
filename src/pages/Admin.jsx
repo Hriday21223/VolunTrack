@@ -39,6 +39,8 @@ import FindUserCard from '@/components/FindUserCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
 import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
+import OwnerApprovalsCard from '@/components/OwnerApprovalsCard.jsx'
+import { approvalMessage } from '@/lib/ownerApproval.js'
 
 // Opens Google Translate in a new tab (free, no key). Only on the admin's click.
 // "I am a…" from the Contact form (#1137).
@@ -745,6 +747,13 @@ export default function Admin() {
     } catch { setToastMessage('Failed to save price'); setToast(true) } finally { setSavingPrice(false) }
   }
 
+  // After the owner approves a co-admin's request (#1166), show the result.
+  useEffect(() => {
+    const reload = () => { if (tab === 'schools') loadSchools(); else if (tab === 'organizations') loadOrganizations() }
+    window.addEventListener('voluntrack:approved-action', reload)
+    return () => window.removeEventListener('voluntrack:approved-action', reload)
+  }, [tab, loadSchools, loadOrganizations])
+
   const deleteSchool = async (id, name) => {
     if (!confirm(`Delete "${name}"? Its students are unlinked and its admin and co-admin logins are removed.`)) return
     try {
@@ -754,6 +763,8 @@ export default function Admin() {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = approvalMessage(await res.json().catch(() => ({})))
+      if (waiting) { window.alert(waiting); return }
       loadSchools()
     } catch {}
   }
@@ -931,6 +942,8 @@ export default function Admin() {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = approvalMessage(await res.json().catch(() => ({})))
+      if (waiting) { window.alert(waiting); return }
       loadOrganizations()
     } catch {}
   }
@@ -1762,6 +1775,7 @@ export default function Admin() {
       }
     >
       <AdminAttentionBar />
+      <OwnerApprovalsCard />
       {tab === 'inbox' && !loadingThreads && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />
       )}

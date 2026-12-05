@@ -12,6 +12,7 @@ import { escapeHtml } from '../html.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { sendEmail } from '../email.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
+import { countWaitingForOwner } from '../approvals.js'
 
 // Live help desk (#1128). From the help assistant, a visitor or signed-in
 // person presses *Talk to a person* and chats with the admin team; every
@@ -772,7 +773,7 @@ router.get('/admin/stats', ...admin, async (req, res) => {
 // unanswered Inbox messages and bug reports/requests waiting for approval
 // (both need the Inbox area), and people in the help line (everyone).
 async function attentionFor(adminId) {
-  const { permissions } = await adminAccess(adminId)
+  const { permissions, isMain } = await adminAccess(adminId)
   const inboxArea = permissions.includes('inbox')
   const { rows: [r] } = await query(
     `SELECT (SELECT COUNT(*)::int FROM help_chats WHERE status = 'waiting') AS help_line,
@@ -784,7 +785,9 @@ async function attentionFor(adminId) {
             CASE WHEN $1 THEN (SELECT COUNT(*)::int FROM feedback_items WHERE status = 'pending') END AS feedback`,
     [inboxArea],
   )
-  return { helpLine: r.help_line, inbox: r.inbox, feedback: r.feedback }
+  // Co-admins' requests waiting for the owner's OK (#1166): main admin only.
+  const approvals = isMain ? await countWaitingForOwner() : 0
+  return { helpLine: r.help_line, inbox: r.inbox, feedback: r.feedback, approvals }
 }
 
 router.get('/admin/attention', ...admin, async (req, res) => {
@@ -815,7 +818,8 @@ function attentionEmail(c) {
   if (c.inbox) lines.push([`${c.inbox} message${c.inbox === 1 ? '' : 's'} waiting for a reply`, '/admin/inbox'])
   if (c.feedback) lines.push([`${c.feedback} bug report${c.feedback === 1 ? '' : 's'} or request${c.feedback === 1 ? '' : 's'} to review`, '/admin/feedback'])
   if (c.helpLine) lines.push([`${c.helpLine} ${c.helpLine === 1 ? 'person' : 'people'} waiting in the help line`, '/admin/helpdesk'])
-  const total = (c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0)
+  if (c.approvals) lines.push([`${c.approvals} co-admin request${c.approvals === 1 ? '' : 's'} waiting for your OK`, '/admin'])
+  const total = (c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) + (c.approvals || 0)
   return {
     subject: `VolunTrack: ${total} thing${total === 1 ? '' : 's'} need${total === 1 ? 's' : ''} you today`,
     html: `<p>Good morning! Here's what's waiting in the VolunTrack admin panel:</p><ul>${
@@ -838,7 +842,7 @@ router.post('/internal/attention-email', cronLimiter(), requireCronKey, requireD
     const plan = []
     for (const a of admins) {
       const c = await attentionFor(a.id)
-      if ((c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) > 0) plan.push({ a, c })
+      if ((c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) + (c.approvals || 0) > 0) plan.push({ a, c })
     }
     if (dryRun || !plan.length) return res.json({ ok: true, dryRun, admins: admins.length, toEmail: plan.length, sent: 0 })
     const { rows: [{ today }] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS today`)

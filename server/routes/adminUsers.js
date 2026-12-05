@@ -12,6 +12,7 @@ import { adminAccess } from '../adminPermissions.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { csvCell } from '../../src/lib/csv.js'
 import { historyFor } from '../accountHistory.js'
+import { requireOwnerOk } from '../approvals.js'
 import { emailsTo } from '../emailLog.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
@@ -301,7 +302,7 @@ ${emailFooterHtml()}`,
 // POST /api/admin/users/:id/two-step-off — for someone who lost the phone
 // their sign-in codes come from. Removes every second step and signs them out
 // everywhere. Roles that must use two-step get 7 days to set it up again.
-router.post('/:id/two-step-off', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.post('/:id/two-step-off', actionLimiter, requireDb, requireAuth('admin'), requireOwnerOk('user.two-step-off'), async (req, res) => {
   try {
     const row = await loadTarget(req, res)
     if (!row) return
@@ -336,7 +337,7 @@ ${emailFooterHtml()}`,
 
 // PUT /api/admin/users/:id/email { email } — for someone who can't get into
 // their old inbox. Both addresses are told, and they're signed out.
-router.put('/:id/email', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.put('/:id/email', actionLimiter, requireDb, requireAuth('admin'), requireOwnerOk('user.email'), async (req, res) => {
   const raw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
   if (!raw || raw.length > 254 || !validator.isEmail(raw)) return res.status(400).json({ error: 'Enter a valid email address.' })
   try {

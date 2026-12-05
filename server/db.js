@@ -3016,6 +3016,31 @@ export async function initSchema() {
     await query('CREATE INDEX IF NOT EXISTS idx_admin_user_notes_user ON admin_user_notes(user_id, created_at DESC)')
   } catch {}
 
+  // The owner's OK for risky actions (#1166, server/approvals.js): a
+  // co-admin's request waits here until the main admin approves or declines.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_approvals (
+        id           TEXT PRIMARY KEY,
+        kind         TEXT NOT NULL,
+        method       TEXT NOT NULL,
+        path         TEXT NOT NULL,
+        body         JSONB NOT NULL DEFAULT '{}'::jsonb,
+        body_key     TEXT NOT NULL,
+        description  TEXT NOT NULL,
+        reason       TEXT,
+        status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'approved', 'declined', 'cancelled', 'expired')),
+        result       TEXT,
+        requested_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        decided_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        decided_at   TIMESTAMPTZ,
+        expires_at   TIMESTAMPTZ NOT NULL
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS idx_admin_approvals_pending ON admin_approvals(status, created_at DESC)`)
+  } catch {}
+
   // Inbox assignment (#1164): who is handling a Contact conversation and
   // where it stands. 'open' = needs us, 'waiting' = waiting on them, 'done'.
   // A newer message from them makes it open again (worked out when listing).
