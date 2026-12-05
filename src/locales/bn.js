@@ -4149,7 +4149,6 @@ export default {
   "Read more in Help": "সাহায্যে আরও পড়ুন",
   "Hi! What can I help you with?": "হ্যালো! আমি কীভাবে সাহায্য করতে পারি?",
   "You're welcome! Anything else?": "স্বাগতম! আর কিছু?",
-  "I couldn't find an answer to that. Try other words, or talk to a person.": "এর উত্তর খুঁজে পাইনি। অন্য শব্দে চেষ্টা করুন, বা একজন মানুষের সঙ্গে কথা বলুন।",
   "Type your question": "আপনার প্রশ্ন লিখুন",
   "Nothing you type here is sent anywhere.": "আপনি এখানে যা লেখেন তা কোথাও পাঠানো হয় না।",
   "Talk to a person": "একজন মানুষের সঙ্গে কথা বলুন",
@@ -4250,4 +4249,6 @@ export default {
   "Nothing taught yet. Ask it a question above, or teach a new answer.": "এখনও কিছু শেখানো হয়নি। উপরে প্রশ্ন করো, বা নতুন উত্তর শেখাও।",
   "Learned from a chat": "একটি চ্যাট থেকে শেখা",
   "Taught by hand": "হাতে শেখানো",
+  "Our team can help you with that. Tap below and a person will answer.": "আমাদের টিম এতে তোমাকে সাহায্য করতে পারে। নিচে চাপো, একজন মানুষ উত্তর দেবে।",
+  "Talk to our team": "আমাদের টিমের সাথে কথা বলো",
 }

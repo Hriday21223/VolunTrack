@@ -95,7 +95,7 @@ export const endChat = (chat) =>
 export async function learnedAnswers() {
   try {
     const token = localStorage.getItem('voluntrack:auth_token')
-    const res = await fetch(`${api()}/help-desk/answers`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
+    const res = await fetch(`${api()}/help-desk/answers`, token ? { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' } : undefined)
     if (!res.ok) return []
     const data = await res.json()
     return Array.isArray(data.answers) ? data.answers.filter((x) => x && x.q && x.a) : []

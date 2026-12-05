@@ -244,7 +244,12 @@ router.get('/answers', pollLimiter, requireDb, async (req, res) => {
         ORDER BY (school_id IS NULL), created_at DESC LIMIT $1`,
       [MAX_ANSWERS + MAX_SCHOOL_ANSWERS, schoolId],
     )
-    res.set('Cache-Control', schoolId ? 'private, max-age=60' : 'public, max-age=60')
+    // A school's answers are per person and change the moment a school
+    // teaches one, so a signed-in answer is never cached; the browser keys
+    // its cache by address alone, and Vary keeps the public copy (ours only)
+    // from being handed to a signed-in request or the other way round.
+    res.set('Vary', 'Authorization')
+    res.set('Cache-Control', req.auth?.sub ? 'no-store' : 'public, max-age=60')
     return res.json({ answers: rows.map((r) => ({ q: r.question, a: r.answer, ...(r.school_id ? { school: true } : {}) })) })
   } catch (error) {
     console.error('help answers failed:', error.message)

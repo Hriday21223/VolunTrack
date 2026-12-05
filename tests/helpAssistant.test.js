@@ -46,3 +46,8 @@ test('greetings, thanks and nonsense', () => {
   assert.equal(ask(index, 'thanks!').kind, 'thanks')
   assert.equal(ask(index, 'asdf qwerty').kind, 'none')
 })
+
+test('help assistant: one rare word deep in an answer is not an answer (#1180)', () => {
+  assert.equal(ask(index, 'can my dog come with me to the zoo trip', { role: 'student' }).kind, 'none')
+  assert.equal(ask(index, 'how do i upgrade my club', { role: 'school' }).kind, 'answers')
+})

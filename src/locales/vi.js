@@ -4150,7 +4150,6 @@ export default {
   "Read more in Help": "Đọc thêm trong Trợ giúp",
   "Hi! What can I help you with?": "Xin chào! Tôi có thể giúp gì cho bạn?",
   "You're welcome! Anything else?": "Không có gì! Bạn cần gì nữa không?",
-  "I couldn't find an answer to that. Try other words, or talk to a person.": "Tôi không tìm thấy câu trả lời. Hãy thử từ khác hoặc nói chuyện với một người.",
   "Type your question": "Nhập câu hỏi của bạn",
   "Nothing you type here is sent anywhere.": "Những gì bạn nhập ở đây không được gửi đi đâu cả.",
   "Talk to a person": "Nói chuyện với một người",
@@ -4251,4 +4250,6 @@ export default {
   "Nothing taught yet. Ask it a question above, or teach a new answer.": "Chưa dạy gì. Hãy hỏi nó ở trên, hoặc dạy một câu trả lời mới.",
   "Learned from a chat": "Học từ một cuộc trò chuyện",
   "Taught by hand": "Dạy thủ công",
+  "Our team can help you with that. Tap below and a person will answer.": "Đội ngũ của chúng tôi có thể giúp bạn việc đó. Nhấn bên dưới và một người sẽ trả lời.",
+  "Talk to our team": "Nói chuyện với đội ngũ",
 }

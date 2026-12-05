@@ -4150,7 +4150,6 @@ export default {
   "Read more in Help": "Leer más en Ayuda",
   "Hi! What can I help you with?": "¡Hola! ¿En qué te puedo ayudar?",
   "You're welcome! Anything else?": "¡De nada! ¿Algo más?",
-  "I couldn't find an answer to that. Try other words, or talk to a person.": "No encontré una respuesta a eso. Prueba con otras palabras o habla con una persona.",
   "Type your question": "Escribe tu pregunta",
   "Nothing you type here is sent anywhere.": "Nada de lo que escribes aquí se envía a ningún sitio.",
   "Talk to a person": "Hablar con una persona",
@@ -4251,4 +4250,6 @@ export default {
   "Nothing taught yet. Ask it a question above, or teach a new answer.": "Aún no le has enseñado nada. Hazle una pregunta arriba o enséñale una respuesta nueva.",
   "Learned from a chat": "Aprendida de un chat",
   "Taught by hand": "Enseñada a mano",
+  "Our team can help you with that. Tap below and a person will answer.": "Nuestro equipo puede ayudarte con eso. Toca abajo y una persona te responderá.",
+  "Talk to our team": "Hablar con nuestro equipo",
 }

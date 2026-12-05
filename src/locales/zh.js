@@ -4150,7 +4150,6 @@ export default {
   "Read more in Help": "在帮助中了解更多",
   "Hi! What can I help you with?": "你好！有什么可以帮你？",
   "You're welcome! Anything else?": "不客气！还有别的问题吗？",
-  "I couldn't find an answer to that. Try other words, or talk to a person.": "我没有找到答案。换个说法试试，或者联系真人。",
   "Type your question": "输入你的问题",
   "Nothing you type here is sent anywhere.": "你在这里输入的内容不会发送到任何地方。",
   "Talk to a person": "联系真人",
@@ -4251,4 +4250,6 @@ export default {
   "Nothing taught yet. Ask it a question above, or teach a new answer.": "还没有教过任何内容。在上面向它提问，或教一个新答案。",
   "Learned from a chat": "从聊天中学到",
   "Taught by hand": "手动教授",
+  "Our team can help you with that. Tap below and a person will answer.": "我们的团队可以帮你解决这个问题。点下面，会有真人回复你。",
+  "Talk to our team": "联系我们的团队",
 }
