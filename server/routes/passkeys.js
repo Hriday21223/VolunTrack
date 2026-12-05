@@ -43,7 +43,18 @@ async function listFor(userId) {
     'SELECT id, transports FROM passkeys WHERE user_id = $1 ORDER BY created_at',
     [userId],
   )
-  return rows.map((r) => ({ id: r.id, transports: r.transports || undefined }))
+  return rows.map((r) => ({ id: r.id, transports: withPhone(r.transports) }))
+}
+
+// The transports saved with a passkey are what its device reported when it
+// was made, often just ['internal'] (Touch ID, Windows Hello). Passed back
+// as-is, the browser then offers only this device and hides "Use a phone or
+// tablet" (scan a QR code), even though that phone may hold the same synced
+// passkey. Always adding 'hybrid' keeps that choice.
+export function withPhone(transports) {
+  const list = Array.isArray(transports) ? transports.filter((t) => typeof t === 'string') : []
+  if (list.length === 0) return undefined // nothing saved: the browser offers every way already
+  return list.includes('hybrid') ? list : [...list, 'hybrid']
 }
 
 async function saveChallenge(userId, purpose, challenge) {
