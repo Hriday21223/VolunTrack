@@ -13,6 +13,7 @@ export const AREAS = {
   reviews: 'Reviews',
   schools: 'Schools, organizations & billing',
   invites: 'Invites & codes',
+  events: 'Events (event codes and events for schools)',
   incidents: 'Incidents & app errors',
   reports: 'Reported tasks',
   announcements: 'Announcements',
@@ -26,7 +27,7 @@ export const AREA_IDS = Object.keys(AREAS)
 
 // Admin panel tab → the area it needs.
 export const TAB_AREA = {
-  inbox: 'inbox', feedback: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites', events: 'invites',
+  inbox: 'inbox', feedback: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites', events: 'events',
   incidents: 'incidents', reports: 'reports', settings: 'settings', users: 'users', api: 'api', blueprint: 'blueprint',
 }
 
@@ -35,6 +36,7 @@ const RULES = [
   [/^\/contact\/admin/, 'inbox'],
   [/^\/reviews\/admin/, 'reviews'],
   [/^\/(school|organization)\/admin\/invites?(\/|$)/, 'invites'],
+  [/^\/registration-codes\/admin\/event(\/|$)/, 'events'],
   [/^\/registration-codes\/admin/, 'invites'],
   [/^\/(school|organization)\/admin/, 'schools'],
   [/^\/invoices\/admin/, 'schools'],
@@ -45,7 +47,7 @@ const RULES = [
   [/^\/client-errors\/admin/, 'incidents'],
   [/^\/reports\/admin/, 'reports'],
   [/^\/announcements\/admin/, 'announcements'],
-  [/^\/events\/admin/, 'invites'],
+  [/^\/events\/admin/, 'events'],
   [/^\/settings\/blueprint-docs/, 'blueprint'],
   [/^\/settings\/(email|office-hours|maintenance)/, 'settings'],
   [/^\/parent\/admin/, 'settings'],
