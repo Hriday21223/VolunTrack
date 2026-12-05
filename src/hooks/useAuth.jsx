@@ -111,7 +111,10 @@ export function AuthProvider({ children }) {
     if (response) {
       if (!response.ok) {
         const error = await response.json().catch(() => ({}))
-        throw new Error(error.error || 'Login failed')
+        const e = new Error(error.error || 'Login failed')
+        // An inactive student can still message their school (#1174).
+        if (error.schoolChatToken) e.schoolChatToken = error.schoolChatToken
+        throw e
       }
 
       const data = await response.json()

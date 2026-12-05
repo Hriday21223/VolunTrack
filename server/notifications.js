@@ -61,6 +61,9 @@ export const NOTIFICATION_KINDS = new Set([
   'spotlight',
   // To a student who was at an event: rate it (#606).
   'rate_task',
+  // Messages with your school (#1174): a new message for the student, or
+  // for the school's admins and co-admins.
+  'school_message',
 ])
 
 const LIMITS = { title: 200, body: 500, link: 300 }

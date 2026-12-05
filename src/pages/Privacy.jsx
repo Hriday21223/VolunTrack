@@ -159,6 +159,7 @@ export default function Privacy() {
           <Section title="Data Retention">
             <p>We keep your data for as long as your account exists.</p>
             <p className="mt-2"><strong>Accounts nobody uses.</strong> We note when an account was last used while signed in. If nobody signs in to an account for 18 months, we email it 30 days and 7 days before, then mark it inactive: it can&apos;t be signed in to until it&apos;s made active again, by our team when you contact us or, for a student, by their school. Nothing in it is deleted, and signing in before then keeps it active.</p>
+            <p className="mt-2"><strong>Messages with your school.</strong> A student linked to a school can write to that school from Help. Only the school&apos;s admins and co-admins can read these messages, and we keep them for one year. A school can also ask students for their school ID number when they join; it&apos;s used to check it&apos;s really them, for example before an inactive account is made active again.</p>
             <p className="mt-2">Some things outlive an account on purpose, or are beyond our reach:</p>
             <ul className="list-disc pl-5 space-y-1.5 mt-2">
               <li><strong>Access records</strong> are kept for up to 400 days, so that access to student records stays accountable after the fact. The account holder&apos;s identity is removed from them when an account is erased.</li>

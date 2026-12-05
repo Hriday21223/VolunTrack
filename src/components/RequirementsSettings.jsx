@@ -539,6 +539,12 @@ function SignInEditor({ value, onChange }) {
         onChange={(v) => onChange({ ssoOnly: v })}
         help="Password sign-in is refused for these accounts. Set up the connection on the Sign-in tab first, or nobody can get in."
       />
+      <Check
+        label={tr('Students must give their school ID number when they join')}
+        checked={!!value.requireStudentId}
+        onChange={(v) => onChange({ requireStudentId: v })}
+        help={tr('Asked when they join with your school code. You can then ask for it, for example before making an inactive account active again.')}
+      />
       <div>
         <label className="label">{tr('Allowed email domains')}</label>
         <p className="text-xs text-earth-400 mb-2">

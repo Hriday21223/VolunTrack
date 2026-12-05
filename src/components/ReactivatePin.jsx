@@ -10,6 +10,8 @@ const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // user (our team) and a school's Student list.
 export default function ReactivatePin({ path, onDone }) {
   const [sentTo, setSentTo] = useState(null)
+  const [needsId, setNeedsId] = useState(false) // a student with a school ID number on file (#1174)
+  const [idNumber, setIdNumber] = useState('')
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
@@ -26,12 +28,12 @@ export default function ReactivatePin({ path, onDone }) {
   }
   const send = async () => {
     setBusy('send'); setError(null)
-    try { const d = await post(`${path}/send-pin`); setSentTo(d.sentTo); setPin('') } catch (e) { setError(e.message) } finally { setBusy(null) }
+    try { const d = await post(`${path}/send-pin`); setSentTo(d.sentTo); setNeedsId(!!d.needsStudentId); setPin('') } catch (e) { setError(e.message) } finally { setBusy(null) }
   }
   const confirm = async (e) => {
     e.preventDefault()
     setBusy('confirm'); setError(null)
-    try { await post(path, { pin }); onDone?.() } catch (err) { setError(err.message) } finally { setBusy(null) }
+    try { await post(path, { pin, ...(needsId ? { studentIdNumber: idNumber } : {}) }); onDone?.() } catch (err) { setError(err.message) } finally { setBusy(null) }
   }
 
   return (
@@ -46,6 +48,12 @@ export default function ReactivatePin({ path, onDone }) {
       ) : (
         <form onSubmit={confirm} className="space-y-1.5">
           <p className="text-xs text-earth-600 dark:text-earth-300">{tr('A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.', { email: sentTo })}</p>
+          {needsId && (
+            <div>
+              <label className="text-xs text-earth-600 dark:text-earth-300" htmlFor={`reactivate-id-${path}`}>{tr('Their school ID number (ask them for it)')}</label>
+              <input id={`reactivate-id-${path}`} className="input w-48 py-1 text-sm mt-0.5 block" autoComplete="off" maxLength={40} value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <input
               className="input w-32 py-1 text-sm tracking-widest"
@@ -53,7 +61,7 @@ export default function ReactivatePin({ path, onDone }) {
               value={pin} onChange={(e) => setPin(e.target.value)}
               aria-label={tr('PIN they read to you')} placeholder="123456"
             />
-            <button type="submit" disabled={!!busy || pin.replace(/\D/g, '').length !== 6} className="btn-primary btn-sm">
+            <button type="submit" disabled={!!busy || pin.replace(/\D/g, '').length !== 6 || (needsId && !idNumber.trim())} className="btn-primary btn-sm">
               <PlayCircle className="w-3.5 h-3.5 mr-1" aria-hidden="true" />{busy === 'confirm' ? tr('Checking…') : tr('Make active')}
             </button>
             <button type="button" onClick={send} disabled={!!busy} className="btn-ghost btn-sm">{tr('Send a new PIN')}</button>

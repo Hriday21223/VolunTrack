@@ -58,12 +58,13 @@ import CaseloadPrompt from '@/components/CaseloadPrompt.jsx'
 import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import ReactivatePin from '@/components/ReactivatePin.jsx'
+import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 const SCHOOL_TOUR_STEPS = [
   { selector: '[data-tour="tab-students"]', title: tr('Students'), description: tr('See everyone linked to your school, and invite students by email.') },
   { selector: '[data-tour="tab-reports"]', title: tr('Reports'), description: tr('Review the PDF proof documents students upload and approve or reject each one — and export every student\'s hours for a date range.') },
-  { selector: '[data-tour="tab-chat"]', title: tr('Announcements'), description: tr('Send a message to every student linked to your school at once.') },
+  { selector: '[data-tour="tab-chat"]', title: tr('Messages'), description: tr('Answer students who write to your school, or send a message to every student at once.') },
   { selector: '[data-tour="tab-students"]', title: tr('Clubs, assignments and hours to check'), description: tr('Under Students: put students in clubs and give assignments, check hours no one confirmed (or let rules approve them), and copy a widget that shows your events on your website.') },
   { selector: '[data-tour="nav-whats-new"], [data-tour="nav-more"]', title: tr("What's new"), description: tr('New features show up here, with a dot when there is something you haven\'t seen.') },
 ]
@@ -76,7 +77,7 @@ const SCHOOL_TAB_HEADERS = {
   students: { title: tr('Students'), subtitle: tr('Hours, progress and your student list') },
   volunteer: { title: tr('Volunteer tasks'), subtitle: tr('Post tasks for your students') },
   setup: { title: tr('School setup'), subtitle: tr('Staff, rules, sign-in and billing') },
-  chat: { title: tr('Announcements'), subtitle: tr('Messages to all your students') },
+  chat: { title: tr('Messages'), subtitle: tr('Messages from students, and announcements to all of them') },
 }
 
 const SCHOOL_ADMIN_ONLY_TOUR_STEP = { selector: '[data-tour="tab-staff"]', title: tr('School setup'), description: tr('Add co-admins and give a counselor just their own students, keep proof files in your own storage (S3, SharePoint or Google Drive), let students sign in with your school account, and see your invoices under Billing.') }
@@ -710,15 +711,15 @@ export default function SchoolDashboard() {
               <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('School setup')}
             </button>
           )}
-          {/* Announcements are a quick action, not a section of the dashboard —
+          {/* Messages (student chats + announcements) are a quick action, not a section of the dashboard —
               an icon keeps the tab row down to the four places you actually work. */}
           {isSchoolAdmin && (
             <button
               data-tour="tab-chat"
               onClick={() => setTab('chat')}
               className={`btn-sm ${tab === 'chat' ? 'btn-primary' : 'btn-ghost'}`}
-              title={tr('Announcements')}
-              aria-label={tr('Announcements')}
+              title={tr('Messages')}
+              aria-label={tr('Messages')}
             >
               <MessageSquare className="w-3.5 h-3.5" />
             </button>
@@ -888,6 +889,7 @@ export default function SchoolDashboard() {
         )}
         {tab === 'chat' && isSchoolAdmin && (
           <div className="space-y-4">
+            <StudentChatsCard />
             <Card>
               <h3 className="font-semibold mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-brand-600" />{' '}{tr('Send announcement')}</h3>
               <form onSubmit={handleSendMessage} className="space-y-3">

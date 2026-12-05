@@ -10,6 +10,7 @@ import { GUIDES } from '../src/lib/guides.js'
 export const DISALLOWED_PATHS = [
   // Public but token-bearing / pure utility flows.
   '/forgot-password',
+  '/school-chat',
   '/reset-password',
   '/reset-pin',
   '/sync-login',

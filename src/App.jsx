@@ -67,6 +67,7 @@ const SchoolRegister = lazy(() => import('@/pages/SchoolRegister.jsx'))
 const OrganizationDashboard = lazy(() => import('@/pages/OrganizationDashboard.jsx'))
 const OrganizationRegister = lazy(() => import('@/pages/OrganizationRegister.jsx'))
 const Help = lazy(() => import('@/pages/Help.jsx'))
+const SchoolChat = lazy(() => import('@/pages/SchoolChat.jsx'))
 const WhatsNew = lazy(() => import('@/pages/WhatsNew.jsx'))
 const ReviewUs = lazy(() => import('@/pages/ReviewUs.jsx'))
 const MyTasks = lazy(() => import('@/pages/MyTasks.jsx'))
@@ -220,6 +221,7 @@ function Shell() {
           <Route path="/profile"      element={<Protected roles={ROUTE_ROLES['/profile']}><Profile /></Protected>} />
           <Route path="/settings"     element={<Protected roles={ROUTE_ROLES['/settings']}><Settings /></Protected>} />
           <Route path="/help"         element={<Help />} />
+          <Route path="/school-chat"  element={<SchoolChat />} />
           <Route path="/whats-new"    element={<WhatsNew />} />
           <Route path="/review"       element={<Protected><ReviewUs /></Protected>} />
           <Route path="/my-tasks"    element={<Protected roles={ROUTE_ROLES['/my-tasks']}><MyTasks /></Protected>} />

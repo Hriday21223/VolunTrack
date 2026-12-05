@@ -158,6 +158,11 @@ export default function HelpAssistant() {
         <div className="rounded-2xl bg-earth-100 dark:bg-white/5 px-3 py-2 text-sm">
           {tr('Hi! Ask me a question about VolunTrack. I answer from our Help pages.')}
         </div>
+        {user?.role === 'student' && user?.schoolId && (
+          <Link to="/school-chat" onClick={() => setOpen(false)} className="block rounded-2xl border border-brand-500/40 px-3 py-2 text-sm hover:bg-brand-500/10">
+            {tr('Message my school')}
+          </Link>
+        )}
         {turns.length === 0 && (
           <div>
             <p className="text-xs text-earth-500 mb-1.5">{tr('Try asking:')}</p>

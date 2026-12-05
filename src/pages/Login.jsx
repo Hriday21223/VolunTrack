@@ -48,6 +48,9 @@ export default function Login() {
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  // An inactive student's sign-in answer carries a token for messaging their
+  // school (#1174), kept for this tab only.
+  const [canMessageSchool, setCanMessageSchool] = useState(false)
   const [showCredential, setShowCredential] = useState(false)
   const [toast, setToast] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
@@ -235,6 +238,10 @@ export default function Login() {
       }
     } catch (e) {
       setErr(e.message)
+      if (e.schoolChatToken) {
+        try { sessionStorage.setItem('voluntrack:school-chat-token', e.schoolChatToken) } catch { /* storage blocked */ }
+        setCanMessageSchool(true)
+      } else setCanMessageSchool(false)
     } finally {
       setBusy(false)
     }
@@ -333,6 +340,14 @@ export default function Login() {
     }
   }
 
+  const errBox = err ? (
+    <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">
+      {err}
+      {canMessageSchool && (
+        <button type="button" onClick={() => nav('/school-chat')} className="btn-primary btn-sm mt-2 block">{tr('Message your school')}</button>
+      )}
+    </div>
+  ) : null
   return (
     <div className="min-h-screen relative overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(63,131,68,0.24),transparent_28%),radial-gradient(circle_at_top_right,rgba(160,124,68,0.18),transparent_20%),radial-gradient(circle_at_bottom_left,rgba(39,84,45,0.22),transparent_22%),linear-gradient(180deg,#0a130d_0%,#0f1f15_40%,#151f10_100%)] text-white px-4 py-8">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,0.08),transparent_14%),radial-gradient(circle_at_80%_20%,rgba(184,149,93,0.18),transparent_18%),radial-gradient(circle_at_50%_80%,rgba(63,131,68,0.16),transparent_16%)]" />
@@ -442,7 +457,7 @@ export default function Login() {
                     />
                   </div>
 
-                  {err && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">{err}</div>}
+                  {errBox}
 
                   <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || enrollCode.length !== 6 || !enrollSetup}>
                     {busy ? tr('Verifying…') : <>{tr('Turn on and sign in')}{' '}<ArrowRight className="w-4 h-4" /></>}
@@ -474,7 +489,7 @@ export default function Login() {
                         autoFocus
                       />
                     </div>
-                    {err && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">{err}</div>}
+                    {errBox}
                     <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || emailCode.length !== 6}>
                       {busy ? tr('Verifying…') : <>{tr('Verify')}{' '}<ArrowRight className="w-4 h-4" /></>}
                     </button>
@@ -498,7 +513,7 @@ export default function Login() {
                       <KeyRound className="w-10 h-10 text-sky-400 mx-auto mb-2" />
                       <p className="text-sm text-slate-300">{tr('Confirm it’s you with your passkey')}</p>
                     </div>
-                    {err && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">{err}</div>}
+                    {errBox}
                     <button type="button" onClick={onPasskey} className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy}>
                       {busy ? tr('Waiting for passkey…') : <>{tr('Use passkey')}{' '}<ArrowRight className="w-4 h-4" /></>}
                     </button>
@@ -534,7 +549,7 @@ export default function Login() {
                         onChange={(e) => setBackupCode(e.target.value)}
                       />
                     </div>
-                    {err && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">{err}</div>}
+                    {errBox}
                     <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy}>
                       {busy ? tr('Verifying…') : <>{tr('Verify backup code')}{' '}<ArrowRight className="w-4 h-4" /></>}
                     </button>
@@ -572,7 +587,7 @@ export default function Login() {
                         autoFocus
                       />
                     </div>
-                    {err && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">{err}</div>}
+                    {errBox}
                     <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || totpCode.length !== 6}>
                       {busy ? tr('Verifying…') : <>{tr('Verify')}{' '}<ArrowRight className="w-4 h-4" /></>}
                     </button>
@@ -677,7 +692,7 @@ export default function Login() {
                   <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="login" className="animate-fade-in-up" />
                 )}
 
-                {err && <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">{err}</div>}
+                {errBox}
 
                 <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold animate-fade-in-up" style={{ animationDelay: '400ms' }} disabled={busy || (needsCaptcha && !captchaToken)}>
                   {busy
@@ -730,6 +745,7 @@ export default function Login() {
 }
 
 function FeatureCard({ title, description }) {
+
   return (
     <div className="rounded-3xl border border-white/10 bg-white/5 p-5 shadow-soft backdrop-blur">
       <div className="text-base font-semibold text-white">{title}</div>

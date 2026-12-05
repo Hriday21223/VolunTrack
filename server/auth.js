@@ -75,6 +75,23 @@ export function verifyTempToken(token) {
   }
 }
 
+// An inactive student (#1170) can't sign in, but can still message their
+// school to get it made active (#1174). Handed out only by refusePaused(),
+// i.e. after the password checked out. Not a session: authenticate() ignores
+// any token with a `purpose`; only the school chat routes accept it.
+export function signSchoolChatToken(user) {
+  return jwt.sign({ sub: user.id, role: 'student', purpose: 'school-chat' }, secret(), { expiresIn: '2h' })
+}
+
+export function verifySchoolChatToken(token) {
+  try {
+    const payload = jwt.verify(String(token || ''), secret())
+    return payload.purpose === 'school-chat' ? payload : null
+  } catch {
+    return null
+  }
+}
+
 // Issued when a privileged account is past its MFA deadline but has no TOTP
 // configured. It is deliberately NOT a session: authenticate() rejects any
 // token carrying a `purpose`, so this only opens the two enrolment routes
@@ -183,7 +200,9 @@ export function refusePaused(row, res) {
   }
   // Inactive (#1170): only our team makes it active again.
   if (row?.inactive_at) {
-    res.status(403).json({ error: ACCOUNT_INACTIVE_MESSAGE, accountInactive: true })
+    // A student at a school can message it from the sign-in page (#1174).
+    const schoolChat = row.role === 'student' && row.school_id ? { schoolChatToken: signSchoolChatToken(row) } : {}
+    res.status(403).json({ error: ACCOUNT_INACTIVE_MESSAGE, accountInactive: true, ...schoolChat })
     return true
   }
   return false

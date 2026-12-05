@@ -469,7 +469,7 @@ router.post('/:id/reactivate', actionLimiter, requireDb, requireAuth('admin'), a
   try {
     const row = await loadTarget(req, res)
     if (!row) return
-    const r = await reactivateWithPin(row.id, req.body?.pin)
+    const r = await reactivateWithPin(row.id, req.body?.pin, req.body?.studentIdNumber)
     return r.ok ? res.json(r) : res.status(r.status).json({ error: r.error })
   } catch (error) {
     console.error('admin reactivate failed:', error)

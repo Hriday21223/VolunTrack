@@ -68,6 +68,10 @@ export const DEFAULT_GOALS = {
 export const DEFAULT_SIGN_IN = {
   ssoOnly: false,
   allowedEmailDomains: [],
+  // Students joining with the school code must give their school ID number
+  // (#1174), which the school can then ask for, e.g. to make an inactive
+  // account active again.
+  requireStudentId: false,
 }
 
 // mode    'none'      — nothing to sign (the default)
@@ -340,6 +344,7 @@ function normalizeSignIn(input) {
   return {
     ssoOnly: bool(raw.ssoOnly),
     allowedEmailDomains: domains,
+    requireStudentId: bool(raw.requireStudentId),
   }
 }
 
