@@ -4196,4 +4196,11 @@ export default {
   "Thanks for telling us!": "बताने के लिए धन्यवाद!",
   "Your account ID": "आपकी खाता ID",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "अगर आप VolunTrack से मदद मांगते हैं, तो उन्हें यह ID दें ताकि वे आपका खाता जल्दी ढूंढ सकें।",
+  "Inactive": "निष्क्रिय",
+  "Show inactive students ({n})": "निष्क्रिय छात्र दिखाएँ ({n})",
+  "Hide inactive students": "निष्क्रिय छात्र छिपाएँ",
+  "Make active": "सक्रिय करें",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "{name} का खाता फिर से सक्रिय करें? उन्हें ईमेल भेजा जाएगा और वे तुरंत साइन इन कर सकेंगे।",
+  "Account made active. They were emailed.": "खाता सक्रिय कर दिया गया। उन्हें ईमेल भेज दिया गया।",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "निष्क्रिय खाते: 18 महीनों से किसी ने साइन इन नहीं किया। जब तक आप इन्हें सक्रिय नहीं करते, वे साइन इन नहीं कर सकते।",
 }

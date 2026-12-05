@@ -3,6 +3,7 @@ import { query, hasDatabase } from '../db.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { sendEmail } from '../email.js'
 import { weeklySummary, weeklySummaryEmail } from '../weeklySummary.js'
+import { runInactiveAccounts } from '../inactiveAccounts.js'
 
 const router = express.Router()
 const requireDb = (req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Database not configured.' }))
@@ -39,6 +40,19 @@ router.post('/internal/weekly', cronLimiter(), requireCronKey, requireDb, async 
   } catch (error) {
     console.error('weekly summary run failed:', error.message)
     return res.status(500).json({ error: 'Could not send the weekly summary.' })
+  }
+})
+
+// POST /api/admin/summary/internal/inactive-accounts { dryRun? } (x-cron-key),
+// daily from .github/workflows/inactive-accounts.yml (#1170): warns accounts
+// unused for almost 18 months and marks inactive the ones warned twice.
+// Answers counts only (the Actions log is public).
+router.post('/internal/inactive-accounts', cronLimiter(), requireCronKey, requireDb, async (req, res) => {
+  try {
+    return res.json({ ok: true, ...(await runInactiveAccounts({ dryRun: req.body?.dryRun === true })) })
+  } catch (error) {
+    console.error('inactive accounts run failed:', error.message)
+    return res.status(500).json({ error: 'Could not run the inactive accounts check.' })
   }
 })
 

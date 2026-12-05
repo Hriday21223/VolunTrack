@@ -4197,4 +4197,11 @@ export default {
   "Thanks for telling us!": "Cảm ơn bạn đã cho chúng tôi biết!",
   "Your account ID": "Mã tài khoản của bạn",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "Nếu bạn cần VolunTrack giúp đỡ, hãy đưa mã này để họ tìm tài khoản của bạn nhanh chóng.",
+  "Inactive": "Không hoạt động",
+  "Show inactive students ({n})": "Hiện học sinh không hoạt động ({n})",
+  "Hide inactive students": "Ẩn học sinh không hoạt động",
+  "Make active": "Kích hoạt lại",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "Kích hoạt lại tài khoản của {name}? Họ sẽ nhận được email và có thể đăng nhập ngay.",
+  "Account made active. They were emailed.": "Đã kích hoạt lại tài khoản. Đã gửi email cho họ.",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "Tài khoản không hoạt động: không ai đăng nhập trong 18 tháng. Họ không thể đăng nhập cho đến khi bạn kích hoạt lại.",
 }

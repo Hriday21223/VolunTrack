@@ -70,6 +70,8 @@ export const AUDIT = {
   UNLOCK_PIN_REMOVED: 'admin.unlock_pin_removed',
   // The main admin changed which actions need their OK (#1168).
   OWNER_OK_CHANGED: 'admin.owner_ok_changed',
+  // A school made one of its students' inactive accounts active again (#1170).
+  STUDENT_REACTIVATED: 'student.reactivated',
   // An admin downloaded every account, or every invoice, as a CSV (#1160).
   USERS_EXPORTED: 'admin.users_exported',
   INVOICES_EXPORTED: 'admin.invoices_exported',

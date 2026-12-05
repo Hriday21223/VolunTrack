@@ -14,6 +14,7 @@ import { csvCell } from '../../src/lib/csv.js'
 import { historyFor } from '../accountHistory.js'
 import { requireOwnerOk } from '../approvals.js'
 import { emailsTo } from '../emailLog.js'
+import { reactivateAccount } from '../inactiveAccounts.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
 // and help with their account: email a reset code, turn off two-step sign-in,
@@ -66,7 +67,7 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   if (q.length > 100) return res.status(400).json({ error: 'That search is too long.' })
   try {
     const { rows } = await query(
-      `SELECT u.id, u.name, u.email, u.role, u.created_at, u.paused_at, u.account_code, s.name AS school_name, o.name AS org_name
+      `SELECT u.id, u.name, u.email, u.role, u.created_at, u.paused_at, u.inactive_at, u.account_code, s.name AS school_name, o.name AS org_name
          FROM users u
          LEFT JOIN schools s ON s.id = u.school_id
          LEFT JOIN organizations o ON o.id = u.organization_id
@@ -80,6 +81,7 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
         id: r.id, name: r.name, email: r.email, role: r.role, createdAt: r.created_at, accountCode: r.account_code || null,
         place: r.school_name || r.org_name || null,
         paused: !!r.paused_at,
+        inactive: !!r.inactive_at,
       })),
     })
   } catch (error) {
@@ -151,6 +153,22 @@ const LISTS = {
                  u.totp_locked_until AS since, 'Too many wrong codes; unlocks by itself' AS why
             FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN organizations o ON o.id = u.organization_id
            WHERE u.totp_locked_until > now() ORDER BY u.totp_locked_until DESC LIMIT 500`,
+  },
+  inactive: {
+    title: 'Inactive accounts (18 months without signing in)',
+    kind: 'users',
+    sql: `SELECT u.id, u.name, u.email, u.role, u.account_code, u.created_at, COALESCE(s.name, o.name) AS place,
+                 u.inactive_at AS since, 'Last used ' || to_char(u.last_active_at, 'Mon DD, YYYY') AS why
+            FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN organizations o ON o.id = u.organization_id
+           WHERE u.inactive_at IS NOT NULL ORDER BY u.inactive_at DESC LIMIT 500`,
+  },
+  'going-inactive': {
+    title: 'Warned: going inactive soon',
+    kind: 'users',
+    sql: `SELECT u.id, u.name, u.email, u.role, u.account_code, u.created_at, COALESCE(s.name, o.name) AS place,
+                 u.inactive_deadline AS since, 'Goes inactive ' || to_char(u.inactive_deadline, 'Mon DD, YYYY') AS why
+            FROM users u LEFT JOIN schools s ON s.id = u.school_id LEFT JOIN organizations o ON o.id = u.organization_id
+           WHERE u.inactive_at IS NULL AND u.inactive_warning_stage IS NOT NULL ORDER BY u.inactive_deadline LIMIT 500`,
   },
   'quiet-schools': {
     title: 'Schools with no students yet',
@@ -428,6 +446,20 @@ ${emailFooterHtml()}`,
   } catch (error) {
     console.error('admin unpause failed:', error)
     return res.status(500).json({ error: 'Could not un-pause the account.' })
+  }
+})
+
+// POST /api/admin/users/:id/reactivate — make an inactive account (#1170)
+// active again, after the person contacted us. They're emailed.
+router.post('/:id/reactivate', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    if (!(await reactivateAccount(row.id))) return res.status(409).json({ error: 'This account isn’t inactive.' })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('admin reactivate failed:', error)
+    return res.status(500).json({ error: 'Could not make the account active.' })
   }
 })
 

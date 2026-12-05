@@ -4196,4 +4196,11 @@ export default {
   "Thanks for telling us!": "জানানোর জন্য ধন্যবাদ!",
   "Your account ID": "আপনার অ্যাকাউন্ট আইডি",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "VolunTrack-এর কাছে সাহায্য চাইলে এই আইডিটি দিন, যাতে তারা দ্রুত আপনার অ্যাকাউন্ট খুঁজে পায়।",
+  "Inactive": "নিষ্ক্রিয়",
+  "Show inactive students ({n})": "নিষ্ক্রিয় শিক্ষার্থী দেখান ({n})",
+  "Hide inactive students": "নিষ্ক্রিয় শিক্ষার্থী লুকান",
+  "Make active": "সক্রিয় করুন",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "{name}-এর অ্যাকাউন্ট আবার সক্রিয় করবেন? তাদের ইমেল পাঠানো হবে এবং তারা সঙ্গে সঙ্গে সাইন ইন করতে পারবে।",
+  "Account made active. They were emailed.": "অ্যাকাউন্ট সক্রিয় করা হয়েছে। তাদের ইমেল পাঠানো হয়েছে।",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "নিষ্ক্রিয় অ্যাকাউন্ট: ১৮ মাস কেউ সাইন ইন করেনি। আপনি সক্রিয় না করা পর্যন্ত তারা সাইন ইন করতে পারবে না।",
 }

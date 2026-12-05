@@ -4197,4 +4197,11 @@ export default {
   "Thanks for telling us!": "谢谢你的反馈！",
   "Your account ID": "你的账户 ID",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "向 VolunTrack 求助时，请提供此 ID，以便他们快速找到你的账户。",
+  "Inactive": "不活跃",
+  "Show inactive students ({n})": "显示不活跃的学生（{n}）",
+  "Hide inactive students": "隐藏不活跃的学生",
+  "Make active": "重新启用",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "要重新启用 {name} 的账号吗？对方会收到邮件，并可以立即登录。",
+  "Account made active. They were emailed.": "账号已重新启用，并已发邮件通知对方。",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "不活跃的账号：18 个月内没有人登录。在你重新启用之前，他们无法登录。",
 }

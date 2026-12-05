@@ -61,6 +61,7 @@ const LABELS = [
   ['DELETE', /^\/api\/(admin\/users\/[^/]+|help-desk\/admin\/chats\/[^/]+\/person)\/notes/, 'Deleted a note about someone'],
   ['POST', /^\/api\/admin\/users\/[^/]+\/pause/, 'Paused someone’s account'],
   ['POST', /^\/api\/admin\/users\/[^/]+\/unpause/, 'Un-paused someone’s account'],
+  ['POST', /^\/api\/admin\/users\/[^/]+\/reactivate/, 'Made someone’s inactive account active again'],
   ['GET', /^\/api\/admin\/users\/[^/]+/, 'Opened someone’s account'],
   ['GET', /^\/api\/admin\/users/, 'Searched for a user'],
   [null, /^\/api\/reports\//, 'Worked on reported tasks'],

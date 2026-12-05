@@ -145,10 +145,10 @@ async function sessionState(userId) {
   const hit = cutoffCache.get(userId)
   if (hit && Date.now() - hit.at < CUTOFF_TTL_MS) return hit
   const { rows } = await query(
-    'SELECT EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused FROM users WHERE id = $1',
+    'SELECT EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused, inactive_at IS NOT NULL AS inactive FROM users WHERE id = $1',
     [userId],
   )
-  const state = { seconds: rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0, paused: !!rows[0]?.paused, at: Date.now() }
+  const state = { seconds: rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0, paused: !!rows[0]?.paused, inactive: !!rows[0]?.inactive, at: Date.now() }
   cutoffCache.set(userId, state)
   return state
 }
@@ -159,10 +159,10 @@ async function sessionState(userId) {
 export async function endSessions(userId) {
   const { rows } = await query(
     `UPDATE users SET sessions_valid_after = date_trunc('second', now()) WHERE id = $1
-     RETURNING EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused`,
+     RETURNING EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused, inactive_at IS NOT NULL AS inactive`,
     [userId],
   )
-  if (rows[0]) cutoffCache.set(userId, { seconds: Math.floor(Number(rows[0].cutoff)), paused: !!rows[0].paused, at: Date.now() })
+  if (rows[0]) cutoffCache.set(userId, { seconds: Math.floor(Number(rows[0].cutoff)), paused: !!rows[0].paused, inactive: !!rows[0].inactive, at: Date.now() })
 }
 
 // After pausing or un-pausing, so the next request reads the new state.
@@ -177,9 +177,38 @@ export const ACCOUNT_PAUSED_MESSAGE = 'This account is paused, so it can’t sig
 // Call it only after the password (or other proof) checked out, so it can't
 // be used to find out which addresses are paused.
 export function refusePaused(row, res) {
-  if (!row?.paused_at) return false
-  res.status(403).json({ error: ACCOUNT_PAUSED_MESSAGE, accountPaused: true })
-  return true
+  if (row?.paused_at) {
+    res.status(403).json({ error: ACCOUNT_PAUSED_MESSAGE, accountPaused: true })
+    return true
+  }
+  // Inactive (#1170): only our team makes it active again.
+  if (row?.inactive_at) {
+    res.status(403).json({ error: ACCOUNT_INACTIVE_MESSAGE, accountInactive: true })
+    return true
+  }
+  return false
+}
+
+// What an inactive account is told (#1170), at sign-in and on any request.
+export const ACCOUNT_INACTIVE_MESSAGE = 'This account is inactive because nobody signed in to it for 18 months. Nothing in it was deleted. To use it again, contact us from the Contact page, or your school if you’re linked to one, and we’ll make it active.'
+
+// Signed-in use counts as activity for inactive accounts (#1170). Written at
+// most every 6 hours per account (here and in the WHERE, so several server
+// instances don't each write), and it clears any warning on the way.
+const TOUCH_EVERY_MS = 6 * 60 * 60 * 1000
+const touched = new Map()
+export function noteActivity(userId) {
+  if (!userId || !hasDatabase()) return
+  const last = touched.get(userId)
+  if (last && Date.now() - last < TOUCH_EVERY_MS) return
+  if (touched.size > 50_000) touched.clear()
+  touched.set(userId, Date.now())
+  query(
+    `UPDATE users SET last_active_at = now(), inactive_warning_stage = NULL, inactive_deadline = NULL
+      WHERE id = $1 AND inactive_at IS NULL
+        AND (last_active_at IS NULL OR last_active_at < now() - interval '6 hours' OR inactive_warning_stage IS NOT NULL)`,
+    [userId],
+  ).catch((error) => console.error('activity note failed:', error.message))
 }
 
 // Attaches req.auth = { sub, role, email } when a valid token is present.
@@ -193,6 +222,7 @@ export async function authenticate(req, _res, next) {
     try {
       const state = await sessionState(payload.sub)
       if (state.paused) { req.auth = null; req.authPaused = true; return next() }
+      if (state.inactive) { req.auth = null; req.authInactive = true; return next() }
       if ((payload.iat || 0) < state.seconds) { req.auth = null; return next() }
     } catch (error) {
       // A database blip must not sign everyone out; the token itself is valid.
@@ -200,6 +230,7 @@ export async function authenticate(req, _res, next) {
     }
   }
   req.auth = payload
+  if (payload) noteActivity(payload.sub)
   next()
 }
 
@@ -207,6 +238,7 @@ export async function authenticate(req, _res, next) {
 export function requireAuth(...roles) {
   return (req, res, next) => {
     if (!req.auth && req.authPaused) return res.status(401).json({ error: ACCOUNT_PAUSED_MESSAGE, accountPaused: true })
+    if (!req.auth && req.authInactive) return res.status(401).json({ error: ACCOUNT_INACTIVE_MESSAGE, accountInactive: true })
     if (!req.auth) return res.status(401).json({ error: 'Authentication required.' })
     if (roles.length && !roles.includes(req.auth.role)) {
       return res.status(403).json({ error: 'Not allowed.' })

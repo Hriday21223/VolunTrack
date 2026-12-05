@@ -4196,4 +4196,11 @@ export default {
   "Thanks for telling us!": "Merci de nous l’avoir dit !",
   "Your account ID": "Votre identifiant de compte",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "Si vous demandez de l’aide à VolunTrack, donnez-leur cet identifiant pour qu’ils trouvent rapidement votre compte.",
+  "Inactive": "Inactif",
+  "Show inactive students ({n})": "Afficher les élèves inactifs ({n})",
+  "Hide inactive students": "Masquer les élèves inactifs",
+  "Make active": "Réactiver",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "Réactiver le compte de {name} ? Un e-mail lui sera envoyé et il pourra se connecter tout de suite.",
+  "Account made active. They were emailed.": "Compte réactivé. Un e-mail lui a été envoyé.",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "Comptes inactifs : personne ne s’est connecté depuis 18 mois. Ils ne peuvent pas se connecter tant que vous ne les réactivez pas.",
 }

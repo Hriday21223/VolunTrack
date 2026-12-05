@@ -4196,4 +4196,11 @@ export default {
   "Thanks for telling us!": "شكرًا لإخبارنا!",
   "Your account ID": "معرّف حسابك",
   "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "إذا طلبت المساعدة من VolunTrack، فأعطهم هذا المعرّف حتى يجدوا حسابك بسرعة.",
+  "Inactive": "غير نشط",
+  "Show inactive students ({n})": "عرض الطلاب غير النشطين ({n})",
+  "Hide inactive students": "إخفاء الطلاب غير النشطين",
+  "Make active": "تفعيل",
+  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "هل تريد إعادة تفعيل حساب {name}؟ ستصله رسالة بريد إلكتروني ويمكنه تسجيل الدخول فورًا.",
+  "Account made active. They were emailed.": "تم تفعيل الحساب، وأُرسلت إليه رسالة بريد إلكتروني.",
+  "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "حسابات غير نشطة: لم يسجّل أحد الدخول منذ 18 شهرًا. لا يمكنهم تسجيل الدخول حتى تعيد تفعيلها.",
 }
