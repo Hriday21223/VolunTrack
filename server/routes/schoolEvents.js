@@ -6,6 +6,7 @@ import { requireAuth } from '../auth.js'
 import { uid } from '../ids.js'
 import { readEvent } from '../schoolEvents.js'
 import { verifyTurnstile } from '../turnstile.js'
+import { forLog } from '../email.js'
 import {
   readRegistration, newTicket, newPin, ticketHash, pinHash, ticketFromScan, TICKET_RE,
   sendRegistrationEmail, pruneEventRegistrations, checkInWithPin, markCheckedIn, ROLES, joinWindow,
@@ -254,7 +255,7 @@ router.post('/one/:id/register', registerLimiter, requireDb, verifyTurnstile(), 
     }
     if (inserted === 0) return res.json(SIGNED_UP)
     if (g.email.endsWith('@test.com')) {
-      console.log(`[dev] event ${status} for ${g.email}: ticket link /events/ticket?t=${ticket} (PIN not logged)`)
+      console.log(`[dev] event ${status} for ${forLog(g.email)}: ticket link /events/ticket?t=${forLog(ticket)} (PIN not logged)`)
     } else if (status === 'waitlisted') {
       sendWaitlistEmail({ to: g.email, ev, name: g.name, ticket, position })
         .catch((e) => console.error('waitlist email failed:', e.message))
