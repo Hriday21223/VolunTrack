@@ -65,6 +65,7 @@ const LABELS = [
   ['GET', /^\/api\/admin\/users/, 'Searched for a user'],
   [null, /^\/api\/reports\//, 'Worked on reported tasks'],
   [null, /^\/api\/announcements/, 'Worked on announcements'],
+  ['PUT', /^\/api\/settings\/maintenance$/, 'Turned maintenance mode on or off'],
   ['GET', /^\/api\/settings\//, 'Opened Settings'],
   [null, /^\/api\/settings\//, 'Changed site settings'],
   [null, /^\/api\/status\//, 'Worked on incidents / status'],

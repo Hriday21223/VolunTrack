@@ -22,6 +22,14 @@ const submitLimiter = rateLimit({
   message: { error: 'Too many requests. Please try again later.' },
 })
 
+// Where a conversation stands (#1164): its saved status, except that a message
+// from them newer than the status makes it 'open' again. Used by the Inbox
+// list and the needs-attention count.
+export const EFFECTIVE_STATUS_SQL = `CASE
+          WHEN st.status IS NULL THEN 'open'
+          WHEN latest.direction = 'inbound' AND latest.created_at > st.updated_at THEN 'open'
+          ELSE st.status END`
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
@@ -173,7 +181,9 @@ router.get('/admin/threads', limiter, requireDb, requireAuth('admin'), async (re
           (SELECT o.name FROM organizations o WHERE o.account_code = first.account_code)
         ) AS account_name,
         latest.direction, latest.created_at,
-        (SELECT COUNT(*) FROM contact_messages m2 WHERE m2.thread_id = first.thread_id) AS message_count
+        (SELECT COUNT(*) FROM contact_messages m2 WHERE m2.thread_id = first.thread_id) AS message_count,
+        st.assigned_to, au.name AS assigned_name, st.updated_at AS state_at, ub.name AS state_by,
+        ${EFFECTIVE_STATUS_SQL} AS state
       FROM (
         SELECT DISTINCT ON (thread_id) thread_id, name, email, subject, message, account_code, coupon_code, language, sender_role, sender_signed_in
         FROM contact_messages
@@ -184,12 +194,53 @@ router.get('/admin/threads', limiter, requireDb, requireAuth('admin'), async (re
         FROM contact_messages
         ORDER BY thread_id, created_at DESC
       ) latest USING (thread_id)
+      LEFT JOIN contact_thread_state st ON st.thread_id = first.thread_id
+      LEFT JOIN users au ON au.id = st.assigned_to AND au.role = 'admin'
+      LEFT JOIN users ub ON ub.id = st.updated_by
     `)
     rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    return res.json({ threads: rows })
+    const { rows: admins } = await query(`SELECT id, name FROM users WHERE role = 'admin' ORDER BY name`)
+    return res.json({ threads: rows, admins, me: req.auth.sub })
   } catch (error) {
     console.error('list contact threads failed:', error)
     return res.status(500).json({ error: 'Could not fetch messages.' })
+  }
+})
+
+// PUT /api/contact/admin/threads/:id/state { assignedTo?, status? } (#1164):
+// assign a conversation to an admin (or nobody, null) and/or set where it
+// stands. Only current admins can be assigned. Answers the new state.
+export const THREAD_STATUSES = ['open', 'waiting', 'done']
+router.put('/admin/threads/:id/state', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const threadId = String(req.params.id)
+  const body = req.body || {}
+  const setAssign = Object.hasOwn(body, 'assignedTo')
+  const setStatus = Object.hasOwn(body, 'status')
+  if (!setAssign && !setStatus) return res.status(400).json({ error: 'Nothing to change.' })
+  if (setStatus && !THREAD_STATUSES.includes(body.status)) return res.status(400).json({ error: 'Pick open, waiting or done.' })
+  try {
+    const { rows: [t] } = await query('SELECT 1 FROM contact_messages WHERE thread_id = $1 LIMIT 1', [threadId])
+    if (!t) return res.status(404).json({ error: 'Thread not found.' })
+    let assignee = null
+    if (setAssign && body.assignedTo) {
+      const { rows: [a] } = await query(`SELECT id FROM users WHERE id = $1 AND role = 'admin'`, [String(body.assignedTo)])
+      if (!a) return res.status(400).json({ error: 'That person isn’t an admin.' })
+      assignee = a.id
+    }
+    const { rows: [st] } = await query(
+      `INSERT INTO contact_thread_state (thread_id, assigned_to, status, updated_by)
+       VALUES ($1, $2, COALESCE($3, 'open'), $4)
+       ON CONFLICT (thread_id) DO UPDATE SET
+         assigned_to = CASE WHEN $5 THEN $2 ELSE contact_thread_state.assigned_to END,
+         status = COALESCE($3, contact_thread_state.status),
+         updated_by = $4, updated_at = now()
+       RETURNING assigned_to, status, updated_at`,
+      [threadId, assignee, setStatus ? body.status : null, req.auth.sub, setAssign],
+    )
+    return res.json({ assignedTo: st.assigned_to, status: st.status, updatedAt: st.updated_at })
+  } catch (error) {
+    console.error('thread state failed:', error.message)
+    return res.status(500).json({ error: 'Could not update that conversation.' })
   }
 })
 
@@ -233,6 +284,16 @@ router.post('/admin/threads/:id/reply', limiter, requireDb, requireAuth('admin')
        VALUES ($1, $2, 'outbound', 'VolunTrack', $3, $4, $5)`,
       [id, req.params.id, email, subject, message],
     )
+    // Replying puts it on them (#1164), and makes the replier its owner if
+    // nobody had it. A 'done' conversation stays done.
+    await query(
+      `INSERT INTO contact_thread_state (thread_id, assigned_to, status, updated_by) VALUES ($1, $2, 'waiting', $2)
+       ON CONFLICT (thread_id) DO UPDATE SET
+         assigned_to = COALESCE(contact_thread_state.assigned_to, $2),
+         status = CASE WHEN contact_thread_state.status = 'done' THEN 'done' ELSE 'waiting' END,
+         updated_by = $2, updated_at = now()`,
+      [req.params.id, req.auth.sub],
+    ).catch((e) => console.error('thread state after reply failed:', e.message))
 
     return res.json({ ok: true, sent: result.sent })
   } catch (error) {
@@ -245,6 +306,7 @@ router.post('/admin/threads/:id/reply', limiter, requireDb, requireAuth('admin')
 router.delete('/admin/threads/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     await query('DELETE FROM contact_messages WHERE thread_id = $1', [req.params.id])
+    await query('DELETE FROM contact_thread_state WHERE thread_id = $1', [req.params.id])
     // An approved item stays on /status; one nobody approved goes with it.
     await query(`DELETE FROM feedback_items WHERE thread_id = $1 AND status IN ('pending', 'declined')`, [req.params.id])
     return res.json({ ok: true })

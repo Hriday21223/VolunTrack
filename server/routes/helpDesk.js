@@ -777,8 +777,10 @@ async function attentionFor(adminId) {
   const { rows: [r] } = await query(
     `SELECT (SELECT COUNT(*)::int FROM help_chats WHERE status = 'waiting') AS help_line,
             CASE WHEN $1 THEN (SELECT COUNT(*)::int FROM (
-              SELECT DISTINCT ON (thread_id) direction FROM contact_messages ORDER BY thread_id, created_at DESC) t
-              WHERE t.direction = 'inbound') END AS inbox,
+              SELECT DISTINCT ON (thread_id) thread_id, direction, created_at FROM contact_messages ORDER BY thread_id, created_at DESC) t
+              LEFT JOIN contact_thread_state st USING (thread_id)
+              -- Marked waiting or done after their last message (#1164) isn't waiting on us.
+              WHERE t.direction = 'inbound' AND (st.thread_id IS NULL OR st.status = 'open' OR t.created_at > st.updated_at)) END AS inbox,
             CASE WHEN $1 THEN (SELECT COUNT(*)::int FROM feedback_items WHERE status = 'pending') END AS feedback`,
     [inboxArea],
   )

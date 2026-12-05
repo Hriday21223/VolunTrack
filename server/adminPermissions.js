@@ -47,7 +47,7 @@ const RULES = [
   [/^\/announcements\/admin/, 'announcements'],
   [/^\/events\/admin/, 'invites'],
   [/^\/settings\/blueprint-docs/, 'blueprint'],
-  [/^\/settings\/(email|office-hours)/, 'settings'],
+  [/^\/settings\/(email|office-hours|maintenance)/, 'settings'],
   [/^\/parent\/admin/, 'settings'],
   [/^\/stats\/admin/, 'users'],
   [/^\/admin\/users/, 'users'],

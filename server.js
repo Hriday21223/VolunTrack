@@ -20,6 +20,7 @@ import adminTeamRoutes from './server/routes/adminTeam.js'
 import adminChatRoutes from './server/routes/adminChat.js'
 import adminUsersRoutes from './server/routes/adminUsers.js'
 import adminSummaryRoutes from './server/routes/adminSummary.js'
+import { maintenanceGuard } from './server/maintenance.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
 import { adminActivityLogger } from './server/adminActivity.js'
@@ -204,6 +205,9 @@ app.use((req, res, next) => {
 })
 // authenticate first, so apiLimiter can count signed-in people separately.
 app.use(authenticate)
+// Maintenance switch from the admin panel (#1164): after authenticate so
+// admins can keep working while it's on.
+app.use(maintenanceGuard)
 // What every admin does, for the main admin's activity log (#909).
 app.use(adminActivityLogger)
 // Which parts of the admin panel each admin may use (#911).
