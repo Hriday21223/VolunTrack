@@ -4,7 +4,7 @@ import crypto from 'crypto'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid, generateToken } from '../ids.js'
 import { verifyTurnstile } from '../turnstile.js'
-import { sendEmailSignupConfirm, hasEmail } from '../email.js'
+import { sendEmailSignupConfirm, hasEmail, forLog } from '../email.js'
 import { requestLang, emailDate } from '../emailStrings.js'
 import { spotsUsed } from '../spots.js'
 import { newBadgeCode } from '../badge.js'
@@ -112,7 +112,7 @@ router.post('/:taskId', submitLimiter, requireDb, verifyTurnstile(), async (req,
     const link = `${siteUrl()}/signup/${token}`
     const lang = requestLang(req)
     if (!hasEmail()) {
-      console.log(`[dev] Sign-up link for ${email.replace(/(.).*@/, '$1***@')}: ${link}`)
+      console.log(`[dev] Sign-up link for ${forLog(email.replace(/(.).*@/, '$1***@'))}: ${forLog(link)}`)
       return res.json({ ok: true })
     }
     if (email.endsWith('@test.com')) return res.json({ ok: true })
