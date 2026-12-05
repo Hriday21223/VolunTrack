@@ -4194,4 +4194,6 @@ export default {
   "Helpful": "役に立った",
   "Not helpful": "役に立たなかった",
   "Thanks for telling us!": "教えてくれてありがとう！",
+  "Your account ID": "あなたのアカウントID",
+  "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "VolunTrack にサポートを依頼するときは、このIDを伝えると、すぐにアカウントを見つけてもらえます。",
 }

@@ -2967,6 +2967,55 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS paused_reason TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS paused_by TEXT REFERENCES users(id) ON DELETE SET NULL`) } catch {}
 
+  // Every account's own short ID (#1158, e.g. VT-USR-4F2K9A), shown in Settings
+  // so a person can quote it to the help desk, and searchable by admins. Made
+  // by the database on insert, so every way of creating an account gets one;
+  // same letters as school account codes (no 0/O, 1/I/L).
+  try {
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS account_code TEXT UNIQUE')
+    await query(`
+      CREATE OR REPLACE FUNCTION vt_new_user_code() RETURNS TEXT AS $$
+      DECLARE
+        alphabet TEXT := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        code TEXT;
+      BEGIN
+        LOOP
+          code := 'VT-USR-';
+          FOR i IN 1..6 LOOP
+            code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+          END LOOP;
+          EXIT WHEN NOT EXISTS (SELECT 1 FROM users WHERE account_code = code);
+        END LOOP;
+        RETURN code;
+      END $$ LANGUAGE plpgsql VOLATILE
+    `)
+    await query(`
+      CREATE OR REPLACE FUNCTION vt_set_user_code() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.account_code IS NULL THEN NEW.account_code := vt_new_user_code(); END IF;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql
+    `)
+    await query('DROP TRIGGER IF EXISTS users_account_code ON users')
+    await query('CREATE TRIGGER users_account_code BEFORE INSERT ON users FOR EACH ROW EXECUTE FUNCTION vt_set_user_code()')
+    await query('UPDATE users SET account_code = vt_new_user_code() WHERE account_code IS NULL')
+  } catch (error) { console.error('user account_code setup failed:', error.message) }
+
+  // Admins' private notes about an account (#1158). Kept if the writer is
+  // removed (admin_id goes NULL); deleted with the account.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_user_notes (
+        id         TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        admin_id   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        body       TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_user_notes_user ON admin_user_notes(user_id, created_at DESC)')
+  } catch {}
+
   // Backfill privileged password accounts that have no deadline yet.
   // Deliberately excludes auth_provider='sso': those users have no VolunTrack
   // password, MFA is their school IdP's responsibility, and pushing them into

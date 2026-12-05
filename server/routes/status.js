@@ -49,6 +49,7 @@ import apiV1Router from './apiV1.js'
 import testAccountsRouter, { returnRouter as testReturnRouter } from './testAccounts.js'
 import adminTeamRouter from './adminTeam.js'
 import adminChatRouter from './adminChat.js'
+import adminUsersRouter from './adminUsers.js'
 import helpDeskRouter from './helpDesk.js'
 
 function frontendUrl() {
@@ -290,6 +291,7 @@ const MOUNTED_ROUTERS = [
   ['admin', '/api/test-return', testReturnRouter],
   ['admin', '/api/admin/team', adminTeamRouter],
   ['admin', '/api/admin/chat', adminChatRouter],
+  ['admin', '/api/admin/users', adminUsersRouter],
   ['admin', '/api/help-desk', helpDeskRouter],
   ['school', '/api/school', schoolRouter],
   ['embed', '/api/embed', embedRouter],

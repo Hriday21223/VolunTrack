@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { likePattern } from '../server/routes/adminUsers.js'
+import { likePattern, accountCodeFrom } from '../server/routes/adminUsers.js'
 import { areaForPath } from '../server/adminPermissions.js'
 import { activityLabel } from '../server/adminActivity.js'
 
@@ -24,4 +24,18 @@ test('account help shows up in the activity log in words', () => {
 test('pausing shows up in the activity log in words', () => {
   assert.equal(activityLabel('POST', '/api/admin/users/usr_1/pause'), 'Paused someone’s account')
   assert.equal(activityLabel('POST', '/api/admin/users/usr_1/unpause'), 'Un-paused someone’s account')
+})
+
+test('accountCodeFrom reads an account ID however it was typed', () => {
+  assert.equal(accountCodeFrom('VT-USR-4F2K9A'), 'VT-USR-4F2K9A')
+  assert.equal(accountCodeFrom('vt usr 4f2k9a'), 'VT-USR-4F2K9A')
+  assert.equal(accountCodeFrom('USR-4F2K9A'), 'VT-USR-4F2K9A')
+  assert.equal(accountCodeFrom('4f2k9a'), 'VT-USR-4F2K9A')
+  assert.equal(accountCodeFrom('ann'), '')
+  assert.equal(accountCodeFrom('someone@example.com'), '')
+})
+
+test('notes and pauses have plain activity labels', () => {
+  assert.equal(activityLabel('POST', '/api/admin/users/usr_1/notes'), 'Added a note about someone')
+  assert.equal(activityLabel('DELETE', '/api/help-desk/admin/chats/hc_1/person/notes/aun_1'), 'Deleted a note about someone')
 })

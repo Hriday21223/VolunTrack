@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Flag, Trash2, Ban, Check, RotateCcw, ImageOff } from 'lucide-react'
+import { Flag, Trash2, Ban, Check, RotateCcw, ImageOff, PauseCircle } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDate, fromNow } from '@/utils/date.js'
 import { taskPhotoUrl } from '@/lib/taskPhoto.js'
@@ -24,11 +24,29 @@ function authHeaders() {
 
 // Admin → Reports: volunteer tasks people reported (server/routes/reports.js).
 // Apple expects reports on content minors see to be acted on within a day.
-export default function ReportsPanel() {
+export default function ReportsPanel({ canPause = false }) {
   const [reports, setReports] = useState(null)
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState(null) // { id, action }
   const [busy, setBusy] = useState(null)
+  const [pausing, setPausing] = useState(null) // { reportId, userId, reason }
+
+  // Pause the poster's whole account (#1158), the same as Admin → Users →
+  // Find a user. Needs the Users area; the server checks.
+  const pause = async () => {
+    setBusy(pausing.reportId); setError('')
+    try {
+      const res = await fetch(`${apiUrl}/admin/users/${encodeURIComponent(pausing.userId)}/pause`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ reason: pausing.reason }) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not pause the account.')
+      setPausing(null)
+      await load()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(null)
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -74,6 +92,10 @@ export default function ReportsPanel() {
   const pending = reports.filter((r) => r.status === 'pending')
   const done = reports.filter((r) => r.status !== 'pending')
 
+  const pauseButton = (r) => (canPause && r.poster_id && !r.poster_paused_at && r.poster_role !== 'admin' && pausing?.reportId !== r.id ? (
+    <button onClick={() => setPausing({ reportId: r.id, userId: r.poster_id, reason: `Reported task: ${r.task_title || 'deleted task'} (${REASONS[r.reason] || r.reason})` })} className="btn-sm btn-ghost text-red-400"><PauseCircle className="w-3.5 h-3.5 mr-1" /> Pause their account</button>
+  ) : null)
+
   const row = (r) => (
     <Card key={r.id} padded={false} className="p-4 space-y-2">
       <div className="flex items-start justify-between gap-3">
@@ -92,6 +114,7 @@ export default function ReportsPanel() {
       <p className="text-xs text-earth-500">
         Posted by {r.poster_name || 'a deleted account'}{r.poster_email ? ` (${r.poster_email})` : ''}
         {r.posting_suspended_at ? ' · suspended from posting' : ''}
+        {r.poster_paused_at ? ' · account paused' : ''}
         {' · '}reported by {r.reporter_name || 'a deleted account'}{r.reporter_role ? ` (${r.reporter_role})` : ''}
         {r.reports_on_task > 1 ? ` · ${r.reports_on_task} reports on this task` : ''}
       </p>
@@ -114,6 +137,7 @@ export default function ReportsPanel() {
             {!r.posting_suspended_at && r.poster_id && (
               <button onClick={() => setConfirming({ id: r.id, action: 'suspend' })} className="btn-sm btn-ghost text-red-400"><Ban className="w-3.5 h-3.5 mr-1" /> Suspend organizer</button>
             )}
+            {pauseButton(r)}
           </div>
         )
       ) : (
@@ -122,7 +146,19 @@ export default function ReportsPanel() {
           {r.posting_suspended_at && r.poster_id && (
             <button onClick={() => unsuspend(r.poster_id)} disabled={busy === r.poster_id} className="btn-sm btn-ghost"><RotateCcw className="w-3.5 h-3.5 mr-1" /> Let them post again</button>
           )}
+          {pauseButton(r)}
         </div>
+      )}
+      {pausing?.reportId === r.id && (
+        <form onSubmit={(e) => { e.preventDefault(); pause() }} className="rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm space-y-2">
+          <label className="label" htmlFor={`pause-${r.id}`}>Pause {r.poster_name}’s whole account? Why?</label>
+          <input id={`pause-${r.id}`} required maxLength={500} className="input" value={pausing.reason} onChange={(e) => setPausing((p) => ({ ...p, reason: e.target.value }))} />
+          <p className="text-xs text-earth-600 dark:text-earth-300">They’re signed out everywhere and can’t sign in until an admin un-pauses it (Users → Find a user). Nothing is deleted. Only admins see the reason.</p>
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy === r.id || !pausing.reason.trim()} className="btn-sm btn-danger">{busy === r.id ? 'Working…' : 'Pause account'}</button>
+            <button type="button" onClick={() => setPausing(null)} className="btn-sm btn-ghost">Cancel</button>
+          </div>
+        </form>
       )}
     </Card>
   )

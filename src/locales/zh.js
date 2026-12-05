@@ -4195,4 +4195,6 @@ export default {
   "Helpful": "有帮助",
   "Not helpful": "没有帮助",
   "Thanks for telling us!": "谢谢你的反馈！",
+  "Your account ID": "你的账户 ID",
+  "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "向 VolunTrack 求助时，请提供此 ID，以便他们快速找到你的账户。",
 }
