@@ -25,7 +25,7 @@ function gives(c) {
   return parts.join(' + ')
 }
 
-// Admin Invites tab: event codes (#907). One code per team member for an
+// Admin Events tab: event codes (#907). One code per team member for an
 // event, used by many schools, so the admin sees who brought in whom.
 export default function EventCodesPanel() {
   const [codes, setCodes] = useState([])

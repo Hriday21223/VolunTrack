@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { X, ChevronLeft, ChevronRight, Download, Presentation } from 'lucide-react'
 import { eventSlides, downloadEventPptx, BRAND } from '@/lib/eventSlides.js'
 
-// Admin → Invites → Events for schools → Slides (#1069). Preview only: the
+// Admin → Events → Events for schools → Slides (#1069). Preview only: the
 // slides can't be edited here. Download gives a PowerPoint file, which also
 // opens in Google Slides and Keynote. The preview draws the same slide list
 // the download is built from (src/lib/eventSlides.js). Admin-only, so English.

@@ -1,4 +1,4 @@
-// A slide deck for an event for schools (#1069), Admin → Invites → Events for
+// A slide deck for an event for schools (#1069), Admin → Events → Events for
 // schools. One list of slides drives both the preview in the admin panel and
 // the PowerPoint download (pptxgenjs, loaded only when downloading), so the
 // two always match. A .pptx also opens in Google Slides and Keynote.
