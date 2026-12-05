@@ -4,6 +4,7 @@ import { serviceRecordPdf, certificatePdf, twelveHour } from './serviceRecordPdf
 import { et, emailLang, emailDate } from './emailStrings.js'
 import { takeEmailBudget, emailBudgetLimits } from './emailBudget.js'
 import { csvCell } from '../src/lib/csv.js'
+import { recordEmail } from './emailLog.js'
 
 // Two ways out, picked at send time by which env vars are set.
 //
@@ -331,7 +332,14 @@ export function withTextDirection(html) {
   return arabic > latin ? `<div dir="rtl" style="direction:rtl;text-align:right">${html}</div>` : html
 }
 
-export async function sendEmail({ to, subject, html, unsubscribeUrl, attachments, priority = 'normal' }) {
+// Every send is noted in the email check (#1162), whatever the outcome.
+export async function sendEmail(message) {
+  const result = await deliverEmail(message)
+  recordEmail(message?.to, message?.subject, result)
+  return result
+}
+
+async function deliverEmail({ to, subject, html, unsubscribeUrl, attachments, priority = 'normal' }) {
   // An email built without the standard footer still signs off.
   if (typeof html === 'string' && !html.includes(SIGNOFF_MARK)) html = `${html}${emailSignoffHtml('en')}`
   html = withTextDirection(html)
