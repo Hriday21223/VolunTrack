@@ -7,6 +7,8 @@ import { perPersonKey } from '../rateKey.js'
 import { generateNumericCode } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
+import { adminAccess } from '../adminPermissions.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
 // and help with their account: email a reset code, turn off two-step sign-in,
@@ -36,6 +38,14 @@ export function likePattern(text) {
   return `%${String(text).replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 }
 
+// What someone typed as their account ID, made to match how it's stored:
+// "vt usr 4f2k9a", "USR-4F2K9A" and "4F2K9A" all find VT-USR-4F2K9A.
+export function accountCodeFrom(text) {
+  const t = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  const tail = t.replace(/^VT/, '').replace(/^USR/, '')
+  return /^[A-Z0-9]{6}$/.test(tail) ? `VT-USR-${tail}` : ''
+}
+
 async function loadTarget(req, res) {
   const { rows } = await query('SELECT * FROM users WHERE id = $1', [String(req.params.id || '')])
   const row = rows[0]
@@ -51,18 +61,18 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   if (q.length > 100) return res.status(400).json({ error: 'That search is too long.' })
   try {
     const { rows } = await query(
-      `SELECT u.id, u.name, u.email, u.role, u.created_at, u.paused_at, s.name AS school_name, o.name AS org_name
+      `SELECT u.id, u.name, u.email, u.role, u.created_at, u.paused_at, u.account_code, s.name AS school_name, o.name AS org_name
          FROM users u
          LEFT JOIN schools s ON s.id = u.school_id
          LEFT JOIN organizations o ON o.id = u.organization_id
-        WHERE u.email ILIKE $1 OR u.name ILIKE $1
-        ORDER BY (LOWER(u.email) = LOWER($2)) DESC, u.created_at DESC
+        WHERE u.email ILIKE $1 OR u.name ILIKE $1 OR u.account_code ILIKE $1 OR u.account_code = $3
+        ORDER BY (u.account_code = $3 OR LOWER(u.email) = LOWER($2)) DESC, u.created_at DESC
         LIMIT ${SEARCH_LIMIT}`,
-      [likePattern(q), q],
+      [likePattern(q), q, accountCodeFrom(q)],
     )
     return res.json({
       users: rows.map((r) => ({
-        id: r.id, name: r.name, email: r.email, role: r.role, createdAt: r.created_at,
+        id: r.id, name: r.name, email: r.email, role: r.role, createdAt: r.created_at, accountCode: r.account_code || null,
         place: r.school_name || r.org_name || null,
         paused: !!r.paused_at,
       })),
@@ -76,55 +86,40 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
 // GET /api/admin/users/:id — one account, with what an admin needs to help.
 router.get('/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
-    const { rows } = await query(
-      `SELECT u.*, s.name AS school_name, o.name AS org_name, pb.name AS paused_by_name,
-              (SELECT MAX(last_seen) FROM known_devices d WHERE d.user_id = u.id) AS last_seen,
-              (SELECT COUNT(*) FROM passkeys p WHERE p.user_id = u.id)::int AS passkey_count,
-              (SELECT COUNT(*) FROM logs l WHERE l.user_id = u.id)::int AS log_count,
-              (SELECT COALESCE(SUM(hours), 0) FROM logs l WHERE l.user_id = u.id AND l.verification_status <> 'rejected') AS hours
-         FROM users u
-         LEFT JOIN schools s ON s.id = u.school_id
-         LEFT JOIN organizations o ON o.id = u.organization_id
-         LEFT JOIN users pb ON pb.id = u.paused_by
-        WHERE u.id = $1`,
-      [String(req.params.id || '')],
-    )
-    const r = rows[0]
-    if (!r) return res.status(404).json({ error: 'No account with that ID.' })
-    return res.json({
-      user: {
-        id: r.id,
-        name: r.name,
-        email: r.email,
-        role: r.role,
-        isAdmin: r.role === 'admin',
-        school: r.school_name || null,
-        organization: r.org_name || null,
-        grade: r.grade || null,
-        createdAt: r.created_at,
-        lastSeen: r.last_seen || null,
-        signInWith: r.auth_provider || 'password',
-        hasPassword: !!r.password_hash,
-        signupPlatform: r.signup_platform || null,
-        language: r.language || 'en',
-        under13: !!r.under_13,
-        parentalConsent: r.parental_consent_status || null,
-        postingSuspended: !!r.posting_suspended_at,
-        paused: r.paused_at ? { at: r.paused_at, reason: r.paused_reason || null, by: r.paused_by_name || null } : null,
-        twoStep: {
-          authenticator: !!r.totp_enabled,
-          emailCodes: !!r.email_otp_enabled,
-          passkeys: r.passkey_count,
-          backupCodes: !!r.backup_codes,
-          lockedUntil: r.totp_locked_until && new Date(r.totp_locked_until) > new Date() ? r.totp_locked_until : null,
-        },
-        hours: Number(r.hours) || 0,
-        entries: r.log_count,
-      },
-    })
+    const user = await accountSummary(req.params.id)
+    if (!user) return res.status(404).json({ error: 'No account with that ID.' })
+    const { isMain } = await adminAccess(req.auth.sub)
+    return res.json({ user, notes: await listNotes(user.id), me: req.auth.sub, isMain })
   } catch (error) {
     console.error('admin user read failed:', error)
     return res.status(500).json({ error: 'Could not open that account.' })
+  }
+})
+
+// POST /api/admin/users/:id/notes { body } — a note only admins see (#1158).
+router.post('/:id/notes', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query('SELECT id FROM users WHERE id = $1', [String(req.params.id || '')])
+    if (!rows[0]) return res.status(404).json({ error: 'No account with that ID.' })
+    const out = await addNote(rows[0].id, req.auth.sub, req.body?.body)
+    if (out.error) return res.status(400).json({ error: out.error })
+    return res.status(201).json({ ok: true, notes: await listNotes(rows[0].id) })
+  } catch (error) {
+    console.error('admin note add failed:', error)
+    return res.status(500).json({ error: 'Could not save the note.' })
+  }
+})
+
+// DELETE /api/admin/users/:id/notes/:noteId — its writer or the main admin.
+router.delete('/:id/notes/:noteId', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { isMain } = await adminAccess(req.auth.sub)
+    const ok = await deleteNote(String(req.params.id), req.params.noteId, req.auth.sub, isMain)
+    if (!ok) return res.status(404).json({ error: 'You can delete only your own notes.' })
+    return res.json({ ok: true, notes: await listNotes(String(req.params.id)) })
+  } catch (error) {
+    console.error('admin note delete failed:', error)
+    return res.status(500).json({ error: 'Could not delete the note.' })
   }
 })
 

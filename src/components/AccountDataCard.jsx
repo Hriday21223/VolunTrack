@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, LogOut } from 'lucide-react'
+import { Copy, Download, LogOut } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { todayLocal } from '@/utils/date.js'
@@ -11,7 +11,8 @@ const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:
 // Devices and data (#886), for every kind of account: sign every other
 // device out, and download everything VolunTrack keeps about the account.
 export default function AccountDataCard() {
-  const { refreshUser } = useAuth()
+  const { user, refreshUser } = useAuth()
+  const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(null) // 'signout' | 'export'
   const [msg, setMsg] = useState(null) // { text, ok }
 
@@ -43,8 +44,25 @@ export default function AccountDataCard() {
     } catch (err) { setMsg({ text: err.message, ok: false }) } finally { setBusy(null) }
   }
 
+  const copyCode = async () => {
+    try { await navigator.clipboard.writeText(user.accountCode); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* the code is on screen to copy by hand */ }
+  }
+
   return (
     <Card>
+      {user?.accountCode && (
+        // Their own short ID (#1158), to quote when asking the help desk.
+        <div className="mb-4 pb-4 border-b border-earth-200 dark:border-earth-700">
+          <h3 className="font-display font-semibold mb-1">{tr('Your account ID')}</h3>
+          <p className="text-sm text-earth-500 dark:text-earth-400 mb-2">{tr('If you ask VolunTrack for help, give them this ID so they can find your account quickly.')}</p>
+          <div className="flex items-center gap-2">
+            <code className="font-mono text-base font-semibold tracking-wide text-earth-900 dark:text-earth-100 select-all">{user.accountCode}</code>
+            <button type="button" onClick={copyCode} className="btn-ghost btn-sm">
+              <Copy className="w-3.5 h-3.5 mr-1" aria-hidden="true" />{' '}{copied ? tr('Copied!') : tr('Copy')}
+            </button>
+          </div>
+        </div>
+      )}
       <h3 className="font-display font-semibold mb-1">{tr('Devices and your data')}</h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
         {tr('Left VolunTrack signed in on a shared computer? Sign out every other device from here. We also email you when your account signs in on a new device.')}

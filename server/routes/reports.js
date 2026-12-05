@@ -150,7 +150,7 @@ router.get('/admin', limiter, requireDb, requireAuth('admin'), async (_req, res)
       `SELECT r.id, r.reason, r.details, r.status, r.created_at, r.resolved_at,
               t.id AS task_id, t.title AS task_title, t.location AS task_location,
               to_char(t.date, 'YYYY-MM-DD') AS task_date, t.status AS task_status, t.cover_photo_id AS task_cover_photo_id,
-              p.id AS poster_id, p.name AS poster_name, p.email AS poster_email, p.posting_suspended_at,
+              p.id AS poster_id, p.name AS poster_name, p.email AS poster_email, p.posting_suspended_at, p.paused_at AS poster_paused_at, p.role AS poster_role,
               rep.name AS reporter_name, rep.role AS reporter_role,
               (SELECT count(*)::int FROM content_reports x WHERE x.task_id = r.task_id) AS reports_on_task
          FROM content_reports r

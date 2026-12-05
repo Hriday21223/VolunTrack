@@ -141,6 +141,8 @@ export function publicUser(row) {
     role: row.role,
     name: row.name,
     email: row.email,
+    // Their own short ID to quote to the help desk (#1158).
+    accountCode: row.account_code || null,
     schoolId: row.school_id,
     schoolPaymentStatus: row.school_payment_status ?? null,
     // 'club' (free, never payment-locked) or 'school' (#506).

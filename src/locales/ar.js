@@ -4194,4 +4194,6 @@ export default {
   "Helpful": "مفيد",
   "Not helpful": "غير مفيد",
   "Thanks for telling us!": "شكرًا لإخبارنا!",
+  "Your account ID": "معرّف حسابك",
+  "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "إذا طلبت المساعدة من VolunTrack، فأعطهم هذا المعرّف حتى يجدوا حسابك بسرعة.",
 }

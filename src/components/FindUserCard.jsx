@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import AdminUserNotes from '@/components/AdminUserNotes.jsx'
 import { Search, KeyRound, ShieldOff, Mail, X, UserRound, PauseCircle, PlayCircle } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
@@ -31,6 +33,7 @@ export default function FindUserCard() {
   const [confirm, setConfirm] = useState(null) // 'reset' | 'twostep' | 'email'
   const [newEmail, setNewEmail] = useState('')
   const [reason, setReason] = useState('')
+  const [noteData, setNoteData] = useState({ notes: [] })
   const seq = useRef(0)
 
   // Search as they type, once they stop for a moment.
@@ -52,9 +55,19 @@ export default function FindUserCard() {
     setBusy('open'); setError(null); setNotice(null); setConfirm(null); setNewEmail(''); setReason('')
     try {
       const d = await call(`/${encodeURIComponent(id)}`)
-      setUser(d.user)
+      setUser(d.user); setNoteData({ notes: d.notes || [], me: d.me, isMain: d.isMain })
     } catch (err) { setError(err.message) } finally { setBusy(null) }
   }
+
+  // /admin/users?user=<id> (from the Help desk) opens that account.
+  const [params, setParams] = useSearchParams()
+  const linked = params.get('user')
+  useEffect(() => {
+    if (!linked) return
+    open(linked)
+    const next = new URLSearchParams(params); next.delete('user'); setParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open once per link
+  }, [linked])
 
   const act = async (kind) => {
     setBusy(kind); setError(null); setNotice(null)
@@ -79,7 +92,7 @@ export default function FindUserCard() {
       }
       setConfirm(null)
       const d = await call(`/${encodeURIComponent(user.id)}`)
-      setUser(d.user)
+      setUser(d.user); setNoteData({ notes: d.notes || [], me: d.me, isMain: d.isMain })
     } catch (err) { setError(err.message) } finally { setBusy(null) }
   }
 
@@ -109,7 +122,7 @@ export default function FindUserCard() {
         <Search className="w-4 h-4 text-brand-600" /> Find a user
       </h3>
       <p className="text-xs text-earth-500 dark:text-earth-400 mb-3">
-        Search by name or email to see someone’s account and help them get back in.
+        Search by name, email or account ID (like VT-USR-4F2K9A, shown in their Settings) to see someone’s account and help them get back in.
       </p>
 
       {!user ? (
@@ -119,10 +132,10 @@ export default function FindUserCard() {
             <input
               type="search"
               className="input pl-9"
-              placeholder="Name or email"
+              placeholder="Name, email or account ID"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              aria-label="Search users by name or email"
+              aria-label="Search users by name, email or account ID"
             />
           </div>
           {error && <p className="text-sm text-red-600 dark:text-red-300 mt-2">{error}</p>}
@@ -137,7 +150,7 @@ export default function FindUserCard() {
                     <UserRound className="w-4 h-4 text-earth-400 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium text-sm text-earth-900 dark:text-earth-100 truncate">{r.name}{r.paused && <span className="ml-2 text-[0.6875rem] font-semibold text-red-600 dark:text-red-300">Paused</span>}</span>
-                      <span className="block text-xs text-earth-500 dark:text-earth-400 truncate">{r.email}</span>
+                      <span className="block text-xs text-earth-500 dark:text-earth-400 truncate">{r.email}{r.accountCode && <span className="font-mono"> · {r.accountCode}</span>}</span>
                     </span>
                     <span className="text-xs text-earth-500 dark:text-earth-400 text-right shrink-0">
                       {ROLE_LABELS[r.role] || r.role}{r.place ? <><br />{r.place}</> : null}
@@ -154,6 +167,7 @@ export default function FindUserCard() {
             <div className="min-w-0">
               <p className="font-semibold text-earth-900 dark:text-earth-100 break-words">{user.name}</p>
               <p className="text-sm text-earth-500 dark:text-earth-400 break-all">{user.email}</p>
+              {user.accountCode && <p className="text-xs font-mono text-earth-500 dark:text-earth-400 mt-0.5">ID {user.accountCode}</p>}
             </div>
             <button type="button" onClick={() => { setUser(null); setNotice(null); setError(null); setConfirm(null) }} className="btn-ghost btn-sm shrink-0">
               <X className="w-3.5 h-3.5 mr-1" /> Back to search
@@ -263,6 +277,15 @@ export default function FindUserCard() {
               </div>
             </div>
           )}
+          <div className="mt-4 border-t border-earth-100 dark:border-earth-800 pt-4">
+            <AdminUserNotes
+              base={`${base}/${encodeURIComponent(user.id)}/notes`}
+              notes={noteData.notes}
+              me={noteData.me}
+              isMain={noteData.isMain}
+              onChange={(notes) => setNoteData((n) => ({ ...n, notes }))}
+            />
+          </div>
         </div>
       )}
     </Card>

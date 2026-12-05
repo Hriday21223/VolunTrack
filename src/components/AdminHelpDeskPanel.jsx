@@ -5,6 +5,7 @@ import Card from '@/components/Card.jsx'
 import { roleLabel } from '@/lib/roleLabels.js'
 import { shrinkImage } from '@/lib/helpChat.js'
 import ChatImage from '@/components/ChatImage.jsx'
+import ChatPersonPanel from '@/components/ChatPersonPanel.jsx'
 
 // Admin → Help desk (#1128): people who pressed *Talk to a person* in the
 // help box wait here. Any admin replies (the first reply joins the chat),
@@ -567,7 +568,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
       {showHours && <DeskSettings />}
       {showAnswers && <SavedAnswers onClose={() => setShowAnswers(false)} />}
 
-      <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
+      <div className="grid gap-4 md:grid-cols-[16rem_1fr] xl:grid-cols-[16rem_1fr_18rem]">
         <Card className="p-2 h-fit">
           {isMain && (
             <div className="px-2 pb-2 relative">
@@ -712,6 +713,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
             </>
           )}
         </Card>
+        {chat && <div className="md:col-span-2 xl:col-span-1"><ChatPersonPanel key={current} chatId={current} /></div>}
       </div>
     </div>
   )

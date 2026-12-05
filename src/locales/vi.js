@@ -4195,4 +4195,6 @@ export default {
   "Helpful": "Hữu ích",
   "Not helpful": "Không hữu ích",
   "Thanks for telling us!": "Cảm ơn bạn đã cho chúng tôi biết!",
+  "Your account ID": "Mã tài khoản của bạn",
+  "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "Nếu bạn cần VolunTrack giúp đỡ, hãy đưa mã này để họ tìm tài khoản của bạn nhanh chóng.",
 }

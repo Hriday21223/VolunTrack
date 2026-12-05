@@ -2967,7 +2967,7 @@ export default function Admin() {
           </Card>
         </div>
       ) : tab === 'reports' ? (
-        <ReportsPanel />
+        <ReportsPanel canPause={canArea('users')} />
       ) : tab === 'chat' ? (
         <AdminChatPanel onUnreadChange={setChatUnread} />
       ) : tab === 'helpdesk' ? (

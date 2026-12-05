@@ -4194,4 +4194,6 @@ export default {
   "Helpful": "সহায়ক",
   "Not helpful": "সহায়ক নয়",
   "Thanks for telling us!": "জানানোর জন্য ধন্যবাদ!",
+  "Your account ID": "আপনার অ্যাকাউন্ট আইডি",
+  "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "VolunTrack-এর কাছে সাহায্য চাইলে এই আইডিটি দিন, যাতে তারা দ্রুত আপনার অ্যাকাউন্ট খুঁজে পায়।",
 }

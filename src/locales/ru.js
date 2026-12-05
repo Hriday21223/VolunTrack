@@ -4194,4 +4194,6 @@ export default {
   "Helpful": "Полезно",
   "Not helpful": "Не помогло",
   "Thanks for telling us!": "Спасибо, что рассказали!",
+  "Your account ID": "ID вашего аккаунта",
+  "If you ask VolunTrack for help, give them this ID so they can find your account quickly.": "Если обратитесь в VolunTrack за помощью, назовите этот ID, чтобы вашу учётную запись быстро нашли.",
 }

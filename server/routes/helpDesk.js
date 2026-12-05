@@ -11,6 +11,7 @@ import { cleanSettings, takingChats, estimateMinutes } from '../helpDeskRules.js
 import { escapeHtml } from '../html.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { sendEmail } from '../email.js'
+import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
 
 // Live help desk (#1128). From the help assistant, a visitor or signed-in
 // person presses *Talk to a person* and chats with the admin team; every
@@ -856,6 +857,64 @@ router.post('/internal/attention-email', cronLimiter(), requireCronKey, requireD
   } catch (error) {
     console.error('attention email run failed:', error.message)
     return res.status(500).json({ error: 'Could not send the attention emails.' })
+  }
+})
+
+// The person in a chat, for the side panel (#1158): their account when they
+// were signed in, else the account that uses the email they typed (flagged,
+// since anyone can type an email), plus the admins' notes about it.
+async function chatPerson(chatId) {
+  const { rows: [c] } = await query('SELECT user_id, email FROM help_chats WHERE id = $1', [chatId])
+  if (!c) return null
+  if (c.user_id) return { userId: c.user_id, matchedBy: 'account' }
+  const email = String(c.email || '').trim().toLowerCase()
+  if (!email) return { userId: null, matchedBy: null }
+  const { rows: [u] } = await query('SELECT id FROM users WHERE LOWER(email) = $1', [email])
+  return { userId: u?.id || null, matchedBy: u ? 'email' : null }
+}
+
+router.get('/admin/chats/:id/person', ...admin, async (req, res) => {
+  try {
+    const chatId = String(req.params.id)
+    if (!(await canRead(req, chatId))) return res.status(404).json(json('Chat not found.'))
+    const found = await chatPerson(chatId)
+    if (!found?.userId) return res.json({ person: null, matchedBy: null, notes: [] })
+    const person = await accountSummary(found.userId)
+    if (!person) return res.json({ person: null, matchedBy: null, notes: [] })
+    return res.json({ person, matchedBy: found.matchedBy, notes: await listNotes(person.id), me: req.auth.sub, isMain: await isMain(req) })
+  } catch (error) {
+    console.error('help desk person failed:', error.message)
+    return res.status(500).json(json('Could not load their account.'))
+  }
+})
+
+router.post('/admin/chats/:id/person/notes', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const chatId = String(req.params.id)
+    if (!(await canRead(req, chatId))) return res.status(404).json(json('Chat not found.'))
+    const found = await chatPerson(chatId)
+    if (!found?.userId) return res.status(400).json(json('This person has no account to add a note to.'))
+    const out = await addNote(found.userId, req.auth.sub, req.body?.body)
+    if (out.error) return res.status(400).json(json(out.error))
+    return res.status(201).json({ ok: true, notes: await listNotes(found.userId) })
+  } catch (error) {
+    console.error('help desk person note failed:', error.message)
+    return res.status(500).json(json('Could not save the note.'))
+  }
+})
+
+router.delete('/admin/chats/:id/person/notes/:noteId', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const chatId = String(req.params.id)
+    if (!(await canRead(req, chatId))) return res.status(404).json(json('Chat not found.'))
+    const found = await chatPerson(chatId)
+    if (!found?.userId) return res.status(404).json(json('Note not found.'))
+    const ok = await deleteNote(found.userId, req.params.noteId, req.auth.sub, await isMain(req))
+    if (!ok) return res.status(404).json(json('You can delete only your own notes.'))
+    return res.json({ ok: true, notes: await listNotes(found.userId) })
+  } catch (error) {
+    console.error('help desk person note delete failed:', error.message)
+    return res.status(500).json(json('Could not delete the note.'))
   }
 })
 
