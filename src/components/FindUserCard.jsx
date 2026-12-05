@@ -88,8 +88,8 @@ export default function FindUserCard() {
         setNotice(approvalMessage(d) || `Their email is now ${d.email}. Both addresses were emailed, and they were signed out.`)
         setNewEmail('')
       } else if (kind === 'pause') {
-        await call(`/${encodeURIComponent(user.id)}/pause`, { method: 'POST', body: JSON.stringify({ reason }) })
-        setNotice('Paused. They were signed out everywhere and can’t sign in until it’s un-paused.')
+        const d = await call(`/${encodeURIComponent(user.id)}/pause`, { method: 'POST', body: JSON.stringify({ reason }) })
+        setNotice(approvalMessage(d) || 'Paused. They were signed out everywhere and can’t sign in until it’s un-paused.')
         setReason('')
       } else if (kind === 'unpause') {
         await call(`/${encodeURIComponent(user.id)}/unpause`, { method: 'POST' })

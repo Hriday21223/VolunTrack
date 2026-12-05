@@ -66,6 +66,7 @@ const LABELS = [
   [null, /^\/api\/reports\//, 'Worked on reported tasks'],
   [null, /^\/api\/announcements/, 'Worked on announcements'],
   ['PUT', /^\/api\/settings\/maintenance$/, 'Turned maintenance mode on or off'],
+  ['PUT', /^\/api\/admin\/approvals\/settings$/, 'Changed which actions need the owner’s OK'],
   ['POST', /^\/api\/admin\/approvals\/[^/]+\/decline$/, 'Declined a co-admin’s request'],
   ['POST', /^\/api\/admin\/approvals\/[^/]+\/cancel$/, 'Cancelled their request for the owner’s OK'],
   ['GET', /^\/api\/settings\//, 'Opened Settings'],

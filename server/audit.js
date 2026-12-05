@@ -68,6 +68,8 @@ export const AUDIT = {
   ADMIN_REMOVED: 'admin.removed',
   ADMIN_PERMISSIONS_CHANGED: 'admin.permissions_changed',
   UNLOCK_PIN_REMOVED: 'admin.unlock_pin_removed',
+  // The main admin changed which actions need their OK (#1168).
+  OWNER_OK_CHANGED: 'admin.owner_ok_changed',
   // An admin downloaded every account, or every invoice, as a CSV (#1160).
   USERS_EXPORTED: 'admin.users_exported',
   INVOICES_EXPORTED: 'admin.invoices_exported',

@@ -5,6 +5,7 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { uid } from '../ids.js'
 import { sendEmail, announcementHtml } from '../email.js'
+import { requireOwnerOk } from '../approvals.js'
 
 // Admin announcements (#290) — e.g. "we'll be offline for maintenance from
 // 8–9 PM". The admin picks any of five audiences; each sees a banner on its
@@ -140,7 +141,7 @@ router.post('/admin/preview', limiter, requireDb, requireAuth('admin'), async (r
 })
 
 // POST /api/announcements/admin
-router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.post('/admin', limiter, requireDb, requireAuth('admin'), requireOwnerOk('announcement.send'), async (req, res) => {
   const title = String(req.body.title || '').trim()
   const message = String(req.body.message || '').trim()
   const hours = Number(req.body.showForHours)

@@ -9,6 +9,7 @@ import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { requestLang } from '../emailStrings.js'
 import { createFeedbackIssue, setFeedbackIssueState, hasIssueFiling } from '../github.js'
+import { requireOwnerOk } from '../approvals.js'
 
 const router = express.Router()
 
@@ -303,7 +304,7 @@ router.post('/admin/threads/:id/reply', limiter, requireDb, requireAuth('admin')
 })
 
 // Delete an entire thread (admin only).
-router.delete('/admin/threads/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.delete('/admin/threads/:id', limiter, requireDb, requireAuth('admin'), requireOwnerOk('inbox.delete'), async (req, res) => {
   try {
     await query('DELETE FROM contact_messages WHERE thread_id = $1', [req.params.id])
     await query('DELETE FROM contact_thread_state WHERE thread_id = $1', [req.params.id])

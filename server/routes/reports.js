@@ -7,6 +7,7 @@ import { requireAuth } from '../auth.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { removeTaskPhoto } from './taskPhotos.js'
+import { requireOwnerOk } from '../approvals.js'
 
 // Report and block (App Store guideline 1.2). Volunteer tasks are posted by
 // Volunteer Task Makers and seen by students, many of them minors, so:
@@ -168,7 +169,7 @@ router.get('/admin', limiter, requireDb, requireAuth('admin'), async (_req, res)
 })
 
 // { action: 'dismiss' | 'remove_task' | 'remove_photo' | 'suspend' }
-router.post('/admin/:id/resolve', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.post('/admin/:id/resolve', limiter, requireDb, requireAuth('admin'), requireOwnerOk('report.suspend'), async (req, res) => {
   const action = req.body?.action
   if (!['dismiss', 'remove_task', 'remove_photo', 'suspend'].includes(action)) return res.status(400).json({ error: 'Unknown action.' })
   try {

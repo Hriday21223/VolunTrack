@@ -39,8 +39,9 @@ import FindUserCard from '@/components/FindUserCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
 import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
+import OwnerOkSettingsCard from '@/components/OwnerOkSettingsCard.jsx'
 import OwnerApprovalsCard from '@/components/OwnerApprovalsCard.jsx'
-import { approvalMessage } from '@/lib/ownerApproval.js'
+import { approvalMessage, ownerOkNeeded } from '@/lib/ownerApproval.js'
 
 // Opens Google Translate in a new tab (free, no key). Only on the admin's click.
 // "I am a…" from the Contact form (#1137).
@@ -676,8 +677,9 @@ export default function Admin() {
         body: JSON.stringify({ status: 'paid', notes: payNotes }),
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = await ownerOkNeeded(res)
       setPayModal(null); setPayNotes(''); loadSchools()
-      setToastMessage('School marked as paid'); setToast(true)
+      setToastMessage(waiting || 'School marked as paid'); setToast(true)
     } catch { setToastMessage('Failed to update payment'); setToast(true) }
   }
 
@@ -712,8 +714,9 @@ export default function Admin() {
         body: JSON.stringify({ status: 'unpaid' }),
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = await ownerOkNeeded(res)
       loadSchools()
-      setToastMessage('School marked as unpaid'); setToast(true)
+      setToastMessage(waiting || 'School marked as unpaid'); setToast(true)
     } catch { setToastMessage('Failed to update payment'); setToast(true) }
   }
 
@@ -742,17 +745,18 @@ export default function Admin() {
         body: JSON.stringify({ amount: priceAmountDraft.trim(), period: pricePeriodDraft }),
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = await ownerOkNeeded(res)
       setPriceModal(null); setPriceAmountDraft(''); setPricePeriodDraft('monthly'); loadSchools()
-      setToastMessage('Price saved'); setToast(true)
+      setToastMessage(waiting || 'Price saved'); setToast(true)
     } catch { setToastMessage('Failed to save price'); setToast(true) } finally { setSavingPrice(false) }
   }
 
   // After the owner approves a co-admin's request (#1166), show the result.
   useEffect(() => {
-    const reload = () => { if (tab === 'schools') loadSchools(); else if (tab === 'organizations') loadOrganizations() }
+    const reload = () => { loadSchools(); loadOrganizations() }
     window.addEventListener('voluntrack:approved-action', reload)
     return () => window.removeEventListener('voluntrack:approved-action', reload)
-  }, [tab, loadSchools, loadOrganizations])
+  }, [loadSchools, loadOrganizations])
 
   const deleteSchool = async (id, name) => {
     if (!confirm(`Delete "${name}"? Its students are unlinked and its admin and co-admin logins are removed.`)) return
@@ -798,8 +802,9 @@ export default function Admin() {
         body: JSON.stringify({ plan }),
       })
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed to change plan')
+      const waiting = await ownerOkNeeded(res)
       loadSchools()
-      setToastMessage(plan === 'school' ? 'Moved to the school plan. It stays locked until marked paid.' : 'Moved to the free club plan')
+      setToastMessage(waiting || (plan === 'school' ? 'Moved to the school plan. It stays locked until marked paid.' : 'Moved to the free club plan'))
       setToast(true)
     } catch (e) { setToastMessage(e.message); setToast(true) }
   }
@@ -829,8 +834,9 @@ export default function Admin() {
         body: JSON.stringify({ amount: orgPriceAmountDraft.trim(), period: orgPricePeriodDraft, perSchool: orgPricePerSchoolDraft }),
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = await ownerOkNeeded(res)
       setOrgPriceModal(null); setOrgPriceAmountDraft(''); setOrgPricePeriodDraft('monthly'); setOrgPricePerSchoolDraft(false); loadOrganizations()
-      setToastMessage('Price saved'); setToast(true)
+      setToastMessage(waiting || 'Price saved'); setToast(true)
     } catch { setToastMessage('Failed to save price'); setToast(true) } finally { setSavingOrgPrice(false) }
   }
 
@@ -927,9 +933,10 @@ export default function Admin() {
         body: JSON.stringify({ status, notes }),
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = await ownerOkNeeded(res)
       if (status === 'paid') { setOrgPayModal(null); setOrgPayNotes('') }
       loadOrganizations()
-      setToastMessage(`Organization marked as ${status}`); setToast(true)
+      setToastMessage(waiting || `Organization marked as ${status}`); setToast(true)
     } catch { setToastMessage('Failed to update payment'); setToast(true) }
   }
 
@@ -1105,9 +1112,10 @@ export default function Admin() {
         body: JSON.stringify({ status }),
       })
       if (!res.ok) throw new Error('Failed')
+      const waiting = await ownerOkNeeded(res)
       if (historyModal) await openHistory(historyModal.entityType, { id: historyModal.entityId, name: historyModal.entityName, account_code: historyModal.accountCode })
       if (historyModal?.entityType === 'school') loadSchools(); else loadOrganizations()
-      setToastMessage(status === 'paid' ? 'Invoice marked paid' : 'Invoice voided'); setToast(true)
+      setToastMessage(waiting || (status === 'paid' ? 'Invoice marked paid' : 'Invoice voided')); setToast(true)
     } catch { setToastMessage('Failed to update invoice'); setToast(true) } finally { setInvoiceActionId(null) }
   }
 
@@ -1434,6 +1442,12 @@ export default function Admin() {
     }
   }, [])
 
+  // An Inbox delete the owner just approved (#1168) leaves the list.
+  useEffect(() => {
+    window.addEventListener('voluntrack:approved-action', loadThreads)
+    return () => window.removeEventListener('voluntrack:approved-action', loadThreads)
+  }, [loadThreads])
+
   const loadReviews = useCallback(async () => {
     setLoadingReviews(true)
     try {
@@ -1648,6 +1662,8 @@ export default function Admin() {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!res.ok) throw new Error('Failed to delete')
+      const waiting = await ownerOkNeeded(res)
+      if (waiting) { setToastMessage(waiting); setToast(true); return }
       setThreads((prev) => prev.filter((t) => t.thread_id !== threadId))
     } catch {
       setToastMessage('Failed to delete conversation')
@@ -2397,6 +2413,7 @@ export default function Admin() {
       ) : tab === 'settings' ? (
         <div className="space-y-6">
         <MaintenanceSwitchCard />
+        <OwnerOkSettingsCard />
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-brand-600" /> Office hours

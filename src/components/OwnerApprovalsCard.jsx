@@ -22,6 +22,7 @@ export default function OwnerApprovalsCard() {
   const [data, setData] = useState(null)
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
+  const [madeCode, setMadeCode] = useState(null) // a coupon code made by an approval, shown once
 
   const load = useCallback(() => {
     if (document.hidden) return
@@ -46,6 +47,7 @@ export default function OwnerApprovalsCard() {
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || 'It didn’t go through.')
+      if (d.code) setMadeCode({ code: d.code, description: a.description })
       window.dispatchEvent(new Event('voluntrack:approved-action'))
     } catch (e) { setError(e.message) } finally { setBusy(null); load() }
   }
@@ -56,13 +58,23 @@ export default function OwnerApprovalsCard() {
       const res = await fetch(`${apiUrl}/admin/approvals/${encodeURIComponent(a.id)}/${what}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: '{}' })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || 'Something went wrong.')
+      window.dispatchEvent(new Event('voluntrack:approvals-changed'))
     } catch (e) { setError(e.message) } finally { setBusy(null); load() }
   }
 
-  if (!data) return null
+  const codeNote = madeCode && (
+    <div className="mb-4 rounded-xl border border-emerald-400/40 bg-emerald-500/5 p-4 text-sm" role="status">
+      <p className="font-semibold">Approved: {madeCode.description}</p>
+      <p className="mt-1">The coupon code is <code className="font-mono font-semibold select-all">{madeCode.code}</code>. Copy it now and send it to them; it isn’t shown again.</p>
+      <button type="button" onClick={() => setMadeCode(null)} className="btn-ghost btn-sm mt-2">I copied it</button>
+    </div>
+  )
+  if (!data) return codeNote || null
   const shown = data.isMain ? data.approvals.filter((a) => a.status === 'pending') : data.approvals
-  if (!shown.length) return null
+  if (!shown.length) return codeNote || null
   return (
+    <>
+    {codeNote}
     <div className="mb-4 rounded-xl border border-red-400/40 bg-red-500/5 p-4" aria-live="polite">
       <h3 className="font-semibold text-sm flex items-center gap-1.5 mb-1">
         <ShieldAlert className="w-4 h-4 text-red-600" aria-hidden="true" />
@@ -71,7 +83,7 @@ export default function OwnerApprovalsCard() {
       <p className="text-xs text-earth-500 dark:text-earth-400 mb-3">
         {data.isMain
           ? 'These only happen once you approve them. Approving does it right away, as you.'
-          : 'Risky actions (deleting a school or organization, changing someone’s email, turning off two-step sign-in, turning on maintenance mode) happen once the main admin approves them.'}
+          : 'These happen once the main admin approves them. Which actions wait is listed in Site settings.'}
       </p>
       <ul className="space-y-2">
         {shown.map((a) => {
@@ -103,5 +115,6 @@ export default function OwnerApprovalsCard() {
       </ul>
       {error && <p className="text-sm text-red-600 dark:text-red-300 mt-2" role="alert">{error}</p>}
     </div>
+    </>
   )
 }

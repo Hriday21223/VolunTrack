@@ -384,7 +384,7 @@ ${emailFooterHtml()}`,
 // POST /api/admin/users/:id/pause { reason } — stop an account signing in
 // without deleting anything: every session ends and new sign-ins are refused
 // (auth.js). The reason is for admins only; they're emailed that it's paused.
-router.post('/:id/pause', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.post('/:id/pause', actionLimiter, requireDb, requireAuth('admin'), requireOwnerOk('user.pause'), async (req, res) => {
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : ''
   if (!reason) return res.status(400).json({ error: 'Write why you’re pausing it, so other admins know.' })
   try {

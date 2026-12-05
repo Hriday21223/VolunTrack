@@ -3,6 +3,7 @@ import { Flag, Trash2, Ban, Check, RotateCcw, ImageOff, PauseCircle } from 'luci
 import Card from '@/components/Card.jsx'
 import { fmtDate, fromNow } from '@/utils/date.js'
 import { taskPhotoUrl } from '@/lib/taskPhoto.js'
+import { approvalMessage } from '@/lib/ownerApproval.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -27,6 +28,7 @@ function authHeaders() {
 export default function ReportsPanel({ canPause = false }) {
   const [reports, setReports] = useState(null)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('') // sent to the owner to approve (#1168)
   const [confirming, setConfirming] = useState(null) // { id, action }
   const [busy, setBusy] = useState(null)
   const [pausing, setPausing] = useState(null) // { reportId, userId, reason }
@@ -39,6 +41,7 @@ export default function ReportsPanel({ canPause = false }) {
       const res = await fetch(`${apiUrl}/admin/users/${encodeURIComponent(pausing.userId)}/pause`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ reason: pausing.reason }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not pause the account.')
+      setNotice(approvalMessage(data) || '')
       setPausing(null)
       await load()
     } catch (e) {
@@ -68,6 +71,7 @@ export default function ReportsPanel({ canPause = false }) {
       const res = await fetch(`${apiUrl}/reports/admin/${encodeURIComponent(id)}/resolve`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ action }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not update the report.')
+      setNotice(approvalMessage(data) || '')
       setConfirming(null)
       await load()
     } catch (e) {
@@ -166,6 +170,7 @@ export default function ReportsPanel({ canPause = false }) {
   return (
     <div className="space-y-4">
       {error && <p className="text-sm text-red-400">{error}</p>}
+      {notice && <p className="text-sm text-amber-700 dark:text-amber-300" role="status">{notice}</p>}
       <h3 className="font-display font-semibold">Waiting for a decision ({pending.length})</h3>
       {pending.length === 0 ? <Card><p className="text-sm text-earth-500">No open reports.</p></Card> : pending.map(row)}
       {done.length > 0 && (

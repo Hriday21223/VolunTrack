@@ -241,7 +241,7 @@ router.delete('/admin/invite/:id', limiter, requireDb, requireAuth('admin'), asy
 // or "yearly"). Mirrors PATCH /school/admin/:id/price. With `perSchool` (#964)
 // the amount is per school, and the admin's invoice multiplies it by the
 // organization's schools.
-router.patch('/admin/:id/price', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.patch('/admin/:id/price', limiter, requireDb, requireAuth('admin'), requireOwnerOk('price.change'), async (req, res) => {
   const amount = String(req.body.amount ?? '').trim().replace(/^\$/, '').replace(/,/g, '')
   // Shown to the customer and used to pre-fill their invoices, so a typo is
   // refused here rather than billed: a plain amount, up to two decimals.
@@ -294,7 +294,7 @@ router.patch('/admin/:id/notes', limiter, requireDb, requireAuth('admin'), async
 // organizations have no self-service payment-confirmation flow, so unlike
 // schools there's no 'pending'/'rejected' status to reject here). Mirrors
 // PATCH /school/admin/:id/payment.
-router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), requireOwnerOk('organization.payment'), async (req, res) => {
   const { status, notes } = req.body
   if (!status || !['paid', 'unpaid'].includes(status)) {
     return res.status(400).json({ error: 'Status must be paid or unpaid.' })

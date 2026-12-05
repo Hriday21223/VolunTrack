@@ -3,6 +3,7 @@ import { Eye, Megaphone } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import useEscapeKey from '@/hooks/useEscapeKey.js'
 import EmailPreview from '@/components/EmailPreview.jsx'
+import { approvalMessage } from '@/lib/ownerApproval.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -51,6 +52,7 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
   useEscapeKey(onClose, !emailPreview)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [notice, setNotice] = useState('') // sent to the owner to approve (#1168)
   const [sent, setSent] = useState(null)
   const [active, setActive] = useState([])
 
@@ -115,6 +117,8 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not send the announcement.')
+      const waiting = approvalMessage(data)
+      if (waiting) { setNotice(waiting); setConfirming(false); return }
       setSent(data)
       setConfirming(false)
       setDraft((d) => ({ ...d, title: '', message: '' }))
@@ -146,6 +150,7 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
           </div>
         )}
         {err && <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 px-3 py-2 rounded-lg mb-3">{err}</div>}
+        {notice && <p className="text-sm text-amber-700 dark:text-amber-300" role="status">{notice}</p>}
 
         <div className="space-y-3">
           <fieldset>
