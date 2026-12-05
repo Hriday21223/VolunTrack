@@ -203,14 +203,12 @@ export default function HelpAssistant() {
                     ? tr("You're welcome! Anything else?")
                     : (
                       // Nothing matched (#1180): no "I couldn't find it", just
-                      // the way to a person who can answer.
+                      // the way to a person who can answer. "Message my school"
+                      // is already at the top of the chat, so it isn't repeated.
                       <div className="space-y-2">
                         <p>{tr('Our team can help you with that. Tap below and a person will answer.')}</p>
                         <div className="flex flex-wrap gap-1.5">
                           <button type="button" onClick={talkToPerson} className="btn-primary btn-sm">{chat ? tr('Back to your chat') : tr('Talk to our team')}</button>
-                          {user?.role === 'student' && user?.schoolId && (
-                            <Link to="/school-chat" onClick={() => setOpen(false)} className="btn-ghost btn-sm">{tr('Message my school')}</Link>
-                          )}
                         </div>
                       </div>
                     )}
