@@ -4200,7 +4200,12 @@ export default {
   "Show inactive students ({n})": "休止中の生徒を表示（{n}）",
   "Hide inactive students": "休止中の生徒を隠す",
   "Make active": "有効にする",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "{name}さんのアカウントを再び有効にしますか？メールが届き、すぐにサインインできるようになります。",
   "Account made active. They were emailed.": "アカウントを有効にしました。本人にメールで知らせました。",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "休止中のアカウント：18か月間サインインがありません。有効にするまでサインインできません。",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "有効にするには、本人にPINをメールで送ります。本人がPINを読み上げ、あなたがここに入力します。これで本当に本人だと確認できます。",
+  "Email them a PIN": "PINをメールで送る",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "{email} にPINを送りました。本人に読み上げてもらってください。30分間有効です。",
+  "PIN they read to you": "本人が読み上げたPIN",
+  "Send a new PIN": "新しいPINを送る",
+  "Something went wrong. Please try again.": "問題が発生しました。もう一度お試しください。",
 }

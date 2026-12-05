@@ -4200,7 +4200,12 @@ export default {
   "Show inactive students ({n})": "Показать неактивных учеников ({n})",
   "Hide inactive students": "Скрыть неактивных учеников",
   "Make active": "Включить",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "Снова включить аккаунт {name}? Ему придёт письмо, и он сразу сможет войти.",
   "Account made active. They were emailed.": "Аккаунт включён. Ему отправлено письмо.",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "Неактивные аккаунты: в них никто не входил 18 месяцев. Войти нельзя, пока вы их не включите.",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "Чтобы включить аккаунт, мы отправим человеку PIN-код по почте. Он назовёт его вам, а вы введёте его здесь. Так видно, что это действительно он.",
+  "Email them a PIN": "Отправить PIN-код по почте",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "PIN-код отправлен на {email}. Попросите назвать его вам. Он действует 30 минут.",
+  "PIN they read to you": "PIN-код, который вам назвали",
+  "Send a new PIN": "Отправить новый PIN-код",
+  "Something went wrong. Please try again.": "Что-то пошло не так. Попробуйте ещё раз.",
 }

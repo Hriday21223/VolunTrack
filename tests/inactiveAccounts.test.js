@@ -28,3 +28,12 @@ test('inactive accounts: the reactivated note is translated', () => {
   assert.match(reactivatedEmail({ name: 'Maya', language: 'en' }).subject, /active again/)
   assert.match(reactivatedEmail({ name: 'Maya', language: 'fr' }).subject, /de nouveau actif/)
 })
+
+test('inactive accounts: the PIN email shows the PIN and who is helping, in their language', async () => {
+  const { reactivatePinEmail } = await import('../server/inactiveAccounts.js')
+  const school = reactivatePinEmail({ name: 'Maya', language: 'en', code: '482913', who: 'Demo <High>' })
+  assert.match(school.html, /482913/)
+  assert.match(school.html, /Demo &lt;High&gt; is helping/)
+  const team = reactivatePinEmail({ name: 'Maya', language: 'es', code: '482913', who: null })
+  assert.match(team.html, /El equipo de VolunTrack/)
+})

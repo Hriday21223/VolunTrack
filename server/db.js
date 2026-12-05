@@ -2976,6 +2976,12 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS inactive_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS inactive_warning_stage SMALLINT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS inactive_deadline TIMESTAMPTZ`) } catch {}
+  // Making it active again needs a PIN emailed to the account, which the
+  // person reads out to whoever is helping (#1172): proof they still have it.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reactivate_code_hash TEXT`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reactivate_code_expires_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reactivate_code_tries SMALLINT NOT NULL DEFAULT 0`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reactivate_code_sent_at TIMESTAMPTZ`) } catch {}
   // Start from what's already known: the newest of sign-up, a device seen, a
   // log written. Only rows never filled in, so this runs once per account.
   try {

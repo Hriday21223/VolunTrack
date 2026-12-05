@@ -4200,7 +4200,12 @@ export default {
   "Show inactive students ({n})": "عرض الطلاب غير النشطين ({n})",
   "Hide inactive students": "إخفاء الطلاب غير النشطين",
   "Make active": "تفعيل",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "هل تريد إعادة تفعيل حساب {name}؟ ستصله رسالة بريد إلكتروني ويمكنه تسجيل الدخول فورًا.",
   "Account made active. They were emailed.": "تم تفعيل الحساب، وأُرسلت إليه رسالة بريد إلكتروني.",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "حسابات غير نشطة: لم يسجّل أحد الدخول منذ 18 شهرًا. لا يمكنهم تسجيل الدخول حتى تعيد تفعيلها.",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "لإعادة التفعيل، نرسل إليه رمز PIN بالبريد الإلكتروني. يقرأه لك ثم تكتبه هنا. هكذا نتأكد أنه هو فعلًا.",
+  "Email them a PIN": "إرسال رمز PIN بالبريد",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "أُرسل رمز PIN إلى {email}. اطلب منه أن يقرأه لك. يعمل لمدة 30 دقيقة.",
+  "PIN they read to you": "رمز PIN الذي قرأه لك",
+  "Send a new PIN": "إرسال رمز PIN جديد",
+  "Something went wrong. Please try again.": "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
 }

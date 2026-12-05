@@ -66,7 +66,7 @@ import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode
 import { publicFetch } from '../publicHost.js'
 import { noteSignIn } from '../signInAlerts.js'
 import { requireOwnerOk } from '../approvals.js'
-import { reactivateAccount } from '../inactiveAccounts.js'
+import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
 const router = express.Router()
 
 // Closed-out events (#865): once an event is signed off (or 30 days old), the
@@ -636,20 +636,42 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
   }
 })
 
-// POST /students/:id/reactivate (#1170): a student at this school whose
-// account went inactive (18 months without signing in) can be made active
-// again by the school's admin or a co-admin (within their club scope), the
-// same as our team can. The student is emailed; audited.
+// POST /students/:id/reactivate/send-pin, then /students/:id/reactivate
+// { pin } (#1170, #1172): a student at this school whose account went
+// inactive (18 months without signing in) can be made active again by the
+// school's admin or a co-admin (within their club scope). The student is
+// emailed a PIN and reads it out to them, which shows they're still there.
+// Audited when it's done.
+async function inactiveStudentHere(req) {
+  const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+  const { rows: [st] } = await query(
+    `SELECT u.id, s.name AS school_name FROM users u JOIN schools s ON s.id = u.school_id
+      WHERE u.id = $1 AND u.role = 'student' AND u.school_id = $2`,
+    [String(req.params.id), me?.school_id || null],
+  )
+  if (!st || !inScope(await clubScope(req.auth.sub), st.id)) return null
+  return { ...st, schoolId: me.school_id }
+}
+
+router.post('/students/:id/reactivate/send-pin', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  try {
+    const st = await inactiveStudentHere(req)
+    if (!st) return res.status(404).json({ error: 'Student not found.' })
+    const r = await sendReactivatePin(st.id, st.school_name)
+    return r.ok ? res.json(r) : res.status(r.status).json({ error: r.error })
+  } catch (error) {
+    console.error('school reactivate pin failed:', error)
+    return res.status(500).json({ error: 'Could not send the PIN.' })
+  }
+})
+
 router.post('/students/:id/reactivate', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
   try {
-    const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
-    const { rows: [st] } = await query(
-      `SELECT id FROM users WHERE id = $1 AND role = 'student' AND school_id IS NOT NULL AND school_id = $2`,
-      [String(req.params.id), me?.school_id || null],
-    )
-    if (!st || !inScope(await clubScope(req.auth.sub), st.id)) return res.status(404).json({ error: 'Student not found.' })
-    if (!(await reactivateAccount(st.id))) return res.status(409).json({ error: 'This account isn’t inactive.' })
-    recordAudit(req, { action: AUDIT.STUDENT_REACTIVATED, subjectUserId: st.id, schoolId: me.school_id })
+    const st = await inactiveStudentHere(req)
+    if (!st) return res.status(404).json({ error: 'Student not found.' })
+    const r = await reactivateWithPin(st.id, req.body?.pin)
+    if (!r.ok) return res.status(r.status).json({ error: r.error })
+    recordAudit(req, { action: AUDIT.STUDENT_REACTIVATED, subjectUserId: st.id, schoolId: st.schoolId })
     return res.json({ ok: true })
   } catch (error) {
     console.error('school reactivate failed:', error)

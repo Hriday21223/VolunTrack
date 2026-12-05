@@ -332,6 +332,24 @@ const T8 = {
   ru: ['Ваш аккаунт VolunTrack будет отмечен как неактивный {date}', 'В ваш аккаунт VolunTrack ({email}) уже долго никто не входил.', 'Если до {date} никто не войдёт, аккаунт будет отмечен как неактивный. После этого, чтобы снова им пользоваться, нужно будет связаться с нами или с вашей школой, если вы к ней привязаны, чтобы его снова включили. Ничего из него не удаляется.', 'Чтобы аккаунт остался активным, просто войдите до этой даты.', 'Войти в VolunTrack', 'Ваш аккаунт VolunTrack снова активен', 'Ваш аккаунт VolunTrack снова активен. Вы можете входить как обычно.'],
   ja: ['あなたのVolunTrackアカウントは{date}に休止中になります', 'あなたのVolunTrackアカウント（{email}）には長い間サインインがありません。', '{date}までにサインインがない場合、アカウントは休止中になります。その後もう一度使うには、私たちか、学校とつながっている場合はその学校に連絡して、有効に戻してもらう必要があります。中のデータは削除されません。', 'アカウントを有効なままにするには、それまでにサインインするだけで大丈夫です。', 'VolunTrackにサインイン', 'あなたのVolunTrackアカウントは再び有効になりました', 'あなたのVolunTrackアカウントは再び有効になりました。いつも通りサインインできます。'],
 }
+// The PIN to make an inactive account active again (#1172).
+const K9 = [
+  'Your PIN to make your VolunTrack account active',
+  '{who} is helping you make your VolunTrack account active again. Tell them this PIN:',
+  'It works for 30 minutes. If you didn’t ask for this, don’t share it; your account stays inactive.',
+]
+const T9 = {
+  es: ['Tu PIN para activar tu cuenta de VolunTrack', '{who} te está ayudando a activar de nuevo tu cuenta de VolunTrack. Dile este PIN:', 'Funciona durante 30 minutos. Si no lo pediste, no lo compartas; tu cuenta seguirá inactiva.'],
+  vi: ['Mã PIN để kích hoạt lại tài khoản VolunTrack của bạn', '{who} đang giúp bạn kích hoạt lại tài khoản VolunTrack. Hãy đọc cho họ mã PIN này:', 'Mã có hiệu lực trong 30 phút. Nếu bạn không yêu cầu, đừng chia sẻ; tài khoản của bạn vẫn không hoạt động.'],
+  zh: ['用于重新启用 VolunTrack 账号的 PIN', '{who} 正在帮你重新启用 VolunTrack 账号。请把这个 PIN 告诉对方：', '30 分钟内有效。如果不是你要求的，请不要告诉别人；你的账号会保持不活跃。'],
+  hi: ['आपका VolunTrack खाता सक्रिय करने के लिए PIN', '{who} आपका VolunTrack खाता फिर से सक्रिय करने में आपकी मदद कर रहे हैं। उन्हें यह PIN बताएँ:', 'यह 30 मिनट तक काम करता है। अगर आपने यह नहीं माँगा, तो इसे किसी को न बताएँ; आपका खाता निष्क्रिय रहेगा।'],
+  ar: ['رمز PIN لإعادة تفعيل حسابك في VolunTrack', '{who} يساعدك على إعادة تفعيل حسابك في VolunTrack. أخبرهم بهذا الرمز:', 'يعمل لمدة 30 دقيقة. إذا لم تطلب ذلك، فلا تشاركه؛ سيبقى حسابك غير نشط.'],
+  pt: ['Seu PIN para reativar sua conta do VolunTrack', '{who} está ajudando você a reativar sua conta do VolunTrack. Diga este PIN a eles:', 'Ele vale por 30 minutos. Se você não pediu isso, não compartilhe; sua conta continua inativa.'],
+  fr: ['Votre code PIN pour réactiver votre compte VolunTrack', '{who} vous aide à réactiver votre compte VolunTrack. Donnez-leur ce code PIN :', 'Il est valable 30 minutes. Si vous ne l’avez pas demandé, ne le partagez pas ; votre compte reste inactif.'],
+  bn: ['আপনার VolunTrack অ্যাকাউন্ট সক্রিয় করার PIN', '{who} আপনার VolunTrack অ্যাকাউন্ট আবার সক্রিয় করতে সাহায্য করছে। তাদের এই PIN বলুন:', 'এটি ৩০ মিনিট কাজ করবে। আপনি না চাইলে কাউকে বলবেন না; আপনার অ্যাকাউন্ট নিষ্ক্রিয় থাকবে।'],
+  ru: ['PIN-код, чтобы снова включить аккаунт VolunTrack', '{who} помогает вам снова включить аккаунт VolunTrack. Назовите им этот PIN-код:', 'Он действует 30 минут. Если вы этого не просили, никому его не сообщайте; аккаунт останется неактивным.'],
+  ja: ['VolunTrackアカウントを有効にするためのPIN', '{who}があなたのVolunTrackアカウントを再び有効にするお手伝いをしています。このPINを伝えてください：', '30分間有効です。心当たりがない場合は誰にも伝えないでください。アカウントは休止中のままです。'],
+}
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -342,5 +360,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K6.map((k, i) => [k, T6[lang][i]])),
     ...Object.fromEntries(K7.map((k, i) => [k, T7[lang][i]])),
     ...Object.fromEntries(K8.map((k, i) => [k, T8[lang][i]])),
+    ...Object.fromEntries(K9.map((k, i) => [k, T9[lang][i]])),
   }]),
 )

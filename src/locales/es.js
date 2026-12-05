@@ -4201,7 +4201,12 @@ export default {
   "Show inactive students ({n})": "Mostrar estudiantes inactivos ({n})",
   "Hide inactive students": "Ocultar estudiantes inactivos",
   "Make active": "Activar",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "¿Activar de nuevo la cuenta de {name}? Recibirá un correo y podrá iniciar sesión de inmediato.",
   "Account made active. They were emailed.": "Cuenta activada. Se le envió un correo.",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "Cuentas inactivas: nadie inició sesión en 18 meses. No pueden iniciar sesión hasta que las actives.",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "Para activarla, le enviamos un PIN por correo. Te lo lee y tú lo escribes aquí. Así sabemos que de verdad es esa persona.",
+  "Email them a PIN": "Enviarle un PIN por correo",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "Se envió un PIN a {email}. Pídele que te lo lea. Funciona durante 30 minutos.",
+  "PIN they read to you": "PIN que te leyó",
+  "Send a new PIN": "Enviar un PIN nuevo",
+  "Something went wrong. Please try again.": "Algo salió mal. Inténtalo de nuevo.",
 }

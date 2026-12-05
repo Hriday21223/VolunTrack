@@ -4201,7 +4201,12 @@ export default {
   "Show inactive students ({n})": "显示不活跃的学生（{n}）",
   "Hide inactive students": "隐藏不活跃的学生",
   "Make active": "重新启用",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "要重新启用 {name} 的账号吗？对方会收到邮件，并可以立即登录。",
   "Account made active. They were emailed.": "账号已重新启用，并已发邮件通知对方。",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "不活跃的账号：18 个月内没有人登录。在你重新启用之前，他们无法登录。",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "要重新启用，我们会给对方发邮件发送一个 PIN。对方把 PIN 读给你，你在这里输入。这样可以确认确实是本人。",
+  "Email them a PIN": "发邮件发送 PIN",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "PIN 已发送到 {email}。请让对方读给你听。30 分钟内有效。",
+  "PIN they read to you": "对方读给你的 PIN",
+  "Send a new PIN": "重新发送 PIN",
+  "Something went wrong. Please try again.": "出了点问题，请重试。",
 }

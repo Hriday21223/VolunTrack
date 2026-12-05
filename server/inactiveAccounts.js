@@ -15,7 +15,9 @@
 // (deleted on their own), and the live-check robot. @test.com accounts go
 // through the steps but are never emailed.
 import { query } from './db.js'
-import { sendEmail, emailFooterHtml } from './email.js'
+import bcrypt from 'bcryptjs'
+import { sendEmail, emailFooterHtml, hasEmail } from './email.js'
+import { generateNumericCode } from './ids.js'
 import { escapeHtml } from './html.js'
 import { et, emailDate } from './emailStrings.js'
 import { endSessions, forgetSessionState } from './auth.js'
@@ -141,12 +143,84 @@ export async function runInactiveAccounts({ dryRun = false } = {}) {
   return { firstWarnings: first.length, secondWarnings: second.length, markedInactive: marked.length, emailed }
 }
 
-// Make an inactive account active again (an admin, or the student's school).
-// Returns false when it wasn't inactive. Counts as activity, so the 18 months
-// start again. The person is told by email.
+// Making it active again (#1172) takes a PIN: whoever is helping (our team,
+// or a student's school) presses *Email them a PIN*, the person reads the
+// 6-digit PIN from their inbox and tells them, and it's typed in. That shows
+// the person is still there and still has the email. 30 minutes, 5 tries,
+// one new PIN a minute; only a bcrypt hash is kept.
+export const PIN_MINUTES = 30
+export const PIN_TRIES = 5
+
+export function reactivatePinEmail({ name, language, code, who }) {
+  const t = (text, vars) => et(language, text, vars)
+  return {
+    subject: t('Your PIN to make your VolunTrack account active'),
+    html: `<p>${t('Hi {name},', { name: escapeHtml(String(name || '').split(' ')[0] || 'there') })}</p>
+<p>${t('{who} is helping you make your VolunTrack account active again. Tell them this PIN:', { who: who ? escapeHtml(who) : t('The VolunTrack team') })}</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>
+<p>${t('It works for 30 minutes. If you didn’t ask for this, don’t share it; your account stays inactive.')}</p>
+${emailFooterHtml(language)}`,
+  }
+}
+
+// → { ok: true, sentTo } or { status, error }. `who` names the helper in the
+// email: the school's name, or null for our team ("The VolunTrack team").
+export async function sendReactivatePin(userId, who) {
+  const devLog = !hasEmail() && process.env.NODE_ENV !== 'production'
+  const { rows: [u] } = await query('SELECT id, name, email, language, inactive_at FROM users WHERE id = $1', [String(userId)])
+  if (!u) return { status: 404, error: 'No account with that ID.' }
+  if (!u.inactive_at) return { status: 409, error: 'This account isn’t inactive.' }
+  if (!u.email) return { status: 400, error: 'This account has no email address to send a PIN to.' }
+  if (!hasEmail() && !devLog) return { status: 503, error: 'Email isn’t working right now, so no PIN can be sent. Try again later.' }
+  const code = generateNumericCode(6)
+  const { rowCount } = await query(
+    `UPDATE users SET reactivate_code_hash = $2, reactivate_code_expires_at = now() + interval '${PIN_MINUTES} minutes',
+            reactivate_code_tries = 0, reactivate_code_sent_at = now()
+      WHERE id = $1 AND (reactivate_code_sent_at IS NULL OR reactivate_code_sent_at < now() - interval '1 minute')`,
+    [u.id, await bcrypt.hash(code, 10)],
+  )
+  if (!rowCount) return { status: 409, error: 'A PIN was just sent. Wait a minute before sending a new one.' }
+  if (devLog || !mailable(u.email)) {
+    console.log(`[dev] reactivation PIN for ${u.email}: ${code}`)
+  } else {
+    const r = await sendEmail({ to: u.email, priority: 'high', ...reactivatePinEmail({ name: u.name, language: u.language, code, who }) }).catch(() => null)
+    if (!r?.sent) {
+      await query('UPDATE users SET reactivate_code_hash = NULL, reactivate_code_sent_at = NULL WHERE id = $1', [u.id])
+      return { status: 502, error: 'The PIN email couldn’t be sent. Try again in a few minutes.' }
+    }
+  }
+  return { ok: true, sentTo: u.email }
+}
+
+// Checks the PIN and, when it matches, makes the account active and emails
+// them. → { ok: true } or { status, error }.
+export async function reactivateWithPin(userId, pin) {
+  const code = String(pin || '').replace(/\D/g, '')
+  if (code.length !== 6) return { status: 400, error: 'Type the 6-digit PIN they read out to you.' }
+  // The try is counted in the same UPDATE, so guesses in parallel can't beat the limit.
+  const { rows: [u] } = await query(
+    `UPDATE users SET reactivate_code_tries = reactivate_code_tries + 1
+      WHERE id = $1 AND inactive_at IS NOT NULL AND reactivate_code_hash IS NOT NULL
+        AND reactivate_code_expires_at > now() AND reactivate_code_tries < ${PIN_TRIES}
+      RETURNING reactivate_code_hash, reactivate_code_tries`,
+    [String(userId)],
+  )
+  if (!u) return { status: 409, error: 'There’s no PIN waiting for this account (it expired or had too many wrong tries). Email them a new one.' }
+  if (!(await bcrypt.compare(code, u.reactivate_code_hash))) {
+    const left = PIN_TRIES - u.reactivate_code_tries
+    return { status: 400, error: left > 0 ? `That PIN isn’t right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That PIN isn’t right, and that was the last try. Email them a new one.' }
+  }
+  if (!(await reactivateAccount(userId))) return { status: 409, error: 'This account isn’t inactive.' }
+  return { ok: true }
+}
+
+// Make an inactive account active again. Only after the PIN checked out
+// (reactivateWithPin). Returns false when it wasn't inactive. Counts as
+// activity, so the 18 months start again. The person is told by email.
 export async function reactivateAccount(userId) {
   const { rows: [u] } = await query(
-    `UPDATE users SET inactive_at = NULL, inactive_warning_stage = NULL, inactive_deadline = NULL, last_active_at = now()
+    `UPDATE users SET inactive_at = NULL, inactive_warning_stage = NULL, inactive_deadline = NULL, last_active_at = now(),
+            reactivate_code_hash = NULL, reactivate_code_expires_at = NULL, reactivate_code_tries = 0
       WHERE id = $1 AND inactive_at IS NOT NULL
       RETURNING id, name, email, language`,
     [String(userId)],

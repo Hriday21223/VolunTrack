@@ -4201,7 +4201,12 @@ export default {
   "Show inactive students ({n})": "Hiện học sinh không hoạt động ({n})",
   "Hide inactive students": "Ẩn học sinh không hoạt động",
   "Make active": "Kích hoạt lại",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "Kích hoạt lại tài khoản của {name}? Họ sẽ nhận được email và có thể đăng nhập ngay.",
   "Account made active. They were emailed.": "Đã kích hoạt lại tài khoản. Đã gửi email cho họ.",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "Tài khoản không hoạt động: không ai đăng nhập trong 18 tháng. Họ không thể đăng nhập cho đến khi bạn kích hoạt lại.",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "Để kích hoạt lại, chúng tôi gửi email cho họ một mã PIN. Họ đọc cho bạn và bạn nhập vào đây. Như vậy biết chắc đó đúng là họ.",
+  "Email them a PIN": "Gửi mã PIN qua email",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "Đã gửi mã PIN đến {email}. Hãy nhờ họ đọc cho bạn. Mã có hiệu lực trong 30 phút.",
+  "PIN they read to you": "Mã PIN họ đọc cho bạn",
+  "Send a new PIN": "Gửi mã PIN mới",
+  "Something went wrong. Please try again.": "Đã xảy ra lỗi. Vui lòng thử lại.",
 }
