@@ -135,6 +135,10 @@ export function ask(index, question, { role } = {}) {
     // question: a title that says what was asked beats a long answer that
     // only mentions it.
     const covered = typed.filter((w) => hit(d.q, w) || (SYNONYMS[w] || []).some((x) => hit(d.q, x))).length / typed.length
+    // One rare word buried in a long answer isn't an answer ("can my dog
+    // come…" found "a code can come with a free trial", #1180): with nothing
+    // in the answer's own question, at least two of the typed words must match.
+    if (!covered && typed.filter((w) => hit(d.a, w) || (SYNONYMS[w] || []).some((x) => hit(d.a, x))).length < 2) continue
     score *= 1 + covered
     // Written for another kind of account, and the question isn't about them.
     if (d.audience && d.audience !== viewer && d.audience !== asked) score *= 0.6

@@ -4149,7 +4149,6 @@ export default {
   "Read more in Help": "اقرأ المزيد في المساعدة",
   "Hi! What can I help you with?": "مرحبًا! كيف يمكنني مساعدتك؟",
   "You're welcome! Anything else?": "على الرحب والسعة! هل من شيء آخر؟",
-  "I couldn't find an answer to that. Try other words, or talk to a person.": "لم أجد إجابة لذلك. جرّب كلمات أخرى، أو تحدّث إلى شخص.",
   "Type your question": "اكتب سؤالك",
   "Nothing you type here is sent anywhere.": "لا يُرسَل أي شيء تكتبه هنا إلى أي مكان.",
   "Talk to a person": "تحدّث إلى شخص",
@@ -4250,4 +4249,6 @@ export default {
   "Nothing taught yet. Ask it a question above, or teach a new answer.": "لم تعلّمه شيئًا بعد. اسأله سؤالًا في الأعلى أو علّمه إجابة جديدة.",
   "Learned from a chat": "تعلّمها من محادثة",
   "Taught by hand": "علّمها يدويًا",
+  "Our team can help you with that. Tap below and a person will answer.": "يمكن لفريقنا مساعدتك في ذلك. اضغط أدناه وسيرد عليك شخص.",
+  "Talk to our team": "تحدّث إلى فريقنا",
 }

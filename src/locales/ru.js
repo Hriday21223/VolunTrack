@@ -4149,7 +4149,6 @@ export default {
   "Read more in Help": "Подробнее в справке",
   "Hi! What can I help you with?": "Привет! Чем могу помочь?",
   "You're welcome! Anything else?": "Пожалуйста! Что-нибудь ещё?",
-  "I couldn't find an answer to that. Try other words, or talk to a person.": "Я не нашёл ответа. Попробуйте другие слова или напишите человеку.",
   "Type your question": "Введите вопрос",
   "Nothing you type here is sent anywhere.": "То, что вы вводите здесь, никуда не отправляется.",
   "Talk to a person": "Написать человеку",
@@ -4250,4 +4249,6 @@ export default {
   "Nothing taught yet. Ask it a question above, or teach a new answer.": "Пока ничему не научен. Задай вопрос выше или научи новому ответу.",
   "Learned from a chat": "Из чата",
   "Taught by hand": "Добавлено вручную",
+  "Our team can help you with that. Tap below and a person will answer.": "Наша команда может с этим помочь. Нажми ниже, и тебе ответит человек.",
+  "Talk to our team": "Написать нашей команде",
 }

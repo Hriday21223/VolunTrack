@@ -4149,7 +4149,6 @@ export default {
   "Read more in Help": "ヘルプで詳しく見る",
   "Hi! What can I help you with?": "こんにちは！何をお手伝いしましょうか？",
   "You're welcome! Anything else?": "どういたしまして！ほかに何かありますか？",
-  "I couldn't find an answer to that. Try other words, or talk to a person.": "答えが見つかりませんでした。別の言葉で試すか、担当者に問い合わせてください。",
   "Type your question": "質問を入力",
   "Nothing you type here is sent anywhere.": "ここに入力した内容はどこにも送信されません。",
   "Talk to a person": "担当者に問い合わせる",
@@ -4250,4 +4249,6 @@ export default {
   "Nothing taught yet. Ask it a question above, or teach a new answer.": "まだ何も教えていません。上で質問するか、新しい答えを教えてください。",
   "Learned from a chat": "チャットから学習",
   "Taught by hand": "手動で教えた",
+  "Our team can help you with that. Tap below and a person will answer.": "その件はチームがお手伝いできます。下をタップすると担当者が返信します。",
+  "Talk to our team": "チームに相談する",
 }
