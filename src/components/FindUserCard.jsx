@@ -8,6 +8,7 @@ import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
 import { adminDownload } from '@/lib/adminDownload.js'
 import { approvalMessage } from '@/lib/ownerApproval.js'
+import ReactivatePin from '@/components/ReactivatePin.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/admin/users`
@@ -94,8 +95,8 @@ export default function FindUserCard() {
       } else if (kind === 'unpause') {
         await call(`/${encodeURIComponent(user.id)}/unpause`, { method: 'POST' })
         setNotice('Un-paused. They can sign in again.')
-      } else if (kind === 'reactivate') {
-        await call(`/${encodeURIComponent(user.id)}/reactivate`, { method: 'POST' })
+      } else if (kind === 'reactivated') {
+        // ReactivatePin already did it (#1172); just say so and reload.
         setNotice('Active again. They were emailed and can sign in now.')
       }
       setConfirm(null)
@@ -218,9 +219,7 @@ export default function FindUserCard() {
           {user.inactive && (
             <div className="text-sm rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 p-3 mt-3">
               <p>Inactive since {fmtDate(user.inactive.at)}: nobody signed in for 18 months. They can’t sign in until it’s made active again (by us, or by their school for a student).</p>
-              <button type="button" onClick={() => act('reactivate')} disabled={!!busy} className="btn-primary btn-sm mt-2">
-                <PlayCircle className="w-3.5 h-3.5 mr-1" /> {busy === 'reactivate' ? 'Working…' : 'Make active'}
-              </button>
+              <ReactivatePin key={user.id} path={`/admin/users/${encodeURIComponent(user.id)}/reactivate`} onDone={() => act('reactivated')} />
             </div>
           )}
           {user.goingInactive && (

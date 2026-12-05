@@ -14,7 +14,7 @@ import { csvCell } from '../../src/lib/csv.js'
 import { historyFor } from '../accountHistory.js'
 import { requireOwnerOk } from '../approvals.js'
 import { emailsTo } from '../emailLog.js'
-import { reactivateAccount } from '../inactiveAccounts.js'
+import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
 // and help with their account: email a reset code, turn off two-step sign-in,
@@ -449,14 +449,28 @@ ${emailFooterHtml()}`,
   }
 })
 
-// POST /api/admin/users/:id/reactivate — make an inactive account (#1170)
-// active again, after the person contacted us. They're emailed.
+// POST /api/admin/users/:id/reactivate/send-pin, then /reactivate { pin }
+// (#1170, #1172): make an inactive account active again after the person
+// contacted us. We email them a PIN, they read it out, we type it in. They're
+// emailed when it's done.
+router.post('/:id/reactivate/send-pin', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    const r = await sendReactivatePin(row.id, null)
+    return r.ok ? res.json(r) : res.status(r.status).json({ error: r.error })
+  } catch (error) {
+    console.error('admin reactivate pin failed:', error)
+    return res.status(500).json({ error: 'Could not send the PIN.' })
+  }
+})
+
 router.post('/:id/reactivate', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const row = await loadTarget(req, res)
     if (!row) return
-    if (!(await reactivateAccount(row.id))) return res.status(409).json({ error: 'This account isn’t inactive.' })
-    return res.json({ ok: true })
+    const r = await reactivateWithPin(row.id, req.body?.pin)
+    return r.ok ? res.json(r) : res.status(r.status).json({ error: r.error })
   } catch (error) {
     console.error('admin reactivate failed:', error)
     return res.status(500).json({ error: 'Could not make the account active.' })

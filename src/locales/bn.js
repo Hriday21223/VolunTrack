@@ -4200,7 +4200,12 @@ export default {
   "Show inactive students ({n})": "নিষ্ক্রিয় শিক্ষার্থী দেখান ({n})",
   "Hide inactive students": "নিষ্ক্রিয় শিক্ষার্থী লুকান",
   "Make active": "সক্রিয় করুন",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "{name}-এর অ্যাকাউন্ট আবার সক্রিয় করবেন? তাদের ইমেল পাঠানো হবে এবং তারা সঙ্গে সঙ্গে সাইন ইন করতে পারবে।",
   "Account made active. They were emailed.": "অ্যাকাউন্ট সক্রিয় করা হয়েছে। তাদের ইমেল পাঠানো হয়েছে।",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "নিষ্ক্রিয় অ্যাকাউন্ট: ১৮ মাস কেউ সাইন ইন করেনি। আপনি সক্রিয় না করা পর্যন্ত তারা সাইন ইন করতে পারবে না।",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "সক্রিয় করতে আমরা তাদের ইমেলে একটি PIN পাঠাই। তারা আপনাকে PIN বলে, আর আপনি এখানে লেখেন। এতে বোঝা যায় এটি সত্যিই তারা।",
+  "Email them a PIN": "তাদের ইমেলে PIN পাঠান",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "{email}-এ একটি PIN পাঠানো হয়েছে। তাদের বলুন আপনাকে পড়ে শোনাতে। এটি ৩০ মিনিট কাজ করবে।",
+  "PIN they read to you": "তারা যে PIN বলেছে",
+  "Send a new PIN": "নতুন PIN পাঠান",
+  "Something went wrong. Please try again.": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
 }

@@ -57,6 +57,7 @@ import CaseloadPrompt from '@/components/CaseloadPrompt.jsx'
 
 import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
+import ReactivatePin from '@/components/ReactivatePin.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 const SCHOOL_TOUR_STEPS = [
@@ -250,16 +251,11 @@ export default function SchoolDashboard() {
   // Inactive accounts (#1170): hidden from the list until asked for; the
   // school can make one active again.
   const [showInactive, setShowInactive] = useState(false)
-  const reactivateStudent = async (st) => {
-    if (!window.confirm(tr('Make {name}’s account active again? They’ll be emailed and can sign in right away.', { name: st.name }))) return
-    try {
-      const token = localStorage.getItem('voluntrack:auth_token')
-      const res = await fetch(`${apiUrl}/school/students/${encodeURIComponent(st.id)}/reactivate`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Could not make the account active.')
-      setStudents((list) => list.map((x) => (x.id === st.id ? { ...x, inactive: false } : x)))
-      setToastMsg(tr('Account made active. They were emailed.')); setToast(true)
-    } catch (e) { setToastMsg(e.message); setToast(true) }
+  const [reactivating, setReactivating] = useState(null) // student id with the PIN box open
+  const reactivated = (st) => {
+    setStudents((list) => list.map((x) => (x.id === st.id ? { ...x, inactive: false } : x)))
+    setReactivating(null)
+    setToastMsg(tr('Account made active. They were emailed.')); setToast(true)
   }
   const inactiveCount = students.filter((st) => st.inactive).length
   const listedStudents = showInactive ? students : students.filter((st) => !st.inactive)
@@ -1142,7 +1138,7 @@ export default function SchoolDashboard() {
                             <p className="text-xs text-earth-400">{s.email}</p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            {s.inactive && <button type="button" className="btn-primary btn-sm" onClick={() => reactivateStudent(s)}>{tr('Make active')}</button>}
+                            {s.inactive && <button type="button" className="btn-primary btn-sm" onClick={() => setReactivating(reactivating === s.id ? null : s.id)} aria-expanded={reactivating === s.id}>{tr('Make active')}</button>}
                             <select
                               className="input py-1 text-xs w-auto"
                               value={gradeKey(s.grade) || ''}
@@ -1158,6 +1154,9 @@ export default function SchoolDashboard() {
                             </button>
                           </div>
                         </div>
+                        {s.inactive && reactivating === s.id && (
+                          <ReactivatePin path={`/school/students/${encodeURIComponent(s.id)}/reactivate`} onDone={() => reactivated(s)} />
+                        )}
                         {notesFor === s.id && (
                           <StudentNotes studentId={s.id} onCount={(n) => setNoteCounts((c) => ({ ...c, [s.id]: n }))} />
                         )}

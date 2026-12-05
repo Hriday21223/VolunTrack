@@ -4200,7 +4200,12 @@ export default {
   "Show inactive students ({n})": "निष्क्रिय छात्र दिखाएँ ({n})",
   "Hide inactive students": "निष्क्रिय छात्र छिपाएँ",
   "Make active": "सक्रिय करें",
-  "Make {name}’s account active again? They’ll be emailed and can sign in right away.": "{name} का खाता फिर से सक्रिय करें? उन्हें ईमेल भेजा जाएगा और वे तुरंत साइन इन कर सकेंगे।",
   "Account made active. They were emailed.": "खाता सक्रिय कर दिया गया। उन्हें ईमेल भेज दिया गया।",
   "Inactive accounts: nobody signed in for 18 months. They can’t sign in until you make them active.": "निष्क्रिय खाते: 18 महीनों से किसी ने साइन इन नहीं किया। जब तक आप इन्हें सक्रिय नहीं करते, वे साइन इन नहीं कर सकते।",
+  "To make it active, we email them a PIN. They read it out to you, and you type it in. That shows it’s really them.": "इसे सक्रिय करने के लिए हम उन्हें ईमेल से एक PIN भेजते हैं। वे आपको PIN बताते हैं और आप उसे यहाँ लिखते हैं। इससे पता चलता है कि यह सच में वही हैं।",
+  "Email them a PIN": "उन्हें ईमेल से PIN भेजें",
+  "A PIN was emailed to {email}. Ask them to read it to you. It works for 30 minutes.": "{email} पर PIN भेज दिया गया। उनसे कहें कि वे आपको PIN बताएँ। यह 30 मिनट तक काम करता है।",
+  "PIN they read to you": "उन्होंने जो PIN बताया",
+  "Send a new PIN": "नया PIN भेजें",
+  "Something went wrong. Please try again.": "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
 }
