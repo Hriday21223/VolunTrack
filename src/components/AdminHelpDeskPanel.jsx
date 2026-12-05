@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Send, BookPlus, Trash2, Circle, X, ImagePlus, Search, Settings2, HeartHandshake, MessageSquareText, StickyNote, BarChart3, Bell, BellOff, ThumbsUp, ThumbsDown } from 'lucide-react'
 import { alertsOn, turnOnAlerts, turnOffAlerts, chime } from '@/lib/helpDeskAlerts.js'
+import TeachAssistant from '@/components/TeachAssistant.jsx'
 import Card from '@/components/Card.jsx'
 import { roleLabel } from '@/lib/roleLabels.js'
 import { shrinkImage } from '@/lib/helpChat.js'
@@ -363,34 +364,16 @@ function SaveAnswerForm({ chatId, question, answer, onDone }) {
 }
 
 function SavedAnswers({ onClose }) {
-  const [answers, setAnswers] = useState(null)
-  const [error, setError] = useState('')
-  const load = useCallback(() => call('/admin/answers').then((d) => setAnswers(d.answers)).catch((e) => setError(e.message)), [])
-  useEffect(() => { load() }, [load])
-  async function remove(id) {
-    if (!window.confirm('Delete this help answer? The help assistant will stop giving it.')) return
-    try { await call(`/admin/answers/${encodeURIComponent(id)}`, { method: 'DELETE' }); load() } catch (e) { setError(e.message) }
-  }
   return (
     <Card className="p-4 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">Help answers the assistant learned</h3>
         <button type="button" onClick={onClose} className="p-1 rounded hover:bg-earth-100 dark:hover:bg-earth-800" aria-label="Close"><X className="w-4 h-4" /></button>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {answers?.length === 0 && <p className="text-sm text-earth-500">None yet. Open a chat and press <em>Save as help answer</em> on a good reply.</p>}
-      <ul className="space-y-2">
-        {(answers || []).map((a) => (
-          <li key={a.id} className="rounded-lg border border-earth-200 dark:border-earth-700 p-3 text-sm">
-            <div className="flex gap-2">
-              <p className="font-semibold flex-1">{a.question}</p>
-              <button type="button" onClick={() => remove(a.id)} className="p-1 rounded hover:bg-earth-100 dark:hover:bg-earth-800" aria-label="Delete help answer"><Trash2 className="w-4 h-4" /></button>
-            </div>
-            <p className="whitespace-pre-line text-earth-700 dark:text-earth-200">{a.answer}</p>
-            <p className="text-xs text-earth-500 mt-1">Saved {timeLabel(a.created_at)}{a.created_by_name ? ` by ${a.created_by_name}` : ''}</p>
-          </li>
-        ))}
-      </ul>
+      <TeachAssistant
+        base="/admin/answers"
+        intro="Teach it here without a chat: ask it a question the way someone would, and if it gets it wrong or doesn't know, teach it the answer. You can also save a good reply from a chat with Save as help answer. Schools teach their own students' assistant from their dashboard."
+      />
     </Card>
   )
 }

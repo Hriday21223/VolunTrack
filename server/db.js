@@ -2740,6 +2740,11 @@ export async function initSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )
     `)
+    // Taught by hand (#1178): edited later, and a school's own answers for
+    // its students (school_id; NULL = ours, for everyone).
+    await query('ALTER TABLE help_answers ADD COLUMN IF NOT EXISTS school_id TEXT REFERENCES schools(id) ON DELETE CASCADE')
+    await query('ALTER TABLE help_answers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ')
+    await query('CREATE INDEX IF NOT EXISTS help_answers_school_idx ON help_answers (school_id)')
   } catch (error) { console.error('help desk tables failed:', error.message) }
   // SharePoint as a school's own storage (#924).
   try { await query('ALTER TABLE tenant_storage DROP CONSTRAINT IF EXISTS tenant_storage_provider_check') } catch {}

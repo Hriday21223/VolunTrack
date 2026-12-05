@@ -59,6 +59,7 @@ import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import ReactivatePin from '@/components/ReactivatePin.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
+import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 const SCHOOL_TOUR_STEPS = [
@@ -890,6 +891,7 @@ export default function SchoolDashboard() {
         {tab === 'chat' && isSchoolAdmin && (
           <div className="space-y-4">
             <StudentChatsCard />
+            <SchoolAssistantCard />
             <Card>
               <h3 className="font-semibold mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-brand-600" />{' '}{tr('Send announcement')}</h3>
               <form onSubmit={handleSendMessage} className="space-y-3">
