@@ -226,6 +226,8 @@ function Shell() {
           <Route path="/review"       element={<Protected><ReviewUs /></Protected>} />
           <Route path="/my-tasks"    element={<Protected roles={ROUTE_ROLES['/my-tasks']}><MyTasks /></Protected>} />
           <Route path="/kiosk/:taskId" element={<Protected roles={ROUTE_ROLES['/kiosk']}><Kiosk /></Protected>} />
+          {/* Another device running the kiosk from the organizer's QR (#1197): no sign-in there. */}
+          <Route path="/kiosk-device/:taskId" element={<Kiosk device />} />
           <Route path="/attendance"  element={<Protected roles={ROUTE_ROLES['/attendance']}><Attendance /></Protected>} />
           <Route path="/online/:taskId" element={<Protected roles={ROUTE_ROLES['/attendance']}><TaskJoin /></Protected>} />
           <Route path="/admin/:tab?"  element={<AdminProtected><Admin /></AdminProtected>} />

@@ -16,7 +16,7 @@ import { listRecipients, addRecipient, removeRecipient, RecipientError } from '.
 import { createHandoverInvite, confirmPassword, sendHandoverError } from '../handover.js'
 import { signupPlatform } from '../platform.js'
 import { saveRoster, rosterEntry, rosterGrade, applyRosterGrade } from '../roster.js'
-import { hashPassword, verifyPassword, signToken, requireAuth, authenticate } from '../auth.js'
+import { hashPassword, verifyPassword, signToken, requireAuth, authenticate, signKioskDeviceToken, verifyKioskDeviceToken } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE, isValidDateString, MAX_HOURS_PER_ENTRY } from '../validate.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail, hasEmail, emailApiBase, sendHoursSignedEmail, sendServiceCertificateEmail } from '../email.js'
@@ -7259,7 +7259,68 @@ const kioskName = (name) => {
   return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0] || 'Volunteer'
 }
 
-router.get('/public-tasks/:id/kiosk', limiter, requireDb, requireAuth(), async (req, res) => {
+// Kiosk on another device (#1197). A tablet that opened the organizer's QR
+// sends its kiosk token instead of a session; it acts as that organizer on
+// this task's kiosk routes only, and canManageTask still checks they may.
+// No token, or a signed-in person: the routes work as before.
+async function kioskDevice(req, res, next) {
+  if (req.auth) return next()
+  const header = String(req.headers.authorization || '')
+  const payload = header.startsWith('Bearer ') ? verifyKioskDeviceToken(header.slice(7)) : null
+  if (!payload) return next()
+  if (payload.task !== req.params.id) return res.status(403).json({ error: 'This kiosk code is for another task.' })
+  try {
+    const { rows } = await query('SELECT kiosk_device_version FROM public_tasks WHERE id = $1', [req.params.id])
+    if (!rows[0]) return res.status(404).json({ error: 'Task not found.' })
+    if (rows[0].kiosk_device_version !== payload.v) return res.status(401).json({ error: 'The organizer closed this kiosk. Scan a new code to open it again.', kioskStopped: true })
+  } catch (error) { return next(error) }
+  req.auth = { sub: payload.sub, role: payload.role }
+  req.kioskDevice = true
+  return next()
+}
+
+// Until two days after the task (at least 12 hours, at most 30 days).
+function kioskDeviceSeconds(taskDate) {
+  const end = new Date(`${String(taskDate instanceof Date ? taskDate.toISOString().slice(0, 10) : taskDate).slice(0, 10)}T00:00:00Z`).getTime() + 2 * 86400000
+  const s = Math.floor((end - Date.now()) / 1000)
+  return Math.min(30 * 86400, Math.max(12 * 3600, Number.isFinite(s) ? s : 0))
+}
+
+// POST /public-tasks/:id/kiosk-device — the organizer's QR code for running
+// the kiosk on another device: { path, expiresAt }. The token is after '#',
+// so it never reaches a server log or a Referer.
+router.post('/public-tasks/:id/kiosk-device', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const { rows } = await query('SELECT id, status, is_online, date, kiosk_device_version FROM public_tasks WHERE id = $1', [req.params.id])
+    const task = rows[0]
+    if (!task) return res.status(404).json({ error: 'Task not found.' })
+    if (refuseTaskAccess(res, await canManageTask(task.id, req.auth.sub), "Only the task's organizer or a co-host can open the kiosk.")) return
+    if (task.status === 'cancelled') return res.status(400).json({ error: 'This task was cancelled.' })
+    if (task.is_online) return res.status(400).json({ error: 'An online task has no kiosk.' })
+    const seconds = kioskDeviceSeconds(task.date)
+    const token = signKioskDeviceToken({ userId: req.auth.sub, role: req.auth.role, taskId: task.id, version: task.kiosk_device_version }, seconds)
+    return res.json({ path: `/kiosk-device/${encodeURIComponent(task.id)}#k=${token}`, expiresAt: new Date(Date.now() + seconds * 1000).toISOString() })
+  } catch (error) {
+    console.error('kiosk device code failed:', error)
+    return res.status(500).json({ error: 'Could not make the kiosk code.' })
+  }
+})
+
+// POST /public-tasks/:id/kiosk-device/stop — closes the kiosk on every other
+// device (their codes stop working). The organizer's own kiosk keeps going.
+router.post('/public-tasks/:id/kiosk-device/stop', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    if (refuseTaskAccess(res, await canManageTask(req.params.id, req.auth.sub), "Only the task's organizer or a co-host can close the kiosk.")) return
+    const { rowCount } = await query('UPDATE public_tasks SET kiosk_device_version = kiosk_device_version + 1 WHERE id = $1', [req.params.id])
+    if (!rowCount) return res.status(404).json({ error: 'Task not found.' })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('kiosk device stop failed:', error)
+    return res.status(500).json({ error: 'Could not close the kiosk.' })
+  }
+})
+
+router.get('/public-tasks/:id/kiosk', limiter, requireDb, kioskDevice, requireAuth(), async (req, res) => {
   try {
     const { rows } = await query(
       `SELECT id, title, status, allow_walkins, date BETWEEN CURRENT_DATE - 1 AND CURRENT_DATE + 1 AS today FROM public_tasks WHERE id = $1`,
@@ -7293,7 +7354,7 @@ router.get('/public-tasks/:id/kiosk', limiter, requireDb, requireAuth(), async (
   }
 })
 
-router.post('/public-tasks/:id/kiosk/:signupId', limiter, requireDb, requireAuth(), async (req, res) => {
+router.post('/public-tasks/:id/kiosk/:signupId', limiter, requireDb, kioskDevice, requireAuth(), async (req, res) => {
   const pin = String(req.body?.pin || '')
   try {
     const { rows } = await query(
@@ -7312,6 +7373,12 @@ router.post('/public-tasks/:id/kiosk/:signupId', limiter, requireDb, requireAuth
     )
     const signup = sr[0]
     if (!signup) return res.status(404).json({ error: 'Signup not found.' })
+    // Unlocking a name and checking out without a PIN are the organizer's own
+    // (#1197): a kiosk on another device can't, or anyone holding its code
+    // could unlock a name and keep guessing its PIN.
+    if (req.kioskDevice && (req.body?.unlock === true || req.body?.organizerCheckout === true)) {
+      return res.status(403).json({ error: 'Ask the organizer: they can do this on their own device.', organizerOnly: true })
+    }
     // The organizer clears a lock by sending { unlock: true } instead of a PIN.
     if (req.body?.unlock === true) {
       await query('UPDATE public_task_signups SET kiosk_pin_fails = 0 WHERE id = $1', [signup.id])
@@ -7351,7 +7418,7 @@ router.post('/public-tasks/:id/kiosk/:signupId', limiter, requireDb, requireAuth
 })
 
 // GET: the organizer's current code and who has scanned (polled by the QR screen).
-router.get('/public-tasks/:id/checkin', limiter, requireDb, requireAuth(), async (req, res) => {
+router.get('/public-tasks/:id/checkin', limiter, requireDb, kioskDevice, requireAuth(), async (req, res) => {
   try {
     const { rows } = await query(
       `SELECT id, created_by, status, checkin_secret, allow_walkins,
@@ -9260,7 +9327,9 @@ function round2(o) {
 // walk-in by their account email and checks them in (#767). For people with no
 // phone on them; the kiosk asks for the organizer's own 4-digit code first.
 // The same walk-in rules as the phone (server/walkIns.js).
-router.post('/public-tasks/:id/kiosk-walkin', limiter, requireDb, requireAuth(), async (req, res) => {
+router.post('/public-tasks/:id/kiosk-walkin', limiter, requireDb, kioskDevice, requireAuth(), async (req, res) => {
+  // Adding a walk-in by email is the organizer's own (#1197), not a kiosk device's.
+  if (req.kioskDevice) return res.status(403).json({ error: 'Ask the organizer: they can add walk-ins on their own device.', organizerOnly: true })
   const email = String(req.body?.email || '').trim().toLowerCase()
   if (!email || !email.includes('@') || email.length > 254) return res.status(400).json({ error: 'Enter the email they use for VolunTrack.' })
   try {

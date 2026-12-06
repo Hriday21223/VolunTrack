@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Tablet, ChevronDown, ChevronUp, MapPin, Calendar as CalIcon, Users, Clock, Phone, CheckCircle, XCircle, MinusCircle, Plus, Send, GraduationCap, Pencil, Lock, Unlock, Mail, Ban, Heart, BarChart3, Download, FileSpreadsheet, QrCode, Copy, Printer, FileSignature, FileText } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
@@ -13,6 +12,7 @@ import { csvCell } from '@/lib/csv.js'
 import { todayLocal, fmtClock, fmtDate } from '@/utils/date.js'
 import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
 import CheckinQrModal from '@/components/CheckinQrModal.jsx'
+import KioskDevicesModal from '@/components/KioskDevicesModal.jsx'
 import TaskJobsPanel from '@/components/TaskJobsPanel.jsx'
 import OrganizerStats from '@/components/OrganizerStats.jsx'
 import TaskDetailFields, { OnlineToggle } from '@/components/TaskDetailFields.jsx'
@@ -95,7 +95,6 @@ const ORGANIZER_TOUR_STEPS = [
 ]
 
 export default function MyTasks() {
-  const nav = useNavigate()
   const { refreshLogs } = useData()
   const { user } = useAuth()
   const [tasks, setTasks] = useState([])
@@ -131,6 +130,7 @@ export default function MyTasks() {
   const [editForm, setEditForm] = useState(null)
   const [cancellingId, setCancellingId] = useState(null)
   const [checkinTask, setCheckinTask] = useState(null)
+  const [kioskTask, setKioskTask] = useState(null)
   const [paperFor, setPaperFor] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [messagingId, setMessagingId] = useState(null)
@@ -927,7 +927,7 @@ export default function MyTasks() {
                               <QrCode className="w-3.5 h-3.5 mr-1" /> {tr('Check-in QR')}
                             </button>
                             {!t.is_online && (
-                              <button onClick={() => nav(`/kiosk/${t.id}`)} className="btn-sm btn-ghost" disabled={actionBusy} title={tr('A tablet at the door: volunteers tap their name and enter the PIN from their approval email.')}>
+                              <button onClick={() => setKioskTask(t)} className="btn-sm btn-ghost" disabled={actionBusy} title={tr('A tablet at the door: volunteers tap their name and enter the PIN from their approval email.')}>
                                 <Tablet className="w-3.5 h-3.5 mr-1" /> {tr('Kiosk')}
                               </button>
                             )}
@@ -1430,6 +1430,7 @@ export default function MyTasks() {
         </div>
       )}
 
+      {kioskTask && <KioskDevicesModal task={kioskTask} onClose={() => setKioskTask(null)} />}
       {checkinTask && <CheckinQrModal task={checkinTask} onClose={() => { setCheckinTask(null); loadTasks() }} />}
       <Toast open={toast} onClose={() => setToast(false)}>{toastMsg}</Toast>
     </AppLayout>

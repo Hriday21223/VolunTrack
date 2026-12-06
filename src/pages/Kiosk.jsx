@@ -8,8 +8,26 @@ import CheckinJob from '@/components/CheckinJob.jsx'
 import { hasJobs } from '@/lib/checkinJobs.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
-const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
 const CODE_KEY = 'voluntrack:kiosk-exit-code'
+// Kiosk on another device (#1197): the token from the organizer's QR code.
+const DEVICE_KEY = 'voluntrack:kiosk-device'
+let deviceToken = null
+const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${deviceToken || localStorage.getItem('voluntrack:auth_token')}` })
+
+// Reads #k=<token> once (then drops it from the address bar, so it isn't
+// left in history or shown on the screen), else the one saved for this tab.
+function readDeviceToken(taskId) {
+  const key = `${DEVICE_KEY}:${taskId}`
+  const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('k')
+  try {
+    if (fromHash) {
+      sessionStorage.setItem(key, fromHash)
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+      return fromHash
+    }
+    return sessionStorage.getItem(key)
+  } catch { return fromHash }
+}
 const SITE = (isNativeApp && import.meta.env.VITE_SITE_URL) || window.location.origin
 
 // The same changing code as Check-in QR: a volunteer signed in on their phone
@@ -73,10 +91,18 @@ function Keypad({ length, value, onChange, onDone }) {
 // Event check-in kiosk (#668): runs on the organizer's own signed-in tablet on
 // the event day. A volunteer taps their name and types the 6-digit PIN they
 // were emailed when approved: once on arrival, once when leaving.
-export default function Kiosk() {
+// `device` (#1197): another device that scanned the organizer's QR code, not
+// signed in. Several can run at once. No exit code there (there is no account
+// to protect); unlocking a name, checking out without a PIN and adding a
+// walk-in by email stay on the organizer's own device.
+export default function Kiosk({ device = false }) {
   const { taskId } = useParams()
   const nav = useNavigate()
-  const [exitCode, setExitCode] = useState(() => { try { return sessionStorage.getItem(`${CODE_KEY}:${taskId}`) || '' } catch { return '' } })
+  const [token] = useState(() => (device ? readDeviceToken(taskId) : null))
+  deviceToken = device ? token : null
+  const [stopped, setStopped] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [exitCode, setExitCode] = useState(() => { if (device) return 'device'; try { return sessionStorage.getItem(`${CODE_KEY}:${taskId}`) || '' } catch { return '' } })
   const [newCode, setNewCode] = useState('')
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -96,11 +122,14 @@ export default function Kiosk() {
     try {
       const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/kiosk`, { headers: headers() })
       const body = await res.json().catch(() => ({}))
+      if (device && res.status === 401) { setStopped(true); return }
       if (!res.ok) throw new Error(body.error || tr('Could not open the kiosk.'))
       setData(body); setError('')
     } catch (e) { setError(e.message) }
-  }, [taskId])
-  useEffect(() => { if (exitCode) { load(); const t = setInterval(load, 3000); return () => clearInterval(t) } return undefined }, [exitCode, load])
+  }, [taskId, device])
+  const live = exitCode && !stopped && (!device || token)
+  useEffect(() => { if (live) { load(); const t = setInterval(load, 3000); return () => clearInterval(t) } return undefined }, [live, load])
+  useEffect(() => { if (!notice) return undefined; const t = setTimeout(() => setNotice(''), 4000); return () => clearTimeout(t) }, [notice])
 
   const submit = async (value, extra = {}, person = who) => {
     // A job to read (#759) keeps the message up longer.
@@ -155,6 +184,23 @@ export default function Kiosk() {
 
   const shell = (children) => <div className="min-h-screen bg-[#0d1712] text-white p-4 sm:p-8">{children}</div>
 
+  if (device && (!token || stopped)) {
+    return shell(
+      <div className="max-w-sm mx-auto text-center pt-16">
+        <Lock className="w-10 h-10 mx-auto text-white/60 mb-4" aria-hidden="true" />
+        <h1 className="text-2xl font-bold mb-2">{tr('Check-in kiosk')}</h1>
+        <p className="text-white/70">{stopped ? tr('This kiosk was closed by the organizer. Scan a new code to open it again.') : tr('Open the kiosk by scanning the organizer’s QR code.')}</p>
+      </div>,
+    )
+  }
+
+  // On another device, the things only the organizer may do show a message.
+  const tapPerson = (p) => {
+    if (p.locked) return device ? setNotice(tr('Ask the organizer to unlock your name.')) : setOrganizer({ action: 'unlock', person: p })
+    if (!p.hasPin) return device ? setNotice(tr('Ask the organizer to check you out.')) : setOrganizer({ action: 'checkout', person: p })
+    return setWho(p)
+  }
+
   if (!exitCode) {
     return shell(
       <div className="max-w-sm mx-auto text-center pt-10">
@@ -173,15 +219,16 @@ export default function Kiosk() {
           <h1 className="text-2xl sm:text-3xl font-bold">{data?.title || tr('Loading…')}</h1>
           {data?.totalHours > 0 && <p className="text-emerald-300 mt-1">{tr('Total so far: {n} hours', { n: roundHours(data.totalHours) })}</p>}
         </div>
-        <button type="button" className="text-sm text-white/60 underline" onClick={() => setOrganizer({ action: 'exit' })}>{tr('Organizer: exit kiosk')}</button>
+        {!device && <button type="button" className="text-sm text-white/60 underline" onClick={() => setOrganizer({ action: 'exit' })}>{tr('Organizer: exit kiosk')}</button>}
       </div>
       {error && <p role="alert" className="text-red-300 mb-4">{error}</p>}
+      {notice && <p role="status" className="rounded-xl bg-yellow-400/15 text-yellow-100 p-3 mb-4">{notice}</p>}
       <p className="text-white/70 mb-4">{tr('Tap your name, then enter the 6-digit PIN from your approval email.')}</p>
       <div className="grid lg:grid-cols-[1fr_260px] gap-6 items-start">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {(data?.people || []).map((p) => (
           <button key={p.signupId} type="button" disabled={!p.hasPin && !(p.checkedInAt && !p.checkedOutAt)}
-            onClick={() => (p.locked ? setOrganizer({ action: 'unlock', person: p }) : !p.hasPin ? setOrganizer({ action: 'checkout', person: p }) : setWho(p))}
+            onClick={() => tapPerson(p)}
             className={`rounded-2xl p-4 text-left min-h-[84px] ${p.checkedOutAt ? 'bg-emerald-900/40' : p.checkedInAt ? 'bg-amber-900/30' : 'bg-white/10'} ${p.locked ? 'opacity-60' : ''}`}>
             <span className="block text-lg font-semibold">{p.name}</span>
             {p.screenCode && <span className="block text-3xl font-bold tracking-[0.3em] text-yellow-300 my-1" aria-label={tr('Code for {name}', { name: p.name })}>{p.screenCode}</span>}
@@ -237,10 +284,17 @@ export default function Kiosk() {
                     <p className="font-semibold">{tr('On my phone')}</p>
                     <p className="text-sm text-white/70">{tr('Scan the code on this screen with your phone’s camera and tap Join and check in.')}</p>
                   </div>
-                  <button type="button" className="w-full rounded-xl bg-white/10 p-4 text-left hover:bg-white/15" onClick={() => setOrganizer({ action: 'walkin' })}>
-                    <p className="font-semibold">{tr('Here, with the organizer')}</p>
-                    <p className="text-sm text-white/70">{tr('No phone? The organizer types your VolunTrack email and checks you in.')}</p>
-                  </button>
+                  {device ? (
+                    <div className="rounded-xl bg-white/10 p-4">
+                      <p className="font-semibold">{tr('Here, with the organizer')}</p>
+                      <p className="text-sm text-white/70">{tr('No phone? Ask the organizer: they can check you in on their device.')}</p>
+                    </div>
+                  ) : (
+                    <button type="button" className="w-full rounded-xl bg-white/10 p-4 text-left hover:bg-white/15" onClick={() => setOrganizer({ action: 'walkin' })}>
+                      <p className="font-semibold">{tr('Here, with the organizer')}</p>
+                      <p className="text-sm text-white/70">{tr('No phone? The organizer types your VolunTrack email and checks you in.')}</p>
+                    </button>
+                  )}
                 </div>
                 <button type="button" className="mt-5 text-white/60 underline" onClick={closeWalkIn}>{tr('Cancel')}</button>
               </>

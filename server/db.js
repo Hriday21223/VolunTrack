@@ -767,6 +767,9 @@ export async function initSchema() {
   // Event kiosk (#668): a one-time 6-digit PIN per approved sign-up (hashed),
   // wrong tries, and how the volunteer checked in.
   try { await query(`ALTER TABLE public_task_signups ADD COLUMN IF NOT EXISTS kiosk_pin_hash TEXT`) } catch {}
+  // Kiosk on other devices (#1197): the organizer's QR opens the kiosk on a
+  // tablet without signing in there. Raising this number closes all of them.
+  try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS kiosk_device_version INTEGER NOT NULL DEFAULT 0`) } catch {}
   try { await query(`ALTER TABLE public_task_signups ADD COLUMN IF NOT EXISTS kiosk_pin_fails SMALLINT NOT NULL DEFAULT 0`) } catch {}
   try { await query(`ALTER TABLE public_task_signups ADD COLUMN IF NOT EXISTS checkin_method TEXT`) } catch {}
   // The PIN itself, shown only to its volunteer in the app (encrypted when APP_ENCRYPTION_KEY is set).
