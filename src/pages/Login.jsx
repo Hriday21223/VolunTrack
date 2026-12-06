@@ -15,6 +15,7 @@ import { isNativeApp } from '@/lib/platform.js'
 import { deviceLockAvailable, setKeepSignedIn } from '@/lib/appSession.js'
 import { passkeyErrorMessage } from '@/lib/passkey.js'
 import { tr } from '@/lib/i18n.js'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
 
@@ -71,6 +72,7 @@ export default function Login() {
   // Two-step by emailed code (#470): the code screen, and whether one went out.
   const [emailMode, setEmailMode] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
+  const [emailSentAt, setEmailSentAt] = useState(0)
   const [emailCode, setEmailCode] = useState('')
   const [passkeyMode, setPasskeyMode] = useState(false)
 
@@ -283,6 +285,7 @@ export default function Login() {
     try {
       await sendEmailCode(token)
       setEmailSent(true)
+      setEmailSentAt(Date.now())
     } catch (e) {
       setErr(e.message)
     }
@@ -493,9 +496,7 @@ export default function Login() {
                     <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || emailCode.length !== 6}>
                       {busy ? tr('Verifying…') : <>{tr('Verify')}{' '}<ArrowRight className="w-4 h-4" /></>}
                     </button>
-                    <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={() => requestEmailCode()}>
-                      {tr('Send a new code')}
-                    </button>
+                    <ResendCodeButton sentAt={emailSentAt} onClick={() => requestEmailCode()} busy={busy} className="w-full text-center text-sm text-sky-200 hover:text-white disabled:opacity-60" />
                     {methods.includes('totp') && (
                       <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={() => { setEmailMode(false); setErr('') }}>
                         {tr('Use authenticator code instead')}

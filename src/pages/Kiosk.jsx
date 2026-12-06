@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { isNativeApp } from '@/lib/platform.js'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Lock, LogIn, LogOut, CheckCircle, Delete } from 'lucide-react'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import { tr } from '@/lib/i18n.js'
 import CheckinJob from '@/components/CheckinJob.jsx'
 import { hasJobs } from '@/lib/checkinJobs.js'
@@ -135,7 +136,7 @@ export default function Kiosk({ device = false }) {
   const [quickName, setQuickName] = useState('')
   const [quickAdult, setQuickAdult] = useState(false)
   // Their email is checked with an emailed code first (#1210).
-  const [quickSent, setQuickSent] = useState(false)
+  const [quickSent, setQuickSent] = useState(0) // when the last code was emailed
   const [quickCode, setQuickCode] = useState('')
   const [quickError, setQuickError] = useState('')
   const [walkInBusy, setWalkInBusy] = useState(false)
@@ -191,7 +192,7 @@ export default function Kiosk({ device = false }) {
     setOrganizer(null); setOrgCode(''); load()
   }
 
-  const closeWalkIn = () => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null); setQuickName(''); setQuickAdult(false); setQuickSent(false); setQuickCode(''); setQuickError('') }
+  const closeWalkIn = () => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null); setQuickName(''); setQuickAdult(false); setQuickSent(0); setQuickCode(''); setQuickError('') }
   // Two steps: send a code to their email, then check in with it.
   const quickCheckIn = async (e, { resend = false } = {}) => {
     e?.preventDefault()
@@ -201,7 +202,7 @@ export default function Kiosk({ device = false }) {
       const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/kiosk-quick`, { method: 'POST', headers: headers(), body: JSON.stringify({ name: quickName, email: walkInEmail, over13: quickAdult, ...(withCode ? { code: quickCode } : {}) }) })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) { setQuickError(body.error || tr('Something went wrong.')); if (body.newCode) setQuickCode('') }
-      else if (body.codeSent) { setQuickSent(true); setQuickCode('') }
+      else if (body.codeSent) { setQuickSent(Date.now()); setQuickCode('') }
       else { setWalkInResult({ ok: true, ...body }); load() }
     } catch { setQuickError(tr('Couldn’t reach VolunTrack. Check the internet connection.')) }
     setWalkInBusy(false)
@@ -353,8 +354,8 @@ export default function Kiosk({ device = false }) {
                   {walkInBusy ? tr('Checking in…') : tr('Check me in')}
                 </button>
                 <div className="mt-4 flex justify-center gap-5 text-white/60">
-                  <button type="button" className="underline" disabled={walkInBusy} onClick={() => quickCheckIn(null, { resend: true })}>{tr('Send a new code')}</button>
-                  <button type="button" className="underline" onClick={() => { setQuickSent(false); setQuickError('') }}>{tr('Wrong email? Change it')}</button>
+                  <ResendCodeButton sentAt={quickSent} hint={false} busy={walkInBusy} className="underline disabled:no-underline disabled:opacity-70" onClick={() => quickCheckIn(null, { resend: true })} />
+                  <button type="button" className="underline" onClick={() => { setQuickSent(0); setQuickError('') }}>{tr('Wrong email? Change it')}</button>
                 </div>
                 <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the organizer.')}</p>
               </form>

@@ -10,6 +10,7 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { Html5Qrcode } from 'html5-qrcode'
 import { passkeyErrorMessage } from '@/lib/passkey.js'
 import { tr } from '@/lib/i18n.js'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 
 export default function SyncLogin() {
   useSeo({
@@ -52,6 +53,7 @@ export default function SyncLogin() {
   // without another second step needs (sent by the server straight away).
   const [emailMode, setEmailMode] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
+  const [emailSentAt, setEmailSentAt] = useState(0)
   const [emailCode, setEmailCode] = useState('')
   // A passkey-only account has no authenticator app: the code box can only
   // ever take one of its backup codes.
@@ -86,6 +88,7 @@ export default function SyncLogin() {
       // Emailed code first when it's the only way, or already on its way.
       setEmailMode(result.emailSent || (methods.length === 1 && methods[0] === 'email'))
       setEmailSent(Boolean(result.emailSent))
+      if (result.emailSent) setEmailSentAt(Date.now())
       setSyncPin('')
       setBusy(false)
       return
@@ -100,6 +103,7 @@ export default function SyncLogin() {
     try {
       await sendEmailCode(totpTempToken)
       setEmailSent(true)
+      setEmailSentAt(Date.now())
     } catch (e) {
       setErr(e.message)
     } finally {
@@ -318,9 +322,9 @@ export default function SyncLogin() {
                 {err && <div className="mt-4 rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100">{err}</div>}
 
                 {emailSent && (
-                  <button type="button" onClick={onSendEmail} disabled={busy} className="mt-4 w-full text-center text-sm text-sky-200 font-semibold hover:text-white">
-                    {tr('Send a new code')}
-                  </button>
+                  <div className="mt-4">
+                    <ResendCodeButton sentAt={emailSentAt} onClick={onSendEmail} busy={busy} className="w-full text-center text-sm text-sky-200 font-semibold hover:text-white disabled:opacity-60" />
+                  </div>
                 )}
                 {(totpMethods.includes('totp') || totpMethods.includes('passkey')) && (
                   <button type="button" onClick={() => { setEmailMode(false); setErr('') }} className="mt-3 w-full text-center text-sm text-sky-200 font-semibold hover:text-white">

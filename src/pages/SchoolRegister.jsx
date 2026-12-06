@@ -14,6 +14,8 @@ import LegalSummary from '@/components/LegalSummary.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import { tr } from '@/lib/i18n.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
+import useResendWait from '@/hooks/useResendWait'
 import { SCHOOL_GRADES, gradeLabel } from '@policy'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -44,6 +46,9 @@ export default function SchoolRegister() {
   // A free club proves its email with a 6-digit code first (#817).
   const [codeSent, setCodeSent] = useState(false)
   const [emailCode, setEmailCode] = useState('')
+  const [codeSentAt, setCodeSentAt] = useState(0)
+  const [resent, setResent] = useState(false)
+  const resendLeft = useResendWait(codeSent ? codeSentAt : 0)
   // The grades the school has (#976); none picked = every grade.
   const [grades, setGrades] = useState([])
 
@@ -96,7 +101,18 @@ export default function SchoolRegister() {
     const res = await fetch(`${apiUrl}/school/register/send-code`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(data.error || tr('Could not send the verification code.'))
-    setCodeSent(true); setEmailCode('')
+    setCodeSent(true); setEmailCode(''); setCodeSentAt(Date.now())
+    // The CAPTCHA answer was spent on this send; a new code needs a fresh one.
+    setCaptchaToken(''); setCaptchaKey((k) => k + 1)
+  }
+
+  const resendClubCode = async () => {
+    setErr('')
+    if (turnstileEnabled && !captchaToken) { setErr(tr('Please complete the CAPTCHA below.')); return }
+    setBusy(true)
+    try { await sendClubCode(); setResent(true) } catch (e) { setErr(e.message) } finally {
+      setCaptchaToken(''); setCaptchaKey((k) => k + 1); setBusy(false)
+    }
   }
 
   const onConfirmCode = async (e) => {
@@ -179,7 +195,10 @@ export default function SchoolRegister() {
               <button type="submit" className="btn-primary w-full" disabled={busy || emailCode.length !== 6}>
                 {busy ? tr('Registering…') : <>{tr('Start free club')} <ArrowRight className="w-4 h-4" /></>}
               </button>
-              <button type="button" className="btn-ghost w-full" onClick={() => { setCodeSent(false); setErr(''); setCaptchaToken(''); setCaptchaKey((k) => k + 1) }}>
+              {resent && !err && <p className="text-sm text-brand-700 dark:text-brand-300">{tr('We sent a new code. Only the newest one works.')}</p>}
+              {resendLeft === 0 && <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="school-register" />}
+              <ResendCodeButton sentAt={codeSentAt} onClick={resendClubCode} busy={busy} disabled={turnstileEnabled && !captchaToken} />
+              <button type="button" className="btn-ghost w-full" onClick={() => { setCodeSent(false); setResent(false); setErr(''); setCaptchaToken(''); setCaptchaKey((k) => k + 1) }}>
                 {tr('Wrong email or no code? Go back')}
               </button>
             </form>

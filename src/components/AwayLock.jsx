@@ -6,6 +6,7 @@ import { isNativeApp } from '@/lib/platform.js'
 import { loadKeptSession } from '@/lib/appSession.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { tr } from '@/lib/i18n.js'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -150,7 +151,7 @@ export default function AwayLock() {
         // An emailed code is the only second step: send it straight away.
         if (r.methods.length === 1 && r.methods[0] === 'email') {
           await sendEmailCode(r.tempToken)
-          setSecond({ tempToken: r.tempToken, methods: r.methods, emailSent: true })
+          setSecond({ tempToken: r.tempToken, methods: r.methods, emailSent: true, sentAt: Date.now() })
         }
       }
       else unlocked()
@@ -201,7 +202,7 @@ export default function AwayLock() {
 
   const emailCode = async () => {
     setBusy(true); setError('')
-    try { await sendEmailCode(second.tempToken); setSecond((s) => ({ ...s, emailSent: true })); setCode('') } catch (err) { setError(err.message) } finally { setBusy(false) }
+    try { await sendEmailCode(second.tempToken); setSecond((s) => ({ ...s, emailSent: true, sentAt: Date.now() })); setCode('') } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
   useEffect(() => {
@@ -287,6 +288,9 @@ export default function AwayLock() {
             )}
             {methods.includes('passkey') && (
               <button type="button" onClick={tryPasskey} className="btn-secondary w-full py-3" disabled={busy}>{busy ? tr('Waiting for passkey…') : tr('Use passkey')}</button>
+            )}
+            {second?.emailSent && (
+              <ResendCodeButton sentAt={second.sentAt} onClick={emailCode} busy={busy} />
             )}
             {methods.includes('email') && !second?.emailSent && (
               <button type="button" onClick={emailCode} className="btn-ghost w-full" disabled={busy}>{tr('Email me a code')}</button>

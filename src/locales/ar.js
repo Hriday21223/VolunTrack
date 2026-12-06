@@ -4367,4 +4367,8 @@ export default {
   "Wrong email? Change it": "البريد خطأ؟ غيّره",
   "Not there? Check your spam folder. No email on you? Ask the organizer.": "لم يصل؟ تحقّق من مجلد البريد المزعج. لا يمكنك فتح بريدك؟ اطلب من المنظِّم.",
   "We email you a code to make sure the address is right, so your certificate reaches you.": "نرسل إليك رمزًا للتأكد من صحة العنوان، حتى تصلك شهادتك.",
+  "Send a new PIN to my parent in {time}": "أرسل رمز PIN جديدًا لوالدي بعد {time}",
+  "Send a new PIN in {time}": "أرسل رمز PIN جديدًا بعد {time}",
+  "Didn't get the email? Check your spam folder.": "لم يصلك البريد؟ تحقق من مجلد الرسائل غير المرغوب فيها.",
+  "Send a new code in {time}": "أرسل رمزًا جديدًا بعد {time}",
 }

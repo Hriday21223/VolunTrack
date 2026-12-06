@@ -4367,4 +4367,8 @@ export default {
   "Wrong email? Change it": "メールアドレスが違う場合は変更",
   "Not there? Check your spam folder. No email on you? Ask the organizer.": "届かない場合は迷惑メールフォルダを確認してください。メールを見られない場合は主催者に声をかけてください。",
   "We email you a code to make sure the address is right, so your certificate reaches you.": "証明書が確実に届くよう、メールアドレスの確認コードをお送りします。",
+  "Send a new PIN to my parent in {time}": "{time} 後に保護者へ新しいPINを送れます",
+  "Send a new PIN in {time}": "{time} 後に新しいPINを送れます",
+  "Didn't get the email? Check your spam folder.": "メールが届きませんか？迷惑メールフォルダを確認してください。",
+  "Send a new code in {time}": "{time} 後に新しいコードを送れます",
 }

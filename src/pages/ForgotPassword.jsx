@@ -5,6 +5,7 @@ import Card from '@/components/Card.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { sendRecoveryEmail, getRecoveryStatus, fetchDevRecoveryCode } from '@/lib/recovery.js'
 import { tr } from '@/lib/i18n.js'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 
 export default function ForgotPassword() {
   const { requestPasswordReset } = useAuth()
@@ -14,6 +15,7 @@ export default function ForgotPassword() {
   const [delivery, setDelivery] = useState({ status: 'idle', reason: '', missingVars: [] })
   const [serverInfo, setServerInfo] = useState({ ok: false, smtpConfigured: false, missingVars: [], backendAvailable: false })
   const [retrying, setRetrying] = useState(false)
+  const [sentAt, setSentAt] = useState(0)
   const [err, setErr] = useState('')
 
   useEffect(() => { getRecoveryStatus().then(setServerInfo) }, [])
@@ -57,6 +59,7 @@ export default function ForgotPassword() {
       // must not stay on screen pretending to be usable.
       else if (result.serverGenerated) setCode('')
 
+      if (result.ok) setSentAt(Date.now())
       setDelivery(
         result.ok
           ? { status: 'sent', reason: '', missingVars: [], from: result.from || null }
@@ -73,6 +76,7 @@ export default function ForgotPassword() {
     const result = await attemptDelivery({ email, code, type: 'password' })
     if (result.ok && result.code) setCode(result.code)
     else if (result.serverGenerated) setCode('')
+    if (result.ok) setSentAt(Date.now())
     setDelivery(
       result.ok
         ? { status: 'sent', reason: '', missingVars: [] }
@@ -113,6 +117,11 @@ export default function ForgotPassword() {
                     {delivery.from && <>{' '}{tr('Look for an email from')}{' '}<span className="font-semibold">VolunTrack</span> ({delivery.from}).</>}{' '}
                     {tr("Don't see it? Check the Spam folder and Promotions/Updates tab.")}
                   </span>
+                </div>
+              ) : null}
+              {delivery.status === 'sent' ? (
+                <div className="mt-3">
+                  <ResendCodeButton sentAt={sentAt} onClick={resend} busy={retrying} hint={false} />
                 </div>
               ) : (
                 <div className="space-y-3 mt-4 animate-fade-in-up" style={{ animationDelay: '200ms' }}>

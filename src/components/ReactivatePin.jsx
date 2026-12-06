@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { PlayCircle, Send } from 'lucide-react'
+import useResendWait from '@/hooks/useResendWait'
+import { formatWait } from '@/lib/resendWait'
 import { tr } from '@/lib/i18n.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -26,9 +28,11 @@ export default function ReactivatePin({ path, onDone }) {
     if (!res.ok) throw new Error(d.error || tr('Something went wrong. Please try again.'))
     return d
   }
+  const [sentAt, setSentAt] = useState(0)
+  const left = useResendWait(sentAt)
   const send = async () => {
     setBusy('send'); setError(null)
-    try { const d = await post(`${path}/send-pin`); setSentTo(d.sentTo); setNeedsId(!!d.needsStudentId); setPin('') } catch (e) { setError(e.message) } finally { setBusy(null) }
+    try { const d = await post(`${path}/send-pin`); setSentTo(d.sentTo); setSentAt(Date.now()); setNeedsId(!!d.needsStudentId); setPin('') } catch (e) { setError(e.message) } finally { setBusy(null) }
   }
   const confirm = async (e) => {
     e.preventDefault()
@@ -64,7 +68,7 @@ export default function ReactivatePin({ path, onDone }) {
             <button type="submit" disabled={!!busy || pin.replace(/\D/g, '').length !== 6 || (needsId && !idNumber.trim())} className="btn-primary btn-sm">
               <PlayCircle className="w-3.5 h-3.5 mr-1" aria-hidden="true" />{busy === 'confirm' ? tr('Checking…') : tr('Make active')}
             </button>
-            <button type="button" onClick={send} disabled={!!busy} className="btn-ghost btn-sm">{tr('Send a new PIN')}</button>
+            <button type="button" onClick={send} disabled={!!busy || left > 0} className="btn-ghost btn-sm">{left > 0 ? tr('Send a new PIN in {time}', { time: formatWait(left) }) : tr('Send a new PIN')}</button>
           </div>
         </form>
       )}

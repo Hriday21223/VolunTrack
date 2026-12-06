@@ -4368,4 +4368,8 @@ export default {
   "Wrong email? Change it": "邮箱写错了？修改",
   "Not there? Check your spam folder. No email on you? Ask the organizer.": "没收到？请查看垃圾邮件文件夹。无法查看邮箱？请找组织者。",
   "We email you a code to make sure the address is right, so your certificate reaches you.": "我们会发送代码确认邮箱无误，确保证书能送到你手里。",
+  "Send a new PIN to my parent in {time}": "{time} 后可给家长发送新的 PIN",
+  "Send a new PIN in {time}": "{time} 后可发送新的 PIN",
+  "Didn't get the email? Check your spam folder.": "没收到邮件？请查看垃圾邮件文件夹。",
+  "Send a new code in {time}": "{time} 后可发送新验证码",
 }

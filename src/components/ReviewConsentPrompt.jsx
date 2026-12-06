@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ShieldCheck, KeyRound, X, User as UserIcon } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -53,6 +54,7 @@ export default function ReviewConsentPrompt() {
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [sentAt, setSentAt] = useState(0)
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
@@ -90,6 +92,7 @@ export default function ReviewConsentPrompt() {
       }
       setChoice(pickedChoice)
       if (pickedChoice === 'no') mineCache = { token: null, request: null }
+      if (pickedChoice !== 'no') setSentAt(Date.now())
       setStep(pickedChoice === 'no' ? 'done' : 'pin')
     } catch (e) {
       setError(e.message)
@@ -241,13 +244,9 @@ export default function ReviewConsentPrompt() {
             >
               {busy ? tr('Checking…') : tr('Confirm code')}
             </button>
-            <button
-              onClick={() => sendChoice('yes')}
-              disabled={busy}
-              className="mt-2 w-full text-xs text-earth-400 hover:text-earth-200 transition-colors"
-            >
-              {tr('Resend code')}
-            </button>
+            <div className="mt-2">
+              <ResendCodeButton sentAt={sentAt} onClick={() => sendChoice('yes')} busy={busy} hint={!child} className="w-full text-xs text-earth-400 hover:text-earth-200 disabled:opacity-60 transition-colors" />
+            </div>
             <button
               onClick={() => { setPin(''); setError(''); setStep('ask') }}
               disabled={busy}

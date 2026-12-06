@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { RESEND_WAIT_MS, formatWait } from '@/lib/resendWait'
 import SocialSignIn from '@/components/SocialSignIn.jsx'
 import { useState, useEffect, useId } from 'react'
 import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe } from 'lucide-react'
@@ -46,7 +47,6 @@ function recordAgeGate(role) {
 const AGE_GATED_MESSAGE = 'A younger date of birth was entered for this account type on this device, so it can\'t be created here right now. Ask a parent or guardian for help.'
 
 // Matches SIGNUP_CODE_RESEND_SECONDS in server/routes/auth.js.
-const RESEND_WAIT_MS = 60 * 1000
 
 function todayIso() {
   const t = new Date()
@@ -403,7 +403,7 @@ export default function Register({ who } = {}) {
                 onClick={onResend}
                 disabled={busy || resendIn > 0 || (turnstileEnabled && !captchaToken)}
               >
-                {resendIn > 0 ? tr('Send a new code in {n}s', { n: resendIn }) : tr('Send a new code')}
+                {resendIn > 0 ? tr('Send a new code in {time}', { time: formatWait(resendIn) }) : tr('Send a new code')}
               </button>
               <button type="button" onClick={backToForm} className="text-brand-700 dark:text-brand-300 font-medium hover:underline">
                 {tr('Use a different email')}
