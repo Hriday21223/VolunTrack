@@ -436,10 +436,9 @@ export default function Register({ who } = {}) {
               )}
               <div className="grid gap-3">
                 {ROLES.map((r, i) => (
-                  <button
+                  <Link
                     key={r.id}
-                    type="button"
-                    onClick={() => nav(`/register/${WHO_FOR_ROLE[r.id]}${location.search}`)}
+                    to={`/register/${WHO_FOR_ROLE[r.id]}${location.search}`}
                     className="flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition animate-fade-in-up border-earth-200 dark:border-earth-800 hover:border-brand-500 hover:bg-brand-500/5"
                     style={{ animationDelay: `${250 + i * 100}ms` }}
                   >
@@ -451,7 +450,7 @@ export default function Register({ who } = {}) {
                       <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">{r.description}</p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-earth-400 shrink-0" aria-hidden="true" />
-                  </button>
+                  </Link>
                 ))}
               </div>
               {/* Schools, clubs and districts sign up on their own pages. */}
