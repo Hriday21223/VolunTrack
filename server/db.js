@@ -1706,6 +1706,9 @@ export async function initSchema() {
   // Sign-up and check-in in VolunTrack instead of an outside RSVP link (#1071).
   try { await query(`ALTER TABLE school_events ADD COLUMN IF NOT EXISTS signup_in_app BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE school_events ADD COLUMN IF NOT EXISTS join_url TEXT`) } catch {}
+  // Who an event is for (#1189): schools (the default, as before) or
+  // organizations, each with its own admin tab, page wording and slides.
+  try { await query(`ALTER TABLE school_events ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT 'schools' CHECK (audience IN ('schools','orgs'))`) } catch {}
   // One row per person signed up. The ticket (in the QR code) and the PIN
   // (typed at the door when someone is found by name) are stored hashed;
   // each is emailed once. Rows go 90 days after the event (pruneEventRegistrations).

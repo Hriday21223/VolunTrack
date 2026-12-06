@@ -8,7 +8,8 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { upcomingEvent, eventById, eventWhen, agendaLines, isUnderWay, isUpcoming } from '@/lib/schoolEvents.js'
 
 // /events (#995): the next session VolunTrack runs for school staff, districts
-// and nonprofits, added in Admin → Invites → Events for schools. Shown only
+// and nonprofits, added in Admin → Events (schools) or Org events (#1189,
+// /events?for=orgs shows the next one for organizations). Shown only
 // while one is coming up; otherwise a short note. /events?id=… links to one
 // event, and says so once it has ended. English only, like
 // /for-schools, since it's for US school staff.
@@ -41,6 +42,7 @@ function CopyEmail() {
 export default function SchoolEvent() {
   const [params] = useSearchParams()
   const id = params.get('id')
+  const forParam = params.get('for') === 'orgs' ? 'orgs' : 'schools'
   const [ev, setEv] = useState(undefined) // undefined = loading, null = none
   const [missing, setMissing] = useState(false)
   useEffect(() => {
@@ -48,15 +50,20 @@ export default function SchoolEvent() {
     let alive = true
     setEv(undefined); setMissing(false)
     if (id) eventById(id).then((r) => { if (alive) { setEv(r.event); setMissing(r.missing) } })
-    else upcomingEvent().then((e) => { if (alive) setEv(e) })
+    else upcomingEvent(forParam).then((e) => { if (alive) setEv(e) })
     return () => { alive = false }
-  }, [id])
+  }, [id, forParam])
   const ended = Boolean(ev) && !isUpcoming(ev)
+  // An event for organizations (#1189) speaks to districts and nonprofits.
+  const forOrgs = ev ? ev.audience === 'orgs' : forParam === 'orgs'
+  const nextPath = forOrgs ? '/events?for=orgs' : '/events'
 
   useSeo({
-    title: ev?.title || 'VolunTrack events for schools and organizations',
-    description: 'Sessions for school advisers, counselors, district leaders and nonprofits to see how VolunTrack handles student volunteer hours.',
-    path: '/events',
+    title: ev?.title || (forOrgs ? 'VolunTrack events for organizations' : 'VolunTrack events for schools and organizations'),
+    description: forOrgs
+      ? 'Sessions for district leaders, school networks and nonprofits to see how VolunTrack handles volunteer hours across many schools.'
+      : 'Sessions for school advisers, counselors, district leaders and nonprofits to see how VolunTrack handles student volunteer hours.',
+    path: nextPath,
   })
 
   const when = ev ? eventWhen(ev) : null
@@ -79,7 +86,7 @@ export default function SchoolEvent() {
             <h1 className="mt-4 text-3xl font-bold">{ended ? 'This event has ended' : 'We couldn’t find that event'}</h1>
             <p className="mt-3 text-earth-600 dark:text-earth-300">{ended ? `${ev.title} took place on ${when.day}. Thanks to everyone who came.` : 'The link may be old, or the event was removed.'}</p>
             <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-              <Link to="/events" className="btn-primary inline-flex items-center justify-center gap-2">See the next event <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+              <Link to={nextPath} className="btn-primary inline-flex items-center justify-center gap-2">See the next event <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
               <Link to="/for-schools" className="btn-secondary">VolunTrack for schools</Link>
             </div>
           </section>
@@ -87,7 +94,9 @@ export default function SchoolEvent() {
           <section className="text-center max-w-xl mx-auto py-20">
             <CalendarDays className="w-10 h-10 mx-auto text-brand-600 dark:text-brand-400" aria-hidden="true" />
             <h1 className="mt-4 text-3xl font-bold">No events coming up right now</h1>
-            <p className="mt-3 text-earth-600 dark:text-earth-300">We run short sessions for schools, districts and organizations a few times a year. In the meantime, see what VolunTrack does for schools, or ask us for a walkthrough.</p>
+            <p className="mt-3 text-earth-600 dark:text-earth-300">{forOrgs
+              ? 'We run short sessions for districts, school networks and nonprofits a few times a year. In the meantime, ask us for a walkthrough of an organization account.'
+              : 'We run short sessions for schools, districts and organizations a few times a year. In the meantime, see what VolunTrack does for schools, or ask us for a walkthrough.'}</p>
             <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
               <Link to="/for-schools" className="btn-primary inline-flex items-center justify-center gap-2">VolunTrack for schools <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
               <Link to="/contact?topic=school" className="btn-secondary">Ask for a walkthrough</Link>
@@ -96,7 +105,7 @@ export default function SchoolEvent() {
         ) : (
           <>
             <section className="rounded-3xl bg-[#10241A] text-[#EEF3EC] px-6 py-10 md:px-12 md:py-14 shadow-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">{isUnderWay(ev) ? 'Happening now' : 'For schools, districts & organizations'}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">{isUnderWay(ev) ? 'Happening now' : forOrgs ? 'For districts & organizations' : 'For schools, districts & organizations'}</p>
               <h1 className="mt-3 text-3xl md:text-5xl font-bold leading-tight text-balance">{ev.title}</h1>
               <div className="mt-6 flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-2 text-[#EEF3EC]">
                 <Row icon={CalendarDays}>{when.day}</Row>
@@ -136,13 +145,17 @@ export default function SchoolEvent() {
 
             <section className="mt-14">
               <p className="text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Who it’s for</p>
-              <h2 className="mt-2 text-2xl md:text-3xl font-bold">The people who sign off on service hours</h2>
+              <h2 className="mt-2 text-2xl md:text-3xl font-bold">{forOrgs ? 'The people who oversee service hours across schools' : 'The people who sign off on service hours'}</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                {[
+                {(forOrgs ? [
+                  ['District & network leaders', 'One account over all your schools, each with its own advisers.'],
+                  ['Program coordinators', 'The same hour rules for every school, and reports across all of them.'],
+                  ['Nonprofits & partners', 'A shared list of approved places students can serve.'],
+                ] : [
                   ['Advisers & counselors', 'NHS, Key Club, service-learning and graduation requirements.'],
                   ['School & district leaders', 'One view of every school’s hours, progress and reports.'],
                   ['Nonprofits & organizers', 'Post events, check volunteers in and sign their hours.'],
-                ].map(([h, p]) => (
+                ]).map(([h, p]) => (
                   <div key={h} className="card p-5 min-w-0">
                     <h3 className="font-semibold">{h}</h3>
                     <p className="mt-1 text-sm text-earth-600 dark:text-earth-300">{p}</p>
@@ -158,7 +171,7 @@ export default function SchoolEvent() {
             {(ev.hasOfferCode || ev.offerText) && (
               <section className="mt-14">
                 <p className="text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">For everyone who attends</p>
-                <h2 className="mt-2 text-2xl md:text-3xl font-bold">An event code for your school</h2>
+                <h2 className="mt-2 text-2xl md:text-3xl font-bold">{forOrgs ? 'An event code for your organization' : 'An event code for your school'}</h2>
                 <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-dashed border-brand-500 bg-white dark:bg-white/5 p-6">
                   {ev.hasOfferCode && (
                     <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-2 font-semibold px-4 py-3 rounded-xl border border-earth-200 dark:border-white/10 self-start">
@@ -166,8 +179,8 @@ export default function SchoolEvent() {
                     </span>
                   )}
                   <p className="text-earth-700 dark:text-earth-200 min-w-0">
-                    {ev.offerText || 'A code to use when you sign up your school or organization.'}
-                    {ev.hasOfferCode && ' We give the code out during the session, so be there to get it.'} Clubs of up to 50 students are always free.
+                    {ev.offerText || (forOrgs ? 'A code to use when you register your organization.' : 'A code to use when you sign up your school or organization.')}
+                    {ev.hasOfferCode && ' We give the code out during the session, so be there to get it.'}{forOrgs ? '' : ' Clubs of up to 50 students are always free.'}
                   </p>
                 </div>
               </section>
@@ -196,7 +209,11 @@ export default function SchoolEvent() {
               <h2 className="mt-2 text-2xl md:text-3xl font-bold">Talk to us</h2>
               <p className="mt-2 text-earth-600 dark:text-earth-300">Email us any time before the session.</p>
               <div className="mt-4"><CopyEmail /></div>
-              <p className="mt-4 text-sm text-earth-600 dark:text-earth-300">More about VolunTrack for schools: <Link to="/for-schools" className="text-brand-700 dark:text-brand-300 underline">For schools</Link></p>
+              {forOrgs ? (
+                <p className="mt-4 text-sm text-earth-600 dark:text-earth-300">Want a walkthrough for your organization? <Link to="/contact?topic=school" className="text-brand-700 dark:text-brand-300 underline">Contact us</Link></p>
+              ) : (
+                <p className="mt-4 text-sm text-earth-600 dark:text-earth-300">More about VolunTrack for schools: <Link to="/for-schools" className="text-brand-700 dark:text-brand-300 underline">For schools</Link></p>
+              )}
             </section>
           </>
         )}

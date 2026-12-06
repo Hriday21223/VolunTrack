@@ -54,3 +54,10 @@ test('agenda lines', () => {
     { time: null, text: 'Questions' },
   ])
 })
+
+test('an event is for schools unless it says organizations (#1189)', () => {
+  const base = { title: 'Session', date: '2026-12-10', time: '16:00', timeZone: 'America/Chicago', durationMinutes: 30, mode: 'online' }
+  assert.equal(readEvent(base).event.audience, 'schools')
+  assert.equal(readEvent({ ...base, audience: 'orgs' }).event.audience, 'orgs')
+  assert.match(readEvent({ ...base, audience: 'students' }).error, /who the event is for/)
+})

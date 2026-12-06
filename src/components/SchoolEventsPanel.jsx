@@ -11,6 +11,10 @@ const EventSlidesPreview = lazy(() => import('@/components/EventSlidesPreview.js
 // school staff and organizations. The public /events page and the banner on
 // the home and For schools pages show the next published one while it's
 // coming up. Admin-only, so English.
+//
+// audience="orgs" (#1189): the same panel on Admin → Org events, for
+// sessions for districts, school networks and nonprofits. Those show at
+// /events?for=orgs, with their own page wording and slides.
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/events/admin`
@@ -21,8 +25,9 @@ const ZONE_LABEL = {
   'America/Los_Angeles': 'Pacific', 'America/Anchorage': 'Alaska', 'Pacific/Honolulu': 'Hawaii',
 }
 const AGENDA_EXAMPLE = '0:00 Why paper hour logs break\n0:05 The student side: logging and signing\n0:12 The adviser dashboard\n0:20 Districts and organizations\n0:25 Questions, pricing and today’s offer'
+const ORG_AGENDA_EXAMPLE = '0:00 Hours across many schools\n0:05 One account, many schools\n0:12 Requirement templates and comparing schools\n0:20 Approved partners and reports\n0:25 Questions, pricing and today’s offer'
 
-const empty = () => ({ id: null, title: '', date: '', time: '16:00', timeZone: 'America/Chicago', durationMinutes: 30, mode: 'online', place: '', agenda: AGENDA_EXAMPLE, offerCode: '', offerText: '', rsvpUrl: '', signupInApp: true, joinUrl: '', capacity: '', published: true })
+const empty = (audience) => ({ id: null, audience, title: '', date: '', time: '16:00', timeZone: 'America/Chicago', durationMinutes: 30, mode: 'online', place: '', agenda: audience === 'orgs' ? ORG_AGENDA_EXAMPLE : AGENDA_EXAMPLE, offerCode: '', offerText: '', rsvpUrl: '', signupInApp: true, joinUrl: '', capacity: '', published: true })
 
 function whenText(ev) {
   try {
@@ -30,8 +35,10 @@ function whenText(ev) {
   } catch { return ev.startsAt }
 }
 
-export default function SchoolEventsPanel() {
-  const [events, setEvents] = useState([])
+export default function SchoolEventsPanel({ audience = 'schools' }) {
+  const orgs = audience === 'orgs'
+  const [allEvents, setEvents] = useState([])
+  const events = allEvents.filter((ev) => (ev.audience || 'schools') === audience)
   const [form, setForm] = useState(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
@@ -50,7 +57,7 @@ export default function SchoolEventsPanel() {
 
   const edit = (ev) => {
     const { date, time } = utcToZoned(ev.startsAt, ev.timeZone)
-    setForm({ id: ev.id, title: ev.title, date, time, timeZone: ev.timeZone, durationMinutes: ev.durationMinutes, mode: ev.mode, place: ev.place || '', agenda: ev.agenda || '', offerCode: ev.offerCode || '', offerText: ev.offerText || '', rsvpUrl: ev.rsvpUrl || '', signupInApp: Boolean(ev.signupInApp), joinUrl: ev.joinUrl || '', capacity: ev.capacity ?? '', published: ev.published })
+    setForm({ id: ev.id, audience: ev.audience || 'schools', title: ev.title, date, time, timeZone: ev.timeZone, durationMinutes: ev.durationMinutes, mode: ev.mode, place: ev.place || '', agenda: ev.agenda || '', offerCode: ev.offerCode || '', offerText: ev.offerText || '', rsvpUrl: ev.rsvpUrl || '', signupInApp: Boolean(ev.signupInApp), joinUrl: ev.joinUrl || '', capacity: ev.capacity ?? '', published: ev.published })
     setMsg(null)
   }
 
@@ -96,10 +103,14 @@ export default function SchoolEventsPanel() {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-semibold flex items-center gap-2"><CalendarDays className="w-4 h-4 text-brand-600" aria-hidden="true" /> Events for schools</h3>
-          <p className="text-sm text-earth-400 mt-1 max-w-2xl">Sessions for school staff and organizations to see VolunTrack. While a published event is coming up, it shows at <a href="/events" target="_blank" rel="noopener noreferrer" className="underline">/events</a> and as a banner on the home and For schools pages. <b>Copy link</b> gives each event its own address (<code>/events?id=…</code>) for your emails and Eventbrite. Students can’t sign up for these.</p>
+          <h3 className="font-semibold flex items-center gap-2"><CalendarDays className="w-4 h-4 text-brand-600" aria-hidden="true" /> {orgs ? 'Events for organizations' : 'Events for schools'}</h3>
+          {orgs ? (
+            <p className="text-sm text-earth-400 mt-1 max-w-2xl">Sessions for districts, school networks and nonprofits to see an organization account. While a published one is coming up, it shows at <a href="/events?for=orgs" target="_blank" rel="noopener noreferrer" className="underline">/events?for=orgs</a>, worded for organizations, and its <b>Slides</b> are about organizations. <b>Copy link</b> gives each event its own address for your emails and Eventbrite. Students can’t sign up for these.</p>
+          ) : (
+          <p className="text-sm text-earth-400 mt-1 max-w-2xl">Sessions for school staff to see VolunTrack. While a published event is coming up, it shows at <a href="/events" target="_blank" rel="noopener noreferrer" className="underline">/events</a> and as a banner on the home and For schools pages. <b>Copy link</b> gives each event its own address (<code>/events?id=…</code>) for your emails and Eventbrite. Students can’t sign up for these.</p>
+          )}
         </div>
-        {!form && <button type="button" onClick={() => { setForm(empty()); setMsg(null) }} className="btn-primary btn-sm inline-flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" /> Add event</button>}
+        {!form && <button type="button" onClick={() => { setForm(empty(audience)); setMsg(null) }} className="btn-primary btn-sm inline-flex items-center gap-1"><Plus className="w-4 h-4" aria-hidden="true" /> Add event</button>}
       </div>
 
       {live && !form && (
@@ -110,7 +121,7 @@ export default function SchoolEventsPanel() {
         <form onSubmit={save} className="mt-4 space-y-3">
           <div>
             <label className="label" htmlFor="sev-title">Event name</label>
-            <input id="sev-title" className="input" value={form.title} onChange={set('title')} placeholder="See VolunTrack for your school" maxLength={120} required />
+            <input id="sev-title" className="input" value={form.title} onChange={set('title')} placeholder={orgs ? 'See VolunTrack for your organization' : 'See VolunTrack for your school'} maxLength={120} required />
           </div>
           <div className="grid sm:grid-cols-4 gap-3">
             <div>
@@ -187,7 +198,7 @@ export default function SchoolEventsPanel() {
             <button type="submit" disabled={busy} className="btn-primary btn-sm">{busy ? 'Saving…' : form.id ? 'Save changes' : 'Add event'}</button>
             <button type="button" onClick={() => setForm(null)} className="btn-ghost btn-sm">Cancel</button>
           </div>
-          <p className="text-xs text-earth-400">The event code itself is made under Event codes above; type the same code here so the page shows it.</p>
+          <p className="text-xs text-earth-400">The event code itself is made under Event codes on the Events tab; type the same code here so the page shows it.</p>
         </form>
       )}
 
