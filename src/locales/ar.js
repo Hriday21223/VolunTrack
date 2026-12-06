@@ -4113,7 +4113,6 @@ export default {
   "Didn’t come": "لم يحضر",
   "Marked as not there.": "تم وضع علامة بعدم الحضور.",
   "Save and send certificate": "احفظ وأرسل الشهادة",
-  "Saved. Their certificate is on its way.": "تم الحفظ. شهادته في الطريق.",
   "Time in": "وقت الحضور",
   "Time out": "وقت الانصراف",
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "يمكن لأي شخص الآن تصفّح فرص التطوع على موقعنا والتسجيل باسمه وبريده فقط دون حساب. ويصله شارة المتطوع بالبريد.",
@@ -4356,4 +4355,8 @@ export default {
   "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "عند المغادرة، امسح رمز الكشك مرة أخرى بهذا الهاتف لتسجيل خروجك، أو اضغط اسمك على الكشك واكتب رقمك السري.",
   "Volunteer badge QR code": "رمز QR لشارة المتطوع",
   "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "معك هاتف؟ امسح هذا لتحصل على شارة المتطوع وتسجّل خروجك من هاتفك.",
+  "Send again": "أرسل مرة أخرى",
+  "Already sent for these times. Didn’t arrive? Press Send again.": "أُرسلت لهذه الأوقات من قبل. لم تصل؟ اضغط أرسل مرة أخرى.",
+  "Sent again to {email}. Ask them to check their spam folder too.": "أُرسلت مرة أخرى إلى {email}. اطلب منه التحقق من مجلد البريد المزعج أيضًا.",
+  "Saved. Their certificate is on its way to {email}.": "تم الحفظ. شهادته في الطريق إلى {email}.",
 }

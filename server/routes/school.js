@@ -5928,7 +5928,7 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
     const access = await canManageTask(req.params.id, req.auth.sub)
     if (refuseTaskAccess(res, access, "Only the task's organizer or a co-host can do this.")) return
     const { rows } = await query(
-      `SELECT es.id, es.name, es.email, es.language, es.certificate_key,
+      `SELECT es.id, es.name, es.email, es.language, es.certificate_key, es.certificate_sent_at, es.certificate_hours,
               t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.location, t.is_online, t.creator_name, t.status,
               t.date > CURRENT_DATE AS future, t.date < CURRENT_DATE - 30 AS too_old
          FROM public_task_email_signups es JOIN public_tasks t ON t.id = es.task_id
@@ -5956,14 +5956,19 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
     await query('UPDATE public_task_email_signups SET hours = $2, time_in = $3, time_out = $4, absent = false WHERE id = $1', [r.id, hours, timeIn, timeOut])
 
     // One certificate per set of times: a correction sends a new pair.
+    // { resend: true } sends the same pair again (it didn't arrive), at most
+    // every 2 minutes.
     const key = `${timeIn}-${timeOut}`
-    let certificateSent = r.certificate_key === key
+    const resend = req.body?.resend === true
+    const alreadySent = r.certificate_key === key
+    let certificateSent = alreadySent && !resend
     if (!certificateSent) {
       const { rowCount } = await query(
         `UPDATE public_task_email_signups SET certificate_sent_at = now(), certificate_hours = $2, certificate_key = $3
-          WHERE id = $1 AND certificate_key IS DISTINCT FROM $3`,
-        [r.id, hours, key],
+          WHERE id = $1 AND (certificate_key IS DISTINCT FROM $3 OR ($4 AND certificate_sent_at < now() - interval '2 minutes'))`,
+        [r.id, hours, key, resend],
       )
+      if (!rowCount && resend) return res.status(409).json({ error: 'The certificate was sent a moment ago. Wait a couple of minutes, and ask them to check their spam folder.' })
       if (rowCount) {
         const result = r.email.endsWith('@test.com')
           ? { sent: true }
@@ -5972,13 +5977,15 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
             organizer: r.creator_name || '', timeIn, timeOut, location: r.is_online ? null : r.location, recordId: r.id,
           })
         if (!result?.sent) {
-          await query('UPDATE public_task_email_signups SET certificate_sent_at = NULL, certificate_hours = NULL, certificate_key = NULL WHERE id = $1', [r.id])
+          // Back to what was sent before (nothing, or the earlier pair).
+          await query('UPDATE public_task_email_signups SET certificate_sent_at = $2, certificate_hours = $3, certificate_key = $4 WHERE id = $1',
+            [r.id, r.certificate_sent_at, r.certificate_hours, r.certificate_key])
           return res.status(502).json({ error: 'Hours saved, but the certificate email could not be sent. Try again in a moment.' })
         }
         certificateSent = true
       }
     }
-    return res.json({ ok: true, hours, certificateSent })
+    return res.json({ ok: true, hours, certificateSent, alreadySent: alreadySent && !resend, resent: resend })
   } catch (error) {
     console.error('email sign-up hours failed:', error)
     return res.status(500).json({ error: 'Could not save the hours.' })
@@ -5987,7 +5994,7 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
 
 // PUT /api/school/public-tasks/:id/email-signups/:signupId/email { email }
 // A walk-in without an account (#1199) typed their email at the door, so the
-// organizer can fix a typo before the certificate goes out.
+// organizer can fix a typo (then Send again if the certificate already went).
 router.put('/public-tasks/:id/email-signups/:signupId/email', limiter, requireDb, requireAuth(), async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase()
   if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(email) || email.length > 254) return res.status(400).json({ error: 'Enter a valid email address.' })
@@ -5996,11 +6003,11 @@ router.put('/public-tasks/:id/email-signups/:signupId/email', limiter, requireDb
     if (await taskClosedOut(req.params.id)) return res.status(409).json({ error: CLOSED_OUT_ERROR, closedOut: true })
     const { rowCount } = await query(
       `UPDATE public_task_email_signups SET email = $3
-        WHERE id = $1 AND task_id = $2 AND walk_in AND certificate_sent_at IS NULL
+        WHERE id = $1 AND task_id = $2 AND walk_in
           AND confirmed_at IS NOT NULL AND cancelled_at IS NULL`,
       [req.params.signupId, req.params.id, email],
     )
-    if (!rowCount) return res.status(404).json({ error: 'You can fix the email of a walk-in until their certificate is sent.' })
+    if (!rowCount) return res.status(404).json({ error: 'Only a walk-in’s email can be fixed here.' })
     return res.json({ ok: true, email })
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'Someone at this event already uses that email.' })

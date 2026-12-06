@@ -4113,7 +4113,6 @@ export default {
   "Didn’t come": "来なかった",
   "Marked as not there.": "欠席として記録しました。",
   "Save and send certificate": "保存して修了証を送る",
-  "Saved. Their certificate is on its way.": "保存しました。修了証を送信しています。",
   "Time in": "開始時刻",
   "Time out": "終了時刻",
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "誰でも私たちのウェブサイトでボランティア募集を見て、アカウントなしで名前とメールだけで申し込めるようになりました。ボランティアバッジはメールで届きます。",
@@ -4356,4 +4355,8 @@ export default {
   "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "帰るときは、このスマホでキオスクのコードをもう一度読み取るか、キオスクで名前をタップしてPINを入力するとチェックアウトできます。",
   "Volunteer badge QR code": "ボランティアバッジのQRコード",
   "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "スマホをお持ちですか？これを読み取るとボランティアバッジを受け取れ、スマホからチェックアウトできます。",
+  "Send again": "もう一度送る",
+  "Already sent for these times. Didn’t arrive? Press Send again.": "この時間ではすでに送信済みです。届いていない場合は「もう一度送る」を押してください。",
+  "Sent again to {email}. Ask them to check their spam folder too.": "{email} にもう一度送りました。迷惑メールフォルダも確認してもらってください。",
+  "Saved. Their certificate is on its way to {email}.": "保存しました。証明書を {email} に送っています。",
 }

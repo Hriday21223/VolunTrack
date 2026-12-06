@@ -1492,7 +1492,7 @@ function WaiverStatus({ signup: s }) {
 // VolunTrack; or marks that they didn't come.
 // Walk-ins without an account (#1199) checked in and out at the door, so their
 // times are filled in from that, and their email (typed at the door) can be
-// fixed until the certificate goes out.
+// fixed, then the certificate sent again.
 const hhmm = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
   const [timeIn, setTimeIn] = useState(signup.time_in || hhmm(signup.checked_in_at))
@@ -1512,7 +1512,10 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || tr('Could not save the hours.'))
-      setMsg(d.absent ? tr('Marked as not there.') : tr('Saved. Their certificate is on its way.'))
+      setMsg(d.absent ? tr('Marked as not there.')
+        : d.alreadySent ? tr('Already sent for these times. Didn’t arrive? Press Send again.')
+          : d.resent ? tr('Sent again to {email}. Ask them to check their spam folder too.', { email: signup.email })
+            : tr('Saved. Their certificate is on its way to {email}.', { email: signup.email }))
       onSaved?.()
     } catch (e) {
       setMsg(e.message)
@@ -1540,7 +1543,9 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
       setBusy(false)
     }
   }
-  const canFixEmail = signup.walk_in && !signup.certificate_sent_at
+  const canFixEmail = signup.walk_in
+  // Already sent for the times on screen: the button sends it again instead.
+  const sentForThese = Boolean(signup.certificate_sent_at && signup.time_in === timeIn && signup.time_out === timeOut)
   return (
     <div className="rounded-xl bg-white/5 p-3 space-y-2">
       <div>
@@ -1575,7 +1580,11 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
           <label className="text-xs text-earth-400 flex items-center gap-1">{tr('Time out')}
             <input type="time" className="input w-28" value={timeOut} onChange={(e) => setTimeOut(e.target.value)} />
           </label>
-          <button type="button" className="btn-primary btn-sm" disabled={busy || !timeIn || !timeOut} onClick={() => send({ timeIn, timeOut })}>{tr('Save and send certificate')}</button>
+          {sentForThese ? (
+            <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => send({ timeIn, timeOut, resend: true })}>{tr('Send again')}</button>
+          ) : (
+            <button type="button" className="btn-primary btn-sm" disabled={busy || !timeIn || !timeOut} onClick={() => send({ timeIn, timeOut })}>{tr('Save and send certificate')}</button>
+          )}
           <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={() => send({ absent: true })}>{tr('Didn’t come')}</button>
         </div>
       )}

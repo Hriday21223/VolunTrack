@@ -4113,7 +4113,6 @@ export default {
   "Didn’t come": "नहीं आए",
   "Marked as not there.": "नहीं आए के रूप में चिह्नित।",
   "Save and send certificate": "सेव करें और प्रमाणपत्र भेजें",
-  "Saved. Their certificate is on its way.": "सेव हो गया। उनका प्रमाणपत्र भेजा जा रहा है।",
   "Time in": "आने का समय",
   "Time out": "जाने का समय",
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "अब कोई भी हमारी वेबसाइट पर स्वयंसेवा के अवसर देख सकता है और बिना खाते के सिर्फ़ नाम और ईमेल से साइन अप कर सकता है। उन्हें ईमेल से स्वयंसेवक बैज मिलता है।",
@@ -4356,4 +4355,8 @@ export default {
   "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "जाते समय इसी फ़ोन से कियोस्क का कोड फिर स्कैन करें, या कियोस्क पर अपना नाम दबाकर अपना PIN लिखें।",
   "Volunteer badge QR code": "स्वयंसेवक बैज QR कोड",
   "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "फ़ोन है? अपना स्वयंसेवक बैज पाने और फ़ोन से चेक-आउट करने के लिए इसे स्कैन करें।",
+  "Send again": "फिर से भेजें",
+  "Already sent for these times. Didn’t arrive? Press Send again.": "इन समयों के लिए पहले ही भेजा जा चुका है। नहीं मिला? फिर से भेजें दबाएँ।",
+  "Sent again to {email}. Ask them to check their spam folder too.": "{email} पर फिर से भेजा गया। उनसे स्पैम फ़ोल्डर भी देखने को कहें।",
+  "Saved. Their certificate is on its way to {email}.": "सहेजा गया। उनका प्रमाणपत्र {email} पर भेजा जा रहा है।",
 }

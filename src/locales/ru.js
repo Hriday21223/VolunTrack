@@ -4113,7 +4113,6 @@ export default {
   "Didn’t come": "Не пришёл",
   "Marked as not there.": "Отмечен как отсутствовавший.",
   "Save and send certificate": "Сохранить и отправить сертификат",
-  "Saved. Their certificate is on its way.": "Сохранено. Сертификат уже в пути.",
   "Time in": "Приход",
   "Time out": "Уход",
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "Теперь любой может смотреть волонтёрские возможности на нашем сайте и записываться, указав только имя и почту, без аккаунта. Бейдж волонтёра приходит по почте.",
@@ -4356,4 +4355,8 @@ export default {
   "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "Уходя, отсканируй код на киоске ещё раз этим телефоном, чтобы отметить уход, или нажми своё имя на киоске и введи PIN.",
   "Volunteer badge QR code": "QR-код значка волонтёра",
   "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "Есть телефон? Отсканируй, чтобы получить значок волонтёра и отметить уход с телефона.",
+  "Send again": "Отправить снова",
+  "Already sent for these times. Didn’t arrive? Press Send again.": "Для этого времени уже отправлено. Не пришло? Нажми «Отправить снова».",
+  "Sent again to {email}. Ask them to check their spam folder too.": "Отправлено снова на {email}. Попроси проверить и папку «Спам».",
+  "Saved. Their certificate is on its way to {email}.": "Сохранено. Сертификат отправляется на {email}.",
 }
