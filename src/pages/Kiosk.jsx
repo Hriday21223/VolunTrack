@@ -115,6 +115,9 @@ export default function Kiosk({ device = false }) {
   // organizer typed their code; `walkInResult` is the welcome message.
   const [walkIn, setWalkIn] = useState(null)
   const [walkInEmail, setWalkInEmail] = useState('')
+  // No account (#1199): name, email and "13 or older", checked in here.
+  const [quickName, setQuickName] = useState('')
+  const [quickAdult, setQuickAdult] = useState(false)
   const [walkInBusy, setWalkInBusy] = useState(false)
   const [walkInResult, setWalkInResult] = useState(null)
 
@@ -166,7 +169,18 @@ export default function Kiosk({ device = false }) {
     setOrganizer(null); setOrgCode(''); load()
   }
 
-  const closeWalkIn = () => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null) }
+  const closeWalkIn = () => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null); setQuickName(''); setQuickAdult(false) }
+  const quickCheckIn = async (e) => {
+    e.preventDefault()
+    setWalkInBusy(true)
+    try {
+      const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/kiosk-quick`, { method: 'POST', headers: headers(), body: JSON.stringify({ name: quickName, email: walkInEmail, over13: quickAdult }) })
+      const body = await res.json().catch(() => ({}))
+      setWalkInResult(res.ok ? { ok: true, ...body } : { ok: false, message: body.error || tr('Something went wrong.') })
+      if (res.ok) load()
+    } catch { setWalkInResult({ ok: false, message: tr('Couldn’t reach VolunTrack. Check the internet connection.') }) }
+    setWalkInBusy(false)
+  }
   const addWalkIn = async (e) => {
     e.preventDefault()
     setWalkInBusy(true)
@@ -284,6 +298,10 @@ export default function Kiosk({ device = false }) {
                     <p className="font-semibold">{tr('On my phone')}</p>
                     <p className="text-sm text-white/70">{tr('Scan the code on this screen with your phone’s camera and tap Join and check in.')}</p>
                   </div>
+                  <button type="button" className="w-full rounded-xl bg-emerald-700/60 p-4 text-left hover:bg-emerald-700/80" onClick={() => setWalkIn('quick')}>
+                    <p className="font-semibold">{tr('No account? Check in with your name')}</p>
+                    <p className="text-sm text-white/80">{tr('Type your name and email. It takes 30 seconds, and your certificate is emailed to you after the event.')}</p>
+                  </button>
                   {device ? (
                     <div className="rounded-xl bg-white/10 p-4">
                       <p className="font-semibold">{tr('Here, with the organizer')}</p>
@@ -298,6 +316,24 @@ export default function Kiosk({ device = false }) {
                 </div>
                 <button type="button" className="mt-5 text-white/60 underline" onClick={closeWalkIn}>{tr('Cancel')}</button>
               </>
+            ) : walkIn === 'quick' ? (
+              <form onSubmit={quickCheckIn} className="text-left">
+                <p className="text-xl font-semibold mb-1 text-center">{tr('Check in without an account')}</p>
+                <p className="text-sm text-white/70 mb-4 text-center">{tr('After the event, the organizer approves your hours and we email you a signed certificate.')}</p>
+                <input type="text" required autoFocus maxLength={80} className="w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder={tr('Your full name')}
+                  aria-label={tr('Your full name')} value={quickName} onChange={(e) => setQuickName(e.target.value)} autoComplete="off" />
+                <input type="email" required className="mt-3 w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder="name@example.com"
+                  aria-label={tr('Email')} value={walkInEmail} onChange={(e) => setWalkInEmail(e.target.value)} autoComplete="off" />
+                <label className="mt-3 flex items-center gap-3 text-base">
+                  <input type="checkbox" className="w-5 h-5" checked={quickAdult} onChange={(e) => setQuickAdult(e.target.checked)} />
+                  {tr('I’m 13 or older')}
+                </label>
+                <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the organizer: they’ll put you on the paper sign-in sheet.')}</p>
+                <button type="submit" className="mt-4 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={walkInBusy || quickName.trim().length < 2 || !walkInEmail.includes('@') || !quickAdult}>
+                  {walkInBusy ? tr('Checking in…') : tr('Check me in')}
+                </button>
+                <button type="button" className="mt-4 block mx-auto text-white/60 underline" onClick={closeWalkIn}>{tr('Cancel')}</button>
+              </form>
             ) : (
               <form onSubmit={addWalkIn}>
                 <p className="text-xl font-semibold mb-1">{tr('Add a walk-in')}</p>

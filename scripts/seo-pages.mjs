@@ -12,6 +12,8 @@ export const DISALLOWED_PATHS = [
   '/forgot-password',
   // A tablet running a task's kiosk from the organizer's QR (#1197).
   '/kiosk-device/',
+  // An event's check-in code, now open without signing in (#1199).
+  '/checkin/',
   '/school-chat',
   '/reset-password',
   '/reset-pin',

@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { CheckCircle, LogIn, LogOut, UserCheck } from 'lucide-react'
+import { tr } from '@/lib/i18n.js'
+
+const apiUrl = import.meta.env.VITE_API_URL || '/api'
+// The phone keeps its check-in (token, name) per task, to check out later.
+const KEY = 'voluntrack:quick-checkin'
+const read = (taskId) => { try { return JSON.parse(localStorage.getItem(`${KEY}:${taskId}`) || 'null') } catch { return null } }
+const save = (taskId, v) => { try { if (v) localStorage.setItem(`${KEY}:${taskId}`, JSON.stringify(v)); else localStorage.removeItem(`${KEY}:${taskId}`) } catch { /* ignore */ } }
+const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+async function post(path, body) {
+  const res = await fetch(`${apiUrl}/school/public-tasks/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const d = await res.json().catch(() => ({}))
+  if (!res.ok) throw Object.assign(new Error(d.error || tr('Something went wrong.')), d)
+  return d
+}
+
+// Scanning an event's check-in QR code without being signed in (#1199):
+// sign in, or check in with just a name and email (13 or older, no account).
+// A phone that checked in this way checks out by scanning again.
+export default function QuickCheckIn() {
+  const { taskId } = useParams()
+  const [params] = useSearchParams()
+  const loc = useLocation()
+  const code = params.get('c') || ''
+  const [mine, setMine] = useState(() => read(taskId))
+  const [step, setStep] = useState(mine ? 'checkout' : 'choose')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [adult, setAdult] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(null)
+
+  const checkIn = async (e) => {
+    e.preventDefault()
+    setBusy(true); setError('')
+    try {
+      const d = await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult })
+      const v = { token: d.token, name: d.name, checkedInAt: d.checkedInAt }
+      save(taskId, v); setMine(v)
+      setDone({ state: 'checked_in', name: d.name, pin: d.pin, at: d.checkedInAt })
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  const checkOut = async () => {
+    setBusy(true); setError('')
+    try {
+      const d = await post(`${encodeURIComponent(taskId)}/quick-checkout`, { code, token: mine.token })
+      if (d.state === 'checked_out' || d.state === 'done') save(taskId, null)
+      setDone({ ...d, name: mine.name })
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  const shell = (children) => (
+    <div className="min-h-screen bg-[#0d1712] text-white px-4 py-10">
+      <div className="max-w-sm mx-auto">{children}</div>
+    </div>
+  )
+
+  if (done) {
+    return shell(
+      <div className="text-center">
+        {done.state === 'checked_out' || done.state === 'done' ? <LogOut className="w-12 h-12 mx-auto text-emerald-400" /> : <CheckCircle className="w-12 h-12 mx-auto text-emerald-400" />}
+        <h1 className="text-2xl font-bold mt-3">
+          {done.state === 'checked_out' ? tr('Thanks, {name}! {n} hours sent to the organizer to sign.', { name: done.name, n: done.hours })
+            : done.state === 'done' ? tr('You’re all done for today.')
+              : done.tooSoon ? tr('You’re checked in. Come back when you leave.')
+                : tr('Welcome, {name}! You’re checked in.', { name: done.name })}
+        </h1>
+        {done.state === 'checked_in' && !done.tooSoon && (
+          <>
+            <p className="text-white/70 mt-3">{tr('When you leave, scan the code again with this phone to check out.')}</p>
+            {done.pin && (
+              <div className="mt-5 rounded-xl bg-yellow-400/15 p-4 ring-1 ring-yellow-300/40">
+                <p className="text-sm font-semibold uppercase tracking-wide text-yellow-200">{tr('Your check-out PIN')}</p>
+                <p className="mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-yellow-300">{done.pin}</p>
+                <p className="mt-2 text-sm text-white/80">{tr('Or tap your name on the kiosk and type this PIN.')}</p>
+              </div>
+            )}
+          </>
+        )}
+        {(done.state === 'checked_out' || done.state === 'done') && (
+          <p className="text-white/70 mt-3">{tr('Once the organizer approves your hours, we email you a signed certificate.')}</p>
+        )}
+      </div>,
+    )
+  }
+
+  if (step === 'checkout') {
+    return shell(
+      <div className="text-center">
+        <UserCheck className="w-12 h-12 mx-auto text-emerald-400" />
+        <h1 className="text-2xl font-bold mt-3">{tr('Hi, {name}!', { name: mine.name })}</h1>
+        <p className="text-white/70 mt-2">{tr('You checked in at {time}. Leaving now?', { time: clock(mine.checkedInAt) })}</p>
+        {error && <p role="alert" className="text-red-300 mt-4">{error}</p>}
+        <button type="button" className="mt-6 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={busy} onClick={checkOut}>
+          {busy ? tr('Checking out…') : tr('Check me out')}
+        </button>
+        <button type="button" className="mt-4 text-white/60 underline" onClick={() => { save(taskId, null); setMine(null); setStep('choose') }}>{tr('Not you? Check in someone else')}</button>
+      </div>,
+    )
+  }
+
+  if (step === 'form') {
+    return shell(
+      <form onSubmit={checkIn}>
+        <h1 className="text-2xl font-bold text-center">{tr('Check in without an account')}</h1>
+        <p className="text-white/70 mt-2 mb-5 text-center">{tr('After the event, the organizer approves your hours and we email you a signed certificate.')}</p>
+        <input type="text" required autoFocus maxLength={80} className="w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder={tr('Your full name')}
+          aria-label={tr('Your full name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+        <input type="email" required className="mt-3 w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder="name@example.com"
+          aria-label={tr('Email')} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <label className="mt-3 flex items-center gap-3">
+          <input type="checkbox" className="w-5 h-5" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
+          {tr('I’m 13 or older')}
+        </label>
+        <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the organizer: they’ll put you on the paper sign-in sheet.')}</p>
+        {error && <p role="alert" className="text-red-300 mt-3">{error}</p>}
+        <button type="submit" className="mt-5 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={busy || name.trim().length < 2 || !email.includes('@') || !adult}>
+          {busy ? tr('Checking in…') : tr('Check me in')}
+        </button>
+        <button type="button" className="mt-4 block mx-auto text-white/60 underline" onClick={() => setStep('choose')}>{tr('Back')}</button>
+      </form>,
+    )
+  }
+
+  return shell(
+    <div className="text-center">
+      <h1 className="text-2xl font-bold">{tr('Check in to this event')}</h1>
+      <div className="mt-6 space-y-3 text-left">
+        <Link to="/login" state={{ from: loc }} className="flex items-center gap-3 rounded-xl bg-white/10 p-4 hover:bg-white/15">
+          <LogIn className="w-6 h-6 shrink-0" aria-hidden="true" />
+          <span><span className="block font-semibold">{tr('I have a VolunTrack account')}</span><span className="text-sm text-white/70">{tr('Sign in and your hours go to your profile.')}</span></span>
+        </Link>
+        <button type="button" className="w-full flex items-center gap-3 rounded-xl bg-emerald-700/60 p-4 text-left hover:bg-emerald-700/80" onClick={() => setStep('form')}>
+          <UserCheck className="w-6 h-6 shrink-0" aria-hidden="true" />
+          <span><span className="block font-semibold">{tr('No account? Check in with your name')}</span><span className="text-sm text-white/80">{tr('Type your name and email. It takes 30 seconds, and your certificate is emailed to you after the event.')}</span></span>
+        </button>
+      </div>
+    </div>,
+  )
+}
