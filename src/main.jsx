@@ -46,10 +46,11 @@ if (import.meta.env.PROD && import.meta.env.MODE !== 'app' && 'serviceWorker' in
     if (Date.now() - last < 60 * 1000) return
     try { sessionStorage.setItem('voluntrack:preload-reload', String(Date.now())) } catch { /* storage blocked */ }
     event.preventDefault()
+    markReloading()
     window.location.reload()
   })
 }
-import { installErrorReporting } from './lib/errorReporting.js'
+import { installErrorReporting, markReloading } from './lib/errorReporting.js'
 
 installErrorReporting()
 installTranslateGuard()

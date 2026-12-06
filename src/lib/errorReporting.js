@@ -17,11 +17,18 @@ const NOISE = /Failed to fetch|NetworkError|Load failed|TimeoutError|AbortError|
 
 let sent = 0
 const seen = new Set()
+let reloading = false
+
+// The page is reloading to pick up a new version (the vite:preloadError
+// handler in main.jsx). The screen it asked for then loads as undefined and
+// React.lazy throws "reading 'default'" before the reload finishes; the
+// reload fixes it, so nothing from this page is worth reporting.
+export function markReloading() { reloading = true }
 
 export function reportError(error, extraStack = '') {
   try {
     const message = String(error?.message || error || '').slice(0, 500)
-    if (!message || NOISE.test(message) || seen.has(message) || sent >= MAX_PER_PAGE) return
+    if (reloading || !message || NOISE.test(message) || seen.has(message) || sent >= MAX_PER_PAGE) return
     seen.add(message)
     sent += 1
     const stack = `${error?.stack || ''}${extraStack ? `\n${extraStack}` : ''}`.slice(0, 4000)
