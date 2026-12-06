@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Mail, KeyRound, X } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import useEscapeKey from '@/hooks/useEscapeKey.js'
+import useResendWait from '@/hooks/useResendWait'
+import { formatWait } from '@/lib/resendWait'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -43,6 +45,8 @@ export function ParentPinEntry({ taskId, sent = true, onDone, onClose }) {
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [sentAt, setSentAt] = useState(() => (sent ? Date.now() : 0))
+  const left = useResendWait(sentAt)
   const [info, setInfo] = useState(sent ? tr('We emailed your parent a 6-digit PIN. Ask them for it and type it here.') : '')
 
   const send = async () => {
@@ -52,6 +56,7 @@ export function ParentPinEntry({ taskId, sent = true, onDone, onClose }) {
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || tr('Could not send the code.'))
       setInfo(tr('We emailed your parent a 6-digit PIN. Ask them for it and type it here.'))
+      setSentAt(Date.now())
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
   const check = async () => {
@@ -78,8 +83,8 @@ export function ParentPinEntry({ taskId, sent = true, onDone, onClose }) {
       <button type="button" onClick={check} disabled={busy || pin.length !== 6} className="mt-4 w-full rounded-xl bg-brand-600 py-3 text-sm font-semibold hover:bg-brand-500 disabled:opacity-40">
         {busy ? tr('Checking…') : tr('Confirm PIN')}
       </button>
-      <button type="button" onClick={send} disabled={busy} className="mt-2 w-full text-xs text-earth-400 hover:text-earth-200">
-        {sent ? tr('Send a new PIN to my parent') : tr('Send a PIN to my parent')}
+      <button type="button" onClick={send} disabled={busy || left > 0} className="mt-2 w-full text-xs text-earth-400 hover:text-earth-200 disabled:opacity-60">
+        {left > 0 ? tr('Send a new PIN to my parent in {time}', { time: formatWait(left) }) : sentAt ? tr('Send a new PIN to my parent') : tr('Send a PIN to my parent')}
       </button>
     </Shell>
   )

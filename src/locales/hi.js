@@ -4367,4 +4367,8 @@ export default {
   "Wrong email? Change it": "ईमेल गलत है? बदलें",
   "Not there? Check your spam folder. No email on you? Ask the organizer.": "नहीं मिला? स्पैम फ़ोल्डर देखें। ईमेल नहीं खोल सकते? आयोजक से कहें।",
   "We email you a code to make sure the address is right, so your certificate reaches you.": "पता सही है यह पक्का करने के लिए हम कोड ईमेल करते हैं, ताकि आपका प्रमाणपत्र आप तक पहुँचे।",
+  "Send a new PIN to my parent in {time}": "{time} में माता-पिता को नया PIN भेजें",
+  "Send a new PIN in {time}": "{time} में नया PIN भेजें",
+  "Didn't get the email? Check your spam folder.": "ईमेल नहीं मिला? अपना स्पैम फ़ोल्डर देखें।",
+  "Send a new code in {time}": "{time} में नया कोड भेजें",
 }

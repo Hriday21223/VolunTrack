@@ -11,7 +11,7 @@
 // Their email is checked first (#1210): a 6-digit code is emailed to it and
 // they're checked in only once they type it, so a typo can't send their
 // certificate to a stranger. At most 5 codes per address per event, one every
-// 30 seconds; 10 minutes and 5 tries each.
+// 3 minutes (#1212); 10 minutes and 5 tries each.
 //
 // Their volunteer badge (badge_code, the same /badge/<code> staff page as
 // sign-ups without an account) shows on the phone that checked in, or on a
@@ -148,7 +148,7 @@ export async function quickSendCode(taskId, { name, email, language = null }) {
      ON CONFLICT (task_id, email) DO UPDATE
        SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0,
            sends = public_task_quick_codes.sends + 1, sent_at = now()
-       WHERE public_task_quick_codes.sent_at < now() - interval '30 seconds'
+       WHERE public_task_quick_codes.sent_at < now() - interval '3 minutes'
          AND public_task_quick_codes.sends < $5
      RETURNING sends`,
     [taskId, email, sha256(`${taskId}:${email}:${code}`), CODE_TTL_MINUTES, CODE_MAX_SENDS],
@@ -157,7 +157,7 @@ export async function quickSendCode(taskId, { name, email, language = null }) {
     const { rows: c } = await query('SELECT sends FROM public_task_quick_codes WHERE task_id = $1 AND email = $2', [taskId, email])
     return c[0]?.sends >= CODE_MAX_SENDS
       ? { ok: false, status: 409, error: 'Too many codes for this email. Ask the organizer to check you in.' }
-      : { ok: false, status: 409, error: 'A code was just sent. Wait 30 seconds before asking for another.' }
+      : { ok: false, status: 409, error: 'A code was just sent. Wait 3 minutes before asking for another.' }
   }
   if (!hasEmail() || email.endsWith('@test.com')) {
     console.log(`[dev] Quick check-in code for ${forLog(email.replace(/(.).*@/, '$1***@'))}: ${code}`)

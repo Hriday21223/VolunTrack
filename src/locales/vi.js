@@ -4368,4 +4368,8 @@ export default {
   "Wrong email? Change it": "Sai email? Đổi lại",
   "Not there? Check your spam folder. No email on you? Ask the organizer.": "Không thấy? Kiểm tra thư mục spam. Không mở được email? Nhờ người tổ chức.",
   "We email you a code to make sure the address is right, so your certificate reaches you.": "Chúng tôi gửi mã qua email để chắc chắn địa chỉ đúng, để giấy chứng nhận đến được tay bạn.",
+  "Send a new PIN to my parent in {time}": "Gửi mã PIN mới cho phụ huynh sau {time}",
+  "Send a new PIN in {time}": "Gửi mã PIN mới sau {time}",
+  "Didn't get the email? Check your spam folder.": "Không nhận được email? Hãy kiểm tra thư mục spam.",
+  "Send a new code in {time}": "Gửi mã mới sau {time}",
 }

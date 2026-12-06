@@ -4367,4 +4367,8 @@ export default {
   "Wrong email? Change it": "Mauvaise adresse ? Change-la",
   "Not there? Check your spam folder. No email on you? Ask the organizer.": "Pas reçu ? Regarde dans tes spams. Pas accès à ton e-mail ? Demande à l’organisateur.",
   "We email you a code to make sure the address is right, so your certificate reaches you.": "Nous t’envoyons un code pour vérifier l’adresse, afin que ton certificat t’arrive bien.",
+  "Send a new PIN to my parent in {time}": "Envoyer un nouveau PIN à mon parent dans {time}",
+  "Send a new PIN in {time}": "Envoyer un nouveau PIN dans {time}",
+  "Didn't get the email? Check your spam folder.": "Pas reçu l’e-mail ? Vérifiez votre dossier spam.",
+  "Send a new code in {time}": "Envoyer un nouveau code dans {time}",
 }

@@ -4368,4 +4368,8 @@ export default {
   "Wrong email? Change it": "¿Correo equivocado? Cámbialo",
   "Not there? Check your spam folder. No email on you? Ask the organizer.": "¿No llegó? Revisa tu carpeta de spam. ¿No tienes tu correo a mano? Pide ayuda al organizador.",
   "We email you a code to make sure the address is right, so your certificate reaches you.": "Te enviamos un código para confirmar que el correo es correcto y que tu certificado te llegue.",
+  "Send a new PIN to my parent in {time}": "Enviar un PIN nuevo a mi padre o madre en {time}",
+  "Send a new PIN in {time}": "Enviar un PIN nuevo en {time}",
+  "Didn't get the email? Check your spam folder.": "¿No te llegó el correo? Revisa tu carpeta de spam.",
+  "Send a new code in {time}": "Enviar un código nuevo en {time}",
 }

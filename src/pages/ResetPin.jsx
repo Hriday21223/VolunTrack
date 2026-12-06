@@ -5,6 +5,7 @@ import Card from '@/components/Card.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { sendRecoveryEmail, getRecoveryStatus, fetchDevRecoveryCode } from '@/lib/recovery.js'
 import { tr } from '@/lib/i18n.js'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 
 export default function ResetPin() {
@@ -19,6 +20,7 @@ export default function ResetPin() {
   const [delivery, setDelivery] = useState({ status: 'idle', reason: '', missingVars: [] })
   const [serverInfo, setServerInfo] = useState({ ok: false, smtpConfigured: false, missingVars: [], backendAvailable: false })
   const [retrying, setRetrying] = useState(false)
+  const [sentAt, setSentAt] = useState(0)
   const [err, setErr] = useState('')
   const [done, setDone] = useState(false)
 
@@ -54,6 +56,7 @@ export default function ResetPin() {
         }
       }
 
+      if (finalResult.ok) setSentAt(Date.now())
       setDelivery(
         finalResult.ok
           ? { status: 'sent', reason: '', missingVars: [], from: finalResult.from || null }
@@ -77,6 +80,7 @@ export default function ResetPin() {
     }
     const result = await sendRecoveryEmail({ email, code: sentCode, type: 'pin' })
     if (result.ok) {
+      setSentAt(Date.now())
       setDelivery({ status: 'sent', reason: '', missingVars: [], from: result.from || null })
     } else {
       setDelivery({ status: 'fallback', reason: result.reason, missingVars: result.missingVars || [] })
@@ -176,7 +180,7 @@ export default function ResetPin() {
                 </form>
               ) : (
                 <form onSubmit={resetPin} className="space-y-4 animate-fade-in-up">
-                  <DeliveryBanner delivery={delivery} email={email} sentCode={sentCode} onResend={resend} retrying={retrying} />
+                  <DeliveryBanner delivery={delivery} email={email} sentCode={sentCode} onResend={resend} retrying={retrying} sentAt={sentAt} />
 
                   <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
                     <label className="label">{tr('PIN recovery code')}</label>
@@ -241,9 +245,10 @@ export default function ResetPin() {
   )
 }
 
-function DeliveryBanner({ delivery, email, sentCode, onResend, retrying }) {
+function DeliveryBanner({ delivery, email, sentCode, onResend, retrying, sentAt }) {
   if (delivery.status === 'sent') {
     return (
+      <div className="space-y-2">
       <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
         <Inbox className="w-4 h-4 mt-0.5 shrink-0" />
         <span>
@@ -251,6 +256,8 @@ function DeliveryBanner({ delivery, email, sentCode, onResend, retrying }) {
           {delivery.from && <>{' '}{tr('Look for an email from')}{' '}<span className="font-semibold">VolunTrack</span> ({delivery.from}).</>}{' '}
           {tr("Don't see it? Check the Spam folder and Promotions/Updates tab.")}
         </span>
+      </div>
+      {onResend && <ResendCodeButton sentAt={sentAt} onClick={onResend} busy={retrying} hint={false} />}
       </div>
     )
   }

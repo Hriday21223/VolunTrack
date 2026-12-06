@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { CheckCircle, LogIn, LogOut, UserCheck } from 'lucide-react'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import { tr } from '@/lib/i18n.js'
 import { isNativeApp } from '@/lib/platform.js'
 import GuestBadge from '@/components/GuestBadge.jsx'
@@ -32,6 +33,7 @@ export default function QuickCheckIn() {
   // the check-in’s token in the hash: read once, then dropped.
   const [handoff] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('t'))
   const [mine, setMine] = useState(() => read(taskId))
+  const [sentAt, setSentAt] = useState(0)
   const [step, setStep] = useState(handoff ? 'loading' : mine ? (code ? 'checkout' : 'badge') : 'choose')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -65,7 +67,7 @@ export default function QuickCheckIn() {
     setBusy(true); setError('')
     try {
       await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult })
-      setEmailCode(''); setStep('code')
+      setEmailCode(''); setStep('code'); setSentAt(Date.now())
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
@@ -166,7 +168,7 @@ export default function QuickCheckIn() {
           {busy ? tr('Checking in…') : tr('Check me in')}
         </button>
         <div className="mt-4 flex justify-center gap-5 text-white/60">
-          <button type="button" className="underline" disabled={busy} onClick={() => sendCode()}>{tr('Send a new code')}</button>
+          <ResendCodeButton sentAt={sentAt} hint={false} busy={busy} className="underline disabled:no-underline disabled:opacity-70" onClick={() => sendCode()} />
           <button type="button" className="underline" onClick={() => { setStep('form'); setError('') }}>{tr('Wrong email? Change it')}</button>
         </div>
         <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the organizer.')}</p>
