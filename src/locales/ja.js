@@ -4359,4 +4359,7 @@ export default {
   "Already sent for these times. Didn’t arrive? Press Send again.": "この時間ではすでに送信済みです。届いていない場合は「もう一度送る」を押してください。",
   "Sent again to {email}. Ask them to check their spam folder too.": "{email} にもう一度送りました。迷惑メールフォルダも確認してもらってください。",
   "Saved. Their certificate is on its way to {email}.": "保存しました。証明書を {email} に送っています。",
+  "signed by {name}": "{name} が署名",
+  "Sign below first": "先に下で署名してください",
+  "Sign to confirm these hours. Your signature goes on their certificate and service record.": "この時間を確認するために署名してください。署名は証明書と活動記録に入ります。",
 }

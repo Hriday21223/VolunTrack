@@ -8,6 +8,8 @@ import { jsPDF } from 'jspdf'
 // POST /public-tasks/:id/email-signups/:signupId): the event, date, place,
 // time in, time out and hours as the organizer entered them, signed by the
 // organizer and by VolunTrack. English, like the app's other official PDFs.
+// `signature` (#1207): the organizer's drawn signature (a PNG data URL), put
+// above their name; without one their name is written in a script face.
 
 const here = dirname(fileURLToPath(import.meta.url))
 let logo = null
@@ -21,10 +23,24 @@ export function twelveHour(hhmm) {
   return `${((h + 11) % 12) + 1}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`
 }
 
+// Puts a drawn signature (PNG data URL) centered at cx with its bottom on
+// `bottom`, fitted inside w × h. → whether it drew one.
+function drawSignature(doc, image, cx, bottom, w, h) {
+  if (!image || !/^data:image\/png;base64,/.test(image)) return false
+  try {
+    const p = doc.getImageProperties(image)
+    const scale = Math.min(w / p.width, h / p.height)
+    const iw = p.width * scale
+    const ih = p.height * scale
+    doc.addImage(image, 'PNG', cx - iw / 2, bottom - ih, iw, ih)
+    return true
+  } catch { return false }
+}
+
 const longDate = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
 
 /** A Buffer holding the one-page PDF. */
-export function serviceRecordPdf({ name, title, date, location, organizer, timeIn, timeOut, hours, recordId, signedAt = new Date() }) {
+export function serviceRecordPdf({ name, title, date, location, organizer, signature, timeIn, timeOut, hours, recordId, signedAt = new Date() }) {
   const doc = new jsPDF({ unit: 'pt', format: 'letter' })
   const W = doc.internal.pageSize.getWidth()
   const left = 56
@@ -59,17 +75,19 @@ export function serviceRecordPdf({ name, title, date, location, organizer, timeI
     doc.setDrawColor(225).setLineWidth(0.5).line(left, y - 18, right, y - 18)
   }
 
-  // Signatures: the organizer's (typed, as entered in VolunTrack) and ours.
+  // Signatures: the organizer's (drawn, or their name) and ours.
   y += 40
   const colW = (right - left - 40) / 2
-  const sign = (x, signer, role) => {
-    doc.setFont('times', 'italic').setFontSize(22).setTextColor(...green)
-    doc.text(String(signer || '').slice(0, 40), x + colW / 2, y, { align: 'center' })
+  const sign = (x, signer, role, image) => {
+    if (!drawSignature(doc, image, x + colW / 2, y + 4, 170, 48)) {
+      doc.setFont('times', 'italic').setFontSize(22).setTextColor(...green)
+      doc.text(String(signer || '').slice(0, 40), x + colW / 2, y, { align: 'center' })
+    }
     doc.setDrawColor(108, 80, 45).setLineWidth(0.8).line(x, y + 8, x + colW, y + 8)
     doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(108, 80, 45)
-    doc.text(role, x + colW / 2, y + 22, { align: 'center' })
+    doc.text(image && signer ? `${role} · ${String(signer).slice(0, 40)}` : role, x + colW / 2, y + 22, { align: 'center' })
   }
-  sign(left, organizer || 'Organizer', 'Organizer')
+  sign(left, organizer || 'Organizer', 'Organizer', signature)
   sign(left + colW + 40, 'VolunTrack Org', 'VolunTrack')
 
   y += 64
@@ -85,7 +103,7 @@ export function serviceRecordPdf({ name, title, date, location, organizer, timeI
  * certificate), so it can be downloaded and printed: name, hours, event and
  * date, signed by the organizer and by VolunTrack.
  */
-export function certificatePdf({ name, title, date, organizer, timeIn, timeOut, hours }) {
+export function certificatePdf({ name, title, date, organizer, signature, timeIn, timeOut, hours }) {
   const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'landscape' })
   const W = doc.internal.pageSize.getWidth()
   const H = doc.internal.pageSize.getHeight()
@@ -115,14 +133,16 @@ export function certificatePdf({ name, title, date, organizer, timeIn, timeOut, 
 
   const sy = H - 120
   const colW = 220
-  const sign = (x, signer, role) => {
-    doc.setFont('times', 'italic').setFontSize(22).setTextColor(...green)
-    doc.text(String(signer || '').slice(0, 32), x + colW / 2, sy, { align: 'center' })
+  const sign = (x, signer, role, image) => {
+    if (!drawSignature(doc, image, x + colW / 2, sy + 4, 180, 52)) {
+      doc.setFont('times', 'italic').setFontSize(22).setTextColor(...green)
+      doc.text(String(signer || '').slice(0, 32), x + colW / 2, sy, { align: 'center' })
+    }
     doc.setDrawColor(...brown).setLineWidth(0.8).line(x, sy + 8, x + colW, sy + 8)
     doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(...brown)
-    doc.text(role, x + colW / 2, sy + 24, { align: 'center' })
+    doc.text(image && signer ? `${role} · ${String(signer).slice(0, 32)}` : role, x + colW / 2, sy + 24, { align: 'center' })
   }
-  sign(cx - colW - 40, organizer || 'Organizer', 'Organizer')
+  sign(cx - colW - 40, organizer || 'Organizer', 'Organizer', signature)
   sign(cx + 40, 'VolunTrack Org', 'VolunTrack')
   return Buffer.from(doc.output('arraybuffer'))
 }

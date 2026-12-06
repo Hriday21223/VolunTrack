@@ -4359,4 +4359,7 @@ export default {
   "Already sent for these times. Didn’t arrive? Press Send again.": "Для этого времени уже отправлено. Не пришло? Нажми «Отправить снова».",
   "Sent again to {email}. Ask them to check their spam folder too.": "Отправлено снова на {email}. Попроси проверить и папку «Спам».",
   "Saved. Their certificate is on its way to {email}.": "Сохранено. Сертификат отправляется на {email}.",
+  "signed by {name}": "подписал(а) {name}",
+  "Sign below first": "Сначала распишись ниже",
+  "Sign to confirm these hours. Your signature goes on their certificate and service record.": "Распишись, чтобы подтвердить эти часы. Твоя подпись будет на сертификате и в записи о службе.",
 }

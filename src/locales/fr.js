@@ -4359,4 +4359,7 @@ export default {
   "Already sent for these times. Didn’t arrive? Press Send again.": "Déjà envoyé pour ces horaires. Pas reçu ? Appuie sur Renvoyer.",
   "Sent again to {email}. Ask them to check their spam folder too.": "Renvoyé à {email}. Demande-lui de vérifier aussi ses spams.",
   "Saved. Their certificate is on its way to {email}.": "Enregistré. Son certificat part vers {email}.",
+  "signed by {name}": "signé par {name}",
+  "Sign below first": "Signe d’abord ci-dessous",
+  "Sign to confirm these hours. Your signature goes on their certificate and service record.": "Signe pour confirmer ces heures. Ta signature figure sur son certificat et son relevé de service.",
 }

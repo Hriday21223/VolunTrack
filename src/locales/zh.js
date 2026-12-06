@@ -4360,4 +4360,7 @@ export default {
   "Already sent for these times. Didn’t arrive? Press Send again.": "这些时间的证书已发送。没收到？点“重新发送”。",
   "Sent again to {email}. Ask them to check their spam folder too.": "已重新发送到 {email}。请对方也查看垃圾邮件文件夹。",
   "Saved. Their certificate is on its way to {email}.": "已保存。证书正在发送到 {email}。",
+  "signed by {name}": "由 {name} 签名",
+  "Sign below first": "请先在下方签名",
+  "Sign to confirm these hours. Your signature goes on their certificate and service record.": "签名确认这些时长。你的签名会出现在对方的证书和服务记录上。",
 }
