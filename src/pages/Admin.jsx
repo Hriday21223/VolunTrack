@@ -1709,93 +1709,93 @@ export default function Admin() {
       action={
         <div className="flex gap-2">
           {can('inbox') && (
-          <button data-tour="admin-inbox" onClick={() => setTab('inbox')} className={`btn-sm ${tab === 'inbox' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link data-tour="admin-inbox" to="/admin/inbox" className={`btn-sm ${tab === 'inbox' ? 'btn-primary' : 'btn-ghost'}`}>
             <MessageSquare className="w-3.5 h-3.5 mr-1" /> Inbox
-          </button>
+          </Link>
           )}
           {can('chat') && (
-          <button onClick={() => setTab('chat')} className={`btn-sm whitespace-nowrap ${tab === 'chat' ? 'btn-primary' : 'btn-ghost'} relative`}>
+          <Link to="/admin/chat" className={`btn-sm whitespace-nowrap ${tab === 'chat' ? 'btn-primary' : 'btn-ghost'} relative`}>
             <MessagesSquare className="w-3.5 h-3.5 mr-1" /> Team chat
             {chatUnread > 0 && (
               <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{chatUnread > 9 ? '9+' : chatUnread}</span>
             )}
-          </button>
+          </Link>
           )}
           {can('helpdesk') && (
-          <button onClick={() => setTab('helpdesk')} className={`btn-sm whitespace-nowrap ${tab === 'helpdesk' ? 'btn-primary' : 'btn-ghost'} relative`}>
+          <Link to="/admin/helpdesk" className={`btn-sm whitespace-nowrap ${tab === 'helpdesk' ? 'btn-primary' : 'btn-ghost'} relative`}>
             <LifeBuoy className="w-3.5 h-3.5 mr-1" /> Help desk
             {helpWaiting > 0 && (
               <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{helpWaiting > 9 ? '9+' : helpWaiting}</span>
             )}
-          </button>
+          </Link>
           )}
           {can('feedback') && (
-          <button onClick={() => setTab('feedback')} className={`btn-sm whitespace-nowrap ${tab === 'feedback' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/feedback" className={`btn-sm whitespace-nowrap ${tab === 'feedback' ? 'btn-primary' : 'btn-ghost'}`}>
             <Bug className="w-3.5 h-3.5 mr-1" /> Bugs & requests
-          </button>
+          </Link>
           )}
           {can('reviews') && (
-          <button onClick={() => setTab('reviews')} className={`btn-sm ${tab === 'reviews' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/reviews" className={`btn-sm ${tab === 'reviews' ? 'btn-primary' : 'btn-ghost'}`}>
             <Star className="w-3.5 h-3.5 mr-1" /> Reviews
-          </button>
+          </Link>
           )}
           {can('schools') && (
-          <button data-tour="admin-schools" onClick={() => setTab('schools')} className={`btn-sm ${tab === 'schools' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link data-tour="admin-schools" to="/admin/schools" className={`btn-sm ${tab === 'schools' ? 'btn-primary' : 'btn-ghost'}`}>
             <School className="w-3.5 h-3.5 mr-1" /> Schools
-          </button>
+          </Link>
           )}
           {can('invites') && (
-          <button data-tour="admin-invites" onClick={() => setTab('invites')} className={`btn-sm ${tab === 'invites' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link data-tour="admin-invites" to="/admin/invites" className={`btn-sm ${tab === 'invites' ? 'btn-primary' : 'btn-ghost'}`}>
             <UserPlus className="w-3.5 h-3.5 mr-1" /> Invites
-          </button>
+          </Link>
           )}
           {can('events') && (
-          <button onClick={() => setTab('events')} className={`btn-sm ${tab === 'events' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/events" className={`btn-sm ${tab === 'events' ? 'btn-primary' : 'btn-ghost'}`}>
             <Calendar className="w-3.5 h-3.5 mr-1" /> Events
-          </button>
+          </Link>
           )}
           {can('orgevents') && (
-          <button onClick={() => setTab('orgevents')} className={`btn-sm whitespace-nowrap ${tab === 'orgevents' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/orgevents" className={`btn-sm whitespace-nowrap ${tab === 'orgevents' ? 'btn-primary' : 'btn-ghost'}`}>
             <Building2 className="w-3.5 h-3.5 mr-1" /> Org events
-          </button>
+          </Link>
           )}
           {can('organizations') && (
-          <button onClick={() => setTab('organizations')} className={`btn-sm ${tab === 'organizations' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/organizations" className={`btn-sm ${tab === 'organizations' ? 'btn-primary' : 'btn-ghost'}`}>
             <Building2 className="w-3.5 h-3.5 mr-1" /> Organizations
-          </button>
+          </Link>
           )}
           {can('incidents') && (
-          <button data-tour="admin-incidents" onClick={() => { setTab('incidents'); loadIncidents() }} className={`btn-sm ${tab === 'incidents' ? 'btn-primary' : 'btn-ghost'} relative`}>
+          <Link data-tour="admin-incidents" to="/admin/incidents" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) loadIncidents() }} className={`btn-sm ${tab === 'incidents' ? 'btn-primary' : 'btn-ghost'} relative`}>
             <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Incidents
             {activeIncidentCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{activeIncidentCount > 9 ? '9+' : activeIncidentCount}</span>
             )}
-          </button>
+          </Link>
           )}
           {can('reports') && (
-          <button onClick={() => setTab('reports')} className={`btn-sm ${tab === 'reports' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/reports" className={`btn-sm ${tab === 'reports' ? 'btn-primary' : 'btn-ghost'}`}>
             <Flag className="w-3.5 h-3.5 mr-1" /> Reports
-          </button>
+          </Link>
           )}
           {can('settings') && (
-          <button onClick={() => setTab('settings')} className={`btn-sm ${tab === 'settings' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/settings" className={`btn-sm ${tab === 'settings' ? 'btn-primary' : 'btn-ghost'}`}>
             <Wrench className="w-3.5 h-3.5 mr-1" /> Settings
-          </button>
+          </Link>
           )}
           {can('users') && (
-          <button onClick={() => setTab('users')} className={`btn-sm ${tab === 'users' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/users" className={`btn-sm ${tab === 'users' ? 'btn-primary' : 'btn-ghost'}`}>
             <Users className="w-3.5 h-3.5 mr-1" /> Users
-          </button>
+          </Link>
           )}
           {can('api') && (
-          <button onClick={() => { setTab('api'); loadApiInfo() }} className={`btn-sm ${tab === 'api' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/api" className={`btn-sm ${tab === 'api' ? 'btn-primary' : 'btn-ghost'}`}>
             <Terminal className="w-3.5 h-3.5 mr-1" /> API
-          </button>
+          </Link>
           )}
           {can('blueprint') && (
-          <button onClick={() => setTab('blueprint')} className={`btn-sm ${tab === 'blueprint' ? 'btn-primary' : 'btn-ghost'}`}>
+          <Link to="/admin/blueprint" className={`btn-sm ${tab === 'blueprint' ? 'btn-primary' : 'btn-ghost'}`}>
             <Compass className="w-3.5 h-3.5 mr-1" /> Blueprint
-          </button>
+          </Link>
           )}
         </div>
       }
