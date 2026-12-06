@@ -3376,7 +3376,6 @@ export default {
   "Guides": "Guides",
   "More guides": "Plus de guides",
   "Or scan with your phone": "Ou scanne avec ton téléphone",
-  "Sign in on your phone and scan. A code appears under your name here: type it on your phone.": "Connecte-toi sur ton téléphone et scanne. Un code apparaît sous ton nom ici : tape-le sur ton téléphone.",
   "Could not open the kiosk.": "Impossible d’ouvrir la borne.",
   "Couldn’t reach VolunTrack. Check the internet connection.": "Impossible de joindre VolunTrack. Vérifie la connexion internet.",
   "Set a kiosk exit code": "Définir un code de sortie de borne",
@@ -4351,4 +4350,6 @@ export default {
   "Walk-in · checked in {from} and out {to}": "Sans inscription · arrivé {from}, parti {to}",
   "Walk-in · checked in {from}, not out yet": "Sans inscription · arrivé {from}, pas encore parti",
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Tu as pointé à {time}. Tu peux pointer ton départ 10 minutes après ton arrivée, à partir de {later}.",
+  "Scan with your phone’s camera to check in or out, with or without an account.": "Scanne avec l’appareil photo de ton téléphone pour pointer ton arrivée ou ton départ, avec ou sans compte.",
+  "Signed in? A code then appears under your name here: type it on your phone.": "Connecté ? Un code apparaît alors sous ton nom ici : tape-le sur ton téléphone.",
 }

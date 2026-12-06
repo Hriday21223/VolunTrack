@@ -3376,7 +3376,6 @@ export default {
   "Guides": "الأدلة",
   "More guides": "المزيد من الأدلة",
   "Or scan with your phone": "أو امسح بهاتفك",
-  "Sign in on your phone and scan. A code appears under your name here: type it on your phone.": "سجّل الدخول على هاتفك وامسح. يظهر رمز تحت اسمك هنا: اكتبه على هاتفك.",
   "Could not open the kiosk.": "تعذّر فتح جهاز الاستقبال.",
   "Couldn’t reach VolunTrack. Check the internet connection.": "تعذّر الوصول إلى VolunTrack. تحقّق من اتصال الإنترنت.",
   "Set a kiosk exit code": "عيّن رمز الخروج من جهاز الاستقبال",
@@ -4351,4 +4350,6 @@ export default {
   "Walk-in · checked in {from} and out {to}": "حضور بدون تسجيل · دخل {from} وخرج {to}",
   "Walk-in · checked in {from}, not out yet": "حضور بدون تسجيل · دخل {from} ولم يخرج بعد",
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "سجّلت حضورك الساعة {time}. يمكنك تسجيل الخروج بعد 10 دقائق من تسجيل الحضور، ابتداءً من {later}.",
+  "Scan with your phone’s camera to check in or out, with or without an account.": "امسح بكاميرا هاتفك لتسجيل الحضور أو الخروج، سواء كان لديك حساب أم لا.",
+  "Signed in? A code then appears under your name here: type it on your phone.": "مسجّل الدخول؟ سيظهر رمز تحت اسمك هنا: اكتبه على هاتفك.",
 }

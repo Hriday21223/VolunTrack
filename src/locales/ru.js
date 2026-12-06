@@ -3376,7 +3376,6 @@ export default {
   "Guides": "Руководства",
   "More guides": "Ещё руководства",
   "Or scan with your phone": "Или отсканируйте телефоном",
-  "Sign in on your phone and scan. A code appears under your name here: type it on your phone.": "Войдите на телефоне и отсканируйте. Здесь под вашим именем появится код: введите его на телефоне.",
   "Could not open the kiosk.": "Не удалось открыть киоск.",
   "Couldn’t reach VolunTrack. Check the internet connection.": "Не удалось связаться с VolunTrack. Проверьте подключение к интернету.",
   "Set a kiosk exit code": "Задайте код выхода из киоска",
@@ -4351,4 +4350,6 @@ export default {
   "Walk-in · checked in {from} and out {to}": "Без записи · пришёл {from}, ушёл {to}",
   "Walk-in · checked in {from}, not out yet": "Без записи · пришёл {from}, ещё не ушёл",
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Ты отметился в {time}. Отметить уход можно через 10 минут после прихода, с {later}.",
+  "Scan with your phone’s camera to check in or out, with or without an account.": "Отсканируй камерой телефона, чтобы отметить приход или уход, с аккаунтом или без.",
+  "Signed in? A code then appears under your name here: type it on your phone.": "Вошёл в аккаунт? Под твоим именем здесь появится код: введи его на телефоне.",
 }

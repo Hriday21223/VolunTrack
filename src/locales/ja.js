@@ -3376,7 +3376,6 @@ export default {
   "Guides": "ガイド",
   "More guides": "ほかのガイド",
   "Or scan with your phone": "またはスマホでスキャン",
-  "Sign in on your phone and scan. A code appears under your name here: type it on your phone.": "スマホでログインしてスキャンしてください。ここにあなたの名前の下にコードが表示されるので、スマホで入力してください。",
   "Could not open the kiosk.": "キオスクを開けませんでした。",
   "Couldn’t reach VolunTrack. Check the internet connection.": "VolunTrack に接続できませんでした。インターネット接続を確認してください。",
   "Set a kiosk exit code": "キオスクの終了コードを設定",
@@ -4351,4 +4350,6 @@ export default {
   "Walk-in · checked in {from} and out {to}": "当日参加 · {from}に到着、{to}に退出",
   "Walk-in · checked in {from}, not out yet": "当日参加 · {from}に到着、まだ退出していません",
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "{time}にチェックインしました。チェックアウトはチェックインの10分後、{later}からできます。",
+  "Scan with your phone’s camera to check in or out, with or without an account.": "スマホのカメラで読み取ると、チェックインやチェックアウトができます。アカウントがなくても大丈夫です。",
+  "Signed in? A code then appears under your name here: type it on your phone.": "ログインしている場合は、ここで名前の下にコードが表示されます。そのコードをスマホに入力してください。",
 }
