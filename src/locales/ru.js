@@ -4362,4 +4362,9 @@ export default {
   "signed by {name}": "подписал(а) {name}",
   "Sign below first": "Сначала распишись ниже",
   "Sign to confirm these hours. Your signature goes on their certificate and service record.": "Распишись, чтобы подтвердить эти часы. Твоя подпись будет на сертификате и в записи о службе.",
+  "We sent a 6-digit code to {email}. Type it here to check in.": "Мы отправили 6-значный код на {email}. Введи его здесь, чтобы отметиться.",
+  "Code from the email": "Код из письма",
+  "Wrong email? Change it": "Не та почта? Изменить",
+  "Not there? Check your spam folder. No email on you? Ask the organizer.": "Не пришло? Проверь папку «Спам». Нет доступа к почте? Обратись к организатору.",
+  "We email you a code to make sure the address is right, so your certificate reaches you.": "Мы отправляем код, чтобы убедиться, что адрес верный и сертификат до тебя дойдёт.",
 }

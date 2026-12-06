@@ -4363,4 +4363,9 @@ export default {
   "signed by {name}": "由 {name} 签名",
   "Sign below first": "请先在下方签名",
   "Sign to confirm these hours. Your signature goes on their certificate and service record.": "签名确认这些时长。你的签名会出现在对方的证书和服务记录上。",
+  "We sent a 6-digit code to {email}. Type it here to check in.": "我们已向 {email} 发送了 6 位代码。在这里输入即可签到。",
+  "Code from the email": "邮件中的代码",
+  "Wrong email? Change it": "邮箱写错了？修改",
+  "Not there? Check your spam folder. No email on you? Ask the organizer.": "没收到？请查看垃圾邮件文件夹。无法查看邮箱？请找组织者。",
+  "We email you a code to make sure the address is right, so your certificate reaches you.": "我们会发送代码确认邮箱无误，确保证书能送到你手里。",
 }

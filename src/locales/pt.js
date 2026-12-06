@@ -4362,4 +4362,9 @@ export default {
   "signed by {name}": "assinado por {name}",
   "Sign below first": "Assine abaixo primeiro",
   "Sign to confirm these hours. Your signature goes on their certificate and service record.": "Assine para confirmar estas horas. Sua assinatura vai no certificado e no registro de serviço.",
+  "We sent a 6-digit code to {email}. Type it here to check in.": "Enviamos um código de 6 dígitos para {email}. Digite-o aqui para fazer check-in.",
+  "Code from the email": "Código do e-mail",
+  "Wrong email? Change it": "E-mail errado? Troque",
+  "Not there? Check your spam folder. No email on you? Ask the organizer.": "Não chegou? Veja a pasta de spam. Sem acesso ao e-mail? Peça ao organizador.",
+  "We email you a code to make sure the address is right, so your certificate reaches you.": "Enviamos um código para confirmar que o endereço está certo e o certificado chegue até você.",
 }

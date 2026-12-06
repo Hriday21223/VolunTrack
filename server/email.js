@@ -797,6 +797,22 @@ ${emailFooterHtml(lang)}`,
   })
 }
 
+// The code that proves a walk-in's email before they check in without an
+// account (#1210, server/quickWalkIns.js).
+export async function sendQuickCheckinCode({ to, language, code, title }) {
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
+  return sendEmail({
+    priority: 'high',
+    to,
+    subject: t('Your check-in code: {code}', { code }),
+    html: `<p>${t('Type this code to check in to {title}:', { title: `<strong>${escapeHtml(title)}</strong>` })}</p>
+<p style="font-size:32px;font-weight:700;letter-spacing:8px;color:#27542d">${escapeHtml(code)}</p>
+<p>${t('It works for 10 minutes. If you aren’t at this event, ignore this email and nothing happens.')}</p>
+${emailFooterHtml(lang)}`,
+  })
+}
+
 // The certificate for someone who volunteered without an account: their hours
 // as the organizer entered them (POST /public-tasks/:id/email-signups/:id in
 // routes/school.js), signed by the organizer and by VolunTrack, in the email

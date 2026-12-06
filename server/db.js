@@ -2554,6 +2554,22 @@ export async function initSchema() {
   // The organizer's drawn signature on the certificate and service record
   // (#1207), and the name of who signed (the organizer or a co-host).
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS organizer_signature TEXT') } catch {}
+  // Quick check-in codes (#1210): a walk-in proves their email before checking
+  // in. Hashed, 10 minutes, 5 tries; deleted once used or a day after expiry.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS public_task_quick_codes (
+        task_id    TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+        email      TEXT NOT NULL,
+        code_hash  TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        attempts   SMALLINT NOT NULL DEFAULT 0,
+        sends      SMALLINT NOT NULL DEFAULT 1,
+        sent_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (task_id, email)
+      )
+    `)
+  } catch (error) { console.error('public_task_quick_codes table failed:', error.message) }
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS signed_by_name TEXT') } catch {}
   // Free trials (#892): while trial_ends_at is set the account counts as paid;
   // endExpiredTrials() (server/trials.js) turns it unpaid when the date passes.

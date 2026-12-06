@@ -4363,4 +4363,9 @@ export default {
   "signed by {name}": "do {name} ký",
   "Sign below first": "Hãy ký bên dưới trước",
   "Sign to confirm these hours. Your signature goes on their certificate and service record.": "Ký để xác nhận số giờ này. Chữ ký của bạn sẽ có trên giấy chứng nhận và hồ sơ phục vụ của họ.",
+  "We sent a 6-digit code to {email}. Type it here to check in.": "Chúng tôi đã gửi mã 6 chữ số tới {email}. Nhập mã vào đây để điểm danh.",
+  "Code from the email": "Mã trong email",
+  "Wrong email? Change it": "Sai email? Đổi lại",
+  "Not there? Check your spam folder. No email on you? Ask the organizer.": "Không thấy? Kiểm tra thư mục spam. Không mở được email? Nhờ người tổ chức.",
+  "We email you a code to make sure the address is right, so your certificate reaches you.": "Chúng tôi gửi mã qua email để chắc chắn địa chỉ đúng, để giấy chứng nhận đến được tay bạn.",
 }

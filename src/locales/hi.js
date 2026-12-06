@@ -4362,4 +4362,9 @@ export default {
   "signed by {name}": "{name} द्वारा हस्ताक्षरित",
   "Sign below first": "पहले नीचे हस्ताक्षर करें",
   "Sign to confirm these hours. Your signature goes on their certificate and service record.": "इन घंटों की पुष्टि के लिए हस्ताक्षर करें। आपका हस्ताक्षर उनके प्रमाणपत्र और सेवा रिकॉर्ड पर जाएगा।",
+  "We sent a 6-digit code to {email}. Type it here to check in.": "हमने {email} पर 6 अंकों का कोड भेजा है। चेक-इन के लिए इसे यहाँ लिखें।",
+  "Code from the email": "ईमेल वाला कोड",
+  "Wrong email? Change it": "ईमेल गलत है? बदलें",
+  "Not there? Check your spam folder. No email on you? Ask the organizer.": "नहीं मिला? स्पैम फ़ोल्डर देखें। ईमेल नहीं खोल सकते? आयोजक से कहें।",
+  "We email you a code to make sure the address is right, so your certificate reaches you.": "पता सही है यह पक्का करने के लिए हम कोड ईमेल करते हैं, ताकि आपका प्रमाणपत्र आप तक पहुँचे।",
 }
