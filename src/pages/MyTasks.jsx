@@ -1548,6 +1548,9 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
   const canFixEmail = signup.walk_in
   // Already sent for the times on screen: the button sends it again instead.
   const sentForThese = Boolean(signup.certificate_sent_at && signup.time_in === timeIn && signup.time_out === timeOut)
+  // A certificate sent before signing existed has no signature to reuse, so
+  // Send again needs one drawn too.
+  const needsSig = !sentForThese || !signup.signed
   return (
     <div className="rounded-xl bg-white/5 p-3 space-y-2">
       <div>
@@ -1571,7 +1574,7 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
               : signup.checked_in_at ? tr('Walk-in · checked in {from}, not out yet', { from: fmtClock(hhmm(signup.checked_in_at)) }) : tr('Walk-in')}
           </p>
         )}
-        {signup.certificate_sent_at && <p className="text-xs text-brand-400">{tr('Certificate sent for {n} hours', { n: Number(signup.hours) })}{signup.signed_by_name ? ` · ${tr('signed by {name}', { name: signup.signed_by_name })}` : ''}</p>}
+        {signup.certificate_sent_at && !signup.absent && <p className="text-xs text-brand-400">{tr('Certificate sent for {n} hours', { n: Number(signup.hours) })}{signup.signed_by_name ? ` · ${tr('signed by {name}', { name: signup.signed_by_name })}` : ''}</p>}
         {signup.absent && <p className="text-xs text-amber-400">{tr('Didn’t come')}</p>}
       </div>
       {started && (
@@ -1583,14 +1586,14 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
             <input type="time" className="input w-28" value={timeOut} onChange={(e) => setTimeOut(e.target.value)} />
           </label>
           {sentForThese ? (
-            <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => send({ timeIn, timeOut, resend: true })}>{tr('Send again')}</button>
+            <button type="button" className="btn-secondary btn-sm" disabled={busy || (needsSig && !sig)} onClick={() => send({ timeIn, timeOut, resend: true, ...(sig ? { signature: sig } : {}) })} title={needsSig && !sig ? tr('Sign below first') : undefined}>{tr('Send again')}</button>
           ) : (
             <button type="button" className="btn-primary btn-sm" disabled={busy || !timeIn || !timeOut || !sig} onClick={() => send({ timeIn, timeOut, signature: sig })} title={!sig ? tr('Sign below first') : undefined}>{tr('Save and send certificate')}</button>
           )}
           <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={() => send({ absent: true })}>{tr('Didn’t come')}</button>
         </div>
       )}
-      {started && !sentForThese && (
+      {started && needsSig && (
         <div>
           <p className="text-xs text-earth-400 mb-1">{tr('Sign to confirm these hours. Your signature goes on their certificate and service record.')}</p>
           <SignaturePad value={sig} onChange={setSig} />
