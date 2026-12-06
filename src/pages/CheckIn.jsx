@@ -103,7 +103,9 @@ export default function CheckIn() {
   } else if (result?.state === 'checked_in') {
     icon = <LogIn className="w-10 h-10 text-brand-400" />
     heading = result.tooSoon ? tr("You're already checked in") : tr("You're checked in")
-    lines = [`${result.title} · ${tr('since {time}', { time: time(result.checkedInAt) })}`, tr('Scan the same QR code again when you leave. Your hours are then sent to the organizer to sign.')]
+    lines = [`${result.title} · ${tr('since {time}', { time: time(result.checkedInAt) })}`, result.tooSoon
+      ? tr('You checked in at {time}. You can check out 10 minutes after checking in, from {later}.', { time: time(result.checkedInAt), later: time(new Date(new Date(result.checkedInAt).getTime() + 10 * 60000).toISOString()) })
+      : tr('Scan the same QR code again when you leave. Your hours are then sent to the organizer to sign.')]
   } else if (result?.state === 'checked_out' || result?.state === 'done') {
     icon = <CheckCircle className="w-10 h-10 text-emerald-400" />
     heading = result.state === 'done' ? tr('Already checked out') : tr('Checked out — thank you!')

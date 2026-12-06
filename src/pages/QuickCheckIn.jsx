@@ -67,7 +67,7 @@ export default function QuickCheckIn() {
         <h1 className="text-2xl font-bold mt-3">
           {done.state === 'checked_out' ? tr('Thanks, {name}! {n} hours sent to the organizer to sign.', { name: done.name, n: done.hours })
             : done.state === 'done' ? tr('You’re all done for today.')
-              : done.tooSoon ? tr('You’re checked in. Come back when you leave.')
+              : done.tooSoon ? tr('You checked in at {time}. You can check out 10 minutes after checking in, from {later}.', { time: clock(done.checkedInAt), later: clock(new Date(new Date(done.checkedInAt).getTime() + 10 * 60000).toISOString()) })
                 : tr('Welcome, {name}! You’re checked in.', { name: done.name })}
         </h1>
         {done.state === 'checked_in' && !done.tooSoon && (

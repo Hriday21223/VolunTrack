@@ -4350,4 +4350,5 @@ export default {
   "Fix email": "تصحيح البريد",
   "Walk-in · checked in {from} and out {to}": "حضور بدون تسجيل · دخل {from} وخرج {to}",
   "Walk-in · checked in {from}, not out yet": "حضور بدون تسجيل · دخل {from} ولم يخرج بعد",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "سجّلت حضورك الساعة {time}. يمكنك تسجيل الخروج بعد 10 دقائق من تسجيل الحضور، ابتداءً من {later}.",
 }
