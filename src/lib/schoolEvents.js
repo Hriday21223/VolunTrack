@@ -7,17 +7,21 @@ import { language } from '@/lib/i18n.js'
 export { agendaLines }
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
-let pending = null
+const pending = {}
 
-/** The next event still to come, or null (also when the server can't be reached). */
-export function upcomingEvent() {
-  if (!pending) {
-    pending = fetch(`${apiUrl}/events/upcoming`)
+/**
+ * The next event still to come for schools, or for organizations with
+ * 'orgs' (#1189), or null (also when the server can't be reached).
+ */
+export function upcomingEvent(audience = 'schools') {
+  const key = audience === 'orgs' ? 'orgs' : 'schools'
+  if (!pending[key]) {
+    pending[key] = fetch(`${apiUrl}/events/upcoming${key === 'orgs' ? '?for=orgs' : ''}`)
       .then((r) => (r.ok ? r.json() : { event: null }))
       .then((d) => (d?.event && isUpcoming(d.event) ? d.event : null))
       .catch(() => null)
   }
-  return pending
+  return pending[key]
 }
 
 const locale = () => language || 'en'

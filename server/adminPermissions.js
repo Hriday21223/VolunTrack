@@ -13,7 +13,7 @@ export const AREAS = {
   reviews: 'Reviews',
   schools: 'Schools, organizations & billing',
   invites: 'Invites & codes',
-  events: 'Events (event codes and events for schools)',
+  events: 'Events (event codes, events for schools and for organizations)',
   incidents: 'Incidents & app errors',
   reports: 'Reported tasks',
   announcements: 'Announcements',
@@ -27,7 +27,7 @@ export const AREA_IDS = Object.keys(AREAS)
 
 // Admin panel tab → the area it needs.
 export const TAB_AREA = {
-  inbox: 'inbox', feedback: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites', events: 'events',
+  inbox: 'inbox', feedback: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites', events: 'events', orgevents: 'events',
   incidents: 'incidents', reports: 'reports', settings: 'settings', users: 'users', api: 'api', blueprint: 'blueprint',
 }
 

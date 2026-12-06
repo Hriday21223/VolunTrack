@@ -9,6 +9,7 @@
 // is shared live during the session.
 
 import { FEATURES, STEPS } from '@/lib/schoolFeatures.js'
+import { ORG_FEATURES, ORG_STEPS } from '@/lib/orgFeatures.js'
 
 export const BRAND = { dark: '1C3720', green: '3F8344', light: 'F1F8F1', sand: 'FAF7F2', ink: '1F2A22', muted: '5B6B5E' }
 export const CONTACT_EMAIL = 'volunteertrackinfo@gmail.com'
@@ -39,12 +40,14 @@ function agendaItems(agenda) {
 
 // Each slide: { kind, title, ... }. Kinds: cover, agenda, bullets, cards, steps, offer, closing.
 export function eventSlides(ev) {
+  if (ev.audience === 'orgs') return orgEventSlides(ev)
   const site = siteUrl()
   const host = site.replace(/^https?:\/\//, '')
   const slides = []
 
   slides.push({
     kind: 'cover',
+    kicker: 'VolunTrack for schools',
     title: ev.title || 'See VolunTrack for your school',
     subtitle: 'Volunteer hours, tracked and approved in one place',
     meta: `${eventWhen(ev)} · ${ev.durationMinutes || 30} min · ${ev.mode === 'online' ? 'Online' : ev.place || 'In person'}`,
@@ -106,6 +109,66 @@ export function eventSlides(ev) {
   return slides
 }
 
+// The deck for an event for organizations (#1189): districts, school networks
+// and nonprofits over many schools.
+function orgEventSlides(ev) {
+  const host = siteUrl().replace(/^https?:\/\//, '')
+  const slides = []
+  slides.push({
+    kind: 'cover',
+    kicker: 'VolunTrack for organizations',
+    title: ev.title || 'See VolunTrack for your organization',
+    subtitle: 'Volunteer hours across every school, in one place',
+    meta: `${eventWhen(ev)} · ${ev.durationMinutes || 30} min · ${ev.mode === 'online' ? 'Online' : ev.place || 'In person'}`,
+  })
+  const agenda = agendaItems(ev.agenda)
+  if (agenda.length) slides.push({ kind: 'agenda', title: 'Today', items: agenda })
+  slides.push({
+    kind: 'bullets',
+    title: 'Why hours are hard to see across schools',
+    items: [
+      'Every school tracks hours its own way: paper, spreadsheets, forms',
+      'The rules drift from school to school',
+      'Totals arrive late, by email, and are hard to compare',
+      'Nobody is sure which places students may serve at',
+    ],
+  })
+  const features = ORG_FEATURES.map((f) => ({ title: f.title, text: f.text }))
+  slides.push({ kind: 'cards', title: 'What organizations get', items: features.slice(0, 4) })
+  slides.push({ kind: 'cards', title: 'What organizations get (continued)', items: features.slice(4) })
+  slides.push({
+    kind: 'bullets',
+    title: 'And each of your schools gets',
+    items: [
+      'Hours approved in one place, with QR check-in at events',
+      'Hour requirements students can see, and who is behind',
+      'Clubs inside the school, co-advisers and counselors',
+      'Reports when they are due, in eleven languages for families',
+    ],
+  })
+  slides.push({ kind: 'steps', title: 'How to start', items: ORG_STEPS.map((s) => ({ title: s.title, text: s.text })) })
+  if (ev.offerText || ev.offerCode) {
+    slides.push({
+      kind: 'offer',
+      title: 'Today’s offer',
+      text: ev.offerText || 'A special offer for organizations that join from this session.',
+      code: ev.offerCode || '',
+      note: 'Use the code when you register your organization.',
+    })
+  }
+  slides.push({
+    kind: 'closing',
+    title: 'Get started',
+    items: [
+      { label: 'Ask for a quote and your registration code', value: `${host}/contact?topic=school` },
+      { label: 'Register your organization', value: `${host}/organization/register` },
+      { label: 'Questions', value: CONTACT_EMAIL },
+    ],
+    footer: 'Thank you! Questions?',
+  })
+  return slides
+}
+
 function fileName(ev) {
   const safe = String(ev.title || 'Event').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'Event'
   return `VolunTrack - ${safe}.pptx`
@@ -132,7 +195,7 @@ export async function downloadEventPptx(ev) {
     const s = pptx.addSlide()
     if (sl.kind === 'cover') {
       s.background = { color: BRAND.dark }
-      s.addText('VolunTrack for schools', { x: 0.8, y: 1.3, w: W - 1.6, h: 0.5, fontFace: font, fontSize: 18, color: 'BCDABC' })
+      s.addText(sl.kicker || 'VolunTrack for schools', { x: 0.8, y: 1.3, w: W - 1.6, h: 0.5, fontFace: font, fontSize: 18, color: 'BCDABC' })
       s.addText(sl.title, { x: 0.8, y: 1.9, w: W - 1.6, h: 1.8, fontFace: font, fontSize: 44, bold: true, color: 'FFFFFF', valign: 'top' })
       s.addText(sl.subtitle, { x: 0.8, y: 3.9, w: W - 1.6, h: 0.6, fontFace: font, fontSize: 22, color: 'DCECDC' })
       s.addShape(pptx.ShapeType.rect, { x: 0.8, y: 4.8, w: 1.2, h: 0.08, fill: { color: '5FA062' }, line: { color: '5FA062' } })

@@ -4,7 +4,7 @@ import rateLimit from 'express-rate-limit'
 import { query, hasDatabase, getPool } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { uid } from '../ids.js'
-import { readEvent } from '../schoolEvents.js'
+import { readEvent, EVENT_AUDIENCES } from '../schoolEvents.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { forLog } from '../email.js'
 import {
@@ -14,8 +14,9 @@ import {
 } from '../eventRegistrations.js'
 
 // Events for schools and organizations (#995), at /api/events. The admin
-// manages them (Admin → Invites, area 'invites'); the public route answers
-// with the next published event that hasn't ended, or none.
+// manages them (Admin → Events and Org events, area 'events'); the public route
+// answers with the next published event that hasn't ended, or none. Each event
+// is for schools or for organizations (#1189).
 
 const router = express.Router()
 
@@ -39,6 +40,7 @@ const shape = (r) => ({
   timeZone: r.time_zone,
   durationMinutes: r.duration_minutes,
   mode: r.mode,
+  audience: r.audience || 'schools',
   place: r.place,
   agenda: r.agenda,
   offerCode: r.offer_code,
@@ -63,15 +65,16 @@ const publicShape = (r) => {
 }
 const CONFIRMED_COUNT_SQL = `(SELECT count(*)::int FROM school_event_registrations r WHERE r.event_id = school_events.id AND r.status = 'confirmed') AS confirmed_count`
 
-// GET /api/events/upcoming — public. The next published event still to come
-// (or under way), or { event: null }.
-router.get('/upcoming', limiter, async (_req, res) => {
+// GET /api/events/upcoming[?for=orgs] — public. The next published event
+// still to come (or under way) for schools, or for organizations, or { event: null }.
+router.get('/upcoming', limiter, async (req, res) => {
   if (!hasDatabase()) return res.json({ event: null })
+  const audience = EVENT_AUDIENCES.includes(req.query.for) ? req.query.for : 'schools'
   try {
     const { rows } = await query(
       `SELECT *, ${CONFIRMED_COUNT_SQL} FROM school_events
-        WHERE published AND starts_at + make_interval(mins => duration_minutes) > now()
-        ORDER BY starts_at LIMIT 1`,
+        WHERE published AND audience = $1 AND starts_at + make_interval(mins => duration_minutes) > now()
+        ORDER BY starts_at LIMIT 1`, [audience],
     )
     res.set('Cache-Control', 'public, max-age=60')
     return res.json({ event: rows[0] ? publicShape(rows[0]) : null })
@@ -135,9 +138,9 @@ router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res)
   if (error) return res.status(400).json({ error })
   try {
     const { rows } = await query(
-      `INSERT INTO school_events (id, title, starts_at, time_zone, duration_minutes, mode, place, agenda, offer_code, offer_text, rsvp_url, published, created_by, signup_in_app, join_url, capacity)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
-      [uid('sev'), e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published, req.auth.sub, e.signupInApp, e.joinUrl, e.capacity],
+      `INSERT INTO school_events (id, title, starts_at, time_zone, duration_minutes, mode, place, agenda, offer_code, offer_text, rsvp_url, published, created_by, signup_in_app, join_url, capacity, audience)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+      [uid('sev'), e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published, req.auth.sub, e.signupInApp, e.joinUrl, e.capacity, e.audience],
     )
     return res.status(201).json({ event: shape(rows[0]) })
   } catch (error) {
@@ -152,9 +155,9 @@ router.patch('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req,
   try {
     const { rows } = await query(
       `UPDATE school_events SET title=$2, starts_at=$3, time_zone=$4, duration_minutes=$5, mode=$6, place=$7, agenda=$8,
-              offer_code=$9, offer_text=$10, rsvp_url=$11, published=$12, signup_in_app=$13, join_url=$14, capacity=$15, updated_at=now()
+              offer_code=$9, offer_text=$10, rsvp_url=$11, published=$12, signup_in_app=$13, join_url=$14, capacity=$15, audience=$16, updated_at=now()
         WHERE id=$1 RETURNING *`,
-      [req.params.id, e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published, e.signupInApp, e.joinUrl, e.capacity],
+      [req.params.id, e.title, e.startsAt, e.timeZone, e.durationMinutes, e.mode, e.place, e.agenda, e.offerCode, e.offerText, e.rsvpUrl, e.published, e.signupInApp, e.joinUrl, e.capacity, e.audience],
     )
     if (!rows[0]) return res.status(404).json({ error: 'Event not found.' })
     // More spots (or no limit any more): the waitlist moves up (#1081).

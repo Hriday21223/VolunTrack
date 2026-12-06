@@ -20,7 +20,7 @@ function SlideBody({ slide }) {
       <div className="absolute inset-0" style={{ padding: '5.5cqw 5cqw' }}>
         {slide.kind === 'cover' ? (
           <div style={{ paddingTop: '7cqw' }}>
-            <p style={{ fontSize: '1.9cqw', color: '#bcdabc' }}>VolunTrack for schools</p>
+            <p style={{ fontSize: '1.9cqw', color: '#bcdabc' }}>{slide.kicker || 'VolunTrack for schools'}</p>
             <h3 className="font-bold" style={{ fontFamily: 'inherit', fontSize: '5.2cqw', color: '#fff', lineHeight: 1.1, marginTop: '1cqw' }}>{slide.title}</h3>
             <p style={{ fontSize: '2.3cqw', color: '#dcecdc', marginTop: '2.5cqw' }}>{slide.subtitle}</p>
             <div style={{ width: '9cqw', height: '0.6cqw', background: '#5fa062', marginTop: '3cqw' }} />

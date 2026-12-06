@@ -6,6 +6,8 @@
 // Pure, so the admin form and the routes check an event the same way.
 
 export const EVENT_MODES = ['in_person', 'online']
+// Who an event is for (#1189).
+export const EVENT_AUDIENCES = ['schools', 'orgs']
 export const EVENT_TIME_ZONES = [
   'America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix',
   'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu',
@@ -67,6 +69,9 @@ export function readEvent(body = {}) {
   const durationMinutes = Number(body.durationMinutes)
   if (!Number.isInteger(durationMinutes) || durationMinutes < 10 || durationMinutes > 480) return { error: 'The length must be between 10 minutes and 8 hours.' }
 
+  const audience = body.audience === undefined || body.audience === '' ? 'schools' : str(body.audience)
+  if (!EVENT_AUDIENCES.includes(audience)) return { error: 'Choose who the event is for.' }
+
   const mode = str(body.mode)
   if (!EVENT_MODES.includes(mode)) return { error: 'Choose in person or online.' }
   const place = str(body.place)
@@ -110,7 +115,7 @@ export function readEvent(body = {}) {
 
   return {
     event: {
-      title, startsAt, timeZone, durationMinutes, mode,
+      title, startsAt, timeZone, durationMinutes, mode, audience,
       place: place || null, agenda: agenda || null,
       offerCode: offerCode || null, offerText: offerText || null,
       rsvpUrl: rsvpUrl || null,
