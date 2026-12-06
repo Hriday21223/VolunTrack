@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { orgTabFromPath, orgPathFor } from '@/lib/dashboardTabs.js'
+import TabLink from '@/components/TabLink.jsx'
 import { Building2, UserPlus, School, Users, Receipt, Download, Eye, ClipboardList, UserCog, Megaphone, Handshake } from 'lucide-react'
 import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
@@ -178,24 +179,24 @@ export default function OrganizationDashboard() {
       }
       action={
         <div className="flex flex-wrap gap-2 md:hidden">
-          <button data-tour="org-schools-tab" onClick={() => setTab('schools')} className={`btn-sm ${tab === 'schools' ? 'btn-primary' : 'btn-ghost'}`}>
+          <TabLink data-tour="org-schools-tab" to={orgPathFor('schools')} onSelect={() => { setTab('schools') }} className={`btn-sm ${tab === 'schools' ? 'btn-primary' : 'btn-ghost'}`}>
             <School className="w-3.5 h-3.5 mr-1" />{' '}{tr('Schools')}
-          </button>
-          <button onClick={() => setTab('hours')} className={`btn-sm ${tab === 'hours' ? 'btn-primary' : 'btn-ghost'}`}>
+          </TabLink>
+          <TabLink to={orgPathFor('hours')} onSelect={() => { setTab('hours') }} className={`btn-sm ${tab === 'hours' ? 'btn-primary' : 'btn-ghost'}`}>
             <Download className="w-3.5 h-3.5 mr-1" />{' '}{tr('Hours')}
-          </button>
-          <button onClick={() => setTab('requirements')} className={`btn-sm ${tab === 'requirements' ? 'btn-primary' : 'btn-ghost'}`}>
+          </TabLink>
+          <TabLink to={orgPathFor('requirements')} onSelect={() => { setTab('requirements') }} className={`btn-sm ${tab === 'requirements' ? 'btn-primary' : 'btn-ghost'}`}>
             <ClipboardList className="w-3.5 h-3.5 mr-1" />{' '}{tr('Requirements')}
-          </button>
-          <button data-tour="org-partners-tab" onClick={() => setTab('partners')} className={`btn-sm ${tab === 'partners' ? 'btn-primary' : 'btn-ghost'}`}>
+          </TabLink>
+          <TabLink data-tour="org-partners-tab" to={orgPathFor('partners')} onSelect={() => { setTab('partners') }} className={`btn-sm ${tab === 'partners' ? 'btn-primary' : 'btn-ghost'}`}>
             <Handshake className="w-3.5 h-3.5 mr-1" />{' '}{tr('Partners')}
-          </button>
-          <button onClick={() => setTab('announcements')} className={`btn-sm ${tab === 'announcements' ? 'btn-primary' : 'btn-ghost'}`}>
+          </TabLink>
+          <TabLink to={orgPathFor('announcements')} onSelect={() => { setTab('announcements') }} className={`btn-sm ${tab === 'announcements' ? 'btn-primary' : 'btn-ghost'}`}>
             <Megaphone className="w-3.5 h-3.5 mr-1" />{' '}{tr('Announcements')}
-          </button>
-          <button data-tour="org-invites-tab" onClick={() => setTab('invites')} className={`btn-sm ${tab === 'invites' ? 'btn-primary' : 'btn-ghost'}`}>
+          </TabLink>
+          <TabLink data-tour="org-invites-tab" to={orgPathFor('invites')} onSelect={() => { setTab('invites') }} className={`btn-sm ${tab === 'invites' ? 'btn-primary' : 'btn-ghost'}`}>
             <UserPlus className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invites')}
-          </button>
+          </TabLink>
         </div>
       }
     >
