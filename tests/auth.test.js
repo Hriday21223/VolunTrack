@@ -8,6 +8,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-at-least-32
 const {
   hashPassword, verifyPassword, signToken, verifyToken,
   signTempToken, verifyTempToken, mfaRequiredForRole,
+  signKioskDeviceToken, verifyKioskDeviceToken, authenticate,
 } = await import('../server/auth.js')
 
 test('a password verifies against its own hash and nothing else', async () => {
@@ -63,4 +64,21 @@ test('passkeys: sign-in always offers "use a phone" (hybrid)', async () => {
   assert.deepEqual(withPhone(['usb']), ['usb', 'hybrid'])
   assert.equal(withPhone([]), undefined)
   assert.equal(withPhone(null), undefined)
+})
+
+// Kiosk on another device (#1197): the QR code's token runs one task's kiosk
+// and is never a sign-in.
+test('a kiosk device token verifies only as a kiosk token, never as a session', async () => {
+  const t = signKioskDeviceToken({ userId: 'usr_1', role: 'org', taskId: 'ptask_1', version: 2 }, 3600)
+  const p = verifyKioskDeviceToken(t)
+  assert.equal(p.sub, 'usr_1')
+  assert.equal(p.task, 'ptask_1')
+  assert.equal(p.v, 2)
+  assert.equal(p.purpose, 'task-kiosk')
+  const req = { headers: { authorization: `Bearer ${t}` } }
+  await authenticate(req, {}, () => {})
+  assert.equal(req.auth, null, 'authenticate() must ignore it')
+  assert.equal(verifyKioskDeviceToken(signToken({ id: 'usr_1', role: 'org', email: 'a@b.c' })), null, 'a session is not a kiosk token')
+  assert.equal(verifyKioskDeviceToken('nope'), null)
+  assert.equal(verifyKioskDeviceToken(signKioskDeviceToken({ userId: 'usr_1', role: 'org', taskId: 'ptask_1', version: 0 }, -10)), null, 'expired')
 })

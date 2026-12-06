@@ -10,6 +10,8 @@ import { GUIDES } from '../src/lib/guides.js'
 export const DISALLOWED_PATHS = [
   // Public but token-bearing / pure utility flows.
   '/forgot-password',
+  // A tablet running a task's kiosk from the organizer's QR (#1197).
+  '/kiosk-device/',
   '/school-chat',
   '/reset-password',
   '/reset-pin',

@@ -92,6 +92,24 @@ export function verifySchoolChatToken(token) {
   }
 }
 
+// Kiosk on another device (#1197): the organizer's QR code carries this, so a
+// tablet runs the check-in kiosk for one task without signing in. Not a
+// session: authenticate() ignores tokens with a `purpose`; only the kiosk
+// routes accept it, for that task, while its version matches
+// public_tasks.kiosk_device_version (Stop the other devices raises it).
+export function signKioskDeviceToken({ userId, role, taskId, version }, expiresInSeconds) {
+  return jwt.sign({ sub: userId, role, purpose: 'task-kiosk', task: taskId, v: version }, secret(), { expiresIn: expiresInSeconds })
+}
+
+export function verifyKioskDeviceToken(token) {
+  try {
+    const payload = jwt.verify(String(token || ''), secret())
+    return payload.purpose === 'task-kiosk' && payload.task && payload.sub ? payload : null
+  } catch {
+    return null
+  }
+}
+
 // Issued when a privileged account is past its MFA deadline but has no TOTP
 // configured. It is deliberately NOT a session: authenticate() rejects any
 // token carrying a `purpose`, so this only opens the two enrolment routes
