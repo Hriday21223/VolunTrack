@@ -4352,4 +4352,8 @@ export default {
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Ты отметился в {time}. Отметить уход можно через 10 минут после прихода, с {later}.",
   "Scan with your phone’s camera to check in or out, with or without an account.": "Отсканируй камерой телефона, чтобы отметить приход или уход, с аккаунтом или без.",
   "Signed in? A code then appears under your name here: type it on your phone.": "Вошёл в аккаунт? Под твоим именем здесь появится код: введи его на телефоне.",
+  "You’re checked in. Show this if staff ask.": "Ты отмечен. Покажи это, если попросят.",
+  "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "Уходя, отсканируй код на киоске ещё раз этим телефоном, чтобы отметить уход, или нажми своё имя на киоске и введи PIN.",
+  "Volunteer badge QR code": "QR-код значка волонтёра",
+  "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "Есть телефон? Отсканируй, чтобы получить значок волонтёра и отметить уход с телефона.",
 }

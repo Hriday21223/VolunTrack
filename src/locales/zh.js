@@ -4353,4 +4353,8 @@ export default {
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "你在 {time} 签到。签到 10 分钟后即可签退，从 {later} 起。",
   "Scan with your phone’s camera to check in or out, with or without an account.": "用手机相机扫描即可签到或签退，有没有账号都可以。",
   "Signed in? A code then appears under your name here: type it on your phone.": "已登录？你的名字下方会出现一个代码：请在手机上输入。",
+  "You’re checked in. Show this if staff ask.": "你已签到。工作人员询问时请出示。",
+  "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "离开时，用这部手机再扫一次自助机上的二维码签退，或在自助机上点你的名字并输入 PIN。",
+  "Volunteer badge QR code": "志愿者徽章二维码",
+  "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "有手机吗？扫描这里获取志愿者徽章，并可用手机签退。",
 }

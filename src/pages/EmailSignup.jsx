@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { Calendar, MapPin, Globe, CheckCircle2 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import GuestBadge from '@/components/GuestBadge.jsx'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
@@ -71,7 +72,7 @@ export default function EmailSignup() {
               <Card><p>{tr('This event is over.')}</p></Card>
             ) : data.confirmed && data.badge ? (
               <>
-                <Badge name={data.name} title={ev.title} badge={data.badge} />
+                <GuestBadge name={data.name} title={ev.title} url={data.badge.url} note={tr('Your spot is held. Show this at check-in.')} />
                 <button type="button" className="btn-ghost w-full text-sm" onClick={() => { if (window.confirm(tr('Give up your spot?'))) act('cancel') }} disabled={busy}>{tr('Cancel my spot')}</button>
               </>
             ) : (
@@ -91,28 +92,5 @@ export default function EmailSignup() {
       </main>
       <Footer />
     </div>
-  )
-}
-
-function Badge({ name, title, badge }) {
-  const canvas = useRef(null)
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(id)
-  }, [])
-  useEffect(() => {
-    if (canvas.current) QRCode.toCanvas(canvas.current, badge.url, { width: 200, margin: 1, color: { dark: '#0f2a1a', light: '#ffffff' } }).catch(() => {})
-  }, [badge.url])
-  return (
-    <Card className="relative overflow-hidden text-center bg-brand-700 text-white">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0 badge-shine" />
-      <p className="text-xs uppercase tracking-widest opacity-80">{tr('Volunteer badge')}</p>
-      <p className="mt-1 text-2xl font-bold">{name}</p>
-      <p className="text-sm opacity-90">{title}</p>
-      <div className="mt-4 inline-block rounded-xl bg-white p-2"><canvas ref={canvas} aria-label={tr('Check-in QR code')} /></div>
-      <p className="mt-3 inline-flex items-center gap-1 text-sm"><CheckCircle2 className="w-4 h-4" aria-hidden="true" />{tr('Your spot is held. Show this at check-in.')}</p>
-      <p className="mt-1 font-mono text-lg tabular-nums">{now.toLocaleTimeString()}</p>
-    </Card>
   )
 }

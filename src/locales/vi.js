@@ -4353,4 +4353,8 @@ export default {
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Bạn đã điểm danh lúc {time}. Bạn có thể điểm danh ra sau khi điểm danh vào 10 phút, từ {later}.",
   "Scan with your phone’s camera to check in or out, with or without an account.": "Quét bằng camera điện thoại để điểm danh vào hoặc ra, có hay không có tài khoản đều được.",
   "Signed in? A code then appears under your name here: type it on your phone.": "Đã đăng nhập? Một mã sẽ hiện dưới tên bạn ở đây: hãy nhập mã đó trên điện thoại.",
+  "You’re checked in. Show this if staff ask.": "Bạn đã điểm danh. Hãy đưa ra nếu nhân viên hỏi.",
+  "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "Khi về, hãy quét lại mã trên kiosk bằng điện thoại này để điểm danh ra, hoặc chạm vào tên bạn trên kiosk và nhập mã PIN.",
+  "Volunteer badge QR code": "Mã QR thẻ tình nguyện viên",
+  "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "Có điện thoại? Quét mã này để nhận thẻ tình nguyện viên và điểm danh ra trên điện thoại.",
 }

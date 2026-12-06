@@ -8,6 +8,10 @@
 // (prefilled with the times recorded here) emails the certificate and the
 // signed service record. Rows are deleted 30 days after the event.
 //
+// Their volunteer badge (badge_code, the same /badge/<code> staff page as
+// sign-ups without an account) shows on the phone that checked in, or on a
+// phone that scans the code the kiosk shows after checking in.
+//
 // Checking out: the kiosk shows a 6-digit PIN once (hashed like kiosk PINs,
 // 5 wrong tries lock it until the organizer unlocks it); a phone keeps a
 // random token (only its sha256 is stored) and checks out by scanning again.
@@ -20,6 +24,7 @@ import crypto from 'crypto'
 import { getPool, query } from './db.js'
 import { uid, generateToken } from './ids.js'
 import { SPOTS_USED_SQL } from './spots.js'
+import { newBadgeCode } from './badge.js'
 
 export const QUICK_MAX_FAILS = 5
 export const QUICK_CHECKOUT_AFTER_MS = 10 * 60 * 1000
@@ -56,7 +61,7 @@ export async function quickWalkIn(taskId, { name, email, language = null }) {
   try {
     await client.query('BEGIN')
     const { rows } = await client.query(
-      `SELECT t.id, t.status, t.slots_total, t.allow_walkins, t.min_age, t.young_need_parent, t.waiver_text, t.is_online,
+      `SELECT t.id, t.title, t.status, t.slots_total, t.allow_walkins, t.min_age, t.young_need_parent, t.waiver_text, t.is_online,
               t.date BETWEEN CURRENT_DATE - 1 AND CURRENT_DATE + 1 AS today,
               EXISTS (SELECT 1 FROM public_task_shifts sh WHERE sh.task_id = t.id) AS has_shifts,
               (SELECT posting_suspended_at IS NOT NULL FROM users WHERE id = t.created_by) AS host_suspended
@@ -95,18 +100,19 @@ export async function quickWalkIn(taskId, { name, email, language = null }) {
             SET name = CASE WHEN confirmed_at IS NOT NULL AND cancelled_at IS NULL THEN name ELSE $2 END,
                 confirmed_at = CASE WHEN confirmed_at IS NOT NULL AND cancelled_at IS NULL THEN confirmed_at ELSE now() END,
                 cancelled_at = NULL, walk_in = true, checked_in_at = now(), checked_out_at = NULL,
-                kiosk_pin_hash = $3, kiosk_pin_fails = 0, phone_token_hash = $4, language = COALESCE($5, language)
-          WHERE id = $1 RETURNING name, checked_in_at`,
-        [id, name, quickPinHash(id, pin), sha256(token), language],
+                kiosk_pin_hash = $3, kiosk_pin_fails = 0, phone_token_hash = $4, language = COALESCE($5, language),
+                badge_code = COALESCE(badge_code, $6)
+          WHERE id = $1 RETURNING name, checked_in_at, badge_code`,
+        [id, name, quickPinHash(id, pin), sha256(token), language, newBadgeCode()],
       )
       : await client.query(
         `INSERT INTO public_task_email_signups
-           (id, task_id, name, email, language, token_hash, confirmed_at, walk_in, checked_in_at, kiosk_pin_hash, phone_token_hash)
-         VALUES ($1, $2, $3, $4, $5, $6, now(), true, now(), $7, $8) RETURNING name, checked_in_at`,
-        [id, t.id, name, email, language, sha256(generateToken()), quickPinHash(id, pin), sha256(token)],
+           (id, task_id, name, email, language, token_hash, confirmed_at, walk_in, checked_in_at, kiosk_pin_hash, phone_token_hash, badge_code)
+         VALUES ($1, $2, $3, $4, $5, $6, now(), true, now(), $7, $8, $9) RETURNING name, checked_in_at, badge_code`,
+        [id, t.id, name, email, language, sha256(generateToken()), quickPinHash(id, pin), sha256(token), newBadgeCode()],
       )
     await client.query('COMMIT')
-    return { ok: true, signupId: id, name: saved[0].name, pin, token, checkedInAt: saved[0].checked_in_at }
+    return { ok: true, signupId: id, name: saved[0].name, pin, token, checkedInAt: saved[0].checked_in_at, badgeCode: saved[0].badge_code, title: t.title }
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {})
     throw error
@@ -165,6 +171,19 @@ export async function quickPhoneCheckout(taskId, token) {
   )
   if (!rows[0]) return { status: 404, body: { error: 'We couldn’t find your check-in. Check out on the kiosk with your PIN.' } }
   return checkOut(rows[0])
+}
+
+/** The phone's own check-in, from its token: { name, title, checkedInAt, checkedOutAt, badgeCode } or null. */
+export async function quickMe(taskId, token) {
+  if (!TOKEN_RE.test(String(token || ''))) return null
+  const { rows } = await query(
+    `SELECT es.name, es.checked_in_at, es.checked_out_at, es.badge_code, t.title
+       FROM public_task_email_signups es JOIN public_tasks t ON t.id = es.task_id
+      WHERE es.task_id = $1 AND es.phone_token_hash = $2 AND es.confirmed_at IS NOT NULL AND es.cancelled_at IS NULL`,
+    [taskId, sha256(token)],
+  )
+  const r = rows[0]
+  return r ? { name: r.name, title: r.title, checkedInAt: r.checked_in_at, checkedOutAt: r.checked_out_at, badgeCode: r.badge_code } : null
 }
 
 /** Walk-ins without an account for the kiosk's list and the QR screen. */
