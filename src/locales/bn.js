@@ -4350,4 +4350,5 @@ export default {
   "Fix email": "ইমেল ঠিক করো",
   "Walk-in · checked in {from} and out {to}": "সাইন-আপ ছাড়া এসেছে · {from}-এ এসেছে, {to}-এ গেছে",
   "Walk-in · checked in {from}, not out yet": "সাইন-আপ ছাড়া এসেছে · {from}-এ এসেছে, এখনও যায়নি",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "তুমি {time}-এ চেক-ইন করেছ। চেক-ইনের ১০ মিনিট পরে, {later} থেকে, চেক-আউট করতে পারবে।",
 }

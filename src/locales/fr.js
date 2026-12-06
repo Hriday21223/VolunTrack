@@ -4350,4 +4350,5 @@ export default {
   "Fix email": "Corriger l’e-mail",
   "Walk-in · checked in {from} and out {to}": "Sans inscription · arrivé {from}, parti {to}",
   "Walk-in · checked in {from}, not out yet": "Sans inscription · arrivé {from}, pas encore parti",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Tu as pointé à {time}. Tu peux pointer ton départ 10 minutes après ton arrivée, à partir de {later}.",
 }

@@ -4351,4 +4351,5 @@ export default {
   "Fix email": "修改邮箱",
   "Walk-in · checked in {from} and out {to}": "现场加入 · {from} 签到，{to} 签退",
   "Walk-in · checked in {from}, not out yet": "现场加入 · {from} 签到，尚未签退",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "你在 {time} 签到。签到 10 分钟后即可签退，从 {later} 起。",
 }

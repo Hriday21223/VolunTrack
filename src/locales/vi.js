@@ -4351,4 +4351,5 @@ export default {
   "Fix email": "Sửa email",
   "Walk-in · checked in {from} and out {to}": "Đến không đăng ký · vào {from}, ra {to}",
   "Walk-in · checked in {from}, not out yet": "Đến không đăng ký · vào {from}, chưa ra",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Bạn đã điểm danh lúc {time}. Bạn có thể điểm danh ra sau khi điểm danh vào 10 phút, từ {later}.",
 }

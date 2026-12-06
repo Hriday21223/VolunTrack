@@ -4350,4 +4350,5 @@ export default {
   "Fix email": "Исправить почту",
   "Walk-in · checked in {from} and out {to}": "Без записи · пришёл {from}, ушёл {to}",
   "Walk-in · checked in {from}, not out yet": "Без записи · пришёл {from}, ещё не ушёл",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Ты отметился в {time}. Отметить уход можно через 10 минут после прихода, с {later}.",
 }

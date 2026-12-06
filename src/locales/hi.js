@@ -4350,4 +4350,5 @@ export default {
   "Fix email": "ईमेल ठीक करें",
   "Walk-in · checked in {from} and out {to}": "बिना साइन-अप आए · {from} पर आए, {to} पर गए",
   "Walk-in · checked in {from}, not out yet": "बिना साइन-अप आए · {from} पर आए, अभी गए नहीं",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "आपने {time} पर चेक-इन किया। चेक-इन के 10 मिनट बाद, {later} से, आप चेक-आउट कर सकते हैं।",
 }

@@ -141,6 +141,8 @@ export default function Kiosk({ device = false }) {
       const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/kiosk/${person.signupId}`, { method: 'POST', headers: headers(), body: JSON.stringify({ pin: value, ...extra }) })
       const body = await res.json().catch(() => ({}))
       showJob = res.ok && body.state === 'checked_in' && hasJobs(body.jobs)
+      // "You can check out from …" needs time to read.
+      if (res.ok && body.tooSoon) showJob = true
       setResult(res.ok ? { ok: true, ...body } : { ok: false, message: body.error || tr('Something went wrong.') })
     } catch { setResult({ ok: false, message: tr('Couldn’t reach VolunTrack. Check the internet connection.') }) }
     setPin('')
@@ -359,7 +361,7 @@ export default function Kiosk({ device = false }) {
                   <>
                     {result.state === 'checked_out' ? <LogOut className="w-12 h-12 mx-auto text-emerald-400" /> : <CheckCircle className="w-12 h-12 mx-auto text-emerald-400" />}
                     <p className="text-xl font-semibold mt-3">
-                      {result.state === 'checked_in' ? (result.tooSoon ? tr('You’re checked in. Come back when you leave.') : tr('Welcome, {name}! You’re checked in.', { name: who.name }))
+                      {result.state === 'checked_in' ? (result.tooSoon ? tr('You checked in at {time}. You can check out 10 minutes after checking in, from {later}.', { time: clock(result.checkedInAt), later: clock(new Date(new Date(result.checkedInAt).getTime() + 10 * 60000).toISOString()) }) : tr('Welcome, {name}! You’re checked in.', { name: who.name }))
                         : result.state === 'checked_out' ? (result.leftEarly
                           ? tr('Thanks, {name}! You stayed {stayed} of {minimum} minutes, so the organizer will review your hours.', { name: who.name, stayed: result.leftEarly.stayed, minimum: result.leftEarly.minimum })
                           : tr('Thanks, {name}! {n} hours sent to the organizer to sign.', { name: who.name, n: result.hours }))

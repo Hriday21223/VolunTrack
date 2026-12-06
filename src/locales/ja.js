@@ -4350,4 +4350,5 @@ export default {
   "Fix email": "メールを修正",
   "Walk-in · checked in {from} and out {to}": "当日参加 · {from}に到着、{to}に退出",
   "Walk-in · checked in {from}, not out yet": "当日参加 · {from}に到着、まだ退出していません",
+  "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "{time}にチェックインしました。チェックアウトはチェックインの10分後、{later}からできます。",
 }
