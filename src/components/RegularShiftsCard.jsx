@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarClock, Check, Plus, Trash2, X } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import Card from '@/components/Card.jsx'
@@ -16,7 +16,6 @@ const blank = { activity: '', category: ACTIVITY_CATEGORIES[0], orgName: '', loc
 // clutter for everyone else. The way in is the "Add a regular shift" link on
 // Log Hours, which opens /?addShift=1 with the form open.
 export default function RegularShiftsCard({ logs }) {
-  const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const wantsAdd = params.get('addShift') === '1'
   const [shifts, setShifts] = useState(null)
@@ -89,9 +88,9 @@ export default function RegularShiftsCard({ logs }) {
             <strong>{shift.activity}</strong> · {shift.startTime}–{shift.endTime} ({shiftHours(shift)}h)
           </p>
           <div className="flex gap-2 mt-2">
-            <button type="button" className="btn-primary btn-sm" onClick={() => nav(`/log?shift=${encodeURIComponent(shift.id)}&date=${date}`)}>
+            <Link className="btn-primary btn-sm" to={`/log?shift=${encodeURIComponent(shift.id)}&date=${date}`}>
               <Check className="w-3.5 h-3.5 mr-1" />{tr('Yes, log it')}
-            </button>
+            </Link>
             <button type="button" className="btn-ghost btn-sm" onClick={() => skip(shift, date)}>
               <X className="w-3.5 h-3.5 mr-1" />{tr('I didn’t go')}
             </button>

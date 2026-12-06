@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import SkillsPicker from '@/components/SkillsPicker.jsx'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Save, Trash2, Upload, Mail, User, ShieldCheck, Building2, Phone, MapPin, ClipboardList, FileSignature, ExternalLink, Copy, Send, X, Repeat } from 'lucide-react'
 import { useData } from '@/hooks/useData.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
@@ -111,7 +111,6 @@ export default function LogHours({ editId, onCloseEdit }) {
   const { logs, addLog, editLog, removeLog } = useData()
   const { user } = useAuth()
   const parentEmails = useLinkedParentEmails(user)
-  const nav = useNavigate()
   const [form, setForm] = useState(blank())
   // Can VolunTrack text the supervisor too (#609)?
   const [canText, setCanText] = useState(false)
@@ -510,7 +509,7 @@ export default function LogHours({ editId, onCloseEdit }) {
             <p className="text-sm text-earth-500 flex items-center gap-1.5">
               <Repeat className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{tr('Volunteer the same time every week?')}{' '}
-                <button type="button" className="font-medium text-brand-700 dark:text-brand-300 hover:underline" onClick={() => nav('/?addShift=1')}>{tr('Add a regular shift')}</button>
+                <Link className="font-medium text-brand-700 dark:text-brand-300 hover:underline" to="/?addShift=1">{tr('Add a regular shift')}</Link>
               </span>
             </p>
           )}
@@ -983,13 +982,9 @@ export default function LogHours({ editId, onCloseEdit }) {
                 <Trash2 className="w-4 h-4" />{' '}{tr('Delete this entry')}
               </button>
             )}
-            <button
-              type="button"
-              className="btn-ghost w-full mt-2"
-              onClick={() => nav('/calendar')}
-            >
+            <Link className="btn-ghost w-full mt-2" to="/calendar">
               {tr('View all entries')}
-            </button>
+            </Link>
           </Card>
         </div>
       </form>

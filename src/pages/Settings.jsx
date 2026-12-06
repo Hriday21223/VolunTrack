@@ -1030,9 +1030,9 @@ export default function Settings() {
                   {pwBusy ? tr('Updating…') : tr('Update password')}
                 </button>
                 {/* The reset signs them out everywhere once it's done (#831). */}
-                <button type="button" className="text-sm text-brand-700 dark:text-brand-300 hover:underline" onClick={() => nav(`/forgot-password${user?.email ? `?email=${encodeURIComponent(user.email)}` : ''}`)}>
+                <Link className="text-sm text-brand-700 dark:text-brand-300 hover:underline" to={`/forgot-password${user?.email ? `?email=${encodeURIComponent(user.email)}` : ''}`}>
                   {tr('Forgot your current password? Reset it by email')}
-                </button>
+                </Link>
               </div>
             </form>
           </Card>

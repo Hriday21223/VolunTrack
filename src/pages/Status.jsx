@@ -65,7 +65,6 @@ export default function Status() {
   const navigate = useNavigate()
   const requestedTab = (tabParam || DEFAULT_TAB).toLowerCase()
   const statusTab = TABS.includes(requestedTab) ? requestedTab : DEFAULT_TAB
-  const setStatusTab = (tab) => navigate(tabPath(tab))
 
   // Canonical follows the tab that's actually showing — otherwise all three
   // URLs would claim to be /status and the tabs would read as duplicates.
@@ -366,18 +365,18 @@ export default function Status() {
         </Card>
 
         <div className="flex gap-1 mb-6 bg-white/40 dark:bg-[#0f1813]/60 p-1 rounded-xl border border-earth-200 dark:border-earth-700">
-          <button onClick={() => setStatusTab('overview')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${statusTab === 'overview' ? 'bg-brand-500 text-white shadow-sm' : 'text-earth-500 dark:text-earth-400 hover:text-earth-700 dark:hover:text-earth-200'}`}>
+          <Link to={tabPath('overview')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${statusTab === 'overview' ? 'bg-brand-500 text-white shadow-sm' : 'text-earth-500 dark:text-earth-400 hover:text-earth-700 dark:hover:text-earth-200'}`}>
             <Server className="w-4 h-4" /> Overview
-          </button>
-          <button onClick={() => setStatusTab('incidents')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all relative ${statusTab === 'incidents' ? 'bg-brand-500 text-white shadow-sm' : 'text-earth-500 dark:text-earth-400 hover:text-earth-700 dark:hover:text-earth-200'}`}>
+          </Link>
+          <Link to={tabPath('incidents')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all relative ${statusTab === 'incidents' ? 'bg-brand-500 text-white shadow-sm' : 'text-earth-500 dark:text-earth-400 hover:text-earth-700 dark:hover:text-earth-200'}`}>
             <AlertTriangle className="w-4 h-4" /> Incidents
             {active.length > 0 && (
               <span className="w-4 h-4 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{active.length > 9 ? '9+' : active.length}</span>
             )}
-          </button>
-          <button onClick={() => setStatusTab('system')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${statusTab === 'system' ? 'bg-brand-500 text-white shadow-sm' : 'text-earth-500 dark:text-earth-400 hover:text-earth-700 dark:hover:text-earth-200'}`}>
+          </Link>
+          <Link to={tabPath('system')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${statusTab === 'system' ? 'bg-brand-500 text-white shadow-sm' : 'text-earth-500 dark:text-earth-400 hover:text-earth-700 dark:hover:text-earth-200'}`}>
             <List className="w-4 h-4" /> System
-          </button>
+          </Link>
         </div>
 
         {statusTab === 'overview' && (

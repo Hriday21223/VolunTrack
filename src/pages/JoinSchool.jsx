@@ -1,6 +1,6 @@
 import GradePicker, { joinExtras } from '@/components/GradePicker.jsx'
 import { useEffect, useState } from 'react'
-import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useParams, useLocation } from 'react-router-dom'
 import { School, Loader2, CheckCircle2, ArrowRight, Clock } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import Footer from '@/components/Footer.jsx'
@@ -19,7 +19,6 @@ export default function JoinSchool() {
   const code = rawCode.trim().toLowerCase()
   const { user, refreshUser } = useAuth()
   const loc = useLocation()
-  const nav = useNavigate()
   const [school, setSchool] = useState(null) // { id, name }
   const [lookup, setLookup] = useState('loading') // loading | found | missing | error
   // idle | busy | linked | transfer | error
@@ -130,7 +129,7 @@ export default function JoinSchool() {
           <h1 className="mt-3 text-2xl font-bold">{tr("You're in {school}", { school: school.name })}</h1>
           <p className="mt-2 text-earth-500 dark:text-earth-400">{tr('Hours you log now go to {school} for approval.', { school: school.name })}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button type="button" className="btn-primary" onClick={() => nav('/log')}>{tr('Log hours')}</button>
+            <Link className="btn-primary" to="/log">{tr('Log hours')}</Link>
             <Link to="/" className="btn-ghost">{tr('Go to my dashboard')}</Link>
           </div>
         </>
