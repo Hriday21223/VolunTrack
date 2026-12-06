@@ -4352,4 +4352,8 @@ export default {
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "তুমি {time}-এ চেক-ইন করেছ। চেক-ইনের ১০ মিনিট পরে, {later} থেকে, চেক-আউট করতে পারবে।",
   "Scan with your phone’s camera to check in or out, with or without an account.": "চেক-ইন বা চেক-আউট করতে ফোনের ক্যামেরা দিয়ে স্ক্যান করো, অ্যাকাউন্ট থাকুক বা না থাকুক।",
   "Signed in? A code then appears under your name here: type it on your phone.": "সাইন ইন করা আছে? এখানে তোমার নামের নিচে একটি কোড আসবে: সেটি ফোনে লেখো।",
+  "You’re checked in. Show this if staff ask.": "তোমার চেক-ইন হয়ে গেছে। কর্মীরা চাইলে এটি দেখাও।",
+  "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "যাওয়ার সময় এই ফোন দিয়ে কিয়স্কের কোডটি আবার স্ক্যান করো, অথবা কিয়স্কে তোমার নাম চেপে PIN লেখো।",
+  "Volunteer badge QR code": "স্বেচ্ছাসেবক ব্যাজের QR কোড",
+  "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "ফোন আছে? স্বেচ্ছাসেবক ব্যাজ পেতে আর ফোন থেকে চেক-আউট করতে এটি স্ক্যান করো।",
 }

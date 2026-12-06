@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { CheckCircle, LogIn, LogOut, UserCheck } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import { isNativeApp } from '@/lib/platform.js'
+import GuestBadge from '@/components/GuestBadge.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The phone keeps its check-in (token, name) per task, to check out later.
 const KEY = 'voluntrack:quick-checkin'
 const read = (taskId) => { try { return JSON.parse(localStorage.getItem(`${KEY}:${taskId}`) || 'null') } catch { return null } }
 const save = (taskId, v) => { try { if (v) localStorage.setItem(`${KEY}:${taskId}`, JSON.stringify(v)); else localStorage.removeItem(`${KEY}:${taskId}`) } catch { /* ignore */ } }
+const SITE = (isNativeApp && import.meta.env.VITE_SITE_URL) || window.location.origin
 const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 async function post(path, body) {
@@ -25,8 +28,11 @@ export default function QuickCheckIn() {
   const [params] = useSearchParams()
   const loc = useLocation()
   const code = params.get('c') || ''
+  // A phone that scanned the code the kiosk showed after checking in brings
+  // the check-in’s token in the hash: read once, then dropped.
+  const [handoff] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('t'))
   const [mine, setMine] = useState(() => read(taskId))
-  const [step, setStep] = useState(mine ? 'checkout' : 'choose')
+  const [step, setStep] = useState(handoff ? 'loading' : mine ? (code ? 'checkout' : 'badge') : 'choose')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [adult, setAdult] = useState(false)
@@ -34,12 +40,30 @@ export default function QuickCheckIn() {
   const [error, setError] = useState('')
   const [done, setDone] = useState(null)
 
+  useEffect(() => {
+    if (!handoff) return
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    post(`${encodeURIComponent(taskId)}/quick-me`, { token: handoff })
+      .then((d) => {
+        const v = { token: handoff, name: d.name, title: d.title, checkedInAt: d.checkedInAt, badgeCode: d.badgeCode }
+        if (d.checkedOutAt) { save(taskId, null); setDone({ state: 'done', name: d.name }); return }
+        save(taskId, v); setMine(v); setStep('badge')
+      })
+      .catch((err) => { setError(err.message); setStep('choose') })
+  }, [handoff, taskId])
+
+  const badge = mine?.badgeCode && (
+    <div className="mt-6">
+      <GuestBadge name={mine.name} title={mine.title} url={`${SITE}/badge/${mine.badgeCode}`} note={tr('You’re checked in. Show this if staff ask.')} />
+    </div>
+  )
+
   const checkIn = async (e) => {
     e.preventDefault()
     setBusy(true); setError('')
     try {
       const d = await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult })
-      const v = { token: d.token, name: d.name, checkedInAt: d.checkedInAt }
+      const v = { token: d.token, name: d.name, title: d.title, checkedInAt: d.checkedInAt, badgeCode: d.badgeCode }
       save(taskId, v); setMine(v)
       setDone({ state: 'checked_in', name: d.name, pin: d.pin, at: d.checkedInAt })
     } catch (err) { setError(err.message) } finally { setBusy(false) }
@@ -80,11 +104,25 @@ export default function QuickCheckIn() {
                 <p className="mt-2 text-sm text-white/80">{tr('Or tap your name on the kiosk and type this PIN.')}</p>
               </div>
             )}
+            {badge}
           </>
         )}
         {(done.state === 'checked_out' || done.state === 'done') && (
           <p className="text-white/70 mt-3">{tr('Once the organizer approves your hours, we email you a signed certificate.')}</p>
         )}
+      </div>,
+    )
+  }
+
+  if (step === 'loading') return shell(<p className="text-center text-white/70">{tr('Loading…')}</p>)
+
+  // Their badge, between scans (no code in the address).
+  if (step === 'badge') {
+    return shell(
+      <div className="text-center">
+        <h1 className="text-2xl font-bold">{tr('Hi, {name}!', { name: mine.name })}</h1>
+        <p className="text-white/70 mt-2">{tr('When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.')}</p>
+        {badge}
       </div>,
     )
   }
@@ -100,6 +138,7 @@ export default function QuickCheckIn() {
           {busy ? tr('Checking out…') : tr('Check me out')}
         </button>
         <button type="button" className="mt-4 text-white/60 underline" onClick={() => { save(taskId, null); setMine(null); setStep('choose') }}>{tr('Not you? Check in someone else')}</button>
+        {badge}
       </div>,
     )
   }

@@ -4352,4 +4352,8 @@ export default {
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "سجّلت حضورك الساعة {time}. يمكنك تسجيل الخروج بعد 10 دقائق من تسجيل الحضور، ابتداءً من {later}.",
   "Scan with your phone’s camera to check in or out, with or without an account.": "امسح بكاميرا هاتفك لتسجيل الحضور أو الخروج، سواء كان لديك حساب أم لا.",
   "Signed in? A code then appears under your name here: type it on your phone.": "مسجّل الدخول؟ سيظهر رمز تحت اسمك هنا: اكتبه على هاتفك.",
+  "You’re checked in. Show this if staff ask.": "تم تسجيل حضورك. اعرض هذا إذا طلب الفريق.",
+  "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "عند المغادرة، امسح رمز الكشك مرة أخرى بهذا الهاتف لتسجيل خروجك، أو اضغط اسمك على الكشك واكتب رقمك السري.",
+  "Volunteer badge QR code": "رمز QR لشارة المتطوع",
+  "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "معك هاتف؟ امسح هذا لتحصل على شارة المتطوع وتسجّل خروجك من هاتفك.",
 }

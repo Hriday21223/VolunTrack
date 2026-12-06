@@ -4352,4 +4352,8 @@ export default {
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "{time}にチェックインしました。チェックアウトはチェックインの10分後、{later}からできます。",
   "Scan with your phone’s camera to check in or out, with or without an account.": "スマホのカメラで読み取ると、チェックインやチェックアウトができます。アカウントがなくても大丈夫です。",
   "Signed in? A code then appears under your name here: type it on your phone.": "ログインしている場合は、ここで名前の下にコードが表示されます。そのコードをスマホに入力してください。",
+  "You’re checked in. Show this if staff ask.": "チェックイン済みです。スタッフに求められたら見せてください。",
+  "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "帰るときは、このスマホでキオスクのコードをもう一度読み取るか、キオスクで名前をタップしてPINを入力するとチェックアウトできます。",
+  "Volunteer badge QR code": "ボランティアバッジのQRコード",
+  "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "スマホをお持ちですか？これを読み取るとボランティアバッジを受け取れ、スマホからチェックアウトできます。",
 }

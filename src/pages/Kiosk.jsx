@@ -72,6 +72,21 @@ function KioskQr({ taskId }) {
   )
 }
 
+// After a walk-in without an account checks in here (#1199): their phone
+// scans this to get their volunteer badge and check out from the phone.
+function HandoffQr({ taskId, token }) {
+  const canvas = useRef(null)
+  useEffect(() => {
+    if (canvas.current) QRCode.toCanvas(canvas.current, `${SITE}/checkin/${taskId}#t=${token}`, { width: 180, margin: 2 }, () => {})
+  }, [taskId, token])
+  return (
+    <div className="mt-4 rounded-xl bg-white/10 p-3">
+      <canvas ref={canvas} className="mx-auto rounded-lg bg-white" aria-label={tr('Volunteer badge QR code')} />
+      <p className="mt-2 text-sm text-white/80">{tr('Got a phone? Scan this to get your volunteer badge and check out from your phone.')}</p>
+    </div>
+  )
+}
+
 function Keypad({ length, value, onChange, onDone }) {
   const press = (d) => { if (value.length < length) { const v = value + d; onChange(v); if (v.length === length) onDone?.(v) } }
   return (
@@ -281,6 +296,7 @@ export default function Kiosk({ device = false }) {
                       <p className="mt-2 text-sm text-white/80">{tr('Remember it. When you leave, tap your name here and type this PIN to check out.')}</p>
                     </div>
                   )}
+                  {walkInResult.guest && walkInResult.token && <HandoffQr taskId={taskId} token={walkInResult.token} />}
                   <CheckinJob jobs={walkInResult.jobs} />
                   {walkInResult.pin && (
                     <button type="button" className="mt-5 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold" onClick={closeWalkIn}>{tr('I’ll remember it')}</button>

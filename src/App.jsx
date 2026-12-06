@@ -116,7 +116,8 @@ function Protected({ children, roles }) {
 // not signed in, a choice to sign in or check in with just a name and email.
 function CheckInGate() {
   const { user } = useAuth()
-  if (!user) return <QuickCheckIn />
+  // #t=: a walk-in's phone picking up their badge from the kiosk.
+  if (!user || window.location.hash.startsWith('#t=')) return <QuickCheckIn />
   return <Protected roles={ROUTE_ROLES['/checkin']}><CheckIn /></Protected>
 }
 

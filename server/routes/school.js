@@ -10,7 +10,7 @@ import { uid, generateToken } from '../ids.js'
 import { loadBadge } from '../badge.js'
 import { registerTaskJobRoutes, checkinJobs } from '../taskJobs.js'
 import { joinAsWalkIn } from '../walkIns.js'
-import { readQuickWalkIn, quickWalkIn, quickKioskPin, quickPhoneCheckout, quickWalkInsFor, quickHours } from '../quickWalkIns.js'
+import { readQuickWalkIn, quickWalkIn, quickKioskPin, quickPhoneCheckout, quickWalkInsFor, quickHours, quickMe } from '../quickWalkIns.js'
 import { impactFor, PERIODS, rangeFromQuery } from '../impact.js'
 import { activeOrgChallenge, scoreboard as orgScoreboard } from '../orgChallenge.js'
 import { listRecipients, addRecipient, removeRecipient, RecipientError } from '../impactEmail.js'
@@ -4609,7 +4609,7 @@ router.get('/badge/:code', badgeLimiter, requireDb, async (req, res) => {
       // A badge from a sign-up without an account: confirmed is "approved".
       const { rows: es } = await query(
         `SELECT CASE WHEN es.confirmed_at IS NOT NULL AND es.cancelled_at IS NULL THEN 'approved' ELSE 'pending' END AS status,
-                NULL AS checked_in_at, es.name,
+                es.checked_in_at, es.name,
                 t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.creator_name, t.status AS task_status,
                 t.date < CURRENT_DATE - 1 AS past
            FROM public_task_email_signups es JOIN public_tasks t ON t.id = es.task_id
@@ -9380,7 +9380,8 @@ router.post('/public-tasks/:id/kiosk-quick', limiter, requireDb, kioskDevice, re
     if (refuseTaskAccess(res, await canManageTask(req.params.id, req.auth.sub), "Only the task's organizer or a co-host can open the kiosk.")) return
     const r = await quickWalkIn(req.params.id, { ...input, language: requestLang(req) })
     if (!r.ok) return res.status(r.status).json({ error: r.error })
-    return res.json({ name: kioskName(r.name), pin: r.pin, checkedInAt: r.checkedInAt, guest: true })
+    // The token goes into the QR the kiosk shows, so their phone gets the badge.
+    return res.json({ name: kioskName(r.name), pin: r.pin, checkedInAt: r.checkedInAt, guest: true, token: r.token })
   } catch (error) {
     console.error('kiosk quick walk-in failed:', error)
     return res.status(500).json({ error: 'Could not check you in.' })
@@ -9411,10 +9412,22 @@ router.post('/public-tasks/:id/quick-checkin', limiter, requireDb, async (req, r
     if (!task) return
     const r = await quickWalkIn(task.id, { ...input, language: requestLang(req) })
     if (!r.ok) return res.status(r.status).json({ error: r.error })
-    return res.json({ name: r.name, pin: r.pin, token: r.token, checkedInAt: r.checkedInAt })
+    return res.json({ name: r.name, pin: r.pin, token: r.token, checkedInAt: r.checkedInAt, badgeCode: r.badgeCode, title: r.title })
   } catch (error) {
     console.error('quick check-in failed:', error)
     return res.status(500).json({ error: 'Could not check you in.' })
+  }
+})
+// POST /public-tasks/:id/quick-me { token } — the phone's own check-in and
+// badge (a phone that scanned the code the kiosk showed after checking in).
+router.post('/public-tasks/:id/quick-me', limiter, requireDb, async (req, res) => {
+  try {
+    const me = await quickMe(req.params.id, req.body?.token)
+    if (!me) return res.status(404).json({ error: 'We couldn’t find your check-in.' })
+    return res.json(me)
+  } catch (error) {
+    console.error('quick check-in read failed:', error)
+    return res.status(500).json({ error: 'Could not load your check-in.' })
   }
 })
 router.post('/public-tasks/:id/quick-checkout', limiter, requireDb, async (req, res) => {

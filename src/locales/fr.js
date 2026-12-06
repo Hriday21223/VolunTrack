@@ -4352,4 +4352,8 @@ export default {
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Tu as pointé à {time}. Tu peux pointer ton départ 10 minutes après ton arrivée, à partir de {later}.",
   "Scan with your phone’s camera to check in or out, with or without an account.": "Scanne avec l’appareil photo de ton téléphone pour pointer ton arrivée ou ton départ, avec ou sans compte.",
   "Signed in? A code then appears under your name here: type it on your phone.": "Connecté ? Un code apparaît alors sous ton nom ici : tape-le sur ton téléphone.",
+  "You’re checked in. Show this if staff ask.": "Ton arrivée est pointée. Montre ceci si l’équipe le demande.",
+  "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "En partant, scanne à nouveau le code de la borne avec ce téléphone pour pointer ton départ, ou appuie sur ton nom sur la borne et tape ton PIN.",
+  "Volunteer badge QR code": "Code QR du badge de bénévole",
+  "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "Tu as un téléphone ? Scanne ceci pour avoir ton badge de bénévole et pointer ton départ depuis ton téléphone.",
 }
