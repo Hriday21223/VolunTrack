@@ -225,6 +225,8 @@ try {
           i.onerror = () => resolve(false)
           i.src = src
         })
+        // The vector map's style (connect-src) and the old picture tiles (img-src).
+        const style = await fetch('https://tiles.openfreemap.org/styles/liberty').then((r) => r.ok).catch(() => false)
         const tile = await img('https://a.tile.openstreetmap.org/3/4/2.png')
         const pin = await img('https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png')
         await fetch('https://nominatim.openstreetmap.org/status', { mode: 'no-cors' }).catch(() => {})
@@ -234,11 +236,11 @@ try {
         document.body.appendChild(frame)
         await new Promise((r) => setTimeout(r, 2500))
         frame.remove()
-        return { tile, pin }
+        return { tile, pin, style }
       })
       const found = await pageProblems(page, problems)
       if (found.length) throw new Error(found.slice(0, 3).join('; '))
-      const failed = [!probe.tile && 'map tile', !probe.pin && 'map pin'].filter(Boolean)
+      const failed = [!probe.style && 'map style', !probe.tile && 'map tile', !probe.pin && 'map pin'].filter(Boolean)
       if (failed.length) throw new Error(`${failed.join(' and ')} did not load`)
       return 'tiles, pins, place search and form frame allowed'
     } finally {
@@ -288,12 +290,24 @@ try {
       try {
         const input = await page.waitForSelector('input[name="voluntrack-location-search"]', { timeout: 15_000 })
           .catch(() => { throw new Error('the location search box never appeared') })
+        let vectorTiles = 0
+        page.on('response', (r) => { if (/tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok()) vectorTiles += 1 })
         await input.type('Austin Central Library', { delay: 40 })
         const suggestion = await page.waitForSelector('ul[class*="z-[1000]"] li button', { timeout: 20_000 })
           .catch(() => { throw new Error('place search returned no suggestions') })
         await suggestion.click()
-        await page.waitForSelector('.leaflet-tile-loaded', { timeout: 20_000 })
-          .catch(() => { throw new Error('a place was picked but the map tiles never loaded') })
+        // Maps draw with OpenFreeMap vector tiles on a MapLibre canvas (#1155),
+        // or with picture tiles when a browser has no WebGL (MapTiles.jsx).
+        // Vector tiles are fetched by MapLibre's worker, which the page's own
+        // resource list doesn't show, so they're counted from the network.
+        const deadline = Date.now() + 20_000
+        let drawn = false
+        while (!drawn && Date.now() < deadline) {
+          await sleep(500)
+          drawn = await page.evaluate((n) => !!document.querySelector('.leaflet-tile-loaded')
+            || (n > 0 && !!document.querySelector('canvas.maplibregl-canvas')), vectorTiles)
+        }
+        if (!drawn) throw new Error('a place was picked but the map tiles never loaded')
         const found = await pageProblems(page, problems)
         if (found.length) throw new Error(found.slice(0, 3).join('; '))
         return 'search found the place and the map drew'
