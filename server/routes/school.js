@@ -6642,7 +6642,7 @@ router.get('/public-tasks/mine', limiter, requireDb, requireAuth(), async (req, 
               -- Signed up without an account (confirmed), hidden once closed out.
               CASE WHEN ${CLOSED_OUT_SQL('t')} THEN '[]'::json ELSE
               (SELECT COALESCE(json_agg(json_build_object('id', es.id, 'name', es.name, 'email', es.email, 'confirmed_at', es.confirmed_at,
-                 'hours', es.hours, 'absent', es.absent, 'certificate_sent_at', es.certificate_sent_at, 'signed_by_name', es.signed_by_name,
+                 'hours', es.hours, 'absent', es.absent, 'certificate_sent_at', es.certificate_sent_at, 'signed_by_name', es.signed_by_name, 'signed', es.organizer_signature IS NOT NULL,
                  'time_in', es.time_in, 'time_out', es.time_out,
                  'walk_in', es.walk_in, 'checked_in_at', es.checked_in_at, 'checked_out_at', es.checked_out_at)
                  ORDER BY es.confirmed_at), '[]'::json)
