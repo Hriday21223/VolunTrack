@@ -2542,6 +2542,15 @@ export async function initSchema() {
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS time_in TEXT') } catch {}
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS time_out TEXT') } catch {}
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS certificate_key TEXT') } catch {}
+  // Quick check-in without an account (#1199, server/quickWalkIns.js): a
+  // walk-in checked in with their name and email; out with a PIN (hashed) on
+  // the kiosk or the token their phone keeps (hashed).
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS walk_in BOOLEAN NOT NULL DEFAULT false') } catch {}
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ') } catch {}
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS checked_out_at TIMESTAMPTZ') } catch {}
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS kiosk_pin_hash TEXT') } catch {}
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS kiosk_pin_fails SMALLINT NOT NULL DEFAULT 0') } catch {}
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS phone_token_hash TEXT') } catch {}
   // Free trials (#892): while trial_ends_at is set the account counts as paid;
   // endExpiredTrials() (server/trials.js) turns it unpaid when the date passes.
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ') } catch {}

@@ -10,6 +10,7 @@ import { uid, generateToken } from '../ids.js'
 import { loadBadge } from '../badge.js'
 import { registerTaskJobRoutes, checkinJobs } from '../taskJobs.js'
 import { joinAsWalkIn } from '../walkIns.js'
+import { readQuickWalkIn, quickWalkIn, quickKioskPin, quickPhoneCheckout, quickWalkInsFor, quickHours } from '../quickWalkIns.js'
 import { impactFor, PERIODS, rangeFromQuery } from '../impact.js'
 import { activeOrgChallenge, scoreboard as orgScoreboard } from '../orgChallenge.js'
 import { listRecipients, addRecipient, removeRecipient, RecipientError } from '../impactEmail.js'
@@ -75,7 +76,7 @@ const router = express.Router()
 // task's volunteers belongs in this list.
 const CLOSED_OUT_GUARDED = [
   '/public-tasks/:id/approve/:userId', '/public-tasks/:id/reject/:userId',
-  '/public-tasks/:id/kiosk', '/public-tasks/:id/kiosk/:signupId', '/public-tasks/:id/kiosk-walkin',
+  '/public-tasks/:id/kiosk', '/public-tasks/:id/kiosk/:signupId', '/public-tasks/:id/kiosk-walkin', '/public-tasks/:id/kiosk-quick',
   '/public-tasks/:id/walkins', '/public-tasks/:id/paper-attendance',
   '/public-tasks/:id/log-hours', '/public-tasks/:id/log-hours-batch', '/public-tasks/:id/logs',
   '/public-tasks/:id/attendance/:userId', '/public-tasks/:id/entries-to-sign',
@@ -5984,6 +5985,30 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
   }
 })
 
+// PUT /api/school/public-tasks/:id/email-signups/:signupId/email { email }
+// A walk-in without an account (#1199) typed their email at the door, so the
+// organizer can fix a typo before the certificate goes out.
+router.put('/public-tasks/:id/email-signups/:signupId/email', limiter, requireDb, requireAuth(), async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase()
+  if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(email) || email.length > 254) return res.status(400).json({ error: 'Enter a valid email address.' })
+  try {
+    if (refuseTaskAccess(res, await canManageTask(req.params.id, req.auth.sub), "Only the task's organizer or a co-host can do this.")) return
+    if (await taskClosedOut(req.params.id)) return res.status(409).json({ error: CLOSED_OUT_ERROR, closedOut: true })
+    const { rowCount } = await query(
+      `UPDATE public_task_email_signups SET email = $3
+        WHERE id = $1 AND task_id = $2 AND walk_in AND certificate_sent_at IS NULL
+          AND confirmed_at IS NOT NULL AND cancelled_at IS NULL`,
+      [req.params.signupId, req.params.id, email],
+    )
+    if (!rowCount) return res.status(404).json({ error: 'You can fix the email of a walk-in until their certificate is sent.' })
+    return res.json({ ok: true, email })
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'Someone at this event already uses that email.' })
+    console.error('walk-in email fix failed:', error)
+    return res.status(500).json({ error: 'Could not save the email.' })
+  }
+})
+
 // POST /api/school/public-tasks/:id/cancel { reason }
 // Cancelling is the honest end state for an event that will not happen:
 // signups and attendance stay, because the record of who turned up to the
@@ -6601,7 +6626,8 @@ router.get('/public-tasks/mine', limiter, requireDb, requireAuth(), async (req, 
               CASE WHEN ${CLOSED_OUT_SQL('t')} THEN '[]'::json ELSE
               (SELECT COALESCE(json_agg(json_build_object('id', es.id, 'name', es.name, 'email', es.email, 'confirmed_at', es.confirmed_at,
                  'hours', es.hours, 'absent', es.absent, 'certificate_sent_at', es.certificate_sent_at,
-                 'time_in', es.time_in, 'time_out', es.time_out)
+                 'time_in', es.time_in, 'time_out', es.time_out,
+                 'walk_in', es.walk_in, 'checked_in_at', es.checked_in_at, 'checked_out_at', es.checked_out_at)
                  ORDER BY es.confirmed_at), '[]'::json)
                  FROM public_task_email_signups es
                 WHERE es.task_id = t.id AND es.confirmed_at IS NOT NULL AND es.cancelled_at IS NULL) END AS email_signups,
@@ -7141,10 +7167,12 @@ function checkinCode(secret, taskId, windowIndex) {
   return createHmac('sha256', secret).update(`${taskId}:${windowIndex}`).digest('base64url').slice(0, 16)
 }
 
-function checkinCodeValid(secret, taskId, code) {
+// `minutes`: how many past minutes' codes still count (quick check-in without
+// an account gives 5, the time it takes to type a name and email).
+function checkinCodeValid(secret, taskId, code, minutes = 1) {
   const now = Math.floor(Date.now() / CHECKIN_WINDOW_MS)
   const given = Buffer.from(String(code || ''))
-  return [now, now - 1].some((w) => {
+  return Array.from({ length: minutes + 1 }, (_, i) => now - i).some((w) => {
     const expected = Buffer.from(checkinCode(secret, taskId, w))
     return given.length === expected.length && timingSafeEqual(given, expected)
   })
@@ -7338,15 +7366,24 @@ router.get('/public-tasks/:id/kiosk', limiter, requireDb, kioskDevice, requireAu
         WHERE s.task_id = $1 AND s.status = 'approved' ORDER BY u.name`,
       [task.id],
     )
+    // Walk-ins without an account (#1199) check out with their PIN too.
+    const guests = await quickWalkInsFor(task.id)
     return res.json({
       allowWalkins: task.allow_walkins !== false,
       title: task.title,
-      people: people.map((p) => ({
-        signupId: p.id, name: kioskName(p.name), hasPin: p.has_pin,
-        checkedInAt: p.checked_in_at, checkedOutAt: p.checked_out_at, locked: p.kiosk_pin_fails >= KIOSK_MAX_FAILS,
-        screenCode: p.screen_code || null, hours: stayHours(p),
-      })),
-      totalHours: totalStayHours(people),
+      people: [
+        ...people.map((p) => ({
+          signupId: p.id, name: kioskName(p.name), hasPin: p.has_pin,
+          checkedInAt: p.checked_in_at, checkedOutAt: p.checked_out_at, locked: p.kiosk_pin_fails >= KIOSK_MAX_FAILS,
+          screenCode: p.screen_code || null, hours: stayHours(p),
+        })),
+        ...guests.map((g) => ({
+          signupId: g.id, name: kioskName(g.name), hasPin: true, guest: true,
+          checkedInAt: g.checked_in_at, checkedOutAt: g.checked_out_at, locked: g.kiosk_pin_fails >= KIOSK_MAX_FAILS,
+          screenCode: null, hours: g.checked_in_at && g.checked_out_at ? quickHours(g.checked_in_at, g.checked_out_at) : null,
+        })),
+      ].sort((a, b) => a.name.localeCompare(b.name)),
+      totalHours: totalStayHours(people) + guests.reduce((n, g) => n + (g.checked_in_at && g.checked_out_at ? quickHours(g.checked_in_at, g.checked_out_at) : 0), 0),
     })
   } catch (error) {
     console.error('kiosk list failed:', error)
@@ -7366,6 +7403,11 @@ router.post('/public-tasks/:id/kiosk/:signupId', limiter, requireDb, kioskDevice
     if (refuseTaskAccess(res, await canManageTask(task.id, req.auth.sub), "Only the task's organizer or a co-host can open the kiosk.")) return
     if (task.status === 'cancelled') return res.status(400).json({ error: 'This task was cancelled.' })
     if (!task.today) return res.status(400).json({ error: 'The kiosk only works on the day of the task.' })
+    // A walk-in without an account (#1199): their PIN checks them out.
+    if (String(req.params.signupId).startsWith('esu_')) {
+      const r = await quickKioskPin(task.id, req.params.signupId, req.body, { organizer: !req.kioskDevice })
+      return res.status(r.status).json(r.body)
+    }
     const { rows: sr } = await query(
       `SELECT id, user_id, checked_in_at, checked_out_at, kiosk_pin_hash, kiosk_pin_fails FROM public_task_signups
         WHERE id = $1 AND task_id = $2 AND status = 'approved'`,
@@ -7454,7 +7496,11 @@ router.get('/public-tasks/:id/checkin', limiter, requireDb, kioskDevice, require
       code: checkinCode(secret, task.id, windowIndex),
       // Seconds until the code changes, so the screen refreshes on time.
       refreshIn: Math.ceil(((windowIndex + 1) * CHECKIN_WINDOW_MS - Date.now()) / 1000),
-      people: people.map((p) => ({ name: p.name, checkedInAt: p.checked_in_at, checkedOutAt: p.checked_out_at, hours: stayHours(p), emergencyContact: contacts.get(p.id) || null, parentComing: p.parent_coming_name || null, screenCode: p.screen_code || null, walkIn: Boolean(p.walk_in) })),
+      people: [
+        ...people.map((p) => ({ name: p.name, checkedInAt: p.checked_in_at, checkedOutAt: p.checked_out_at, hours: stayHours(p), emergencyContact: contacts.get(p.id) || null, parentComing: p.parent_coming_name || null, screenCode: p.screen_code || null, walkIn: Boolean(p.walk_in) })),
+        // Walk-ins without an account (#1199).
+        ...(await quickWalkInsFor(task.id)).map((g) => ({ name: g.name, checkedInAt: g.checked_in_at, checkedOutAt: g.checked_out_at, hours: g.checked_in_at && g.checked_out_at ? quickHours(g.checked_in_at, g.checked_out_at) : null, emergencyContact: null, parentComing: null, screenCode: null, walkIn: true, guest: true })),
+      ],
       allowWalkins: task.allow_walkins !== false,
       totalHours: totalStayHours(people),
       checkoutPinUntil: await checkoutPinUntil(task.id),
@@ -9322,6 +9368,66 @@ function round2(o) {
   }
   return o
 }
+
+// POST /public-tasks/:id/kiosk-quick { name, email, over13: true } — a walk-in
+// without an account checks themselves in on the kiosk (#1199, any kiosk,
+// including another device's): answers their name and a 6-digit PIN to check
+// out, shown once. See server/quickWalkIns.js.
+router.post('/public-tasks/:id/kiosk-quick', limiter, requireDb, kioskDevice, requireAuth(), async (req, res) => {
+  const input = readQuickWalkIn(req.body)
+  if (input.error) return res.status(400).json(input)
+  try {
+    if (refuseTaskAccess(res, await canManageTask(req.params.id, req.auth.sub), "Only the task's organizer or a co-host can open the kiosk.")) return
+    const r = await quickWalkIn(req.params.id, { ...input, language: requestLang(req) })
+    if (!r.ok) return res.status(r.status).json({ error: r.error })
+    return res.json({ name: kioskName(r.name), pin: r.pin, checkedInAt: r.checkedInAt, guest: true })
+  } catch (error) {
+    console.error('kiosk quick walk-in failed:', error)
+    return res.status(500).json({ error: 'Could not check you in.' })
+  }
+})
+
+// Quick check-in without an account on a phone (#1199): no sign-in, the
+// event's changing QR code proves they're there (codes up to 5 minutes old,
+// to give time to type). Check-in answers a token the phone keeps; scanning
+// again sends it to check out.
+// POST /public-tasks/:id/quick-checkin { code, name, email, over13: true }
+// POST /public-tasks/:id/quick-checkout { code, token }
+async function quickCode(req, res) {
+  const { rows } = await query('SELECT id, checkin_secret FROM public_tasks WHERE id = $1', [req.params.id])
+  const task = rows[0]
+  if (!task) { res.status(404).json({ error: 'Task not found.' }); return null }
+  if (!task.checkin_secret || !checkinCodeValid(task.checkin_secret, task.id, req.body?.code, 5)) {
+    res.status(400).json({ error: 'That code has expired. Scan the code on the organizer’s screen again.', codeExpired: true })
+    return null
+  }
+  return task
+}
+router.post('/public-tasks/:id/quick-checkin', limiter, requireDb, async (req, res) => {
+  const input = readQuickWalkIn(req.body)
+  if (input.error) return res.status(400).json(input)
+  try {
+    const task = await quickCode(req, res)
+    if (!task) return
+    const r = await quickWalkIn(task.id, { ...input, language: requestLang(req) })
+    if (!r.ok) return res.status(r.status).json({ error: r.error })
+    return res.json({ name: r.name, pin: r.pin, token: r.token, checkedInAt: r.checkedInAt })
+  } catch (error) {
+    console.error('quick check-in failed:', error)
+    return res.status(500).json({ error: 'Could not check you in.' })
+  }
+})
+router.post('/public-tasks/:id/quick-checkout', limiter, requireDb, async (req, res) => {
+  try {
+    const task = await quickCode(req, res)
+    if (!task) return
+    const r = await quickPhoneCheckout(task.id, req.body?.token)
+    return res.status(r.status).json(r.body)
+  } catch (error) {
+    console.error('quick check-out failed:', error)
+    return res.status(500).json({ error: 'Could not check you out.' })
+  }
+})
 
 // POST /public-tasks/:id/kiosk-walkin — the organizer, at the kiosk, adds a
 // walk-in by their account email and checks them in (#767). For people with no

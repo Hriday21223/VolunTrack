@@ -1490,9 +1490,14 @@ function WaiverStatus({ signup: s }) {
 // organizer gives their time in and time out, which emails them a certificate
 // and a signed service record (PDF), both signed by the organizer and
 // VolunTrack; or marks that they didn't come.
+// Walk-ins without an account (#1199) checked in and out at the door, so their
+// times are filled in from that, and their email (typed at the door) can be
+// fixed until the certificate goes out.
+const hhmm = (iso) => { if (!iso) return ''; const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
-  const [timeIn, setTimeIn] = useState(signup.time_in || '')
-  const [timeOut, setTimeOut] = useState(signup.time_out || '')
+  const [timeIn, setTimeIn] = useState(signup.time_in || hhmm(signup.checked_in_at))
+  const [timeOut, setTimeOut] = useState(signup.time_out || hhmm(signup.checked_out_at))
+  const [editEmail, setEditEmail] = useState(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const started = taskDate && taskDate <= new Date().toLocaleDateString('en-CA')
@@ -1515,11 +1520,50 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
       setBusy(false)
     }
   }
+  const saveEmail = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setMsg('')
+    try {
+      const res = await fetch(`${apiUrl}/school/public-tasks/${encodeURIComponent(taskId)}/email-signups/${encodeURIComponent(signup.id)}/email`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
+        body: JSON.stringify({ email: editEmail }),
+      })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.error || tr('Could not save the email.'))
+      setEditEmail(null)
+      onSaved?.()
+    } catch (err) {
+      setMsg(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const canFixEmail = signup.walk_in && !signup.certificate_sent_at
   return (
     <div className="rounded-xl bg-white/5 p-3 space-y-2">
       <div>
         <p className="text-sm font-medium truncate">{signup.name}</p>
-        <p className="text-xs text-earth-400 truncate">{signup.email}</p>
+        {editEmail != null ? (
+          <form onSubmit={saveEmail} className="flex flex-wrap items-center gap-2 mt-1">
+            <input type="email" required className="input flex-1 min-w-[12rem]" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} aria-label={tr('Email')} />
+            <button type="submit" className="btn-primary btn-sm" disabled={busy}>{tr('Save')}</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setEditEmail(null)}>{tr('Cancel')}</button>
+          </form>
+        ) : (
+          <p className="text-xs text-earth-400 truncate">
+            {signup.email}
+            {canFixEmail && <button type="button" className="ml-2 underline hover:text-earth-200" onClick={() => setEditEmail(signup.email)}>{tr('Fix email')}</button>}
+          </p>
+        )}
+        {signup.walk_in && (
+          <p className="text-xs text-earth-300">
+            {signup.checked_out_at
+              ? tr('Walk-in · checked in {from} and out {to}', { from: fmtClock(hhmm(signup.checked_in_at)), to: fmtClock(hhmm(signup.checked_out_at)) })
+              : signup.checked_in_at ? tr('Walk-in · checked in {from}, not out yet', { from: fmtClock(hhmm(signup.checked_in_at)) }) : tr('Walk-in')}
+          </p>
+        )}
         {signup.certificate_sent_at && <p className="text-xs text-brand-400">{tr('Certificate sent for {n} hours', { n: Number(signup.hours) })}</p>}
         {signup.absent && <p className="text-xs text-amber-400">{tr('Didn’t come')}</p>}
       </div>

@@ -50,6 +50,7 @@ const GuidePage = lazy(() => import('@/pages/Guides.jsx').then((m) => ({ default
 const Privacy = lazy(() => import('@/pages/Privacy.jsx'))
 const NotFound = lazy(() => import('@/pages/NotFound.jsx'))
 const CheckIn = lazy(() => import('@/pages/CheckIn.jsx'))
+const QuickCheckIn = lazy(() => import('@/pages/QuickCheckIn.jsx'))
 const Dashboard = lazy(() => import('@/pages/Dashboard.jsx'))
 const Opportunities = lazy(() => import('@/pages/Opportunities.jsx'))
 const OrganizerProfile = lazy(() => import('@/pages/OrganizerProfile.jsx'))
@@ -109,6 +110,14 @@ function Protected({ children, roles }) {
   // Each account opens only its own pages (src/lib/roleAccess.js), admin included.
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
   return children
+}
+
+// Scanning an event's check-in code (#1199): signed in, the usual check-in;
+// not signed in, a choice to sign in or check in with just a name and email.
+function CheckInGate() {
+  const { user } = useAuth()
+  if (!user) return <QuickCheckIn />
+  return <Protected roles={ROUTE_ROLES['/checkin']}><CheckIn /></Protected>
 }
 
 function PublicOnly({ children }) {
@@ -236,7 +245,7 @@ function Shell() {
           <Route path="/organization/dashboard/:tab?" element={<Protected roles={ROUTE_ROLES['/organization/dashboard']}><OrganizationDashboard /></Protected>} />
 
           {/* The home page is the dashboard; older sign-in links used /dashboard. */}
-          <Route path="/checkin/:taskId" element={<Protected roles={ROUTE_ROLES['/checkin']}><CheckIn /></Protected>} />
+          <Route path="/checkin/:taskId" element={<CheckInGate />} />
           <Route path="/dashboard" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
