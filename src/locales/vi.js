@@ -4114,7 +4114,6 @@ export default {
   "Didn’t come": "Không đến",
   "Marked as not there.": "Đã đánh dấu vắng mặt.",
   "Save and send certificate": "Lưu và gửi giấy chứng nhận",
-  "Saved. Their certificate is on its way.": "Đã lưu. Giấy chứng nhận đang được gửi.",
   "Time in": "Giờ vào",
   "Time out": "Giờ ra",
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "Giờ đây ai cũng có thể xem cơ hội tình nguyện trên trang web của chúng tôi và đăng ký chỉ với tên và email, không cần tài khoản. Họ nhận thẻ tình nguyện viên qua email.",
@@ -4357,4 +4356,8 @@ export default {
   "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "Khi về, hãy quét lại mã trên kiosk bằng điện thoại này để điểm danh ra, hoặc chạm vào tên bạn trên kiosk và nhập mã PIN.",
   "Volunteer badge QR code": "Mã QR thẻ tình nguyện viên",
   "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "Có điện thoại? Quét mã này để nhận thẻ tình nguyện viên và điểm danh ra trên điện thoại.",
+  "Send again": "Gửi lại",
+  "Already sent for these times. Didn’t arrive? Press Send again.": "Đã gửi cho khung giờ này. Chưa nhận được? Nhấn Gửi lại.",
+  "Sent again to {email}. Ask them to check their spam folder too.": "Đã gửi lại tới {email}. Nhờ họ kiểm tra cả thư mục spam.",
+  "Saved. Their certificate is on its way to {email}.": "Đã lưu. Giấy chứng nhận đang được gửi tới {email}.",
 }

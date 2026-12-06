@@ -4113,7 +4113,6 @@ export default {
   "Didn’t come": "N’est pas venu",
   "Marked as not there.": "Marqué comme absent.",
   "Save and send certificate": "Enregistrer et envoyer le certificat",
-  "Saved. Their certificate is on its way.": "Enregistré. Son certificat est en route.",
   "Time in": "Arrivée",
   "Time out": "Départ",
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "Tout le monde peut maintenant parcourir les missions de bénévolat sur notre site et s’inscrire avec juste un nom et un e-mail, sans compte. On reçoit un badge de bénévole par e-mail.",
@@ -4356,4 +4355,8 @@ export default {
   "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "En partant, scanne à nouveau le code de la borne avec ce téléphone pour pointer ton départ, ou appuie sur ton nom sur la borne et tape ton PIN.",
   "Volunteer badge QR code": "Code QR du badge de bénévole",
   "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "Tu as un téléphone ? Scanne ceci pour avoir ton badge de bénévole et pointer ton départ depuis ton téléphone.",
+  "Send again": "Renvoyer",
+  "Already sent for these times. Didn’t arrive? Press Send again.": "Déjà envoyé pour ces horaires. Pas reçu ? Appuie sur Renvoyer.",
+  "Sent again to {email}. Ask them to check their spam folder too.": "Renvoyé à {email}. Demande-lui de vérifier aussi ses spams.",
+  "Saved. Their certificate is on its way to {email}.": "Enregistré. Son certificat part vers {email}.",
 }

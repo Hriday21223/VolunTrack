@@ -4114,7 +4114,6 @@ export default {
   "Didn’t come": "未到场",
   "Marked as not there.": "已标记为未到场。",
   "Save and send certificate": "保存并发送证书",
-  "Saved. Their certificate is on its way.": "已保存。证书正在发送。",
   "Time in": "签到时间",
   "Time out": "签退时间",
   "Anyone can now browse volunteer opportunities on our website and sign up with just a name and email, no account needed. They get a volunteer badge by email.": "现在任何人都能在我们的网站上浏览志愿机会，只需姓名和邮箱即可报名，无需账户。他们会通过邮件收到志愿者徽章。",
@@ -4357,4 +4356,8 @@ export default {
   "When you leave, scan the code on the kiosk again with this phone to check out, or tap your name on the kiosk and type your PIN.": "离开时，用这部手机再扫一次自助机上的二维码签退，或在自助机上点你的名字并输入 PIN。",
   "Volunteer badge QR code": "志愿者徽章二维码",
   "Got a phone? Scan this to get your volunteer badge and check out from your phone.": "有手机吗？扫描这里获取志愿者徽章，并可用手机签退。",
+  "Send again": "重新发送",
+  "Already sent for these times. Didn’t arrive? Press Send again.": "这些时间的证书已发送。没收到？点“重新发送”。",
+  "Sent again to {email}. Ask them to check their spam folder too.": "已重新发送到 {email}。请对方也查看垃圾邮件文件夹。",
+  "Saved. Their certificate is on its way to {email}.": "已保存。证书正在发送到 {email}。",
 }
