@@ -3291,7 +3291,6 @@ export default {
   "Guides": "指南",
   "More guides": "更多指南",
   "Or scan with your phone": "或用手机扫码",
-  "Sign in on your phone and scan. A code appears under your name here: type it on your phone.": "在手机上登录并扫码。这里你的名字下方会出现一个代码：在手机上输入它。",
   "Could not open the kiosk.": "无法打开签到亭。",
   "Couldn’t reach VolunTrack. Check the internet connection.": "无法连接 VolunTrack。请检查网络连接。",
   "Set a kiosk exit code": "设置签到亭退出码",
@@ -4352,4 +4351,6 @@ export default {
   "Walk-in · checked in {from} and out {to}": "现场加入 · {from} 签到，{to} 签退",
   "Walk-in · checked in {from}, not out yet": "现场加入 · {from} 签到，尚未签退",
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "你在 {time} 签到。签到 10 分钟后即可签退，从 {later} 起。",
+  "Scan with your phone’s camera to check in or out, with or without an account.": "用手机相机扫描即可签到或签退，有没有账号都可以。",
+  "Signed in? A code then appears under your name here: type it on your phone.": "已登录？你的名字下方会出现一个代码：请在手机上输入。",
 }

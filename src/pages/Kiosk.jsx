@@ -66,7 +66,8 @@ function KioskQr({ taskId }) {
     <div className="rounded-2xl bg-white/5 p-4 text-center">
       <p className="font-semibold mb-2">{tr('Or scan with your phone')}</p>
       <canvas ref={canvas} className="mx-auto rounded-lg bg-white" aria-label={tr('Check-in QR code')} />
-      <p className="text-xs text-white/60 mt-2">{tr('Sign in on your phone and scan. A code appears under your name here: type it on your phone.')}</p>
+      <p className="text-sm text-white/80 mt-2">{tr('Scan with your phone’s camera to check in or out, with or without an account.')}</p>
+      <p className="text-xs text-white/60 mt-1">{tr('Signed in? A code then appears under your name here: type it on your phone.')}</p>
     </div>
   )
 }

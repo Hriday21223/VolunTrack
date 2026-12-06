@@ -3376,7 +3376,6 @@ export default {
   "Guides": "गाइड",
   "More guides": "और गाइड",
   "Or scan with your phone": "या अपने फ़ोन से स्कैन करें",
-  "Sign in on your phone and scan. A code appears under your name here: type it on your phone.": "अपने फ़ोन पर साइन इन करके स्कैन करें। यहाँ आपके नाम के नीचे एक कोड दिखेगा: उसे अपने फ़ोन पर टाइप करें।",
   "Could not open the kiosk.": "कियोस्क खुल नहीं सका।",
   "Couldn’t reach VolunTrack. Check the internet connection.": "VolunTrack तक नहीं पहुँच सके। इंटरनेट कनेक्शन जाँचें।",
   "Set a kiosk exit code": "कियोस्क से निकलने का कोड सेट करें",
@@ -4351,4 +4350,6 @@ export default {
   "Walk-in · checked in {from} and out {to}": "बिना साइन-अप आए · {from} पर आए, {to} पर गए",
   "Walk-in · checked in {from}, not out yet": "बिना साइन-अप आए · {from} पर आए, अभी गए नहीं",
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "आपने {time} पर चेक-इन किया। चेक-इन के 10 मिनट बाद, {later} से, आप चेक-आउट कर सकते हैं।",
+  "Scan with your phone’s camera to check in or out, with or without an account.": "चेक-इन या चेक-आउट के लिए अपने फ़ोन के कैमरे से स्कैन करें, खाता हो या न हो।",
+  "Signed in? A code then appears under your name here: type it on your phone.": "साइन इन हैं? यहाँ आपके नाम के नीचे एक कोड दिखेगा: उसे अपने फ़ोन पर लिखें।",
 }

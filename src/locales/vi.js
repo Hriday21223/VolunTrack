@@ -3291,7 +3291,6 @@ export default {
   "Guides": "Hướng dẫn",
   "More guides": "Thêm hướng dẫn",
   "Or scan with your phone": "Hoặc quét bằng điện thoại",
-  "Sign in on your phone and scan. A code appears under your name here: type it on your phone.": "Đăng nhập trên điện thoại rồi quét. Một mã sẽ hiện dưới tên bạn ở đây: hãy nhập mã đó trên điện thoại.",
   "Could not open the kiosk.": "Không mở được kiosk.",
   "Couldn’t reach VolunTrack. Check the internet connection.": "Không kết nối được với VolunTrack. Hãy kiểm tra kết nối internet.",
   "Set a kiosk exit code": "Đặt mã thoát kiosk",
@@ -4352,4 +4351,6 @@ export default {
   "Walk-in · checked in {from} and out {to}": "Đến không đăng ký · vào {from}, ra {to}",
   "Walk-in · checked in {from}, not out yet": "Đến không đăng ký · vào {from}, chưa ra",
   "You checked in at {time}. You can check out 10 minutes after checking in, from {later}.": "Bạn đã điểm danh lúc {time}. Bạn có thể điểm danh ra sau khi điểm danh vào 10 phút, từ {later}.",
+  "Scan with your phone’s camera to check in or out, with or without an account.": "Quét bằng camera điện thoại để điểm danh vào hoặc ra, có hay không có tài khoản đều được.",
+  "Signed in? A code then appears under your name here: type it on your phone.": "Đã đăng nhập? Một mã sẽ hiện dưới tên bạn ở đây: hãy nhập mã đó trên điện thoại.",
 }
