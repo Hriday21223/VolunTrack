@@ -134,6 +134,10 @@ export default function Kiosk({ device = false }) {
   // No account (#1199): name, email and "13 or older", checked in here.
   const [quickName, setQuickName] = useState('')
   const [quickAdult, setQuickAdult] = useState(false)
+  // Their email is checked with an emailed code first (#1210).
+  const [quickSent, setQuickSent] = useState(false)
+  const [quickCode, setQuickCode] = useState('')
+  const [quickError, setQuickError] = useState('')
   const [walkInBusy, setWalkInBusy] = useState(false)
   const [walkInResult, setWalkInResult] = useState(null)
 
@@ -187,16 +191,19 @@ export default function Kiosk({ device = false }) {
     setOrganizer(null); setOrgCode(''); load()
   }
 
-  const closeWalkIn = () => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null); setQuickName(''); setQuickAdult(false) }
-  const quickCheckIn = async (e) => {
-    e.preventDefault()
-    setWalkInBusy(true)
+  const closeWalkIn = () => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null); setQuickName(''); setQuickAdult(false); setQuickSent(false); setQuickCode(''); setQuickError('') }
+  // Two steps: send a code to their email, then check in with it.
+  const quickCheckIn = async (e, { resend = false } = {}) => {
+    e?.preventDefault()
+    setWalkInBusy(true); setQuickError('')
+    const withCode = quickSent && !resend
     try {
-      const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/kiosk-quick`, { method: 'POST', headers: headers(), body: JSON.stringify({ name: quickName, email: walkInEmail, over13: quickAdult }) })
+      const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/kiosk-quick`, { method: 'POST', headers: headers(), body: JSON.stringify({ name: quickName, email: walkInEmail, over13: quickAdult, ...(withCode ? { code: quickCode } : {}) }) })
       const body = await res.json().catch(() => ({}))
-      setWalkInResult(res.ok ? { ok: true, ...body } : { ok: false, message: body.error || tr('Something went wrong.') })
-      if (res.ok) load()
-    } catch { setWalkInResult({ ok: false, message: tr('Couldn’t reach VolunTrack. Check the internet connection.') }) }
+      if (!res.ok) { setQuickError(body.error || tr('Something went wrong.')); if (body.newCode) setQuickCode('') }
+      else if (body.codeSent) { setQuickSent(true); setQuickCode('') }
+      else { setWalkInResult({ ok: true, ...body }); load() }
+    } catch { setQuickError(tr('Couldn’t reach VolunTrack. Check the internet connection.')) }
     setWalkInBusy(false)
   }
   const addWalkIn = async (e) => {
@@ -335,6 +342,22 @@ export default function Kiosk({ device = false }) {
                 </div>
                 <button type="button" className="mt-5 text-white/60 underline" onClick={closeWalkIn}>{tr('Cancel')}</button>
               </>
+            ) : walkIn === 'quick' && quickSent ? (
+              <form onSubmit={quickCheckIn} className="text-left">
+                <p className="text-xl font-semibold mb-1 text-center">{tr('Check your email')}</p>
+                <p className="text-sm text-white/70 mb-4 text-center">{tr('We sent a 6-digit code to {email}. Type it here to check in.', { email: walkInEmail })}</p>
+                <input type="text" inputMode="numeric" autoComplete="one-time-code" required autoFocus maxLength={6} className="w-full rounded-xl bg-white/10 px-4 py-3 text-center font-mono text-3xl tracking-[0.4em] text-white"
+                  aria-label={tr('Code from the email')} value={quickCode} onChange={(e) => setQuickCode(e.target.value.replace(/\D/g, ''))} />
+                {quickError && <p role="alert" className="mt-3 text-red-300 text-center">{quickError}</p>}
+                <button type="submit" className="mt-4 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={walkInBusy || quickCode.length !== 6}>
+                  {walkInBusy ? tr('Checking in…') : tr('Check me in')}
+                </button>
+                <div className="mt-4 flex justify-center gap-5 text-white/60">
+                  <button type="button" className="underline" disabled={walkInBusy} onClick={() => quickCheckIn(null, { resend: true })}>{tr('Send a new code')}</button>
+                  <button type="button" className="underline" onClick={() => { setQuickSent(false); setQuickError('') }}>{tr('Wrong email? Change it')}</button>
+                </div>
+                <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the organizer.')}</p>
+              </form>
             ) : walkIn === 'quick' ? (
               <form onSubmit={quickCheckIn} className="text-left">
                 <p className="text-xl font-semibold mb-1 text-center">{tr('Check in without an account')}</p>
@@ -348,9 +371,11 @@ export default function Kiosk({ device = false }) {
                   {tr('I’m 13 or older')}
                 </label>
                 <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the organizer: they’ll put you on the paper sign-in sheet.')}</p>
+                {quickError && <p role="alert" className="mt-3 text-red-300">{quickError}</p>}
                 <button type="submit" className="mt-4 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={walkInBusy || quickName.trim().length < 2 || !walkInEmail.includes('@') || !quickAdult}>
-                  {walkInBusy ? tr('Checking in…') : tr('Check me in')}
+                  {walkInBusy ? tr('Sending…') : tr('Email me a code')}
                 </button>
+                <p className="text-xs text-white/50 mt-2 text-center">{tr('We email you a code to make sure the address is right, so your certificate reaches you.')}</p>
                 <button type="button" className="mt-4 block mx-auto text-white/60 underline" onClick={closeWalkIn}>{tr('Cancel')}</button>
               </form>
             ) : (

@@ -8,6 +8,11 @@
 // (prefilled with the times recorded here) emails the certificate and the
 // signed service record. Rows are deleted 30 days after the event.
 //
+// Their email is checked first (#1210): a 6-digit code is emailed to it and
+// they're checked in only once they type it, so a typo can't send their
+// certificate to a stranger. At most 5 codes per address per event, one every
+// 30 seconds; 10 minutes and 5 tries each.
+//
 // Their volunteer badge (badge_code, the same /badge/<code> staff page as
 // sign-ups without an account) shows on the phone that checked in, or on a
 // phone that scans the code the kiosk shows after checking in.
@@ -25,6 +30,7 @@ import { getPool, query } from './db.js'
 import { uid, generateToken } from './ids.js'
 import { SPOTS_USED_SQL } from './spots.js'
 import { newBadgeCode } from './badge.js'
+import { sendQuickCheckinCode, hasEmail, forLog } from './email.js'
 
 export const QUICK_MAX_FAILS = 5
 export const QUICK_CHECKOUT_AFTER_MS = 10 * 60 * 1000
@@ -56,7 +62,7 @@ export function quickHours(inAt, outAt) {
  * Checks in a walk-in without an account. → { ok: true, signupId, name, pin,
  * token, checkedInAt } or { ok: false, status, error }.
  */
-export async function quickWalkIn(taskId, { name, email, language = null }) {
+export async function quickWalkIn(taskId, { name, email, language = null }, { dryRun = false } = {}) {
   const client = await getPool().connect()
   try {
     await client.query('BEGIN')
@@ -91,6 +97,8 @@ export async function quickWalkIn(taskId, { name, email, language = null }) {
       if (t.slots_total && used[0].n >= Number(t.slots_total)) return refuse(409, `This event is full. ${ASK}`)
     }
 
+    if (dryRun) { await client.query('ROLLBACK'); return { ok: true, title: t.title } }
+
     const id = existing ? existing.id : uid('esu')
     const pin = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
     const token = generateToken()
@@ -119,6 +127,72 @@ export async function quickWalkIn(taskId, { name, email, language = null }) {
   } finally {
     client.release()
   }
+}
+
+const CODE_TTL_MINUTES = 10
+const CODE_MAX_SENDS = 5
+const CODE_MAX_TRIES = 5
+
+/**
+ * Emails a check-in code to a walk-in's address after checking they could
+ * check in. → { ok: true } or { ok: false, status, error }.
+ */
+export async function quickSendCode(taskId, { name, email, language = null }) {
+  const check = await quickWalkIn(taskId, { name, email, language }, { dryRun: true })
+  if (!check.ok) return check
+  query("DELETE FROM public_task_quick_codes WHERE expires_at < now() - interval '1 day'").catch(() => {})
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
+  const { rows } = await query(
+    `INSERT INTO public_task_quick_codes (task_id, email, code_hash, expires_at)
+     VALUES ($1, $2, $3, now() + make_interval(mins => $4))
+     ON CONFLICT (task_id, email) DO UPDATE
+       SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0,
+           sends = public_task_quick_codes.sends + 1, sent_at = now()
+       WHERE public_task_quick_codes.sent_at < now() - interval '30 seconds'
+         AND public_task_quick_codes.sends < $5
+     RETURNING sends`,
+    [taskId, email, sha256(`${taskId}:${email}:${code}`), CODE_TTL_MINUTES, CODE_MAX_SENDS],
+  )
+  if (!rows[0]) {
+    const { rows: c } = await query('SELECT sends FROM public_task_quick_codes WHERE task_id = $1 AND email = $2', [taskId, email])
+    return c[0]?.sends >= CODE_MAX_SENDS
+      ? { ok: false, status: 409, error: 'Too many codes for this email. Ask the organizer to check you in.' }
+      : { ok: false, status: 409, error: 'A code was just sent. Wait 30 seconds before asking for another.' }
+  }
+  if (!hasEmail() || email.endsWith('@test.com')) {
+    console.log(`[dev] Quick check-in code for ${forLog(email.replace(/(.).*@/, '$1***@'))}: ${code}`)
+    return { ok: true }
+  }
+  const sent = await sendQuickCheckinCode({ to: email, language, code, title: check.title })
+  if (!sent?.sent) {
+    await query("UPDATE public_task_quick_codes SET sent_at = now() - interval '1 minute', sends = sends - 1 WHERE task_id = $1 AND email = $2", [taskId, email])
+    return { ok: false, status: 502, error: 'We couldn’t send the code. Check the email address and try again.' }
+  }
+  return { ok: true }
+}
+
+/** Checks a typed code (spends it when right). → { ok: true } or { ok: false, status, error }. */
+export async function quickCheckCode(taskId, email, code) {
+  const value = String(code || '').trim()
+  // The try is counted before checking, so guesses in parallel can't skip it.
+  const { rows } = await query(
+    `UPDATE public_task_quick_codes SET attempts = attempts + 1
+      WHERE task_id = $1 AND email = $2 AND attempts < $3
+      RETURNING code_hash, expires_at < now() AS expired, attempts`,
+    [taskId, email, CODE_MAX_TRIES],
+  )
+  const r = rows[0]
+  if (!r) return { ok: false, status: 400, error: 'Ask for a new code.', newCode: true }
+  if (r.expired) return { ok: false, status: 400, error: 'That code has expired. Ask for a new one.', newCode: true }
+  const given = Buffer.from(sha256(`${taskId}:${email}:${value}`))
+  if (!/^\d{6}$/.test(value) || !crypto.timingSafeEqual(given, Buffer.from(r.code_hash))) {
+    const left = CODE_MAX_TRIES - r.attempts
+    return left > 0
+      ? { ok: false, status: 401, error: `That code isn't right. ${left} ${left === 1 ? 'try' : 'tries'} left.` }
+      : { ok: false, status: 400, error: 'Too many wrong codes. Ask for a new one.', newCode: true }
+  }
+  await query('DELETE FROM public_task_quick_codes WHERE task_id = $1 AND email = $2', [taskId, email])
+  return { ok: true }
 }
 
 // Checks a checked-in walk-in out. → the kiosk's answer shape.

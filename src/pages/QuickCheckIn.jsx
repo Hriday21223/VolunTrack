@@ -36,6 +36,8 @@ export default function QuickCheckIn() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [adult, setAdult] = useState(false)
+  // Their email is checked with an emailed code first (#1210).
+  const [emailCode, setEmailCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(null)
@@ -58,15 +60,24 @@ export default function QuickCheckIn() {
     </div>
   )
 
+  const sendCode = async (e) => {
+    e?.preventDefault()
+    setBusy(true); setError('')
+    try {
+      await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult })
+      setEmailCode(''); setStep('code')
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
   const checkIn = async (e) => {
     e.preventDefault()
     setBusy(true); setError('')
     try {
-      const d = await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult })
+      const d = await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult, emailCode })
       const v = { token: d.token, name: d.name, title: d.title, checkedInAt: d.checkedInAt, badgeCode: d.badgeCode }
       save(taskId, v); setMine(v)
       setDone({ state: 'checked_in', name: d.name, pin: d.pin, at: d.checkedInAt })
-    } catch (err) { setError(err.message) } finally { setBusy(false) }
+    } catch (err) { setError(err.message); if (err.newCode) setEmailCode('') } finally { setBusy(false) }
   }
 
   const checkOut = async () => {
@@ -143,9 +154,29 @@ export default function QuickCheckIn() {
     )
   }
 
-  if (step === 'form') {
+  if (step === 'code') {
     return shell(
       <form onSubmit={checkIn}>
+        <h1 className="text-2xl font-bold text-center">{tr('Check your email')}</h1>
+        <p className="text-white/70 mt-2 mb-5 text-center">{tr('We sent a 6-digit code to {email}. Type it here to check in.', { email })}</p>
+        <input type="text" inputMode="numeric" autoComplete="one-time-code" required autoFocus maxLength={6} className="w-full rounded-xl bg-white/10 px-4 py-3 text-center font-mono text-3xl tracking-[0.4em] text-white"
+          aria-label={tr('Code from the email')} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ''))} />
+        {error && <p role="alert" className="text-red-300 mt-3 text-center">{error}</p>}
+        <button type="submit" className="mt-5 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={busy || emailCode.length !== 6}>
+          {busy ? tr('Checking in…') : tr('Check me in')}
+        </button>
+        <div className="mt-4 flex justify-center gap-5 text-white/60">
+          <button type="button" className="underline" disabled={busy} onClick={() => sendCode()}>{tr('Send a new code')}</button>
+          <button type="button" className="underline" onClick={() => { setStep('form'); setError('') }}>{tr('Wrong email? Change it')}</button>
+        </div>
+        <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the organizer.')}</p>
+      </form>,
+    )
+  }
+
+  if (step === 'form') {
+    return shell(
+      <form onSubmit={sendCode}>
         <h1 className="text-2xl font-bold text-center">{tr('Check in without an account')}</h1>
         <p className="text-white/70 mt-2 mb-5 text-center">{tr('After the event, the organizer approves your hours and we email you a signed certificate.')}</p>
         <input type="text" required autoFocus maxLength={80} className="w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder={tr('Your full name')}
@@ -159,8 +190,9 @@ export default function QuickCheckIn() {
         <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the organizer: they’ll put you on the paper sign-in sheet.')}</p>
         {error && <p role="alert" className="text-red-300 mt-3">{error}</p>}
         <button type="submit" className="mt-5 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={busy || name.trim().length < 2 || !email.includes('@') || !adult}>
-          {busy ? tr('Checking in…') : tr('Check me in')}
+          {busy ? tr('Sending…') : tr('Email me a code')}
         </button>
+        <p className="text-xs text-white/50 mt-2 text-center">{tr('We email you a code to make sure the address is right, so your certificate reaches you.')}</p>
         <button type="button" className="mt-4 block mx-auto text-white/60 underline" onClick={() => setStep('choose')}>{tr('Back')}</button>
       </form>,
     )

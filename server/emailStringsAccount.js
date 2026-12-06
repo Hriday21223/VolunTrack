@@ -350,6 +350,60 @@ const T9 = {
   ru: ['PIN-код, чтобы снова включить аккаунт VolunTrack', '{who} помогает вам снова включить аккаунт VolunTrack. Назовите им этот PIN-код:', 'Он действует 30 минут. Если вы этого не просили, никому его не сообщайте; аккаунт останется неактивным.'],
   ja: ['VolunTrackアカウントを有効にするためのPIN', '{who}があなたのVolunTrackアカウントを再び有効にするお手伝いをしています。このPINを伝えてください：', '30分間有効です。心当たりがない場合は誰にも伝えないでください。アカウントは休止中のままです。'],
 }
+// Quick check-in code (#1210).
+const K10 = ["Your check-in code: {code}", "Type this code to check in to {title}:", "It works for 10 minutes. If you aren’t at this event, ignore this email and nothing happens."]
+const T10 = {
+ "es": [
+  "Tu código de llegada: {code}",
+  "Escribe este código para registrar tu llegada a {title}:",
+  "Funciona durante 10 minutos. Si no estás en este evento, ignora este correo y no pasará nada."
+ ],
+ "vi": [
+  "Mã điểm danh của bạn: {code}",
+  "Nhập mã này để điểm danh vào {title}:",
+  "Mã có hiệu lực trong 10 phút. Nếu bạn không ở sự kiện này, hãy bỏ qua email này và sẽ không có gì xảy ra."
+ ],
+ "zh": [
+  "你的签到码：{code}",
+  "输入此代码即可签到 {title}：",
+  "10 分钟内有效。如果你不在这个活动现场，请忽略这封邮件，不会有任何影响。"
+ ],
+ "hi": [
+  "आपका चेक-इन कोड: {code}",
+  "{title} में चेक-इन करने के लिए यह कोड लिखें:",
+  "यह 10 मिनट तक काम करता है। अगर आप इस कार्यक्रम में नहीं हैं, तो यह ईमेल अनदेखा करें, कुछ नहीं होगा।"
+ ],
+ "ar": [
+  "رمز تسجيل حضورك: {code}",
+  "اكتب هذا الرمز لتسجيل حضورك في {title}:",
+  "يعمل لمدة 10 دقائق. إذا لم تكن في هذه الفعالية، فتجاهل هذه الرسالة ولن يحدث شيء."
+ ],
+ "pt": [
+  "Seu código de check-in: {code}",
+  "Digite este código para fazer check-in em {title}:",
+  "Ele vale por 10 minutos. Se você não está neste evento, ignore este e-mail e nada acontece."
+ ],
+ "fr": [
+  "Ton code de pointage : {code}",
+  "Tape ce code pour pointer ton arrivée à {title} :",
+  "Il est valable 10 minutes. Si tu n’es pas à cet événement, ignore cet e-mail : rien ne se passera."
+ ],
+ "bn": [
+  "তোমার চেক-ইন কোড: {code}",
+  "{title}-এ চেক-ইন করতে এই কোডটি লেখো:",
+  "এটি ১০ মিনিট কাজ করবে। তুমি এই অনুষ্ঠানে না থাকলে ইমেলটি উপেক্ষা করো, কিছুই হবে না।"
+ ],
+ "ru": [
+  "Твой код для отметки: {code}",
+  "Введи этот код, чтобы отметиться на «{title}»:",
+  "Код действует 10 минут. Если ты не на этом мероприятии, просто проигнорируй письмо."
+ ],
+ "ja": [
+  "チェックインコード：{code}",
+  "{title} にチェックインするには、このコードを入力してください：",
+  "10分間有効です。このイベントに参加していない場合は、このメールを無視してください。何も起こりません。"
+ ]
+}
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -361,5 +415,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K7.map((k, i) => [k, T7[lang][i]])),
     ...Object.fromEntries(K8.map((k, i) => [k, T8[lang][i]])),
     ...Object.fromEntries(K9.map((k, i) => [k, T9[lang][i]])),
+    ...Object.fromEntries(K10.map((k, i) => [k, T10[lang][i]])),
   }]),
 )

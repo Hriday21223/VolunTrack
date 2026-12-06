@@ -10,7 +10,7 @@ import { uid, generateToken } from '../ids.js'
 import { loadBadge } from '../badge.js'
 import { registerTaskJobRoutes, checkinJobs } from '../taskJobs.js'
 import { joinAsWalkIn } from '../walkIns.js'
-import { readQuickWalkIn, quickWalkIn, quickKioskPin, quickPhoneCheckout, quickWalkInsFor, quickHours, quickMe } from '../quickWalkIns.js'
+import { readQuickWalkIn, quickWalkIn, quickKioskPin, quickPhoneCheckout, quickWalkInsFor, quickHours, quickMe, quickSendCode, quickCheckCode } from '../quickWalkIns.js'
 import { impactFor, PERIODS, rangeFromQuery } from '../impact.js'
 import { activeOrgChallenge, scoreboard as orgScoreboard } from '../orgChallenge.js'
 import { listRecipients, addRecipient, removeRecipient, RecipientError } from '../impactEmail.js'
@@ -9395,6 +9395,13 @@ router.post('/public-tasks/:id/kiosk-quick', limiter, requireDb, kioskDevice, re
   if (input.error) return res.status(400).json(input)
   try {
     if (refuseTaskAccess(res, await canManageTask(req.params.id, req.auth.sub), "Only the task's organizer or a co-host can open the kiosk.")) return
+    // First call (no code): email them a code (#1210). Then { code } checks in.
+    if (!req.body?.code) {
+      const sent = await quickSendCode(req.params.id, { ...input, language: requestLang(req) })
+      return sent.ok ? res.json({ codeSent: true }) : res.status(sent.status).json({ error: sent.error })
+    }
+    const checked = await quickCheckCode(req.params.id, input.email, req.body.code)
+    if (!checked.ok) return res.status(checked.status).json({ error: checked.error, newCode: checked.newCode || undefined })
     const r = await quickWalkIn(req.params.id, { ...input, language: requestLang(req) })
     if (!r.ok) return res.status(r.status).json({ error: r.error })
     // The token goes into the QR the kiosk shows, so their phone gets the badge.
@@ -9406,8 +9413,8 @@ router.post('/public-tasks/:id/kiosk-quick', limiter, requireDb, kioskDevice, re
 })
 
 // Quick check-in without an account on a phone (#1199): no sign-in, the
-// event's changing QR code proves they're there (codes up to 5 minutes old,
-// to give time to type). Check-in answers a token the phone keeps; scanning
+// event's changing QR code proves they're there (codes up to 15 minutes old,
+// to give time to type and to get the emailed code, #1210). Check-in answers a token the phone keeps; scanning
 // again sends it to check out.
 // POST /public-tasks/:id/quick-checkin { code, name, email, over13: true }
 // POST /public-tasks/:id/quick-checkout { code, token }
@@ -9415,7 +9422,7 @@ async function quickCode(req, res) {
   const { rows } = await query('SELECT id, checkin_secret FROM public_tasks WHERE id = $1', [req.params.id])
   const task = rows[0]
   if (!task) { res.status(404).json({ error: 'Task not found.' }); return null }
-  if (!task.checkin_secret || !checkinCodeValid(task.checkin_secret, task.id, req.body?.code, 5)) {
+  if (!task.checkin_secret || !checkinCodeValid(task.checkin_secret, task.id, req.body?.code, 15)) {
     res.status(400).json({ error: 'That code has expired. Scan the code on the organizer’s screen again.', codeExpired: true })
     return null
   }
@@ -9427,6 +9434,13 @@ router.post('/public-tasks/:id/quick-checkin', limiter, requireDb, async (req, r
   try {
     const task = await quickCode(req, res)
     if (!task) return
+    // First call (no emailCode): email them a code (#1210). Then { emailCode } checks in.
+    if (!req.body?.emailCode) {
+      const sent = await quickSendCode(task.id, { ...input, language: requestLang(req) })
+      return sent.ok ? res.json({ codeSent: true }) : res.status(sent.status).json({ error: sent.error })
+    }
+    const checked = await quickCheckCode(task.id, input.email, req.body.emailCode)
+    if (!checked.ok) return res.status(checked.status).json({ error: checked.error, newCode: checked.newCode || undefined })
     const r = await quickWalkIn(task.id, { ...input, language: requestLang(req) })
     if (!r.ok) return res.status(r.status).json({ error: r.error })
     return res.json({ name: r.name, pin: r.pin, token: r.token, checkedInAt: r.checkedInAt, badgeCode: r.badgeCode, title: r.title })

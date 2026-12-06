@@ -4362,4 +4362,9 @@ export default {
   "signed by {name}": "وقّعها {name}",
   "Sign below first": "وقّع في الأسفل أولًا",
   "Sign to confirm these hours. Your signature goes on their certificate and service record.": "وقّع لتأكيد هذه الساعات. يظهر توقيعك على شهادته وسجل خدمته.",
+  "We sent a 6-digit code to {email}. Type it here to check in.": "أرسلنا رمزًا من 6 أرقام إلى {email}. اكتبه هنا لتسجيل حضورك.",
+  "Code from the email": "الرمز من البريد",
+  "Wrong email? Change it": "البريد خطأ؟ غيّره",
+  "Not there? Check your spam folder. No email on you? Ask the organizer.": "لم يصل؟ تحقّق من مجلد البريد المزعج. لا يمكنك فتح بريدك؟ اطلب من المنظِّم.",
+  "We email you a code to make sure the address is right, so your certificate reaches you.": "نرسل إليك رمزًا للتأكد من صحة العنوان، حتى تصلك شهادتك.",
 }

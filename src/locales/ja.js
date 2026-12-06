@@ -4362,4 +4362,9 @@ export default {
   "signed by {name}": "{name} が署名",
   "Sign below first": "先に下で署名してください",
   "Sign to confirm these hours. Your signature goes on their certificate and service record.": "この時間を確認するために署名してください。署名は証明書と活動記録に入ります。",
+  "We sent a 6-digit code to {email}. Type it here to check in.": "{email} に6桁のコードを送りました。ここに入力するとチェックインできます。",
+  "Code from the email": "メールのコード",
+  "Wrong email? Change it": "メールアドレスが違う場合は変更",
+  "Not there? Check your spam folder. No email on you? Ask the organizer.": "届かない場合は迷惑メールフォルダを確認してください。メールを見られない場合は主催者に声をかけてください。",
+  "We email you a code to make sure the address is right, so your certificate reaches you.": "証明書が確実に届くよう、メールアドレスの確認コードをお送りします。",
 }
