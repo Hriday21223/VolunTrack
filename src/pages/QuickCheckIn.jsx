@@ -31,7 +31,7 @@ export default function QuickCheckIn() {
   const code = params.get('c') || ''
   // A phone that scanned the code the kiosk showed after checking in brings
   // the check-in’s token in the hash: read once, then dropped.
-  const [handoff] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('t'))
+  const [[handoff, handoffPin]] = useState(() => { const h = new URLSearchParams(window.location.hash.slice(1)); return [h.get('t'), /^\d{6}$/.test(h.get('p') || '') ? h.get('p') : null] })
   const [mine, setMine] = useState(() => read(taskId))
   const [sentAt, setSentAt] = useState(0)
   const [step, setStep] = useState(handoff ? 'loading' : mine ? (code ? 'checkout' : 'badge') : 'choose')
@@ -49,16 +49,16 @@ export default function QuickCheckIn() {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     post(`${encodeURIComponent(taskId)}/quick-me`, { token: handoff })
       .then((d) => {
-        const v = { token: handoff, name: d.name, title: d.title, checkedInAt: d.checkedInAt, badgeCode: d.badgeCode }
+        const v = { token: handoff, name: d.name, title: d.title, checkedInAt: d.checkedInAt, badgeCode: d.badgeCode, pin: handoffPin }
         if (d.checkedOutAt) { save(taskId, null); setDone({ state: 'done', name: d.name }); return }
         save(taskId, v); setMine(v); setStep('badge')
       })
       .catch((err) => { setError(err.message); setStep('choose') })
-  }, [handoff, taskId])
+  }, [handoff, handoffPin, taskId])
 
   const badge = mine?.badgeCode && (
     <div className="mt-6">
-      <GuestBadge name={mine.name} title={mine.title} url={`${SITE}/badge/${mine.badgeCode}`} note={tr('You’re checked in. Show this if staff ask.')} />
+      <GuestBadge name={mine.name} title={mine.title} pin={mine.pin} url={`${SITE}/badge/${mine.badgeCode}`} note={tr('You’re checked in. Show this if staff ask.')} />
     </div>
   )
 
@@ -76,7 +76,7 @@ export default function QuickCheckIn() {
     setBusy(true); setError('')
     try {
       const d = await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult, emailCode })
-      const v = { token: d.token, name: d.name, title: d.title, checkedInAt: d.checkedInAt, badgeCode: d.badgeCode }
+      const v = { token: d.token, name: d.name, title: d.title, checkedInAt: d.checkedInAt, badgeCode: d.badgeCode, pin: d.pin }
       save(taskId, v); setMine(v)
       setDone({ state: 'checked_in', name: d.name, pin: d.pin, at: d.checkedInAt })
     } catch (err) { setError(err.message); if (err.newCode) setEmailCode('') } finally { setBusy(false) }
@@ -110,14 +110,14 @@ export default function QuickCheckIn() {
         {done.state === 'checked_in' && !done.tooSoon && (
           <>
             <p className="text-white/70 mt-3">{tr('When you leave, scan the code again with this phone to check out.')}</p>
-            {done.pin && (
+            {done.pin && !mine?.badgeCode && (
               <div className="mt-5 rounded-xl bg-yellow-400/15 p-4 ring-1 ring-yellow-300/40">
                 <p className="text-sm font-semibold uppercase tracking-wide text-yellow-200">{tr('Your check-out PIN')}</p>
                 <p className="mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-yellow-300">{done.pin}</p>
-                <p className="mt-2 text-sm text-white/80">{tr('Or tap your name on the kiosk and type this PIN.')}</p>
               </div>
             )}
             {badge}
+            {done.pin && <p className="mt-3 text-sm text-white/80">{tr('Or tap your name on the kiosk and type this PIN.')}</p>}
           </>
         )}
         {(done.state === 'checked_out' || done.state === 'done') && (

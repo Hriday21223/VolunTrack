@@ -75,11 +75,14 @@ function KioskQr({ taskId }) {
 
 // After a walk-in without an account checks in here (#1199): their phone
 // scans this to get their volunteer badge and check out from the phone.
-function HandoffQr({ taskId, token }) {
+// The PIN rides along in the hash (never sent to a server) so the phone's
+// badge can show it (#1214); it's already on this screen beside the code.
+function HandoffQr({ taskId, token, pin }) {
   const canvas = useRef(null)
   useEffect(() => {
-    if (canvas.current) QRCode.toCanvas(canvas.current, `${SITE}/checkin/${taskId}#t=${token}`, { width: 180, margin: 2 }, () => {})
-  }, [taskId, token])
+    const hash = new URLSearchParams({ t: token, ...(pin ? { p: pin } : {}) }).toString()
+    if (canvas.current) QRCode.toCanvas(canvas.current, `${SITE}/checkin/${taskId}#${hash}`, { width: 180, margin: 2 }, () => {})
+  }, [taskId, token, pin])
   return (
     <div className="mt-4 rounded-xl bg-white/10 p-3">
       <canvas ref={canvas} className="mx-auto rounded-lg bg-white" aria-label={tr('Volunteer badge QR code')} />
@@ -304,7 +307,7 @@ export default function Kiosk({ device = false }) {
                       <p className="mt-2 text-sm text-white/80">{tr('Remember it. When you leave, tap your name here and type this PIN to check out.')}</p>
                     </div>
                   )}
-                  {walkInResult.guest && walkInResult.token && <HandoffQr taskId={taskId} token={walkInResult.token} />}
+                  {walkInResult.guest && walkInResult.token && <HandoffQr taskId={taskId} token={walkInResult.token} pin={walkInResult.pin} />}
                   <CheckinJob jobs={walkInResult.jobs} />
                   {walkInResult.pin && (
                     <button type="button" className="mt-5 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold" onClick={closeWalkIn}>{tr('I’ll remember it')}</button>
