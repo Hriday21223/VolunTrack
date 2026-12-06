@@ -4360,4 +4360,7 @@ export default {
   "Already sent for these times. Didn’t arrive? Press Send again.": "Đã gửi cho khung giờ này. Chưa nhận được? Nhấn Gửi lại.",
   "Sent again to {email}. Ask them to check their spam folder too.": "Đã gửi lại tới {email}. Nhờ họ kiểm tra cả thư mục spam.",
   "Saved. Their certificate is on its way to {email}.": "Đã lưu. Giấy chứng nhận đang được gửi tới {email}.",
+  "signed by {name}": "do {name} ký",
+  "Sign below first": "Hãy ký bên dưới trước",
+  "Sign to confirm these hours. Your signature goes on their certificate and service record.": "Ký để xác nhận số giờ này. Chữ ký của bạn sẽ có trên giấy chứng nhận và hồ sơ phục vụ của họ.",
 }

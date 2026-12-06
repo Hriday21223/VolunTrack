@@ -4359,4 +4359,7 @@ export default {
   "Already sent for these times. Didn’t arrive? Press Send again.": "এই সময়ের জন্য আগেই পাঠানো হয়েছে। পৌঁছায়নি? আবার পাঠাও চাপো।",
   "Sent again to {email}. Ask them to check their spam folder too.": "{email}-এ আবার পাঠানো হয়েছে। তাদের স্প্যাম ফোল্ডারও দেখতে বলো।",
   "Saved. Their certificate is on its way to {email}.": "সেভ হয়েছে। সার্টিফিকেট {email}-এ যাচ্ছে।",
+  "signed by {name}": "{name} স্বাক্ষর করেছেন",
+  "Sign below first": "আগে নিচে স্বাক্ষর করো",
+  "Sign to confirm these hours. Your signature goes on their certificate and service record.": "এই ঘণ্টাগুলো নিশ্চিত করতে স্বাক্ষর করো। তোমার স্বাক্ষর তাদের সার্টিফিকেট ও সেবার রেকর্ডে থাকবে।",
 }

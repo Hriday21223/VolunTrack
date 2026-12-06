@@ -5929,6 +5929,7 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
     if (refuseTaskAccess(res, access, "Only the task's organizer or a co-host can do this.")) return
     const { rows } = await query(
       `SELECT es.id, es.name, es.email, es.language, es.certificate_key, es.certificate_sent_at, es.certificate_hours,
+              es.organizer_signature, es.signed_by_name,
               t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.location, t.is_online, t.creator_name, t.status,
               t.date > CURRENT_DATE AS future, t.date < CURRENT_DATE - 30 AS too_old
          FROM public_task_email_signups es JOIN public_tasks t ON t.id = es.task_id
@@ -5962,11 +5963,20 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
     const resend = req.body?.resend === true
     const alreadySent = r.certificate_key === key
     let certificateSent = alreadySent && !resend
+    // The certificate carries the signature of whoever sends it (#1207): a new
+    // pair needs one drawn now; sending the same pair again reuses it.
+    const drawn = isSignatureImage(req.body?.signature) ? req.body.signature : null
+    const signature = drawn || (resend && alreadySent ? r.organizer_signature : null)
+    if (!certificateSent && !signature) return res.status(400).json({ error: 'Sign to confirm these hours before the certificate is sent.', needsSignature: true })
+    const signer = drawn
+      ? ((await query('SELECT name FROM users WHERE id = $1', [req.auth.sub])).rows[0]?.name || r.creator_name || '')
+      : (r.signed_by_name || r.creator_name || '')
     if (!certificateSent) {
       const { rowCount } = await query(
-        `UPDATE public_task_email_signups SET certificate_sent_at = now(), certificate_hours = $2, certificate_key = $3
+        `UPDATE public_task_email_signups SET certificate_sent_at = now(), certificate_hours = $2, certificate_key = $3,
+                organizer_signature = $5, signed_by_name = $6
           WHERE id = $1 AND (certificate_key IS DISTINCT FROM $3 OR ($4 AND certificate_sent_at < now() - interval '2 minutes'))`,
-        [r.id, hours, key, resend],
+        [r.id, hours, key, resend, signature, signer],
       )
       if (!rowCount && resend) return res.status(409).json({ error: 'The certificate was sent a moment ago. Wait a couple of minutes, and ask them to check their spam folder.' })
       if (rowCount) {
@@ -5974,12 +5984,12 @@ router.post('/public-tasks/:id/email-signups/:signupId', limiter, requireDb, req
           ? { sent: true }
           : await sendServiceCertificateEmail({
             to: r.email, language: r.language, name: r.name, hours, title: r.title, date: r.date,
-            organizer: r.creator_name || '', timeIn, timeOut, location: r.is_online ? null : r.location, recordId: r.id,
+            organizer: signer, signature, timeIn, timeOut, location: r.is_online ? null : r.location, recordId: r.id,
           })
         if (!result?.sent) {
           // Back to what was sent before (nothing, or the earlier pair).
-          await query('UPDATE public_task_email_signups SET certificate_sent_at = $2, certificate_hours = $3, certificate_key = $4 WHERE id = $1',
-            [r.id, r.certificate_sent_at, r.certificate_hours, r.certificate_key])
+          await query('UPDATE public_task_email_signups SET certificate_sent_at = $2, certificate_hours = $3, certificate_key = $4, organizer_signature = $5, signed_by_name = $6 WHERE id = $1',
+            [r.id, r.certificate_sent_at, r.certificate_hours, r.certificate_key, r.organizer_signature, r.signed_by_name])
           return res.status(502).json({ error: 'Hours saved, but the certificate email could not be sent. Try again in a moment.' })
         }
         certificateSent = true
@@ -6632,7 +6642,7 @@ router.get('/public-tasks/mine', limiter, requireDb, requireAuth(), async (req, 
               -- Signed up without an account (confirmed), hidden once closed out.
               CASE WHEN ${CLOSED_OUT_SQL('t')} THEN '[]'::json ELSE
               (SELECT COALESCE(json_agg(json_build_object('id', es.id, 'name', es.name, 'email', es.email, 'confirmed_at', es.confirmed_at,
-                 'hours', es.hours, 'absent', es.absent, 'certificate_sent_at', es.certificate_sent_at,
+                 'hours', es.hours, 'absent', es.absent, 'certificate_sent_at', es.certificate_sent_at, 'signed_by_name', es.signed_by_name,
                  'time_in', es.time_in, 'time_out', es.time_out,
                  'walk_in', es.walk_in, 'checked_in_at', es.checked_in_at, 'checked_out_at', es.checked_out_at)
                  ORDER BY es.confirmed_at), '[]'::json)

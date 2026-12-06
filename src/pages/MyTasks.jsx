@@ -1498,6 +1498,8 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
   const [timeIn, setTimeIn] = useState(signup.time_in || hhmm(signup.checked_in_at))
   const [timeOut, setTimeOut] = useState(signup.time_out || hhmm(signup.checked_out_at))
   const [editEmail, setEditEmail] = useState(null)
+  // The organizer signs the certificate and service record (#1207).
+  const [sig, setSig] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const started = taskDate && taskDate <= new Date().toLocaleDateString('en-CA')
@@ -1569,7 +1571,7 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
               : signup.checked_in_at ? tr('Walk-in · checked in {from}, not out yet', { from: fmtClock(hhmm(signup.checked_in_at)) }) : tr('Walk-in')}
           </p>
         )}
-        {signup.certificate_sent_at && <p className="text-xs text-brand-400">{tr('Certificate sent for {n} hours', { n: Number(signup.hours) })}</p>}
+        {signup.certificate_sent_at && <p className="text-xs text-brand-400">{tr('Certificate sent for {n} hours', { n: Number(signup.hours) })}{signup.signed_by_name ? ` · ${tr('signed by {name}', { name: signup.signed_by_name })}` : ''}</p>}
         {signup.absent && <p className="text-xs text-amber-400">{tr('Didn’t come')}</p>}
       </div>
       {started && (
@@ -1583,9 +1585,15 @@ function EmailSignupRow({ taskId, taskDate, signup, onSaved }) {
           {sentForThese ? (
             <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => send({ timeIn, timeOut, resend: true })}>{tr('Send again')}</button>
           ) : (
-            <button type="button" className="btn-primary btn-sm" disabled={busy || !timeIn || !timeOut} onClick={() => send({ timeIn, timeOut })}>{tr('Save and send certificate')}</button>
+            <button type="button" className="btn-primary btn-sm" disabled={busy || !timeIn || !timeOut || !sig} onClick={() => send({ timeIn, timeOut, signature: sig })} title={!sig ? tr('Sign below first') : undefined}>{tr('Save and send certificate')}</button>
           )}
           <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={() => send({ absent: true })}>{tr('Didn’t come')}</button>
+        </div>
+      )}
+      {started && !sentForThese && (
+        <div>
+          <p className="text-xs text-earth-400 mb-1">{tr('Sign to confirm these hours. Your signature goes on their certificate and service record.')}</p>
+          <SignaturePad value={sig} onChange={setSig} />
         </div>
       )}
       {msg && <p className="text-xs text-earth-300">{msg}</p>}

@@ -2551,6 +2551,10 @@ export async function initSchema() {
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS kiosk_pin_hash TEXT') } catch {}
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS kiosk_pin_fails SMALLINT NOT NULL DEFAULT 0') } catch {}
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS phone_token_hash TEXT') } catch {}
+  // The organizer's drawn signature on the certificate and service record
+  // (#1207), and the name of who signed (the organizer or a co-host).
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS organizer_signature TEXT') } catch {}
+  try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS signed_by_name TEXT') } catch {}
   // Free trials (#892): while trial_ends_at is set the account counts as paid;
   // endExpiredTrials() (server/trials.js) turns it unpaid when the date passes.
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ') } catch {}
