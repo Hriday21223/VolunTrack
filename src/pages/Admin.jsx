@@ -36,6 +36,7 @@ import PasswordInput from '@/components/PasswordInput.jsx'
 import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
+import AdminSearch from '@/components/AdminSearch.jsx'
 import AuditTrailCard from '@/components/AuditTrailCard.jsx'
 import WalkInsCard from '@/components/WalkInsCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
@@ -1535,6 +1536,15 @@ export default function Admin() {
   // conversation once the inbox has loaded.
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedThread = searchParams.get('thread')
+  // /admin/schools?q=… and /admin/organizations?q=… (from the admin search,
+  // #1227) fill that tab's search box once, then tidy the address.
+  const linkedSearch = searchParams.get('q')
+  useEffect(() => {
+    if (linkedSearch == null || (tab !== 'schools' && tab !== 'organizations')) return
+    setCustomerSearch(linkedSearch)
+    const next = new URLSearchParams(searchParams); next.delete('q'); setSearchParams(next, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per link
+  }, [linkedSearch, tab])
   // Inbox topic filter (#1065), kept in the address: /admin/inbox?topic=bug.
   // A linked thread always shows, whatever the filter.
   const inboxTopic = INBOX_TOPICS.some(([k]) => k === searchParams.get('topic')) ? searchParams.get('topic') : 'all'
@@ -1802,6 +1812,7 @@ export default function Admin() {
         </div>
       }
     >
+      <AdminSearch />
       <AdminAttentionBar />
       <OwnerApprovalsCard />
       {tab === 'inbox' && !loadingThreads && (

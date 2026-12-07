@@ -54,6 +54,7 @@ const LABELS = [
   [null, /^\/api\/admin\/team\/[^/]+\/permissions/, 'Changed an admin’s access'],
   [null, /^\/api\/admin\/team/, 'Admin team'],
   ['GET', /^\/api\/admin\/walk-ins/, 'Opened walk-in check-ins'],
+  ['GET', /^\/api\/admin\/search/, 'Searched the admin panel'],
   ['GET', /^\/api\/stats\/admin/, 'Opened Users'],
   ['GET', /^\/api\/audit/, 'Read the audit trail'],
   ['POST', /^\/api\/admin\/users\/[^/]+\/reset-password/, 'Emailed someone a password-reset code'],
