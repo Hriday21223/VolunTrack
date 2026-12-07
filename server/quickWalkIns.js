@@ -154,21 +154,31 @@ export async function quickSendCode(taskId, { name, email, language = null }) {
     [taskId, email, sha256(`${taskId}:${email}:${code}`), CODE_TTL_MINUTES, CODE_MAX_SENDS],
   )
   if (!rows[0]) {
-    const { rows: c } = await query('SELECT sends FROM public_task_quick_codes WHERE task_id = $1 AND email = $2', [taskId, email])
+    const { rows: c } = await query(
+      'SELECT sends, sent_at, expires_at > now() AS live, attempts FROM public_task_quick_codes WHERE task_id = $1 AND email = $2',
+      [taskId, email],
+    )
+    // A code sent moments ago that still works: they went back to fix the
+    // form, or scanned the event code again. Take them to the code step
+    // (with the real wait left) instead of leaving them stuck (#1221).
+    if (c[0] && c[0].sends < CODE_MAX_SENDS && c[0].live && c[0].attempts < CODE_MAX_TRIES) {
+      return { ok: true, alreadySent: true, sentAt: c[0].sent_at }
+    }
     return c[0]?.sends >= CODE_MAX_SENDS
       ? { ok: false, status: 409, error: 'Too many codes for this email. Ask the organizer to check you in.' }
       : { ok: false, status: 409, error: 'A code was just sent. Wait 3 minutes before asking for another.' }
   }
   if (!hasEmail() || email.endsWith('@test.com')) {
     console.log(`[dev] Quick check-in code for ${forLog(email.replace(/(.).*@/, '$1***@'))}: ${code}`)
-    return { ok: true }
+    return { ok: true, sentAt: new Date().toISOString() }
   }
   const sent = await sendQuickCheckinCode({ to: email, language, code, title: check.title })
   if (!sent?.sent) {
-    await query("UPDATE public_task_quick_codes SET sent_at = now() - interval '1 minute', sends = sends - 1 WHERE task_id = $1 AND email = $2", [taskId, email])
+    // Nothing went out, so nothing to wait for: a retry can send at once.
+    await query("UPDATE public_task_quick_codes SET sent_at = now() - interval '1 day', expires_at = now(), sends = sends - 1 WHERE task_id = $1 AND email = $2", [taskId, email])
     return { ok: false, status: 502, error: 'We couldn’t send the code. Check the email address and try again.' }
   }
-  return { ok: true }
+  return { ok: true, sentAt: new Date().toISOString() }
 }
 
 /** Checks a typed code (spends it when right). → { ok: true } or { ok: false, status, error }. */
