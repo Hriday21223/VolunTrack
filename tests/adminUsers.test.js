@@ -47,3 +47,12 @@ test('events have their own admin area, apart from invites (#1187)', () => {
   assert.equal(areaForPath('/registration-codes/admin'), 'invites')
   assert.equal(areaForPath('/registration-codes/admin/upgrade'), 'invites')
 })
+
+test('the audit trail needs the Users area (#1223)', async () => {
+  assert.equal(areaForPath('/audit'), 'users')
+  assert.equal(areaForPath('/audit/internal/prune'), 'users')
+  assert.equal(areaForPath('/auditx'), null)
+  const { AUDIT } = await import('../server/audit.js')
+  const { AUDIT_LABELS } = await import('../src/lib/auditLabels.js')
+  for (const action of Object.values(AUDIT)) assert.ok(AUDIT_LABELS[action], `no label for ${action}`)
+})

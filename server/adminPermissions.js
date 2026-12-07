@@ -53,6 +53,8 @@ const RULES = [
   [/^\/parent\/admin/, 'settings'],
   [/^\/stats\/admin/, 'users'],
   [/^\/admin\/users/, 'users'],
+  // The whole audit trail (#1223); schools and orgs read their own, unguarded.
+  [/^\/audit(\/|$)/, 'users'],
   [/^\/admin\/test-accounts/, 'test_accounts'],
   [/^\/status\/routes/, 'api'],
 ]

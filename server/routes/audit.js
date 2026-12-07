@@ -72,7 +72,7 @@ function publicEvent(row) {
 }
 
 // GET /api/audit — the tenant's own access trail, newest first.
-// Filters: subjectUserId, action, before (ISO cursor), limit.
+// Filters: subjectUserId, action, outcome, before (ISO cursor), limit.
 router.get(
   '/',
   limiter,
@@ -99,6 +99,10 @@ router.get(
       if (req.query.action) {
         params.push(String(req.query.action))
         conditions.push(`e.action = $${params.length}`)
+      }
+      if (req.query.outcome === 'allowed' || req.query.outcome === 'denied') {
+        params.push(req.query.outcome)
+        conditions.push(`e.outcome = $${params.length}`)
       }
       if (req.query.before) {
         const before = new Date(String(req.query.before))
