@@ -19,6 +19,8 @@ export const AUDIT_LABELS = {
   'account.handover_accepted': 'Took over a school or organization account',
   'account.deleted': 'Deleted an account',
   'account.email_changed': 'Changed an email address',
+  'account.merged': 'Merged two accounts',
+  'account.merge_undone': 'Undid an account merge',
   'hours.reviewed': 'Reviewed hours',
   'hours.added_for_group': 'Added hours for a group',
   'sso.config_changed': 'Changed school sign-in settings',

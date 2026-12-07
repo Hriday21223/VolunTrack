@@ -15,6 +15,7 @@ import { historyFor } from '../accountHistory.js'
 import { requireOwnerOk } from '../approvals.js'
 import { emailsTo } from '../emailLog.js'
 import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
+import { loadMergeUser, mergeProblem, mergePreview, mergeAccounts, undoMerge, mergesFor } from '../accountMerge.js'
 
 // Admin → Users → Find a user (#1150). Look one person up by name or email
 // and help with their account: email a reset code, turn off two-step sign-in,
@@ -396,6 +397,74 @@ ${emailFooterHtml()}`,
   } catch (error) {
     console.error('admin email change failed:', error)
     return res.status(500).json({ error: 'Could not change the email.' })
+  }
+})
+
+// Merging a duplicate account into this one (#1229, server/accountMerge.js).
+// :id is the account to keep; `from` (email, account ID or id) is the
+// duplicate, which is paused afterwards. Undo puts every moved row back.
+const mergePair = async (req) => {
+  const into = await loadMergeUser(req.params.id)
+  const from = await loadMergeUser(req.body?.from)
+  return { into, from, problem: mergeProblem(from, into) }
+}
+
+// POST /api/admin/users/:id/merge/preview { from } → what would move.
+router.post('/:id/merge/preview', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { into, from, problem } = await mergePair(req)
+    if (problem) return res.status(400).json({ error: problem })
+    const preview = await mergePreview(from)
+    return res.json({
+      from: { id: from.id, name: from.name, email: from.email, accountCode: from.account_code || null },
+      into: { id: into.id, name: into.name, email: into.email, accountCode: into.account_code || null },
+      ...preview,
+      takesSchool: !into.school_id && !!from.school_id,
+    })
+  } catch (error) {
+    console.error('merge preview failed:', error)
+    return res.status(500).json({ error: 'Could not check those accounts.' })
+  }
+})
+
+// POST /api/admin/users/:id/merge { from }
+router.post('/:id/merge', actionLimiter, requireDb, requireAuth('admin'), requireOwnerOk('user.merge'), async (req, res) => {
+  try {
+    const { into, from, problem } = await mergePair(req)
+    if (problem) return res.status(400).json({ error: problem })
+    const result = await mergeAccounts(from, into, req.auth.sub)
+    if (result.error) return res.status(409).json({ error: result.error })
+    forgetSessionState(from.id)
+    await endSessions(from.id)
+    recordAudit(req, { action: AUDIT.ACCOUNT_MERGED, subjectUserId: into.id, objectType: 'account_merge', objectId: result.id, meta: { from: from.id, moved: result.moved, skipped: result.skipped } })
+    return res.json({ ok: true, mergeId: result.id, moved: result.moved, skipped: result.skipped })
+  } catch (error) {
+    console.error('merge failed:', error)
+    return res.status(500).json({ error: 'Could not merge those accounts. Nothing was changed.' })
+  }
+})
+
+// GET /api/admin/users/:id/merges → merges this account was part of.
+router.get('/:id/merges', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    return res.json({ merges: await mergesFor(String(req.params.id)) })
+  } catch (error) {
+    console.error('list merges failed:', error)
+    return res.status(500).json({ error: 'Could not load merges.' })
+  }
+})
+
+// POST /api/admin/users/merges/:mergeId/undo
+router.post('/merges/:mergeId/undo', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const r = await undoMerge(String(req.params.mergeId), req.auth.sub)
+    if (r.error) return res.status(r.status).json({ error: r.error })
+    forgetSessionState(r.fromUserId)
+    recordAudit(req, { action: AUDIT.ACCOUNT_MERGE_UNDONE, subjectUserId: r.intoUserId, objectType: 'account_merge', objectId: String(req.params.mergeId), meta: { from: r.fromUserId, back: r.back } })
+    return res.json({ ok: true, back: r.back })
+  } catch (error) {
+    console.error('undo merge failed:', error)
+    return res.status(500).json({ error: 'Could not undo the merge. Nothing was changed.' })
   }
 })
 

@@ -2571,6 +2571,26 @@ export async function initSchema() {
     `)
   } catch (error) { console.error('public_task_quick_codes table failed:', error.message) }
   try { await query('ALTER TABLE public_task_email_signups ADD COLUMN IF NOT EXISTS signed_by_name TEXT') } catch {}
+  // Merged duplicate accounts (#1229, server/accountMerge.js). `moved` lists
+  // every row moved, by key, so a merge can be undone.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS account_merges (
+        id           TEXT PRIMARY KEY,
+        from_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        into_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        moved        JSONB NOT NULL DEFAULT '{}',
+        school       JSONB,
+        was_paused   JSONB,
+        merged_by    TEXT REFERENCES users(id) ON DELETE SET NULL,
+        merged_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        undone_by    TEXT REFERENCES users(id) ON DELETE SET NULL,
+        undone_at    TIMESTAMPTZ
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_account_merges_from ON account_merges(from_user_id)')
+    await query('CREATE INDEX IF NOT EXISTS idx_account_merges_into ON account_merges(into_user_id)')
+  } catch (error) { console.error('account_merges table failed:', error.message) }
   // Free trials (#892): while trial_ends_at is set the account counts as paid;
   // endExpiredTrials() (server/trials.js) turns it unpaid when the date passes.
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ') } catch {}

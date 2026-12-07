@@ -70,6 +70,9 @@ export const AUDIT = {
   UNLOCK_PIN_REMOVED: 'admin.unlock_pin_removed',
   // The main admin changed which actions need their OK (#1168).
   OWNER_OK_CHANGED: 'admin.owner_ok_changed',
+  // An admin merged a duplicate account into another, or undid it (#1229).
+  ACCOUNT_MERGED: 'account.merged',
+  ACCOUNT_MERGE_UNDONE: 'account.merge_undone',
   // A school made one of its students' inactive accounts active again (#1170).
   STUDENT_REACTIVATED: 'student.reactivated',
   // An admin downloaded every account, or every invoice, as a CSV (#1160).

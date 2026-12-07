@@ -9,6 +9,7 @@ import { fmtDate } from '@/utils/date.js'
 import { adminDownload } from '@/lib/adminDownload.js'
 import { approvalMessage } from '@/lib/ownerApproval.js'
 import ReactivatePin from '@/components/ReactivatePin.jsx'
+import MergeAccounts from '@/components/MergeAccounts.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/admin/users`
@@ -303,6 +304,17 @@ export default function FindUserCard() {
                 )}
               </div>
             </div>
+          )}
+          {!user.isAdmin && (
+            <MergeAccounts
+              key={user.id}
+              user={user}
+              onChanged={async () => {
+                setHistoryVersion((v) => v + 1)
+                const d = await call(`/${encodeURIComponent(user.id)}`).catch(() => null)
+                if (d) setUser(d.user)
+              }}
+            />
           )}
           <div className="mt-4 border-t border-earth-100 dark:border-earth-800 pt-4">
             <AdminUserNotes
