@@ -14,6 +14,8 @@ export const MAX_EVENTS = 150
 const AUDIT_LABELS = {
   'account.email_changed': 'Email address changed',
   'account.deleted': 'Account deleted',
+  'account.merged': 'Another account was merged into this one',
+  'account.merge_undone': 'An account merge was undone',
   'account.handover_invited': 'Invited to take over a school or organization account',
   'account.handover_accepted': 'Took over a school or organization account',
   'student.added': 'Added to a school by an adviser',

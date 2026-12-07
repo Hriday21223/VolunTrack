@@ -5,6 +5,7 @@ import { adminAccess, emailMainAdmin } from './adminPermissions.js'
 import { escapeHtml } from './html.js'
 import validator from 'validator'
 import { readCouponRequest } from './coupons.js'
+import { loadMergeUser, mergeProblem } from './accountMerge.js'
 
 // The owner's OK for risky actions (#1166). The main admin (ADMIN_EMAIL) does
 // them straight away. When a co-admin tries one, nothing happens yet: the
@@ -176,6 +177,20 @@ export const RISKY = {
     describe: async (req) => {
       const u = await userRow(req)
       return `Pause ${u.name}’s account (${u.email}) and sign them out everywhere. Reason: “${String(req.body.reason).trim().slice(0, 300).replace(/[.!?]+$/, '')}”.`
+    },
+  },
+  'user.merge': {
+    group: 'Accounts',
+    label: 'Merge two accounts into one',
+    on: true,
+    check: async (req) => {
+      const into = await loadMergeUser(req.params.id)
+      return mergeProblem(await loadMergeUser(req.body?.from), into)
+    },
+    describe: async (req) => {
+      const into = await loadMergeUser(req.params.id)
+      const from = await loadMergeUser(req.body.from)
+      return `Merge ${from.name} (${from.email}) into ${into.name} (${into.email}): their hours and the rest move over, and ${from.email} is paused. It can be undone.`
     },
   },
   'report.suspend': {
