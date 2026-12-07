@@ -20,6 +20,7 @@ import adminTeamRoutes from './server/routes/adminTeam.js'
 import adminChatRoutes from './server/routes/adminChat.js'
 import adminUsersRoutes from './server/routes/adminUsers.js'
 import adminSummaryRoutes from './server/routes/adminSummary.js'
+import adminWalkInsRoutes from './server/routes/adminWalkIns.js'
 import adminApprovalsRoutes from './server/routes/adminApprovals.js'
 import { maintenanceGuard } from './server/maintenance.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
@@ -232,6 +233,7 @@ app.use('/api/admin/chat', adminChatRoutes)
 app.use('/api/admin/users', adminUsersRoutes)
 app.use('/api/admin/summary', adminSummaryRoutes)
 app.use('/api/admin/approvals', adminApprovalsRoutes)
+app.use('/api/admin/walk-ins', adminWalkInsRoutes)
 app.use('/api/email-events', emailEventsRoutes)
 app.use('/api/help-desk', helpDeskRoutes)
 app.use('/api/school-chat', schoolChatRoutes)

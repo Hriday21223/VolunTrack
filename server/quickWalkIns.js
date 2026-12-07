@@ -130,8 +130,8 @@ export async function quickWalkIn(taskId, { name, email, language = null }, { dr
 }
 
 const CODE_TTL_MINUTES = 10
-const CODE_MAX_SENDS = 5
-const CODE_MAX_TRIES = 5
+export const CODE_MAX_SENDS = 5
+export const CODE_MAX_TRIES = 5
 
 /**
  * Emails a check-in code to a walk-in's address after checking they could

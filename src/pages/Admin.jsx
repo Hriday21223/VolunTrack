@@ -37,6 +37,7 @@ import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
 import AuditTrailCard from '@/components/AuditTrailCard.jsx'
+import WalkInsCard from '@/components/WalkInsCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
 import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
@@ -2158,6 +2159,7 @@ export default function Admin() {
         <div className="space-y-6">
           <EventCodesPanel />
           <SchoolEventsPanel />
+          <WalkInsCard />
         </div>
       ) : tab === 'orgevents' ? (
         // Events for organizations (#1189): the same panel, its own list and slides.
