@@ -56,3 +56,13 @@ test('the audit trail needs the Users area (#1223)', async () => {
   const { AUDIT_LABELS } = await import('../src/lib/auditLabels.js')
   for (const action of Object.values(AUDIT)) assert.ok(AUDIT_LABELS[action], `no label for ${action}`)
 })
+
+test('walk-in check-ins need the Events area and a known window (#1225)', async () => {
+  assert.equal(areaForPath('/admin/walk-ins'), 'events')
+  const { windowDays } = await import('../server/routes/adminWalkIns.js')
+  assert.equal(windowDays('7'), 7)
+  assert.equal(windowDays('90'), 90)
+  assert.equal(windowDays('1000'), 30)
+  assert.equal(windowDays(undefined), 30)
+  assert.equal(activityLabel('GET', '/api/admin/walk-ins'), 'Opened walk-in check-ins')
+})
