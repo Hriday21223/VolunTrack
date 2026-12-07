@@ -1,4 +1,5 @@
-import GradePicker, { joinExtras } from '@/components/GradePicker.jsx'
+import GradePicker from '@/components/GradePicker.jsx'
+import { joinExtras } from '@/lib/joinExtras.js'
 import { useState, useEffect, useRef, Fragment } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Moon, Sun, Plus, Trash2, Star, LogOut, Bell, ShieldCheck, Info, Lock, Shield, School, Building2, Hash, Copy, Eye, EyeOff, QrCode, Upload, CheckCircle2, ChevronDown, ChevronRight, Users, X, HelpCircle, Mail, Activity, FileText } from 'lucide-react'
