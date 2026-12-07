@@ -66,3 +66,11 @@ test('walk-in check-ins need the Events area and a known window (#1225)', async 
   assert.equal(windowDays(undefined), 30)
   assert.equal(activityLabel('GET', '/api/admin/walk-ins'), 'Opened walk-in check-ins')
 })
+
+test('the admin search only looks where the admin may (#1227)', async () => {
+  const { kindsFor } = await import('../server/routes/adminSearch.js')
+  assert.deepEqual(kindsFor(['users']), ['people'])
+  assert.deepEqual(kindsFor(['schools', 'events']), ['schools', 'organizations', 'events'])
+  assert.deepEqual(kindsFor([]), [])
+  assert.equal(activityLabel('GET', '/api/admin/search'), 'Searched the admin panel')
+})
