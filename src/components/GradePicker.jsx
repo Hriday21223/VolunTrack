@@ -7,10 +7,8 @@ import { tr } from '@/lib/i18n.js'
 // the school set its grades, and/or their school ID number, if the school
 // requires one. The server answers the join with needsGrade (+ grades) and/or
 // needsStudentId; this asks, then the caller retries the join with
-// onPick({ grade, studentIdNumber }).
-export function joinExtras(x) {
-  return x && typeof x === 'object' && ('grade' in x || 'studentIdNumber' in x) ? x : {}
-}
+// onPick({ grade, studentIdNumber }); joinExtras() (src/lib/joinExtras.js)
+// reads that back.
 
 export default function GradePicker({ grades = [], schoolName = '', busy = false, needsGrade = true, needsStudentId = false, onPick }) {
   const [grade, setGrade] = useState('')

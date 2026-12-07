@@ -1,4 +1,5 @@
-import GradePicker, { joinExtras } from '@/components/GradePicker.jsx'
+import GradePicker from '@/components/GradePicker.jsx'
+import { joinExtras } from '@/lib/joinExtras.js'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { School, Loader2, CheckCircle2, ArrowRight, Clock } from 'lucide-react'
