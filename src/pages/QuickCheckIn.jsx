@@ -66,8 +66,10 @@ export default function QuickCheckIn() {
     e?.preventDefault()
     setBusy(true); setError('')
     try {
-      await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult })
-      setEmailCode(''); setStep('code'); setSentAt(Date.now())
+      const d = await post(`${encodeURIComponent(taskId)}/quick-checkin`, { code, name, email, over13: adult })
+      // A code sent moments ago still works: the wait counts from then (#1221).
+      const t = Date.parse(d.sentAt || '')
+      setEmailCode(''); setStep('code'); setSentAt(Number.isFinite(t) ? Math.min(t, Date.now()) : Date.now())
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 

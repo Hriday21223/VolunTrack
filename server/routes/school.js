@@ -9398,7 +9398,7 @@ router.post('/public-tasks/:id/kiosk-quick', limiter, requireDb, kioskDevice, re
     // First call (no code): email them a code (#1210). Then { code } checks in.
     if (!req.body?.code) {
       const sent = await quickSendCode(req.params.id, { ...input, language: requestLang(req) })
-      return sent.ok ? res.json({ codeSent: true }) : res.status(sent.status).json({ error: sent.error })
+      return sent.ok ? res.json({ codeSent: true, sentAt: sent.sentAt, alreadySent: sent.alreadySent || undefined }) : res.status(sent.status).json({ error: sent.error })
     }
     const checked = await quickCheckCode(req.params.id, input.email, req.body.code)
     if (!checked.ok) return res.status(checked.status).json({ error: checked.error, newCode: checked.newCode || undefined })
@@ -9437,7 +9437,7 @@ router.post('/public-tasks/:id/quick-checkin', limiter, requireDb, async (req, r
     // First call (no emailCode): email them a code (#1210). Then { emailCode } checks in.
     if (!req.body?.emailCode) {
       const sent = await quickSendCode(task.id, { ...input, language: requestLang(req) })
-      return sent.ok ? res.json({ codeSent: true }) : res.status(sent.status).json({ error: sent.error })
+      return sent.ok ? res.json({ codeSent: true, sentAt: sent.sentAt, alreadySent: sent.alreadySent || undefined }) : res.status(sent.status).json({ error: sent.error })
     }
     const checked = await quickCheckCode(task.id, input.email, req.body.emailCode)
     if (!checked.ok) return res.status(checked.status).json({ error: checked.error, newCode: checked.newCode || undefined })

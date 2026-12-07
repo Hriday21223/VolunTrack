@@ -17,6 +17,11 @@ const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bea
 
 // Reads #k=<token> once (then drops it from the address bar, so it isn't
 // left in history or shown on the screen), else the one saved for this tab.
+// How long a walk-in's welcome screen (PIN and badge QR) stays on the kiosk.
+const WELCOME_SHOWN_MS = 60 * 1000
+// When the server sent their code (never later than now, whatever the clocks say).
+const sentTime = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? Math.min(t, Date.now()) : Date.now() }
+
 function readDeviceToken(taskId) {
   const key = `${DEVICE_KEY}:${taskId}`
   const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('k')
@@ -195,7 +200,14 @@ export default function Kiosk({ device = false }) {
     setOrganizer(null); setOrgCode(''); load()
   }
 
-  const closeWalkIn = () => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null); setQuickName(''); setQuickAdult(false); setQuickSent(0); setQuickCode(''); setQuickError('') }
+  const closeWalkIn = useCallback(() => { setWalkIn(null); setWalkInEmail(''); setWalkInResult(null); setQuickName(''); setQuickAdult(false); setQuickSent(0); setQuickCode(''); setQuickError('') }, [])
+  // The welcome screen shows their PIN and a QR that carries their check-in
+  // to a phone; on a shared kiosk it mustn't wait for the next person (#1221).
+  useEffect(() => {
+    if (!walkInResult?.ok || !walkInResult.pin) return undefined
+    const t = setTimeout(closeWalkIn, WELCOME_SHOWN_MS)
+    return () => clearTimeout(t)
+  }, [walkInResult, closeWalkIn])
   // Two steps: send a code to their email, then check in with it.
   const quickCheckIn = async (e, { resend = false } = {}) => {
     e?.preventDefault()
@@ -205,7 +217,7 @@ export default function Kiosk({ device = false }) {
       const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/kiosk-quick`, { method: 'POST', headers: headers(), body: JSON.stringify({ name: quickName, email: walkInEmail, over13: quickAdult, ...(withCode ? { code: quickCode } : {}) }) })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) { setQuickError(body.error || tr('Something went wrong.')); if (body.newCode) setQuickCode('') }
-      else if (body.codeSent) { setQuickSent(Date.now()); setQuickCode('') }
+      else if (body.codeSent) { setQuickSent(sentTime(body.sentAt)); setQuickCode('') }
       else { setWalkInResult({ ok: true, ...body }); load() }
     } catch { setQuickError(tr('Couldn’t reach VolunTrack. Check the internet connection.')) }
     setWalkInBusy(false)
