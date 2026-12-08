@@ -104,8 +104,9 @@ function RouteFallback() {
 // `roles` limits a page to the account types it is built for. The API already
 // refuses the data; this keeps another role from landing on an empty shell.
 function Protected({ children, roles }) {
-  const { user } = useAuth()
+  const { user, checking } = useAuth()
   const loc = useLocation()
+  if (!user && checking) return <RouteFallback />
   if (!user) return <Navigate to="/login" state={{ from: loc }} replace />
   // Each account opens only its own pages (src/lib/roleAccess.js), admin included.
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
@@ -123,13 +124,17 @@ function CheckInGate() {
 
 function PublicOnly({ children }) {
   const { user } = useAuth()
-  if (user) return <Navigate to="/" replace />
+  const loc = useLocation()
+  // Signed in after all: back to the page that sent them here (#1231).
+  const from = loc.state?.from
+  if (user) return <Navigate to={from?.pathname ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '/'} replace />
   return children
 }
 
 function AdminProtected({ children }) {
-  const { user } = useAuth()
+  const { user, checking } = useAuth()
   const loc = useLocation()
+  if (!user && checking) return <RouteFallback />
   if (!user) return <Navigate to="/login" state={{ from: loc }} replace />
   if (user.role !== 'admin') {
     return <Navigate to="/" replace />
