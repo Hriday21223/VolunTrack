@@ -13,7 +13,7 @@ const MAX_PREVIEW_PAGES = 40
 // can save the clean preview with Cmd/Ctrl+S even with its toolbar hidden,
 // and pictures also show on iPhones, whose browser won't show a PDF inline.
 // Right-click is turned off on them so "Save image" isn't one click away.
-function PdfPages({ blob, title, onError, onMore }) {
+export function PdfPages({ blob, title, onError, onMore }) {
   const box = useRef(null)
   const onErrorRef = useRef(onError)
   onErrorRef.current = onError

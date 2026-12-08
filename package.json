@@ -57,6 +57,7 @@
     "jspdf-autotable": "^5.0.8",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.451.0",
+    "mammoth": "1.13.1",
     "maplibre-gl": "^5.24.1",
     "node-forge": "^1.4.3",
     "nodemailer": "^10.0.12",
@@ -73,7 +74,8 @@
     "resend": "^6.18.1",
     "tesseract.js": "^7.0.0",
     "validator": "^13.15.35",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@capacitor/android": "^8.5.2",

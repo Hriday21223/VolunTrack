@@ -19,6 +19,7 @@
 // account's email (shown to the school), secret_encrypted = refresh token,
 // region = 'google', prefix = an optional sub-folder name.
 import crypto from 'node:crypto'
+import { DOCUMENT_TYPES } from '../../src/lib/documentTypes.js'
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const DRIVE = 'https://www.googleapis.com/drive/v3'
@@ -165,7 +166,7 @@ async function parentFor(cfg, key) {
   return parent
 }
 
-const MIME_BY_EXT = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', pdf: 'application/pdf', txt: 'text/plain' }
+const MIME_BY_EXT = Object.fromEntries(DOCUMENT_TYPES.flatMap((d) => d.ext.map((e) => [e, d.type])))
 export const mimeForKey = (key) => MIME_BY_EXT[String(key).split('.').pop().toLowerCase()] || 'application/octet-stream'
 
 /**
