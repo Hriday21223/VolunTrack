@@ -2697,6 +2697,17 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_admin_chat_time ON admin_chat_messages(created_at)')
+    // Replying to one message (#1241). No foreign key: the original may be pruned.
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS reply_to TEXT')
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_chat_reactions (
+        message_id TEXT NOT NULL REFERENCES admin_chat_messages(id) ON DELETE CASCADE,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        emoji      TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (message_id, user_id, emoji)
+      )
+    `)
     // Edits, deleted chats and group chats (#1120). updated_at drives polling,
     // so an edit or delete reaches the others; a deleted message keeps its row
     // (body cleared) until the prune, so open chats can drop it.
