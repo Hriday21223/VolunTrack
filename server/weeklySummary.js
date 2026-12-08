@@ -7,8 +7,36 @@ import { escapeHtml } from './html.js'
 
 const REAL_USER = `u.role <> 'admin' AND u.email NOT ILIKE '%@test.com'`
 
+// The co-admins' week (#1235), for the main admin: what each one did, from
+// the activity log (method and path only), the help desk and approvals.
+// Counts only. The main admin (ADMIN_EMAIL) is left out: it's their email.
+export async function teamSummary(mainEmail = process.env.ADMIN_EMAIL) {
+  const { rows } = await query(
+    `SELECT u.id, u.name,
+            (SELECT COUNT(*)::int FROM admin_activity a WHERE a.admin_id = u.id AND a.created_at > now() - interval '7 days'
+                AND a.path NOT LIKE '/api/admin/team/seen/%') AS actions,
+            (SELECT COUNT(*)::int FROM admin_activity a WHERE a.admin_id = u.id AND a.created_at > now() - interval '7 days'
+                AND a.status = 403) AS refused,
+            (SELECT COUNT(*)::int FROM admin_activity a WHERE a.admin_id = u.id AND a.created_at > now() - interval '7 days'
+                AND a.method = 'POST' AND a.path ~ '^/api/contact/admin/threads/[^/]+/reply$' AND a.status < 400) AS inbox_replies,
+            (SELECT COUNT(DISTINCT m.chat_id)::int FROM help_chat_messages m WHERE m.admin_id = u.id AND m.sender = 'admin'
+                AND m.created_at > now() - interval '7 days') AS help_chats,
+            (SELECT COUNT(*)::int FROM admin_approvals p WHERE p.requested_by = u.id AND p.created_at > now() - interval '7 days') AS approvals_asked,
+            (SELECT COUNT(*)::int FROM admin_approvals p WHERE p.requested_by = u.id AND p.created_at > now() - interval '7 days'
+                AND p.status = 'declined') AS approvals_declined
+       FROM users u
+      WHERE u.role = 'admin' AND LOWER(u.email) <> LOWER($1) AND u.email NOT ILIKE '%@test.com'
+      ORDER BY u.name`,
+    [String(mainEmail || '').trim()],
+  )
+  return rows.map((r) => ({
+    name: r.name, actions: r.actions, refused: r.refused, inboxReplies: r.inbox_replies,
+    helpChats: r.help_chats, approvalsAsked: r.approvals_asked, approvalsDeclined: r.approvals_declined,
+  }))
+}
+
 export async function weeklySummary() {
-  const [signups, hours, chats, errors, invoices] = await Promise.all([
+  const [signups, hours, chats, errors, invoices, team] = await Promise.all([
     query(
       `SELECT u.role, COUNT(*)::int AS n FROM users u
         WHERE u.created_at > now() - interval '7 days' AND ${REAL_USER}
@@ -35,6 +63,7 @@ export async function weeklySummary() {
               COUNT(*) FILTER (WHERE due_date < CURRENT_DATE)::int AS overdue
          FROM invoices WHERE status NOT IN ('paid', 'void')`,
     ),
+    teamSummary(),
   ])
   const byRole = signups.rows.map((r) => ({ role: r.role, n: r.n }))
   return {
@@ -43,6 +72,7 @@ export async function weeklySummary() {
     chats: chats.rows[0],
     errors: { groups: errors.rows[0].groups, newGroups: errors.rows[0].new_groups },
     unpaid: { count: invoices.rows[0].n, total: Math.round(invoices.rows[0].total * 100) / 100, overdue: invoices.rows[0].overdue },
+    team,
   }
 }
 
@@ -61,11 +91,27 @@ export function weeklySummaryEmail(s, site = process.env.FRONTEND_URL || 'https:
     ['Unpaid invoices', s.unpaid.count ? `${s.unpaid.count} for ${money(s.unpaid.total)}${s.unpaid.overdue ? ` (${s.unpaid.overdue} past due)` : ''}` : 'None', link('/admin/schools', 'Schools')],
   ]
   const cell = 'padding:6px 12px 6px 0;vertical-align:top;border-bottom:1px solid #eee'
+  // Your team (#1235): one line per co-admin.
+  const team = (s.team || []).map((t) => {
+    const did = [
+      plural(t.actions, 'change'),
+      t.inboxReplies && plural(t.inboxReplies, 'Inbox reply', 'Inbox replies'),
+      t.helpChats && `helped in ${plural(t.helpChats, 'chat')}`,
+      t.approvalsAsked && `asked for your OK ${t.approvalsAsked === 1 ? 'once' : `${t.approvalsAsked} times`}${t.approvalsDeclined ? ` (${t.approvalsDeclined} declined)` : ''}`,
+      t.refused && `refused ${t.refused === 1 ? 'once' : `${t.refused} times`} for a part they can't use`,
+    ].filter(Boolean).join(', ')
+    return [t.name, t.actions || t.helpChats || t.approvalsAsked ? did : 'Nothing this week']
+  })
+  const teamHtml = team.length ? `<h3 style="font-size:15px;margin:20px 0 6px">Your team</h3>
+<table style="border-collapse:collapse;font-size:14px">${team.map(([k, v]) =>
+    `<tr><td style="${cell};font-weight:600">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td></tr>`).join('')}</table>
+<p style="color:#666;font-size:13px">${link('/admin/users', 'What admins did')} has every step.</p>` : ''
   return {
     subject: `VolunTrack this week: ${plural(s.signups.total, 'sign-up')}, ${s.hours.hours} hours logged`,
     html: `<p>Here's how VolunTrack's past 7 days went.</p>
 <table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v, l]) =>
       `<tr><td style="${cell};font-weight:600">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td><td style="${cell}">${l}</td></tr>`).join('')}</table>
-<p style="color:#666;font-size:13px">Test accounts and admins are left out. This goes to the main admin every Monday.</p>`,
+${teamHtml}
+<p style="color:#666;font-size:13px">Test accounts and admins are left out of sign-ups and hours. This goes to the main admin every Monday.</p>`,
   }
 }

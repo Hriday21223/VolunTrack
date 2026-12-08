@@ -51,6 +51,8 @@ const LABELS = [
   [null, /^\/api\/admin\/test-accounts/, 'Opened test accounts'],
   ['DELETE', /^\/api\/admin\/team\/unlock-pin\//, 'Removed someone’s unlock PIN'],
   ['GET', /^\/api\/admin\/team\/unlock-pin/, 'Looked up an account’s unlock PIN'],
+  ['POST', /^\/api\/admin\/team\/[^/]+\/temp-access$/, 'Lent an admin a part of the panel for a while'],
+  ['DELETE', /^\/api\/admin\/team\/[^/]+\/temp-access\//, 'Ended an admin’s lent access'],
   [null, /^\/api\/admin\/team\/[^/]+\/permissions/, 'Changed an admin’s access'],
   [null, /^\/api\/admin\/team/, 'Admin team'],
   ['GET', /^\/api\/admin\/walk-ins/, 'Opened walk-in check-ins'],

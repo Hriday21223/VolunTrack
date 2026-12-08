@@ -8,6 +8,36 @@ const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bea
 
 const when = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
+// Access that expires (#1235): what's lent, and lending one more area.
+function LendAccess({ admin, areas, maxDays, onLend, onEnd }) {
+  const [area, setArea] = useState('')
+  const [days, setDays] = useState(7)
+  const lendable = Object.keys(areas).filter((a) => !(admin.permissions || []).includes(a) && !(admin.temporary || []).some((t) => t.area === a))
+  return (
+    <div className="mt-2 text-xs" data-testid={`lend-${admin.id}`}>
+      {(admin.temporary || []).map((t) => (
+        <p key={t.area} className="flex flex-wrap items-center gap-2 text-amber-300">
+          <span>{areas[t.area]} until {new Date(t.expiresAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+          <button type="button" onClick={() => onEnd(admin.id, t.area)} className="text-earth-400 hover:text-earth-200 underline">End now</button>
+        </p>
+      ))}
+      {lendable.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+          <span className="text-earth-400">Lend for a while:</span>
+          <select className="input py-0.5 text-xs w-auto" aria-label="Part to lend" value={area} onChange={(e) => setArea(e.target.value)}>
+            <option value="">Pick a part…</option>
+            {lendable.map((a) => <option key={a} value={a}>{areas[a]}</option>)}
+          </select>
+          <select className="input py-0.5 text-xs w-auto" aria-label="For how long" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            {[1, 3, 7, 14, maxDays || 30].map((n) => <option key={n} value={n}>{n} day{n === 1 ? '' : 's'}</option>)}
+          </select>
+          <button type="button" disabled={!area} onClick={() => { onLend(admin.id, area, days); setArea('') }} className="btn-ghost btn-sm py-0.5">Lend</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Admin → Users (#909), main admin only: invite more admins, remove them, and
 // read what every admin did. Other admins don't see this card.
 export default function AdminTeamCard() {
@@ -77,8 +107,19 @@ export default function AdminTeamCard() {
     if (!res.ok) { const d = await res.json().catch(() => ({})); setErr(d.error || 'Could not save the access.'); load() }
   }
   const toggle = (list, area) => (list.includes(area) ? list.filter((a) => a !== area) : [...list, area])
+  const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
   const Areas = ({ value, onChange }) => (
     <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+      {/* Ready-made sets (#1235): one click ticks just those. */}
+      <div className="basis-full flex flex-wrap items-center gap-1.5 mb-1" data-testid="access-presets">
+        <span className="text-xs text-earth-400">Quick pick:</span>
+        {(team.presets || []).map((p) => (
+          <button key={p.id} type="button" onClick={() => onChange(p.areas)} title={p.areas.map((a) => team.areas[a]).join(', ')}
+            className={`text-xs px-2 py-0.5 rounded-full border ${same(value, p.areas) ? 'border-brand-500 bg-brand-500/15 text-brand-300' : 'border-earth-600 text-earth-300 hover:border-earth-400'}`}>
+            {p.label}
+          </button>
+        ))}
+      </div>
       {Object.entries(team.areas || {}).map(([id, label]) => (
         <label key={id} className="flex items-center gap-1.5 text-xs text-earth-300">
           <input type="checkbox" checked={value.includes(id)} onChange={() => onChange(toggle(value, id))} /> {label}
@@ -90,6 +131,18 @@ export default function AdminTeamCard() {
     </div>
   )
 
+  // Access that expires (#1235): lend one area for a few days.
+  const lend = async (id, area, days) => {
+    setErr('')
+    const res = await fetch(`${base}/${id}/temp-access`, { method: 'POST', headers: headers(), body: JSON.stringify({ area, days }) })
+    const d = await res.json().catch(() => ({}))
+    if (!res.ok) setErr(d.error || 'Could not save the access.')
+    load()
+  }
+  const endLend = async (id, area) => {
+    await fetch(`${base}/${id}/temp-access/${encodeURIComponent(area)}`, { method: 'DELETE', headers: headers() })
+    load()
+  }
   // Unlock PIN (#1089): remove a forgotten one so they can set a new one.
   const findPin = async (e) => {
     e.preventDefault()
@@ -140,6 +193,7 @@ export default function AdminTeamCard() {
               <p className="text-sm font-medium">{a.name}{a.main && <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-300">Main admin</span>}</p>
               <p className="text-xs text-earth-500">{a.email} · {a.twoStep ? 'Two-step on' : 'Two-step not set up yet'} · {a.hasPin ? 'Unlock PIN set' : 'No unlock PIN'}{a.main ? ' · Can use everything' : ''}</p>
               {!a.main && <Areas value={a.permissions || []} onChange={(p) => setPermissions(a.id, p)} />}
+              {!a.main && <LendAccess admin={a} areas={team.areas || {}} maxDays={team.maxTempDays} onLend={lend} onEnd={endLend} />}
             </div>
             {a.hasPin && <RemovePinButton id={a.id} label={a.name} />}
             {!a.main && (confirmRemove === a.id ? (

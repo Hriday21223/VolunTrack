@@ -10,7 +10,7 @@ import { recordAudit, AUDIT } from '../audit.js'
 import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { activityLabel } from '../adminActivity.js'
-import { AREAS, AREA_IDS, TAB_AREA, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin } from '../adminPermissions.js'
+import { AREAS, AREA_IDS, TAB_AREA, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin } from '../adminPermissions.js'
 
 // Admin team (#909). The main admin is the account at ADMIN_EMAIL (seeded on
 // boot). Only it can invite more admins, remove them and read the activity
@@ -64,6 +64,8 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
               (u.unlock_pin_hash IS NOT NULL) AS has_pin
          FROM users u WHERE u.role = 'admin' ORDER BY u.created_at`,
     )
+    await query('DELETE FROM admin_temp_access WHERE expires_at <= now()').catch(() => {})
+    const { rows: temp } = await query('SELECT admin_id, area, expires_at FROM admin_temp_access ORDER BY expires_at')
     const { rows: invites } = await query(
       `SELECT id, name, email, expires_at, created_at FROM admin_invites
         WHERE accepted_at IS NULL AND expires_at > now() ORDER BY created_at DESC`,
@@ -72,9 +74,16 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
       isMain: true,
       admins: admins.map((a) => {
         const main = String(a.email).toLowerCase() === mainEmail()
-        return { id: a.id, name: a.name, email: a.email, twoStep: a.two_step, hasPin: a.has_pin, main, since: a.created_at, permissions: main || a.admin_permissions == null ? AREA_IDS : cleanPermissions(a.admin_permissions) }
+        const all = main || a.admin_permissions == null
+        return {
+          id: a.id, name: a.name, email: a.email, twoStep: a.two_step, hasPin: a.has_pin, main, since: a.created_at,
+          permissions: all ? AREA_IDS : cleanPermissions(a.admin_permissions),
+          temporary: all ? [] : temp.filter((t) => t.admin_id === a.id && AREA_IDS.includes(t.area)).map((t) => ({ area: t.area, expiresAt: t.expires_at })),
+        }
       }),
       areas: AREAS,
+      presets: PRESETS,
+      maxTempDays: MAX_TEMP_DAYS,
       invites: invites.map((i) => ({ id: i.id, name: i.name, email: i.email, expiresAt: i.expires_at })),
     })
   } catch (error) {
@@ -206,9 +215,9 @@ router.delete('/:userId', limiter, requireDb, requireAuth('admin'), requireMainA
 // only those tabs. The server still checks every request (adminPermissionGuard).
 router.get('/me', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
-    const { isMain, permissions } = await adminAccess(req.auth.sub)
+    const { isMain, permissions, temporary = [] } = await adminAccess(req.auth.sub)
     // Team chat (#1116) and the help desk (#1128) are for every admin, whatever their areas.
-    return res.json({ isMain, permissions, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), 'chat', 'helpdesk'] })
+    return res.json({ isMain, permissions, temporary, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), 'chat', 'helpdesk'] })
   } catch (error) {
     console.error('admin me failed:', error)
     return res.status(500).json({ error: 'Could not load your access.' })
@@ -225,12 +234,57 @@ router.put('/:userId/permissions', limiter, requireDb, requireAuth('admin'), req
     if (!target) return res.status(404).json({ error: 'That admin was not found.' })
     if (String(target.email).toLowerCase() === mainEmail()) return res.status(400).json({ error: 'The main admin can always use everything.' })
     await query('UPDATE users SET admin_permissions = $2 WHERE id = $1', [target.id, permissions])
+    // An area now theirs for good no longer needs its end date.
+    await query('DELETE FROM admin_temp_access WHERE admin_id = $1 AND area = ANY($2)', [target.id, permissions])
     forgetAdminAccess(target.id)
     recordAudit(req, { action: AUDIT.ADMIN_PERMISSIONS_CHANGED, subjectUserId: target.id, meta: { permissions } })
     return res.json({ ok: true, permissions })
   } catch (error) {
     console.error('admin permissions failed:', error)
     return res.status(500).json({ error: 'Could not save the access.' })
+  }
+})
+
+// Access that expires (#1235). POST /api/admin/team/:userId/temp-access
+// { area, days } lends one area for 1–30 days (a new one replaces the old
+// end date); DELETE /:userId/temp-access/:area takes it back now.
+router.post('/:userId/temp-access', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  const area = String(req.body?.area || '')
+  const days = Number(req.body?.days)
+  if (!AREA_IDS.includes(area)) return res.status(400).json({ error: 'Pick a part of the admin panel.' })
+  if (!Number.isInteger(days) || days < 1 || days > MAX_TEMP_DAYS) return res.status(400).json({ error: `Pick between 1 and ${MAX_TEMP_DAYS} days.` })
+  try {
+    const { rows } = await query(`SELECT id, email, admin_permissions FROM users WHERE id = $1 AND role = 'admin'`, [req.params.userId])
+    const target = rows[0]
+    if (!target) return res.status(404).json({ error: 'That admin was not found.' })
+    if (String(target.email).toLowerCase() === mainEmail() || target.admin_permissions == null) return res.status(400).json({ error: 'They can already use everything.' })
+    if (cleanPermissions(target.admin_permissions).includes(area)) return res.status(400).json({ error: 'They already have that part for good. Untick it first to lend it for a while instead.' })
+    const { rows: [t] } = await query(
+      `INSERT INTO admin_temp_access (admin_id, area, expires_at, granted_by)
+       VALUES ($1, $2, now() + make_interval(days => $3), $4)
+       ON CONFLICT (admin_id, area) DO UPDATE SET expires_at = EXCLUDED.expires_at, granted_by = EXCLUDED.granted_by, created_at = now()
+       RETURNING expires_at`,
+      [target.id, area, days, req.auth.sub],
+    )
+    forgetAdminAccess(target.id)
+    recordAudit(req, { action: AUDIT.ADMIN_PERMISSIONS_CHANGED, subjectUserId: target.id, meta: { lent: area, days } })
+    return res.status(201).json({ area, expiresAt: t.expires_at })
+  } catch (error) {
+    console.error('admin temp access failed:', error)
+    return res.status(500).json({ error: 'Could not save the access.' })
+  }
+})
+
+router.delete('/:userId/temp-access/:area', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  try {
+    const { rowCount } = await query('DELETE FROM admin_temp_access WHERE admin_id = $1 AND area = $2', [req.params.userId, String(req.params.area)])
+    if (!rowCount) return res.status(404).json({ error: 'That access had already ended.' })
+    forgetAdminAccess(req.params.userId)
+    recordAudit(req, { action: AUDIT.ADMIN_PERMISSIONS_CHANGED, subjectUserId: req.params.userId, meta: { ended: String(req.params.area) } })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('admin temp access end failed:', error)
+    return res.status(500).json({ error: 'Could not end the access.' })
   }
 })
 
