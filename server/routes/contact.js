@@ -200,7 +200,7 @@ router.get('/admin/threads', limiter, requireDb, requireAuth('admin'), async (re
       LEFT JOIN users ub ON ub.id = st.updated_by
     `)
     rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    const { rows: admins } = await query(`SELECT id, name FROM users WHERE role = 'admin' ORDER BY name`)
+    const { rows: admins } = await query(`SELECT id, name, (admin_away_at IS NOT NULL) AS away FROM users WHERE role = 'admin' ORDER BY name`)
     return res.json({ threads: rows, admins, me: req.auth.sub })
   } catch (error) {
     console.error('list contact threads failed:', error)
@@ -224,8 +224,10 @@ router.put('/admin/threads/:id/state', limiter, requireDb, requireAuth('admin'),
     if (!t) return res.status(404).json({ error: 'Thread not found.' })
     let assignee = null
     if (setAssign && body.assignedTo) {
-      const { rows: [a] } = await query(`SELECT id FROM users WHERE id = $1 AND role = 'admin'`, [String(body.assignedTo)])
+      const { rows: [a] } = await query(`SELECT id, name, admin_away_at FROM users WHERE id = $1 AND role = 'admin'`, [String(body.assignedTo)])
       if (!a) return res.status(400).json({ error: 'That person isn’t an admin.' })
+      // Away mode (#1236): nobody else can hand an away admin new work.
+      if (a.admin_away_at && a.id !== req.auth.sub) return res.status(409).json({ error: `${a.name || 'That admin'} is away right now. Pick someone else.` })
       assignee = a.id
     }
     const { rows: [st] } = await query(
@@ -242,6 +244,74 @@ router.put('/admin/threads/:id/state', limiter, requireDb, requireAuth('admin'),
   } catch (error) {
     console.error('thread state failed:', error.message)
     return res.status(500).json({ error: 'Could not update that conversation.' })
+  }
+})
+
+// Saved replies (#1236): answers the team reuses in the Inbox, shared by
+// everyone with the Inbox area (the path puts them there). Plain text.
+export const MAX_SAVED_REPLIES = 100
+const replyJson = (r) => ({ id: r.id, title: r.title, body: r.body, updatedAt: r.updated_at, updatedBy: r.updated_name || null })
+function readSavedReply(body) {
+  const title = String(body?.title || '').replace(/\s+/g, ' ').trim()
+  const text = String(body?.body || '').replace(/\r\n/g, '\n').trim()
+  if (!title || title.length > 80) return { error: 'Give it a name of up to 80 characters.' }
+  if (!text || text.length > 4000) return { error: 'Write the reply (up to 4000 characters).' }
+  return { title, text }
+}
+
+router.get('/admin/saved-replies', limiter, requireDb, requireAuth('admin'), async (_req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT r.*, u.name AS updated_name FROM admin_saved_replies r LEFT JOIN users u ON u.id = r.updated_by ORDER BY lower(r.title)`,
+    )
+    return res.json({ replies: rows.map(replyJson), max: MAX_SAVED_REPLIES })
+  } catch (error) {
+    console.error('saved replies list failed:', error.message)
+    return res.status(500).json({ error: 'Could not load saved replies.' })
+  }
+})
+
+router.post('/admin/saved-replies', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const r = readSavedReply(req.body)
+  if (r.error) return res.status(400).json({ error: r.error })
+  try {
+    const { rows: [{ n }] } = await query('SELECT COUNT(*)::int AS n FROM admin_saved_replies')
+    if (n >= MAX_SAVED_REPLIES) return res.status(409).json({ error: `At most ${MAX_SAVED_REPLIES} saved replies. Delete one first.` })
+    const { rows: [row] } = await query(
+      `INSERT INTO admin_saved_replies (id, title, body, created_by, updated_by) VALUES ($1, $2, $3, $4, $4) RETURNING *`,
+      [uid('srep'), r.title, r.text, req.auth.sub],
+    )
+    return res.status(201).json({ reply: replyJson(row) })
+  } catch (error) {
+    console.error('saved reply create failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the reply.' })
+  }
+})
+
+router.put('/admin/saved-replies/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const r = readSavedReply(req.body)
+  if (r.error) return res.status(400).json({ error: r.error })
+  try {
+    const { rows: [row] } = await query(
+      `UPDATE admin_saved_replies SET title = $2, body = $3, updated_by = $4, updated_at = now() WHERE id = $1 RETURNING *`,
+      [String(req.params.id), r.title, r.text, req.auth.sub],
+    )
+    if (!row) return res.status(404).json({ error: 'That saved reply was deleted.' })
+    return res.json({ reply: replyJson(row) })
+  } catch (error) {
+    console.error('saved reply update failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the reply.' })
+  }
+})
+
+router.delete('/admin/saved-replies/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rowCount } = await query('DELETE FROM admin_saved_replies WHERE id = $1', [String(req.params.id)])
+    if (!rowCount) return res.status(404).json({ error: 'That saved reply was already deleted.' })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('saved reply delete failed:', error.message)
+    return res.status(500).json({ error: 'Could not delete the reply.' })
   }
 })
 

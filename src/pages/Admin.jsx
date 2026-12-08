@@ -37,6 +37,8 @@ import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
+import SavedReplies from '@/components/SavedReplies.jsx'
+import AdminDesk from '@/components/AdminDesk.jsx'
 import AuditTrailCard from '@/components/AuditTrailCard.jsx'
 import WalkInsCard from '@/components/WalkInsCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
@@ -1816,6 +1818,7 @@ export default function Admin() {
     >
       <AdminSearch />
       <AdminAttentionBar />
+      <AdminDesk />
       {access?.temporary?.length > 0 && (
         <p className="mb-4 text-xs text-earth-500" data-testid="temp-access-note">
           For a while you can also use: {access.temporary.map((t) => `${AREA_LABELS[t.area] || t.area} (until ${new Date(t.expiresAt).toLocaleDateString([], { month: 'short', day: 'numeric' })})`).join(', ')}.
@@ -3350,6 +3353,7 @@ export default function Admin() {
                         value={drafts[id]}
                         onChange={(e) => setDrafts((prev) => ({ ...prev, [id]: e.target.value }))}
                       />
+                      <SavedReplies draft={drafts[id]} senderName={c.name} onUse={(text) => setDrafts((prev) => ({ ...prev, [id]: text }))} />
                       {(draftLangs[id] || 'en') !== 'en' && (
                         <details className="mt-2 text-xs">
                           <summary className="cursor-pointer text-brand-700 dark:text-brand-300 font-medium">Show this draft in English</summary>

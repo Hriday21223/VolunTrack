@@ -55,7 +55,11 @@ export default function InboxThreadState({ thread, admins, me, onChange }) {
           className="bg-transparent border border-earth-200 dark:border-earth-700 rounded-lg px-1.5 py-0.5 text-earth-700 dark:text-earth-200"
         >
           <option value="">Nobody</option>
-          {admins.map((a) => <option key={a.id} value={a.id}>{a.id === me ? `Me (${a.name})` : a.name}</option>)}
+          {admins.map((a) => (
+            <option key={a.id} value={a.id} disabled={a.away && a.id !== me && a.id !== thread.assigned_to}>
+              {a.id === me ? `Me (${a.name})` : a.name}{a.away ? ' (away)' : ''}
+            </option>
+          ))}
         </select>
       </label>
       {!thread.assigned_to && (
