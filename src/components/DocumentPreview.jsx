@@ -13,6 +13,12 @@ const MAX_ROWS = 200
 const MAX_COLS = 26
 const MAX_TEXT = 100_000
 
+// A spreadsheet date (SheetJS gives it at local midnight) as the reader's
+// short date, with the time only when there is one.
+const dayText = (d) => (d.getHours() || d.getMinutes()
+  ? d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  : d.toLocaleDateString([], { dateStyle: 'medium' }))
+
 function Frame({ children, height }) {
   return (
     <div className="relative rounded-xl border border-earth-200 dark:border-[#243529] bg-white text-earth-900 overflow-hidden" style={{ height }}>
@@ -45,11 +51,15 @@ function SheetPreview({ blob }) {
     let cancelled = false
     ;(async () => {
       const XLSX = await import('xlsx')
-      const wb = XLSX.read(new Uint8Array(await blob.arrayBuffer()), { type: 'array', dense: true, cellHTML: false, sheetRows: MAX_ROWS + 1 })
-      const sheets = wb.SheetNames.map((n) => ({
-        name: n,
-        rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '', blankrows: false }),
-      }))
+      // cellDates: dates come back as the day the file says (read as serial
+      // numbers, Numbers files land a few years off).
+      const wb = XLSX.read(new Uint8Array(await blob.arrayBuffer()), { type: 'array', dense: true, cellHTML: false, cellDates: true, sheetRows: MAX_ROWS + 1 })
+      const sheets = wb.SheetNames.map((n) => {
+        const opts = { header: 1, defval: '', blankrows: false }
+        const shown = XLSX.utils.sheet_to_json(wb.Sheets[n], { ...opts, raw: false })
+        const raw = XLSX.utils.sheet_to_json(wb.Sheets[n], { ...opts, raw: true })
+        return { name: n, rows: shown.map((r, i) => r.map((v, j) => (raw[i]?.[j] instanceof Date ? dayText(raw[i][j]) : v))) }
+      })
       if (!cancelled) setBook(sheets)
     })().catch(() => { if (!cancelled) setError(tr('A preview isn’t available for this file.')) })
     return () => { cancelled = true }
@@ -58,7 +68,10 @@ function SheetPreview({ blob }) {
   if (!book) return <Centered><Loader2 className="w-5 h-5 animate-spin" aria-label={tr('Loading…')} /></Centered>
   const cur = book[sheet] || { rows: [] }
   const rows = cur.rows.slice(0, MAX_ROWS)
-  const cols = Math.min(MAX_COLS, rows.reduce((n, r) => Math.max(n, r.length), 0))
+  // Up to the last column with something in it (Numbers tables come with
+  // empty columns on the right).
+  const used = (r) => { for (let j = r.length - 1; j >= 0; j -= 1) if (String(r[j] ?? '').trim()) return j + 1; return 0 }
+  const cols = Math.min(MAX_COLS, rows.reduce((n, r) => Math.max(n, used(r)), 0))
   return (
     <div className="absolute inset-0 flex flex-col">
       {book.length > 1 && (
