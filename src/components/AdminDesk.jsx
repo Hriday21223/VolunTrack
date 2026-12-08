@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ClipboardList, StickyNote, Plane, ChevronDown, ChevronUp } from 'lucide-react'
+import { ClipboardList, StickyNote, Plane, ChevronDown, ChevronUp, CalendarDays } from 'lucide-react'
+import AdminTimeOff from './AdminTimeOff'
 
 // Each admin's desk (#1236), under "Needs attention": the team's handover
 // note, My work (what's waiting on me) and away mode. All of it lives on the
@@ -18,6 +19,7 @@ export default function AdminDesk() {
   const [awayNote, setAwayNote] = useState('')
   const [askAway, setAskAway] = useState(false)
   const [msg, setMsg] = useState(null)
+  const [timeOff, setTimeOff] = useState(false)
 
   const load = useCallback(() => {
     if (document.hidden) return
@@ -89,6 +91,10 @@ export default function AdminDesk() {
           <ClipboardList className="w-4 h-4" aria-hidden="true" /> My work{count ? ` (${count})` : ': nothing waiting on you'}
           {count > 0 && (open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />)}
         </button>
+        <button type="button" onClick={() => setTimeOff(!timeOff)} className="inline-flex items-center gap-1 text-earth-500 hover:underline" aria-expanded={timeOff} data-testid="time-off-toggle">
+          <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" /> Time off
+          {d.leave?.waiting > 0 && <span className="ml-1 rounded-full bg-amber-500 text-white text-[0.65rem] px-1.5 font-semibold" data-testid="time-off-waiting-count">{d.leave.waiting} to review</span>}
+        </button>
         {!d.note.text && !editing && (
           <button type="button" className="inline-flex items-center gap-1 text-earth-500 hover:underline" onClick={() => setEditing({ text: '', baseAt: d.note.at })}>
             <StickyNote className="w-3.5 h-3.5" aria-hidden="true" /> Add a handover note
@@ -112,6 +118,7 @@ export default function AdminDesk() {
         )}
       </div>
       {msg && <p role="status" className="text-xs text-earth-500">{msg}</p>}
+      {timeOff && <AdminTimeOff onChange={load} />}
 
       {open && count > 0 && (
         <ul className="rounded-xl border border-earth-200 dark:border-earth-700 divide-y divide-earth-200 dark:divide-earth-800 text-sm" data-testid="my-work">
