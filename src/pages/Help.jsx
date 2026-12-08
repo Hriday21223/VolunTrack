@@ -88,7 +88,7 @@ function QuickStart() {
       </HandbookIntro>
 
       <Section title={tr('1. Create your account')}>
-        <p>{tr('Go to the')}{' '}<Link to="/register" className="text-brand-400 hover:underline">{tr('Sign Up')}</Link>{' '}{tr('page and pick a role:')}{' '}<strong>{tr('Student')}</strong>{' '}{tr('if you\'re logging your own hours,')}{' '}<strong>{tr('Volunteer Task Maker')}</strong>{' '}{tr('if you\'re organizing events for others, or')}{' '}<strong>{tr('Parent')}</strong>{' '}{tr('if you want to follow a student\'s hours. Enter your date of birth, then the 6-digit code we email you to confirm your address — it expires after 10 minutes. If you\'re under 13, a parent or guardian approves the account by email first. Schools and multi-school organizations have their own signup pages (linked from the login screen).')}</p>
+        <p>{tr('Go to the')}{' '}<Link to="/register" className="text-brand-400 hover:underline">{tr('Sign Up')}</Link>{' '}{tr('page and pick a role:')}{' '}<strong>{tr('Student')}</strong>{' '}{tr('if you\'re logging your own hours,')}{' '}<strong>{tr('Volunteer Task Maker')}</strong>{' '}{tr('if you\'re organizing events for others, or')}{' '}<strong>{tr('Parent')}</strong>{' '}{tr('if you want to follow a student\'s hours. Enter your date of birth, then the 6-digit code we email you to confirm your address — it expires after 10 minutes. If you\'re under 13, a parent or guardian approves the account by email first. Schools and multi-school organizations have their own signup pages (linked at the bottom of the Sign Up page).')}</p>
       </Section>
 
       <Section title={tr('2. Join your school (optional)')}>
@@ -504,11 +504,19 @@ function OrganizationHandbook() {
   return (
     <div>
       <HandbookIntro title={tr('Organization Handbook')}>
-        {tr('An organization account sits above multiple schools. It\'s deliberately minimal — it adds schools and tracks their status. Everything else happens on each school\'s own dashboard.')}
+        {tr('An organization account sits above several schools, like a district. It adds schools and pays for them, sets rules they share, sends them notices and sees their hours together. Each school still reviews its own students on its own dashboard.')}
       </HandbookIntro>
 
       <Section title={tr('Getting Started')}>
-        <p>{tr('Register on the organization signup page (linked from the login screen). Once you\'re in, the dashboard has two tabs:')}{' '}<strong>{tr('Schools')}</strong> and <strong>{tr('Invites')}</strong>.</p>
+        <p>{tr('Register on the organization signup page with the registration code we sent you (linked at the bottom of the Sign Up page). Once you\'re in, the side menu has these sections:')}</p>
+        <div className="mt-3 space-y-2">
+          <Step icon={Building2} label={tr('Schools')} description={tr('Add schools, see each one\'s status and student count, compare your schools, and pay your invoices.')} />
+          <Step icon={Download} label={tr('Hours')} description={tr('Hours reports across all your schools for a date range, an impact report, a year-end packet and a map.')} />
+          <Step icon={ClipboardList} label={tr('Requirements')} description={tr('Rules every school starts from: required fields, extra questions, hour goals and sign-in rules.')} />
+          <Step icon={Users} label={tr('Partners')} description={tr('Partner nonprofits shared with your schools, links for a partner to confirm hours, and your events on your website.')} />
+          <Step icon={Bell} label={tr('Announcements')} description={tr('Notices to your schools\' advisers, their students, or both, on their dashboards and by email.')} />
+          <Step icon={Mail} label={tr('Invites')} description={tr('The schools you invited and whether they finished setting up.')} />
+        </div>
       </Section>
 
       <Section title={tr('Adding Schools')}>
@@ -532,8 +540,8 @@ function OrganizationHandbook() {
         <p>{tr('Invoices from the VolunTrack admin appear on the Schools tab. Download each as a PDF for your records.')}</p>
       </Section>
 
-      <Section title={tr('What the org dashboard doesn\'t do')}>
-        <p>{tr('No student lists, no PDF review, no announcements, no co-admin management. For any of that, open the individual school\'s own dashboard.')}</p>
+      <Section title={tr('What each school does itself')}>
+        <p>{tr('Student lists, reviewing entries and documents, and adding co-advisers happen on each school\'s own dashboard.')}</p>
       </Section>
     </div>
   )
