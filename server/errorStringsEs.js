@@ -202,7 +202,7 @@ export const ERRORS_ES = {
   "Student is not an approved signup for this task.": "El estudiante no está aprobado en esta tarea.",
   "Student not found.": "No se encontró al estudiante.",
   "Students under 13 can't bring guests. Sign up on your own.": "Los estudiantes menores de 13 años no pueden llevar invitados. Inscríbete solo.",
-  "Submit a PDF or an image (PNG, JPEG or WebP).": "Envía un PDF o una imagen (PNG, JPEG o WebP).",
+  "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "Envía una imagen, un PDF, una hoja de cálculo (Numbers, Excel o CSV), un archivo de Word o de texto.",
   "Sync PIN must be exactly 5 digits.": "El PIN de sincronización debe tener exactamente 5 dígitos.",
   "Task is closed.": "La tarea está cerrada.",
   "Task not found.": "No se encontró la tarea.",

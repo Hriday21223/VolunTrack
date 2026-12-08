@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Download, ExternalLink } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import { documentKind } from '@/lib/documentTypes.js'
+
+const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
 
 // A document a student submitted to their school, shown to that school.
 //
@@ -12,12 +15,16 @@ import { tr } from '@/lib/i18n.js'
 // <embed>/<object> aren't used: the site's CSP has object-src 'none', which
 // blocks them outright and left this viewer blank. A PDF goes in an <iframe>
 // on a blob: URL (allowed by frame-src blob:).
+//
+// Spreadsheets, Word and text files (#1233) are read in the browser and shown
+// as plain text (src/components/DocumentPreview.jsx), with a Download button.
 const SHOWN_AS = {
   'application/pdf': 'pdf',
   'image/png': 'image',
   'image/jpeg': 'image',
   'image/webp': 'image',
 }
+const previewKind = (type) => SHOWN_AS[type] || (['sheet', 'word', 'text'].includes(documentKind(type)) ? 'read' : 'download')
 
 function base64ToBlob(base64, type) {
   const binary = atob(base64)
@@ -28,16 +35,21 @@ function base64ToBlob(base64, type) {
 
 export default function SubmittedDocument({ doc }) {
   const declared = String(doc.fileType || 'application/pdf').toLowerCase()
-  const kind = SHOWN_AS[declared] || 'download'
+  const kind = previewKind(declared)
   const [url, setUrl] = useState(null)
+  const [blob, setBlob] = useState(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (doc.url || !doc.fileData) return undefined
     let objectUrl = null
     try {
-      objectUrl = URL.createObjectURL(base64ToBlob(doc.fileData, kind === 'download' ? 'application/octet-stream' : declared))
+      // Only a PDF or picture is handed to the browser as its own type; the
+      // rest stays a plain download.
+      const b = base64ToBlob(doc.fileData, kind === 'pdf' || kind === 'image' ? declared : 'application/octet-stream')
+      objectUrl = URL.createObjectURL(b)
       setUrl(objectUrl)
+      setBlob(b)
     } catch {
       setFailed(true)
     }
@@ -63,6 +75,20 @@ export default function SubmittedDocument({ doc }) {
   if (!url) return null
   if (kind === 'pdf') return <iframe src={url} title={doc.filename || tr('Submitted document')} className="w-full h-full" />
   if (kind === 'image') return <img src={url} alt={doc.filename || tr('Submitted document')} className="w-full h-full object-contain" />
+  if (kind === 'read' && blob) {
+    return (
+      <div className="h-full flex flex-col gap-2 p-2">
+        <div className="flex-1 min-h-0">
+          <Suspense fallback={null}>
+            <DocumentPreview blob={blob} type={declared} name={doc.filename} height="100%" />
+          </Suspense>
+        </div>
+        <a href={url} download={doc.filename || 'document'} className="btn-ghost btn-sm self-center inline-flex">
+          <Download className="w-4 h-4 mr-2" />{' '}{tr('Download')}{' '}{doc.filename || 'document'}
+        </a>
+      </div>
+    )
+  }
   return (
     <div className="grid place-items-center h-full p-6 text-center text-earth-700">
       <a href={url} download={doc.filename || 'document'} className="btn-primary inline-flex">

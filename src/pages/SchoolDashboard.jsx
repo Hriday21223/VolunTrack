@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom'
 import TabLink from '@/components/TabLink.jsx'
 import { schoolTabsFromPath, schoolPathFor } from '@/lib/dashboardTabs.js'
@@ -61,6 +61,8 @@ import PasswordInput from '@/components/PasswordInput.jsx'
 import ReactivatePin from '@/components/ReactivatePin.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
+import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
+const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 const SCHOOL_TOUR_STEPS = [
@@ -182,6 +184,8 @@ export default function SchoolDashboard() {
   const [toast, setToast] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
   const [uploading, setUploading] = useState(false)
+  // A document picked but not sent yet, shown first (#1233).
+  const [pendingDoc, setPendingDoc] = useState(null) // { file, type }
   const [selectedPdf, setSelectedPdf] = useState(null)
   const [rejecting, setRejecting] = useState(null)
   const [addEmail, setAddEmail] = useState('')
@@ -457,20 +461,33 @@ export default function SchoolDashboard() {
     }
   }
 
-  const handleFileUpload = async (e) => {
+  const handleFileUpload = (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     if (file.size > 10 * 1024 * 1024) {
       setToastMsg(tr('File too large. Max 10MB.'))
       setToast(true)
       return
     }
+    const type = documentType(file.type, file.name)
+    if (!type) {
+      setToastMsg(tr('That kind of file can’t be attached. Use a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.'))
+      setToast(true)
+      return
+    }
+    setPendingDoc({ file, type })
+  }
+
+  const sendPendingDoc = async () => {
+    if (!pendingDoc) return
     setUploading(true)
     try {
       // Uploads to the school's own storage where one is configured, so the
       // document never passes through us (#143 step 6).
-      await submitDocumentToSchool(file)
-      setToastMsg(tr('PDF uploaded!'))
+      await submitDocumentToSchool(pendingDoc.file, { fileType: pendingDoc.type })
+      setPendingDoc(null)
+      setToastMsg(tr('Document sent to your school.'))
       setToast(true)
       loadData()
     } catch (e) {
@@ -560,7 +577,7 @@ export default function SchoolDashboard() {
 
   if (selectedPdf) {
     return (
-      <AppLayout title={tr('PDF Preview')} subtitle={selectedPdf.filename}>
+      <AppLayout title={tr('Document preview')} subtitle={selectedPdf.filename}>
         <div className="max-w-4xl mx-auto">
           <Card className="mb-4">
             <button onClick={() => setSelectedPdf(null)} className="btn-ghost mb-4">
@@ -926,7 +943,7 @@ export default function SchoolDashboard() {
 
         {user?.role === 'student' && (
           <Card>
-            <h3 className="font-semibold mb-3 flex items-center gap-2"><Upload className="w-4 h-4 text-brand-600" />{' '}{tr('Upload verification PDF')}</h3>
+            <h3 className="font-semibold mb-3 flex items-center gap-2"><Upload className="w-4 h-4 text-brand-600" />{' '}{tr('Upload verification document')}</h3>
             {paymentStatus && paymentStatus !== 'paid' ? (
               <p className="text-sm p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
                 {tr('Your school hasn\'t completed payment yet — submissions are paused until payment is verified.')}
@@ -934,10 +951,25 @@ export default function SchoolDashboard() {
             ) : (
               <>
                 <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">{tr('Upload volunteer hour verification documents for your school to review.')}</p>
-                <label className="btn-primary inline-flex items-center cursor-pointer">
-                  {uploading ? tr('Uploading…') : <><Upload className="w-4 h-4 mr-2" />{' '}{tr('Choose PDF')}</>}
-                  <input type="file" accept=".pdf,application/pdf" className="hidden" onChange={handleFileUpload} disabled={uploading} />
-                </label>
+                {!pendingDoc ? (
+                  <label className="btn-primary inline-flex items-center cursor-pointer">
+                    <Upload className="w-4 h-4 mr-2" />{' '}{tr('Choose a file')}
+                    <input type="file" accept={DOCUMENT_ACCEPT} className="hidden" onChange={handleFileUpload} disabled={uploading} />
+                  </label>
+                ) : (
+                  <div className="space-y-3" data-testid="pending-document">
+                    <p className="text-sm font-medium truncate">{pendingDoc.file.name}</p>
+                    <Suspense fallback={null}>
+                      <DocumentPreview blob={pendingDoc.file} type={pendingDoc.type} name={pendingDoc.file.name} />
+                    </Suspense>
+                    <div className="flex gap-2">
+                      <button type="button" className="btn-primary" onClick={sendPendingDoc} disabled={uploading}>
+                        {uploading ? tr('Uploading…') : tr('Send to my school')}
+                      </button>
+                      <button type="button" className="btn-ghost" onClick={() => setPendingDoc(null)} disabled={uploading}>{tr('Cancel')}</button>
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </Card>
@@ -1480,7 +1512,7 @@ export default function SchoolDashboard() {
           {loading ? (
             <p className="text-center text-earth-400 py-8">{tr('Loading…')}</p>
           ) : pdfs.length === 0 ? (
-            <Card><p className="text-center text-earth-500 py-8">{tr('No PDFs yet.')}</p></Card>
+            <Card><p className="text-center text-earth-500 py-8">{tr('No documents yet.')}</p></Card>
           ) : pdfs.map((pdf) => (
             <Card key={pdf.id} padded={false} className="p-4">
               <div className="flex items-center justify-between gap-4">

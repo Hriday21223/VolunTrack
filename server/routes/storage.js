@@ -1,4 +1,5 @@
 import express from 'express'
+import { DOCUMENT_TYPES } from '../../src/lib/documentTypes.js'
 import rateLimit from 'express-rate-limit'
 import { perPersonKey } from '../rateKey.js'
 import validator from 'validator'
@@ -477,13 +478,9 @@ const mintLimiter = rateLimit({
 // The extension is chosen by us from the declared type, never taken from the
 // client's filename — so a student cannot land a .html or .svg in their
 // school's bucket and have it served back as active content.
-const ALLOWED_TYPES = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/heic': 'heic',
-  'application/pdf': 'pdf',
-}
+// Spreadsheets, Word and text files too since #1233 (src/lib/documentTypes.js);
+// none of them is active content.
+const ALLOWED_TYPES = Object.fromEntries(DOCUMENT_TYPES.map((d) => [d.type, d.ext[0]]))
 
 function maxUploadBytes() {
   const raw = Number(process.env.STORAGE_MAX_UPLOAD_BYTES)

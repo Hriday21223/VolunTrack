@@ -68,6 +68,7 @@ import { publicFetch } from '../publicHost.js'
 import { noteSignIn } from '../signInAlerts.js'
 import { requireOwnerOk } from '../approvals.js'
 import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
+import { DOCUMENT_MIME_TYPES } from '../../src/lib/documentTypes.js'
 const router = express.Router()
 
 // Closed-out events (#865): once an event is signed off (or 30 days old), the
@@ -2543,7 +2544,8 @@ function usableStorage(row) {
 }
 
 // Upload a PDF (student or admin)
-const SUBMITTED_DOCUMENT_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp']
+// Pictures, PDFs, spreadsheets, Word and text files (#1233, src/lib/documentTypes.js).
+const SUBMITTED_DOCUMENT_TYPES = DOCUMENT_MIME_TYPES
 // Per student, for documents held in our database (base64, so ~4/3 of the file).
 const MAX_STORED_DOCUMENT_BYTES_PER_STUDENT = 25 * 1024 * 1024
 
@@ -2560,7 +2562,7 @@ router.post('/upload', limiter, requireDb, requireAuth('student', 'admin'), asyn
   // limited to what it shows safely (src/components/SubmittedDocument.jsx).
   const type = String(fileType || 'application/pdf').toLowerCase()
   if (!SUBMITTED_DOCUMENT_TYPES.includes(type)) {
-    return res.status(400).json({ error: 'Submit a PDF or an image (PNG, JPEG or WebP).' })
+    return res.status(400).json({ error: 'Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.' })
   }
   if (fileData && typeof fileData !== 'string') return res.status(400).json({ error: 'Invalid file data.' })
 
