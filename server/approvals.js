@@ -224,7 +224,9 @@ export const RISKY = {
     describe: async (req) => {
       const who = [['toSchools', 'schools'], ['toOrgs', 'organizations'], ['toStudents', 'students'], ['toParents', 'parents'], ['toVolunteers', 'Task Makers']]
         .filter(([k]) => req.body[k] === true).map(([, w]) => w)
-      return `Send the announcement “${String(req.body.title).trim()}” to ${who.length ? who.join(', ') : 'nobody picked yet'}, by email and as a banner.`
+      const at = req.body.sendAt ? new Date(req.body.sendAt) : null
+      const when = at && Number.isFinite(at.getTime()) ? ` on ${at.toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short' })} Central (or right away, if that time has passed)` : ''
+      return `Send the announcement “${String(req.body.title).trim()}” to ${who.length ? who.join(', ') : 'nobody picked yet'}, by email and as a banner${when}.`
     },
   },
   'inbox.delete': {

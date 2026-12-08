@@ -1826,6 +1826,11 @@ export async function initSchema() {
   // An organization's own announcement to its schools (#557). NULL for the
   // VolunTrack admin's, which reach everyone in their audience.
   try { await query(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS organization_id TEXT REFERENCES organizations(id) ON DELETE CASCADE`) } catch {}
+  // Scheduled announcements (#1237): send_at NULL = went out when made. The
+  // banner shows from send_at; emails_started_at is claimed by the one run
+  // that emails it.
+  try { await query('ALTER TABLE announcements ADD COLUMN IF NOT EXISTS send_at TIMESTAMPTZ') } catch {}
+  try { await query('ALTER TABLE announcements ADD COLUMN IF NOT EXISTS emails_started_at TIMESTAMPTZ') } catch {}
 
   // One-time codes the admin hands a school or organization so it can
   // register (server/registrationCodes.js, #287). Only a hash is kept: the
@@ -3213,6 +3218,19 @@ export async function initSchema() {
     `)
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_at TIMESTAMPTZ')
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_note TEXT')
+    // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_recent_views (
+        admin_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind      TEXT NOT NULL,
+        item_id   TEXT NOT NULL,
+        title     TEXT NOT NULL,
+        detail    TEXT,
+        link      TEXT NOT NULL,
+        viewed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (admin_id, kind, item_id)
+      )
+    `)
   } catch {}
 
   // Email check (#1162, server/emailLog.js): each email we tried to send, its

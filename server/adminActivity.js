@@ -99,7 +99,7 @@ export function activityLabel(method, path) {
 
 // Express middleware, after authenticate(). Skips the quiet reads every page
 // makes (who am I, bell, announcements) so the log stays readable.
-const QUIET = /^\/api\/(auth\/me$|notifications|announcements\/mine|status\/(ping|health)|client-errors|admin\/chat)/
+const QUIET = /^\/api\/(auth\/me$|notifications|announcements\/mine|status\/(ping|health)|client-errors|admin\/chat|admin\/desk\/recent)/
 export function adminActivityLogger(req, res, next) {
   if (!hasDatabase() || req.auth?.role !== 'admin') return next()
   const path = String(req.originalUrl || '').split('?')[0].slice(0, 300)

@@ -5,6 +5,7 @@ import { requireAuth } from '../auth.js'
 import { perPersonKey } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { EFFECTIVE_STATUS_SQL } from './contact.js'
+import { noteRecent, recentFor } from '../adminRecent.js'
 
 // Each admin's own desk (#1236), for every admin whatever their areas (no
 // RULES entry): My work (what's waiting on me), away mode, and the team's
@@ -125,6 +126,34 @@ router.put('/note', ...admin, async (req, res) => {
   } catch (error) {
     console.error('handover note save failed:', error.message)
     return res.status(500).json({ error: 'Could not save the note.' })
+  }
+})
+
+// Recently viewed (#1237): GET the list, POST one the admin opened from the
+// search box, DELETE to clear it. People opened in Find a user are noted by
+// the server itself (GET /api/admin/users/:id).
+router.get('/recent', ...admin, async (req, res) => {
+  try {
+    const { permissions } = await adminAccess(req.auth.sub)
+    return res.json({ recent: await recentFor(req.auth.sub, permissions) })
+  } catch (error) {
+    console.error('recent views read failed:', error.message)
+    return res.status(500).json({ error: 'Could not load what you viewed.' })
+  }
+})
+
+router.post('/recent', ...admin, async (req, res) => {
+  await noteRecent(req.auth.sub, req.body)
+  return res.status(204).end()
+})
+
+router.delete('/recent', ...admin, async (req, res) => {
+  try {
+    await query('DELETE FROM admin_recent_views WHERE admin_id = $1', [req.auth.sub])
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('recent views clear failed:', error.message)
+    return res.status(500).json({ error: 'Could not clear the list.' })
   }
 })
 

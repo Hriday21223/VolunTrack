@@ -38,11 +38,20 @@ const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 // students, parents and volunteers — a banner on their dashboards for a set
 // time, plus one email each, sent in the background. Lists what's showing now
 // (with email progress) so it can be taken down early.
+// Now as a datetime-local value (local time, to the minute).
+const localNow = () => {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
 export default function AnnouncementComposer({ defaultAudience = 'schools', onClose }) {
   const [draft, setDraft] = useState(() => ({
     title: '',
     message: '',
     hours: 2,
+    later: false,
+    sendAt: '',
     ...Object.fromEntries(GROUPS.map(([key]) => [key, (PRESETS[defaultAudience] || []).includes(key)])),
   }))
   const [confirming, setConfirming] = useState(false)
@@ -75,7 +84,9 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
     return () => clearInterval(t)
   }, [sending, loadActive])
 
-  const ready = draft.title.trim() && draft.message.trim() && GROUPS.some(([key]) => draft[key])
+  const laterOk = !draft.later || (draft.sendAt && new Date(draft.sendAt).getTime() > Date.now() + 60 * 1000)
+  const ready = draft.title.trim() && draft.message.trim() && GROUPS.some(([key]) => draft[key]) && laterOk
+  const whenText = draft.later && draft.sendAt ? `on ${new Date(draft.sendAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : 'now'
 
   // The email one person would get (#942); nothing is saved or sent.
   const preview = async () => {
@@ -113,6 +124,8 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
           message: draft.message.trim(),
           ...Object.fromEntries(GROUPS.map(([key]) => [key, draft[key]])),
           showForHours: Number(draft.hours),
+          // Scheduled (#1237): the local time picked, sent as an exact moment.
+          sendAt: draft.later && draft.sendAt ? new Date(draft.sendAt).toISOString() : null,
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -121,7 +134,7 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
       if (waiting) { setNotice(waiting); setConfirming(false); return }
       setSent(data)
       setConfirming(false)
-      setDraft((d) => ({ ...d, title: '', message: '' }))
+      setDraft((d) => ({ ...d, title: '', message: '', later: false, sendAt: '' }))
       loadActive()
     } catch (e) {
       setErr(e.message)
@@ -144,7 +157,12 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
           Shows as a banner on their dashboard for the time you choose, and is emailed to each person. Not a payment notice — use it for things like planned downtime.
         </p>
 
-        {sent && (
+        {sent?.scheduled && (
+          <div className="text-sm rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 px-3 py-2 mb-3" role="status">
+            Scheduled for {new Date(sent.sendAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. The banner and emails start then. Cancel it below until it goes out.
+          </div>
+        )}
+        {sent && !sent.scheduled && (
           <div className="text-sm rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 px-3 py-2 mb-3">
             Sent. Showing until {new Date(sent.showUntil).toLocaleString()} · emailing {sent.emailsTotal} {sent.emailsTotal === 1 ? 'person' : 'people'} — progress is under Showing now.
           </div>
@@ -178,39 +196,55 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
             </select>
           </div>
 
+          <fieldset>
+            <legend className="label">When</legend>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <label className="flex items-center gap-2"><input type="radio" name="ann-when" checked={!draft.later} onChange={() => setDraft({ ...draft, later: false })} /> Now</label>
+              <label className="flex items-center gap-2"><input type="radio" name="ann-when" checked={draft.later} onChange={() => setDraft({ ...draft, later: true })} /> Later</label>
+              {draft.later && (
+                <input type="datetime-local" aria-label="Send on" className="input py-1 w-auto" value={draft.sendAt}
+                  min={localNow()}
+                  onChange={(e) => setDraft({ ...draft, sendAt: e.target.value })} />
+              )}
+            </div>
+            {draft.later && <p className="text-xs text-earth-500 mt-1">Your time zone. The banner shows, and emails go out, at that time; up to 60 days ahead.</p>}
+          </fieldset>
+
           <button type="button" onClick={preview} className="btn-ghost w-full" disabled={!ready || previewing}>
             <Eye className="w-4 h-4 mr-1.5" /> {previewing ? 'Opening…' : 'Preview email'}
           </button>
 
           {confirming ? (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm space-y-2">
-              <p>This shows a banner to, and emails, all {listGroups(draft)} now. Send it?</p>
+              <p>This shows a banner to, and emails, all {listGroups(draft)} {whenText}. {draft.later ? 'Schedule it?' : 'Send it?'}</p>
               <div className="flex gap-2">
                 <button onClick={() => setConfirming(false)} className="btn-ghost flex-1" disabled={busy}>Back</button>
-                <button onClick={send} className="btn-primary flex-1" disabled={busy}>{busy ? 'Sending…' : 'Yes, send'}</button>
+                <button onClick={send} className="btn-primary flex-1" disabled={busy}>{busy ? 'Saving…' : draft.later ? 'Yes, schedule' : 'Yes, send'}</button>
               </div>
             </div>
           ) : (
             <div className="flex gap-2">
               <button onClick={onClose} className="btn-ghost flex-1">Close</button>
-              <button onClick={() => setConfirming(true)} className="btn-primary flex-1" disabled={!ready}>Send</button>
+              <button onClick={() => setConfirming(true)} className="btn-primary flex-1" disabled={!ready}>{draft.later ? 'Schedule' : 'Send'}</button>
             </div>
           )}
         </div>
 
         {active.length > 0 && (
           <div className="mt-5 pt-4 border-t border-earth-200 dark:border-earth-800">
-            <p className="label">Showing now</p>
+            <p className="label">Showing now and scheduled</p>
             <ul className="space-y-2">
               {active.map((a) => (
                 <li key={a.id} className="flex items-start gap-3 text-sm">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{a.title}</p>
                     <p className="text-xs text-earth-500">
-                      {capitalize(listGroups(a))} · until {new Date(a.showUntil).toLocaleString()} · {a.emailsSent}/{a.emailsTotal} emailed
+                      {a.scheduled
+                        ? <>{capitalize(listGroups(a))} · <span className="text-amber-600 dark:text-amber-300">scheduled for {new Date(a.sendAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span></>
+                        : <>{capitalize(listGroups(a))} · until {new Date(a.showUntil).toLocaleString()} · {a.emailsSent}/{a.emailsTotal} emailed</>}
                     </p>
                   </div>
-                  <button onClick={() => end(a.id)} className="text-xs text-red-400 hover:text-red-300 shrink-0">End now</button>
+                  <button onClick={() => end(a.id)} className="text-xs text-red-400 hover:text-red-300 shrink-0">{a.scheduled ? 'Cancel' : 'End now'}</button>
                 </li>
               ))}
             </ul>
