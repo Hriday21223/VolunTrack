@@ -168,6 +168,8 @@ function threadTopic(thread) {
   return 'general'
 }
 
+// Short names for the areas an admin can be lent for a while (#1235).
+const AREA_LABELS = { inbox: 'Inbox', reviews: 'Reviews', schools: 'Schools & billing', invites: 'Invites & codes', events: 'Events', incidents: 'Incidents', reports: 'Reports', announcements: 'Announcements', settings: 'Settings', users: 'Users', test_accounts: 'Test accounts', api: 'API', blueprint: 'Blueprint' }
 const ADMIN_TABS = ['inbox', 'chat', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
 
 // The backend service's Render dashboard, where the env-var values the Email
@@ -1814,6 +1816,11 @@ export default function Admin() {
     >
       <AdminSearch />
       <AdminAttentionBar />
+      {access?.temporary?.length > 0 && (
+        <p className="mb-4 text-xs text-earth-500" data-testid="temp-access-note">
+          For a while you can also use: {access.temporary.map((t) => `${AREA_LABELS[t.area] || t.area} (until ${new Date(t.expiresAt).toLocaleDateString([], { month: 'short', day: 'numeric' })})`).join(', ')}.
+        </p>
+      )}
       <OwnerApprovalsCard />
       {tab === 'inbox' && !loadingThreads && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />

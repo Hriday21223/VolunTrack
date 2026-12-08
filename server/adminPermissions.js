@@ -25,6 +25,18 @@ export const AREAS = {
 }
 export const AREA_IDS = Object.keys(AREAS)
 
+// Ready-made sets of areas for a co-admin (#1235), offered when inviting or
+// editing one. Only a shortcut: the ticks saved are what count.
+export const PRESETS = [
+  { id: 'support', label: 'Support', areas: ['inbox', 'users', 'reviews', 'reports'] },
+  { id: 'billing', label: 'Billing', areas: ['schools', 'invites'] },
+  { id: 'events', label: 'Events', areas: ['events', 'announcements'] },
+  { id: 'tech', label: 'Tech', areas: ['incidents', 'api', 'blueprint'] },
+]
+
+// Access that expires (#1235): 1 to MAX_TEMP_DAYS days.
+export const MAX_TEMP_DAYS = 30
+
 // Admin panel tab → the area it needs.
 export const TAB_AREA = {
   inbox: 'inbox', feedback: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites', events: 'events', orgevents: 'events',
@@ -78,16 +90,30 @@ const cache = new Map()
 const TTL = 30 * 1000
 export async function adminAccess(userId) {
   const hit = cache.get(userId)
-  if (hit && Date.now() - hit.at < TTL) return hit.value
-  const { rows } = await query('SELECT email, admin_permissions FROM users WHERE id = $1 AND role = $2', [userId, 'admin'])
+  if (hit && Date.now() - hit.at < hit.ttl) return hit.value
+  const { rows } = await query(
+    `SELECT u.email, u.admin_permissions,
+            COALESCE((SELECT json_agg(json_build_object('area', t.area, 'expiresAt', t.expires_at) ORDER BY t.expires_at)
+                        FROM admin_temp_access t WHERE t.admin_id = u.id AND t.expires_at > now()), '[]'::json) AS temporary
+       FROM users u WHERE u.id = $1 AND u.role = $2`,
+    [userId, 'admin'],
+  )
   const row = rows[0]
   let value
-  if (!row) value = { isMain: false, permissions: [] }
+  let ttl = TTL
+  if (!row) value = { isMain: false, permissions: [], temporary: [] }
   else {
     const isMain = Boolean(mainEmail()) && String(row.email).toLowerCase() === mainEmail()
-    value = { isMain, permissions: isMain || row.admin_permissions == null ? AREA_IDS : cleanPermissions(row.admin_permissions) }
+    const all = isMain || row.admin_permissions == null
+    const own = all ? AREA_IDS : cleanPermissions(row.admin_permissions)
+    // Areas lent for a while (#1235) count only while they last, and the
+    // cache never outlives the first one to end.
+    const temporary = all ? [] : (row.temporary || []).filter((t) => AREA_IDS.includes(t.area) && !own.includes(t.area))
+    const soonest = Math.min(...temporary.map((t) => new Date(t.expiresAt).getTime() - Date.now()))
+    if (soonest < ttl) ttl = Math.max(soonest, 0)
+    value = { isMain, permissions: [...own, ...temporary.map((t) => t.area)], temporary }
   }
-  cache.set(userId, { value, at: Date.now() })
+  cache.set(userId, { value, at: Date.now(), ttl })
   return value
 }
 export function forgetAdminAccess(userId) { cache.delete(userId) }

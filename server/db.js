@@ -2659,6 +2659,19 @@ export async function initSchema() {
     // Which parts of the admin panel an admin may use (#911); NULL = all.
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_permissions TEXT[]')
     await query('ALTER TABLE admin_invites ADD COLUMN IF NOT EXISTS permissions TEXT[]')
+    // Access that expires (#1235): one area for a co-admin until expires_at,
+    // added to admin_permissions while it lasts. Expired rows are ignored and
+    // cleared when the team list is read.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_temp_access (
+        admin_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        area       TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        granted_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (admin_id, area)
+      )
+    `)
     // Events became their own area (#1187), split from Invites & codes. Once,
     // everyone who had Invites gets Events too, so nobody loses what they had;
     // after that the main admin's ticks decide.
