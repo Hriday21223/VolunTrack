@@ -15,3 +15,19 @@ test('co-admin tools show in the activity log in plain words (#1236)', () => {
   assert.equal(activityLabel('PUT', '/api/admin/desk/away'), 'Went away or came back')
   assert.equal(activityLabel('PUT', '/api/admin/desk/note'), 'Changed the handover note')
 })
+
+test('team chat reactions group by emoji in a fixed order (#1241)', async () => {
+  const { groupReactions, REACTIONS } = await import('../server/routes/adminChat.js')
+  const out = groupReactions([
+    { emoji: '🎉', userId: 'a', name: 'Ana' },
+    { emoji: '👍', userId: 'b', name: 'Ben' },
+    { emoji: '🎉', userId: 'me', name: 'Me' },
+    { emoji: '💩', userId: 'b', name: 'Ben' },
+    { emoji: '👍', userId: 'gone', name: null },
+  ], 'me')
+  assert.deepEqual(out, [
+    { emoji: '👍', count: 2, mine: false, names: ['Ben', 'A former admin'] },
+    { emoji: '🎉', count: 2, mine: true, names: ['Ana', 'Me'] },
+  ])
+  assert.equal(REACTIONS.length, 8)
+})

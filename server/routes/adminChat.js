@@ -92,6 +92,8 @@ function roomWhere(room, params) {
   return `m.group_id IS NULL AND ((m.sender_id = $1 AND m.recipient_id = $${p}) OR (m.sender_id = $${p} AND m.recipient_id = $1))`
 }
 
+export const QUOTE_CHARS = 140
+
 const shape = (row, me) => ({
   id: row.id,
   senderId: row.sender_id,
@@ -103,10 +105,39 @@ const shape = (row, me) => ({
   canEdit: row.sender_id === me && !row.deleted_at && canStillEdit(row.created_at),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
+  // The message this one answers (#1241): who wrote it and its start, or
+  // deleted. Gone entirely once pruned.
+  replyTo: row.reply_to ? (row.reply ? {
+    id: row.reply_to,
+    senderName: row.reply.senderName || 'A former admin',
+    body: row.reply.deleted ? '' : String(row.reply.body || ''),
+    deleted: Boolean(row.reply.deleted),
+  } : { id: row.reply_to, senderName: '', body: '', deleted: true }) : null,
+  reactions: row.deleted_at ? [] : groupReactions(row.reactions, me),
 })
 
-const SELECT_MSG = `m.id, m.sender_id, m.body, m.created_at, m.updated_at, m.edited_at, m.deleted_at,
-  (SELECT name FROM users WHERE id = m.sender_id) AS sender_name`
+// Emoji reactions (#1241): a short fixed set, one of each per admin.
+export const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '✅', '👀']
+/** [{ emoji, userId, name }] → [{ emoji, count, mine, names }] in REACTIONS order. Pure, for tests. */
+export function groupReactions(list, me) {
+  const by = new Map()
+  for (const r of list || []) {
+    if (!REACTIONS.includes(r.emoji)) continue
+    const g = by.get(r.emoji) || { emoji: r.emoji, count: 0, mine: false, names: [] }
+    g.count += 1
+    if (r.userId === me) g.mine = true
+    g.names.push(r.name || 'A former admin')
+    by.set(r.emoji, g)
+  }
+  return REACTIONS.filter((e) => by.has(e)).map((e) => by.get(e))
+}
+
+const SELECT_MSG = `m.id, m.sender_id, m.body, m.created_at, m.updated_at, m.edited_at, m.deleted_at, m.reply_to,
+  (SELECT name FROM users WHERE id = m.sender_id) AS sender_name,
+  (SELECT json_build_object('senderName', (SELECT name FROM users WHERE id = q.sender_id), 'body', left(q.body, ${QUOTE_CHARS}), 'deleted', q.deleted_at IS NOT NULL)
+     FROM admin_chat_messages q WHERE q.id = m.reply_to) AS reply,
+  (SELECT COALESCE(json_agg(json_build_object('emoji', x.emoji, 'userId', x.user_id, 'name', (SELECT name FROM users WHERE id = x.user_id)) ORDER BY x.created_at), '[]'::json)
+     FROM admin_chat_reactions x WHERE x.message_id = m.id) AS reactions`
 
 async function markRead(me, key) {
   await query(
@@ -246,11 +277,21 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
     if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
     const body = cleanBody(req.body?.body)
     if (!body) return res.status(400).json({ error: `Write a message of up to ${MAX_BODY} characters.` })
-    const { rows } = await query(
-      `INSERT INTO admin_chat_messages (id, sender_id, recipient_id, group_id, body) VALUES ($1, $2, $3, $4, $5)
-       RETURNING ${SELECT_MSG.replaceAll('m.', '')}`,
-      [uid('chat'), me, room.kind === 'dm' ? room.peer : null, room.kind === 'group' ? room.groupId : null, body],
+    // A reply (#1241) must answer a message still in this same chat.
+    let replyTo = null
+    if (req.body?.replyTo) {
+      const params = [me, String(req.body.replyTo).slice(0, 80)]
+      const where = roomWhere(room, params)
+      const { rows: [orig] } = await query(`SELECT m.id FROM admin_chat_messages m WHERE m.id = $2 AND m.deleted_at IS NULL AND ${where}`, params)
+      if (!orig) return res.status(400).json({ error: 'That message isn’t in this chat any more, so you can’t reply to it.' })
+      replyTo = orig.id
+    }
+    const id = uid('chat')
+    await query(
+      'INSERT INTO admin_chat_messages (id, sender_id, recipient_id, group_id, body, reply_to) VALUES ($1, $2, $3, $4, $5, $6)',
+      [id, me, room.kind === 'dm' ? room.peer : null, room.kind === 'group' ? room.groupId : null, body, replyTo],
     )
+    const { rows } = await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [id])
     // Sending counts as reading everything up to now in that room.
     await markRead(me, room.key)
     prune()
@@ -268,13 +309,14 @@ router.patch('/messages/:id', sendLimiter, requireDb, requireAuth('admin'), asyn
   try {
     const body = cleanBody(req.body?.body)
     if (!body) return res.status(400).json({ error: `Write a message of up to ${MAX_BODY} characters.` })
-    const { rows } = await query(
+    const { rows: done } = await query(
       `UPDATE admin_chat_messages SET body = $3, edited_at = now(), updated_at = now()
         WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL
           AND created_at > now() - make_interval(hours => $4)
-        RETURNING ${SELECT_MSG.replaceAll('m.', '')}`,
+        RETURNING id`,
       [String(req.params.id), me, body, EDIT_HOURS],
     )
+    const rows = done[0] ? (await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [done[0].id])).rows : []
     if (!rows[0]) {
       const { rows: old } = await query('SELECT 1 FROM admin_chat_messages WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL', [String(req.params.id), me])
       if (old[0]) return res.status(403).json({ error: `Messages can only be edited for ${EDIT_HOURS} hours after you send them.` })
@@ -284,6 +326,28 @@ router.patch('/messages/:id', sendLimiter, requireDb, requireAuth('admin'), asyn
   } catch (error) {
     console.error('admin chat edit failed:', error)
     return res.status(500).json({ error: 'Could not edit the message.' })
+  }
+})
+
+// POST /api/admin/chat/messages/:id/reactions { emoji } — adds this admin's
+// reaction, or takes it off if it was there (#1241). Only on a message they
+// can see. Bumps updated_at so everyone's open chat picks it up.
+router.post('/messages/:id/reactions', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  const emoji = String(req.body?.emoji || '')
+  if (!REACTIONS.includes(emoji)) return res.status(400).json({ error: 'Pick one of the reactions.' })
+  try {
+    const id = String(req.params.id)
+    const { rows: [m] } = await query(`SELECT m.id FROM admin_chat_messages m WHERE m.id = $2 AND m.deleted_at IS NULL AND ${VISIBLE_SQL}`, [me, id])
+    if (!m) return res.status(404).json({ error: 'That message is gone.' })
+    const { rowCount } = await query('DELETE FROM admin_chat_reactions WHERE message_id = $1 AND user_id = $2 AND emoji = $3', [id, me, emoji])
+    if (!rowCount) await query('INSERT INTO admin_chat_reactions (message_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [id, me, emoji])
+    await query('UPDATE admin_chat_messages SET updated_at = now() WHERE id = $1', [id])
+    const { rows } = await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [id])
+    return res.json({ message: shape(rows[0], me) })
+  } catch (error) {
+    console.error('admin chat reaction failed:', error)
+    return res.status(500).json({ error: 'Could not add the reaction.' })
   }
 })
 

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check } from 'lucide-react'
+import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check, Reply, Smile } from 'lucide-react'
+
+// Emoji reactions (#1241); the server keeps the same list (REACTIONS).
+const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '✅', '👀']
 import Card from '@/components/Card.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -117,6 +120,8 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const [sending, setSending] = useState(false)
   const [newGroup, setNewGroup] = useState(false)
   const [editing, setEditing] = useState(null) // { id, body }
+  const [replyTo, setReplyTo] = useState(null) // { id, senderName, body } (#1241)
+  const [picker, setPicker] = useState(null) // message id with the emoji list open
   const [confirm, setConfirm] = useState(null) // 'delete' | 'leave'
   const listRef = useRef(null)
   const cursor = useRef(null)
@@ -145,6 +150,8 @@ export default function AdminChatPanel({ onUnreadChange }) {
     let cancelled = false
     setMessages([])
     setEditing(null)
+    setReplyTo(null)
+    setPicker(null)
     setConfirm(null)
     cursor.current = null
     call(`/messages?room=${encodeURIComponent(room)}`)
@@ -201,9 +208,10 @@ export default function AdminChatPanel({ onUnreadChange }) {
     setSending(true)
     setError('')
     try {
-      const d = await call('/messages', { method: 'POST', body: JSON.stringify({ room, body }) })
+      const d = await call('/messages', { method: 'POST', body: JSON.stringify({ room, body, replyTo: replyTo?.id || null }) })
       setMessages((prev) => mergeMessages(prev, [d.message]))
       setDraft('')
+      setReplyTo(null)
       loadRooms()
     } catch (err) {
       if (err.gone) leaveRoom()
@@ -219,6 +227,23 @@ export default function AdminChatPanel({ onUnreadChange }) {
       setEditing(null)
       loadRooms()
     } catch (err) { setError(err.message) }
+  }
+
+  async function react(id, emoji) {
+    setPicker(null)
+    try {
+      const d = await call(`/messages/${encodeURIComponent(id)}/reactions`, { method: 'POST', body: JSON.stringify({ emoji }) })
+      setMessages((prev) => mergeMessages(prev, [d.message]))
+    } catch (err) { setError(err.message) }
+  }
+
+  // Clicking a quote jumps to the message it answers, if it's loaded.
+  function jumpTo(id) {
+    const el = document.getElementById(`msg-${id}`)
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.classList.add('ring-2', 'ring-amber-400')
+    setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1500)
   }
 
   async function removeMessage(id) {
@@ -325,8 +350,16 @@ export default function AdminChatPanel({ onUnreadChange }) {
           {messages.length === 0 && <p className="text-sm text-earth-500 text-center mt-8">No messages yet. Say hi.</p>}
           {messages.map((m) => (
             <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-2xl px-3 py-2 ${m.mine ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
+              <div id={`msg-${m.id}`} data-testid="chat-message" className={`max-w-[80%] rounded-2xl px-3 py-2 transition-shadow ${m.mine ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
                 {!m.mine && <div className="text-xs font-semibold mb-0.5">{m.senderName}</div>}
+                {m.replyTo && (
+                  <button type="button" onClick={() => jumpTo(m.replyTo.id)} data-testid="chat-quote"
+                    className={`block w-full text-left text-xs mb-1 pl-2 border-l-2 rounded-sm ${m.mine ? 'border-white/60 text-white/85' : 'border-brand-500 text-earth-600 dark:text-earth-300'}`}>
+                    {m.replyTo.deleted
+                      ? <span className="italic">Message deleted</span>
+                      : <><span className="font-semibold">{m.replyTo.senderName}</span><span className="block truncate">{m.replyTo.body}</span></>}
+                  </button>
+                )}
                 {editing?.id === m.id ? (
                   <div className="space-y-2 min-w-[16rem]">
                     <label htmlFor={`edit-${m.id}`} className="sr-only">Edit message</label>
@@ -350,8 +383,37 @@ export default function AdminChatPanel({ onUnreadChange }) {
                 ) : (
                   <div className="text-sm whitespace-pre-wrap break-words">{m.body}</div>
                 )}
+                {m.reactions?.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1" data-testid="chat-reactions">
+                    {m.reactions.map((r) => (
+                      <button key={r.emoji} type="button" onClick={() => react(m.id, r.emoji)} title={r.names.join(', ')}
+                        aria-label={`${r.emoji} ${r.count}: ${r.names.join(', ')}${r.mine ? '. Press to take yours off' : ''}`}
+                        className={`text-xs rounded-full px-1.5 py-0.5 border ${r.mine ? 'border-amber-400 bg-amber-400/20' : m.mine ? 'border-white/30 bg-white/10' : 'border-earth-300 dark:border-earth-600 bg-white/60 dark:bg-earth-900/40'}`}>
+                        {r.emoji} {r.count}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {picker === m.id && (
+                  <div className="flex flex-wrap gap-1 mt-1 p-1 rounded-xl bg-white dark:bg-earth-900 shadow" role="group" aria-label="Pick a reaction">
+                    {REACTIONS.map((e) => (
+                      <button key={e} type="button" onClick={() => react(m.id, e)} className="text-base px-1 rounded hover:bg-earth-100 dark:hover:bg-earth-800" aria-label={`React with ${e}`}>{e}</button>
+                    ))}
+                  </div>
+                )}
                 <div className={`flex items-center gap-2 mt-1 text-[0.6875rem] ${m.mine ? 'text-white/75' : 'text-earth-500'}`}>
                   <span>{timeLabel(m.createdAt)}{m.edited ? ' · edited' : ''}</span>
+                  {editing?.id !== m.id && (
+                    <>
+                      <button type="button" onClick={() => { setReplyTo({ id: m.id, senderName: m.mine ? 'You' : m.senderName, body: m.body }); document.getElementById('admin-chat-input')?.focus() }}
+                        className="opacity-70 hover:opacity-100" aria-label="Reply to this message" title="Reply">
+                        <Reply className="w-3 h-3" />
+                      </button>
+                      <button type="button" onClick={() => setPicker(picker === m.id ? null : m.id)} className="opacity-70 hover:opacity-100" aria-label="Add a reaction" aria-expanded={picker === m.id} title="React">
+                        <Smile className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
                   {m.mine && editing?.id !== m.id && (
                     <>
                       {/* Editable for 24 hours after sending (#1123); the server checks too. */}
@@ -371,13 +433,23 @@ export default function AdminChatPanel({ onUnreadChange }) {
           ))}
         </div>
         {error && <p className="px-4 pb-1 text-sm text-red-600" role="alert">{error}</p>}
+        {replyTo && (
+          <div className="mx-3 mt-2 flex items-start gap-2 text-xs rounded-lg bg-earth-100 dark:bg-earth-800 px-2 py-1.5 border-l-2 border-brand-500" data-testid="chat-replying">
+            <Reply className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="flex-1 min-w-0"><span className="font-semibold">Replying to {replyTo.senderName}</span><span className="block truncate text-earth-500">{replyTo.body}</span></span>
+            <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="text-earth-500 hover:text-earth-800 dark:hover:text-earth-200"><X className="w-3.5 h-3.5" /></button>
+          </div>
+        )}
         <form onSubmit={send} className="flex gap-2 p-3 border-t border-earth-200 dark:border-earth-700">
           <label htmlFor="admin-chat-input" className="sr-only">Message</label>
           <textarea
             id="admin-chat-input"
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, MAX_BODY))}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) } }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) }
+              if (e.key === 'Escape' && replyTo) setReplyTo(null)
+            }}
             rows={1}
             placeholder={room === 'team' ? 'Message all admins' : `Message ${current?.name || ''}`}
             className="input flex-1 resize-none"
