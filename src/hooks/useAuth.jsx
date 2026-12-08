@@ -24,6 +24,9 @@ export const SESSION_KEY = `${keys.user}::session`
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => read(SESSION_KEY, null))
+  // A sign-in token with no saved account yet (#1231): the account is still
+  // being fetched, so guarded pages wait instead of bouncing to /login.
+  const [checking, setChecking] = useState(() => !read(SESSION_KEY, null) && !!localStorage.getItem('voluntrack:auth_token'))
 
   // Apps only: keep the Keychain/Keystore copy behind "Keep me signed in" in
   // step with who is signed in — saved, refreshed, or removed on sign-out.
@@ -83,7 +86,7 @@ export function AuthProvider({ children }) {
 
   // Refresh user from backend on mount (syncs schoolId, role, etc.)
   useEffect(() => {
-    refreshUser()
+    refreshUser().finally(() => setChecking(false))
   }, [refreshUser])
 
   const login = useCallback(async (email, password, turnstileToken) => {
@@ -713,7 +716,7 @@ export function AuthProvider({ children }) {
   }, [user])
 
   return (
-    <AuthContext.Provider value={{ user, login, reauth, verifyTotp, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, setupTotp, verifyTotpSetup, disableTotp, adoptSession, leaveDeviceAccountKeepingHours, loginWithPin, loginWithSyncPin, sendSignupCode, register, logout, deleteAccount, updateProfile, requestPinReset, completePinReset, requestPasswordReset, completePasswordReset, setSyncPin, refreshUser, ssoDiscover, ssoStart, ssoExchange }}>
+    <AuthContext.Provider value={{ user, checking, login, reauth, verifyTotp, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, setupTotp, verifyTotpSetup, disableTotp, adoptSession, leaveDeviceAccountKeepingHours, loginWithPin, loginWithSyncPin, sendSignupCode, register, logout, deleteAccount, updateProfile, requestPinReset, completePinReset, requestPasswordReset, completePasswordReset, setSyncPin, refreshUser, ssoDiscover, ssoStart, ssoExchange }}>
       {children}
     </AuthContext.Provider>
   )
