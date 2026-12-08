@@ -9,6 +9,7 @@ import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
 import { adminAccess } from '../adminPermissions.js'
+import { noteRecent } from '../adminRecent.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { csvCell } from '../../src/lib/csv.js'
 import { historyFor } from '../accountHistory.js'
@@ -242,6 +243,8 @@ router.get('/:id', limiter, requireDb, requireAuth('admin'), async (req, res) =>
     const user = await accountSummary(req.params.id)
     if (!user) return res.status(404).json({ error: 'No account with that ID.' })
     const { isMain } = await adminAccess(req.auth.sub)
+    // Recently viewed (#1237), on the server.
+    noteRecent(req.auth.sub, { kind: 'person', id: user.id, title: user.name || user.email, detail: user.email, to: `/admin/users?user=${encodeURIComponent(user.id)}` })
     return res.json({ user, notes: await listNotes(user.id), me: req.auth.sub, isMain })
   } catch (error) {
     console.error('admin user read failed:', error)
