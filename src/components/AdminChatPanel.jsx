@@ -4,6 +4,7 @@ import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check, 
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '✅', '👀']
 import Card from '@/components/Card.jsx'
+import { lastSeenText, offText, isOffNow } from '@/lib/adminPresence.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const POLL_MS = 5000
@@ -47,8 +48,24 @@ function mergeMessages(prev, changed) {
 
 const ROOM_ICON = { team: Users, group: UsersRound, dm: User }
 
+// A dot on the person icon: green = online, grey = not (#1247).
+function PresenceDot({ p, className = '' }) {
+  if (!p) return null
+  return (
+    <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-earth-900 ${p.online ? 'bg-green-500' : 'bg-earth-400'} ${className}`}
+      title={lastSeenText(p)} aria-label={p.online ? 'Online' : 'Offline'} data-testid="presence-dot" data-online={p.online ? '1' : '0'} />
+  )
+}
+
+function OffChip({ p }) {
+  const text = offText(p)
+  if (!text) return null
+  return <span className={`block truncate text-xs ${isOffNow(p) ? 'text-amber-600' : 'text-earth-500'}`} data-testid="off-chip">{text}</span>
+}
+
 function RoomButton({ r, active, onPick }) {
   const Icon = ROOM_ICON[r.kind] || User
+  const p = r.kind === 'dm' ? r.presence : null
   return (
     <button
       type="button"
@@ -56,9 +73,10 @@ function RoomButton({ r, active, onPick }) {
       aria-current={active ? 'true' : undefined}
       className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm ${active ? 'bg-brand-100 dark:bg-brand-900/40 font-semibold' : 'hover:bg-earth-100 dark:hover:bg-earth-800'}`}
     >
-      <Icon className="w-4 h-4 shrink-0" />
+      <span className="relative shrink-0"><Icon className="w-4 h-4" /><PresenceDot p={p} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate">{r.name}</span>
+        <OffChip p={p} />
         {r.last && <span className="block truncate text-xs text-earth-500">{r.last.mine ? 'You: ' : ''}{r.last.body}</span>}
       </span>
       {r.unread > 0 && (
@@ -123,6 +141,16 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const [replyTo, setReplyTo] = useState(null) // { id, senderName, body } (#1241)
   const [picker, setPicker] = useState(null) // message id with the emoji list open
   const [confirm, setConfirm] = useState(null) // 'delete' | 'leave'
+  const [undo, setUndo] = useState(null) // { text, until, path, body }
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!undo) return undefined
+    const id = setInterval(() => {
+      if (Date.now() >= undo.until) setUndo(null)
+      else setTick((t) => t + 1)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [undo])
   const listRef = useRef(null)
   const cursor = useRef(null)
   const roomRef = useRef(room)
@@ -246,20 +274,43 @@ export default function AdminChatPanel({ onUnreadChange }) {
     setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1500)
   }
 
+  // Undo a delete for 30 seconds (#1247). The server keeps the text that long.
+  const reloadRoom = useCallback(async () => {
+    const r = roomRef.current
+    const d = await call(`/messages?room=${encodeURIComponent(r)}`)
+    if (roomRef.current !== r) return
+    setMessages(d.messages)
+    cursor.current = d.cursor
+    loadRooms()
+  }, [loadRooms])
+
   async function removeMessage(id) {
     try {
-      await call(`/messages/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      const d = await call(`/messages/${encodeURIComponent(id)}`, { method: 'DELETE' })
       setMessages((prev) => prev.filter((m) => m.id !== id))
+      setUndo({ text: 'Message deleted.', until: Date.now() + (d.undoSeconds || 30) * 1000, path: `/messages/${encodeURIComponent(id)}/restore`, body: null })
       loadRooms()
     } catch (err) { setError(err.message) }
   }
 
   async function deleteChat() {
     try {
-      await call(`/rooms/${encodeURIComponent(room)}`, { method: 'DELETE' })
+      const d = await call(`/rooms/${encodeURIComponent(room)}`, { method: 'DELETE' })
       setConfirm(null)
       if (room.startsWith('g:')) leaveRoom()
-      else { setMessages([]); loadRooms() }
+      else {
+        setMessages([]); loadRooms()
+        if (d.undo) setUndo({ text: 'Chat deleted.', until: Date.now() + (d.undoSeconds || 30) * 1000, path: `/rooms/${encodeURIComponent(room)}/restore`, body: { undo: d.undo } })
+      }
+    } catch (err) { setError(err.message) }
+  }
+
+  async function undoDelete() {
+    const u = undo
+    setUndo(null)
+    try {
+      await call(u.path, { method: 'POST', body: JSON.stringify(u.body || {}) })
+      await reloadRoom()
     } catch (err) { setError(err.message) }
   }
 
@@ -274,12 +325,14 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const rooms = data?.rooms || [{ id: 'team', kind: 'team', name: 'All admins', unread: 0 }]
   const current = rooms.find((r) => r.id === room)
   const groups = rooms.filter((r) => r.kind === 'group')
-  const people = rooms.filter((r) => r.kind === 'dm')
+  const dms = rooms.filter((r) => r.kind === 'dm')
+  const dmPresence = current?.kind === 'dm' ? current.presence : null
   const subtitle = room === 'team'
     ? 'Every admin sees this chat.'
     : current?.kind === 'group'
       ? `Members: ${(current.members || []).join(', ')}`
-      : 'Only the two of you see this chat.'
+      : dmPresence ? `${lastSeenText(dmPresence)} · Only the two of you see this chat.` : 'Only the two of you see this chat.'
+  const people = data?.people || []
   const deleteWarning = current?.kind === 'group'
     ? 'Delete this group and all its messages for everyone in it?'
     : current?.kind === 'team'
@@ -313,9 +366,9 @@ export default function AdminChatPanel({ onUnreadChange }) {
         </ul>
         <h3 className="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-earth-500">Private</h3>
         <ul className="space-y-1" aria-label="Private chats">
-          {people.map((r) => <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>)}
+          {dms.map((r) => <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>)}
         </ul>
-        {data && people.length === 0 && (
+        {data && dms.length === 0 && (
           <p className="px-3 py-2 text-xs text-earth-500">You're the only admin right now. Invite one from Users → Admin team, and they'll show up here.</p>
         )}
       </Card>
@@ -324,7 +377,19 @@ export default function AdminChatPanel({ onUnreadChange }) {
         <div className="px-4 py-3 border-b border-earth-200 dark:border-earth-700 flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold truncate">{current?.name || 'All admins'}</h2>
-            <p className="text-xs text-earth-500 truncate">{subtitle}</p>
+            <p className="text-xs text-earth-500 truncate" data-testid="chat-subtitle">{subtitle}</p>
+            {dmPresence && offText(dmPresence) && <p className={`text-xs ${isOffNow(dmPresence) ? 'text-amber-600' : 'text-earth-500'}`}>{offText(dmPresence)}</p>}
+            {room === 'team' && people.length > 1 && (
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs" aria-label="Who's here" data-testid="who-is-here">
+                {people.map((p) => (
+                  <li key={p.id} className="inline-flex items-center gap-1.5" title={[lastSeenText(p), offText(p)].filter(Boolean).join(' · ')}>
+                    <span className={`w-2 h-2 rounded-full ${p.online ? 'bg-green-500' : 'bg-earth-400'}`} aria-hidden="true" />
+                    <span>{p.me ? 'You' : p.name}</span>
+                    {offText(p) && <span className={isOffNow(p) ? 'text-amber-600' : 'text-earth-500'}>({offText(p)})</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           {current?.kind === 'group' && !current.mine && (
             <button type="button" className="btn-ghost btn-sm" onClick={() => setConfirm('leave')}>
@@ -339,11 +404,18 @@ export default function AdminChatPanel({ onUnreadChange }) {
         </div>
         {confirm && (
           <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-900/40 flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Are you sure?">
-            <p className="text-sm flex-1">{confirm === 'leave' ? 'Leave this group? You won\'t see its messages any more.' : `${deleteWarning} This can't be undone.`}</p>
+            <p className="text-sm flex-1">{confirm === 'leave' ? 'Leave this group? You won\'t see its messages any more.' : `${deleteWarning} ${current?.kind === 'group' ? 'This can\'t be undone.' : 'You can undo it for 30 seconds.'}`}</p>
             <button type="button" className="btn-sm bg-red-600 text-white rounded-lg px-3 py-1.5" onClick={confirm === 'leave' ? leaveGroup : deleteChat}>
               {confirm === 'leave' ? 'Leave' : 'Delete'}
             </button>
             <button type="button" className="btn-ghost btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
+          </div>
+        )}
+        {undo && (
+          <div className="px-4 py-2 bg-earth-100 dark:bg-earth-800 border-b border-earth-200 dark:border-earth-700 flex items-center gap-3 text-sm" role="status" data-testid="undo-bar">
+            <span className="flex-1">{undo.text}</span>
+            <button type="button" className="btn-primary btn-sm py-0.5" onClick={undoDelete}>Undo ({Math.max(0, Math.ceil((undo.until - Date.now()) / 1000))}s)</button>
+            <button type="button" className="text-earth-500 hover:text-earth-700" aria-label="Dismiss" onClick={() => setUndo(null)}><X className="w-4 h-4" /></button>
           </div>
         )}
         <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3" aria-live="polite">

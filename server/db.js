@@ -3247,6 +3247,12 @@ export async function initSchema() {
       )
     `)
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_leave_id TEXT')
+    // Team chat presence (#1247): when this admin's panel last checked in.
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_seen_at TIMESTAMPTZ')
+    // Undo a Team chat delete for 30 s (#1247): the text waits in deleted_body.
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_body TEXT')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_batch TEXT')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_by TEXT')
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (
