@@ -3229,6 +3229,24 @@ export async function initSchema() {
     `)
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_at TIMESTAMPTZ')
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_note TEXT')
+    // Admin time off (#1243, server/adminLeave.js). applied_at: away mode was
+    // turned on for it once; admin_away_leave_id: the time off that did it.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_leave_requests (
+        id           TEXT PRIMARY KEY,
+        admin_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        starts_on    DATE NOT NULL,
+        ends_on      DATE NOT NULL,
+        reason       TEXT NOT NULL,
+        status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'declined', 'cancelled')),
+        decided_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        decided_at   TIMESTAMPTZ,
+        decline_note TEXT,
+        applied_at   TIMESTAMPTZ,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_leave_id TEXT')
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (

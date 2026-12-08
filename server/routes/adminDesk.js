@@ -6,6 +6,8 @@ import { perPersonKey } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { EFFECTIVE_STATUS_SQL } from './contact.js'
 import { noteRecent, recentFor } from '../adminRecent.js'
+import { goAway, comeBack, leaveFor, requestLeave, decideLeave, cancelLeave } from '../adminLeave.js'
+import { requireMainAdmin } from './adminTeam.js'
 
 // Each admin's own desk (#1236), for every admin whatever their areas (no
 // RULES entry): My work (what's waiting on me), away mode, and the team's
@@ -35,7 +37,7 @@ async function readNote() {
 router.get('/mine', ...admin, async (req, res) => {
   const me = req.auth.sub
   try {
-    const { permissions } = await adminAccess(me)
+    const { permissions, isMain } = await adminAccess(me)
     const inbox = permissions.includes('inbox')
       ? (await query(
         `SELECT first.thread_id, first.name, first.subject, latest.created_at, ${EFFECTIVE_STATUS_SQL} AS state
@@ -56,12 +58,19 @@ router.get('/mine', ...admin, async (req, res) => {
       [me],
     )
     const { rows: [u] } = await query('SELECT admin_away_at, admin_away_note FROM users WHERE id = $1', [me])
+    // Time off (#1243): requests waiting for the main admin; my own coming up.
+    const { rows: [lv] } = await query(
+      `SELECT (SELECT COUNT(*)::int FROM admin_leave_requests WHERE $2 AND status = 'pending' AND ends_on >= (now() AT TIME ZONE 'America/Chicago')::date) AS waiting,
+              (SELECT COUNT(*)::int FROM admin_leave_requests WHERE admin_id = $1 AND status IN ('pending', 'approved') AND ends_on >= (now() AT TIME ZONE 'America/Chicago')::date) AS mine`,
+      [me, isMain === true],
+    )
     return res.json({
       inbox: inbox.map((r) => ({ threadId: r.thread_id, name: r.name, subject: r.subject, at: r.created_at, state: r.state })),
       helpChats: chats.map((c) => ({ id: c.id, name: c.name, at: c.updated_at })),
       approvals: approvals.map((a) => ({ id: a.id, description: a.description, at: a.created_at })),
       away: u?.admin_away_at ? { since: u.admin_away_at, note: u.admin_away_note || '' } : null,
       note: await readNote(),
+      leave: { waiting: lv.waiting, mine: lv.mine },
     })
   } catch (error) {
     console.error('admin desk mine failed:', error.message)
@@ -79,20 +88,11 @@ router.put('/away', ...admin, async (req, res) => {
   const me = req.auth.sub
   try {
     if (!away) {
-      await query('UPDATE users SET admin_away_at = NULL, admin_away_note = NULL WHERE id = $1', [me])
+      await comeBack(me)
       return res.json({ away: null, handedBack: 0 })
     }
-    const { rows: [u] } = await query(
-      `UPDATE users SET admin_away_at = COALESCE(admin_away_at, now()), admin_away_note = $2, help_desk_on = false
-        WHERE id = $1 RETURNING admin_away_at`,
-      [me, note || null],
-    )
-    const { rowCount } = await query(
-      `UPDATE contact_thread_state SET assigned_to = NULL, updated_by = $1, updated_at = now()
-        WHERE assigned_to = $1 AND status <> 'done'`,
-      [me],
-    )
-    return res.json({ away: { since: u.admin_away_at, note }, handedBack: rowCount })
+    const r = await goAway(me, note)
+    return res.json({ away: { since: r.since, note }, handedBack: r.handedBack })
   } catch (error) {
     console.error('admin away failed:', error.message)
     return res.status(500).json({ error: 'Could not update.' })
@@ -154,6 +154,47 @@ router.delete('/recent', ...admin, async (req, res) => {
   } catch (error) {
     console.error('recent views clear failed:', error.message)
     return res.status(500).json({ error: 'Could not clear the list.' })
+  }
+})
+
+// Time off (#1243). GET the desk's view; POST asks (the main admin's own is
+// approved at once); the main admin approves or declines; the requester
+// cancels.
+const site = () => (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')
+const answer = (res, out, ok = 200) => (out.error ? res.status(out.status || 400).json({ error: out.error }) : res.status(ok).json(out))
+
+router.get('/leave', ...admin, async (req, res) => {
+  try { return res.json(await leaveFor(req.auth.sub)) } catch (error) {
+    console.error('time off read failed:', error.message)
+    return res.status(500).json({ error: 'Could not load time off.' })
+  }
+})
+
+router.post('/leave', ...admin, async (req, res) => {
+  try { return answer(res, await requestLeave(req.auth.sub, req.body, site()), 201) } catch (error) {
+    console.error('time off request failed:', error.message)
+    return res.status(500).json({ error: 'Could not send the request.' })
+  }
+})
+
+router.post('/leave/:id/approve', ...admin, requireMainAdmin, async (req, res) => {
+  try { return answer(res, await decideLeave(String(req.params.id), req.auth.sub, true)) } catch (error) {
+    console.error('time off approve failed:', error.message)
+    return res.status(500).json({ error: 'Could not approve it.' })
+  }
+})
+
+router.post('/leave/:id/decline', ...admin, requireMainAdmin, async (req, res) => {
+  try { return answer(res, await decideLeave(String(req.params.id), req.auth.sub, false, req.body?.note)) } catch (error) {
+    console.error('time off decline failed:', error.message)
+    return res.status(500).json({ error: 'Could not decline it.' })
+  }
+})
+
+router.post('/leave/:id/cancel', ...admin, async (req, res) => {
+  try { return answer(res, await cancelLeave(String(req.params.id), req.auth.sub)) } catch (error) {
+    console.error('time off cancel failed:', error.message)
+    return res.status(500).json({ error: 'Could not cancel it.' })
   }
 })
 
