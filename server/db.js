@@ -3197,6 +3197,24 @@ export async function initSchema() {
     `)
   } catch {}
 
+  // Co-admin tools (#1236): the team's saved Inbox replies, and away mode
+  // (an away admin is skipped for Inbox assignment and help chats).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_saved_replies (
+        id         TEXT PRIMARY KEY,
+        title      TEXT NOT NULL,
+        body       TEXT NOT NULL,
+        created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_at TIMESTAMPTZ')
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_note TEXT')
+  } catch {}
+
   // Email check (#1162, server/emailLog.js): each email we tried to send, its
   // outcome and (from Brevo's webhook) delivery. Kept 30 days.
   try {

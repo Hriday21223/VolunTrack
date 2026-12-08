@@ -302,8 +302,8 @@ function TransferMenu({ chatId, onDone, onError }) {
         <option value="">Transfer to…</option>
         <option value="line">Back to the line</option>
         {(agents || []).map((a) => (
-          <option key={a.id} value={a.id} disabled={!a.isMain && a.openChats > 0}>
-            {a.name}{a.isMain ? ' (main admin)' : a.openChats > 0 ? ' (busy)' : ''}{a.online ? '' : ' · off'}
+          <option key={a.id} value={a.id} disabled={a.away || (!a.isMain && a.openChats > 0)}>
+            {a.name}{a.away ? ' (away)' : a.isMain ? ' (main admin)' : a.openChats > 0 ? ' (busy)' : ''}{a.online || a.away ? '' : ' · off'}
           </option>
         ))}
       </select>

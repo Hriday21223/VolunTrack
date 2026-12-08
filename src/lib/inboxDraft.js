@@ -26,6 +26,9 @@ export function greetingName(raw) {
   return cap(first)
 }
 
+// A saved reply (#1236) for this sender: {name} becomes their first name.
+export const fillReply = (body, senderName) => String(body).replaceAll('{name}', greetingName(senderName))
+
 // What the sender seems to want, from their own words (English and Spanish
 // keywords; other languages fall back to the general partnership reply).
 export function readIntent(text) {

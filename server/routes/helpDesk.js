@@ -431,7 +431,13 @@ async function checkIn(adminId) {
 router.put('/admin/me/on', sendLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const on = req.body?.on === true
-    await query(`UPDATE users SET help_desk_on = $2, help_desk_seen_at = CASE WHEN $2 THEN now() ELSE help_desk_seen_at END WHERE id = $1`, [req.auth.sub, on])
+    // Turning on means they're back (#1236): away mode ends.
+    await query(
+      `UPDATE users SET help_desk_on = $2, help_desk_seen_at = CASE WHEN $2 THEN now() ELSE help_desk_seen_at END,
+              admin_away_at = CASE WHEN $2 THEN NULL ELSE admin_away_at END, admin_away_note = CASE WHEN $2 THEN NULL ELSE admin_away_note END
+        WHERE id = $1`,
+      [req.auth.sub, on],
+    )
     helperCache = null
     return res.json({ on })
   } catch (error) {
@@ -628,8 +634,9 @@ router.post('/admin/chats/:id/transfer', sendLimiter, requireDb, requireAuth('ad
     if (chat.claimed_by !== me && !main) return res.status(403).json(json('Only the admin helping this person (or the main admin) can transfer it.'))
     if (to) {
       if (to === chat.claimed_by) return res.status(400).json(json('They’re already helping this person.'))
-      const { rows: [target] } = await query(`SELECT id, email FROM users WHERE id = $1 AND role = 'admin'`, [to])
+      const { rows: [target] } = await query(`SELECT id, email, admin_away_at FROM users WHERE id = $1 AND role = 'admin'`, [to])
       if (!target) return res.status(400).json(json('Pick an admin on the team.'))
+      if (target.admin_away_at) return res.status(409).json(json('That admin is away right now. Pick someone else, or put the chat back in line.'))
       if (!(await adminAccess(to)).isMain && await busyElsewhere(to, chatId)) {
         return res.status(409).json(json('That admin is already helping someone. Pick someone else, or put the chat back in line.'))
       }
@@ -652,11 +659,12 @@ router.get('/admin/agents', ...admin, async (_req, res) => {
     const { rows } = await query(
       `SELECT u.id, u.name, u.email,
               (SELECT COUNT(*)::int FROM help_chats c WHERE c.claimed_by = u.id AND c.status = 'open') AS open_chats,
-              (u.help_desk_on AND u.help_desk_seen_at > now() - interval '2 minutes') AS online
+              (u.help_desk_on AND u.help_desk_seen_at > now() - interval '2 minutes') AS online,
+              (u.admin_away_at IS NOT NULL) AS away
          FROM users u WHERE u.role = 'admin' ORDER BY u.name`,
     )
     const main = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
-    return res.json({ agents: rows.map((r) => ({ id: r.id, name: r.name, isMain: Boolean(main) && String(r.email).toLowerCase() === main, openChats: r.open_chats, online: Boolean(r.online) })) })
+    return res.json({ agents: rows.map((r) => ({ id: r.id, name: r.name, isMain: Boolean(main) && String(r.email).toLowerCase() === main, openChats: r.open_chats, online: Boolean(r.online), away: r.away })) })
   } catch (error) {
     console.error('help desk agents failed:', error.message)
     return res.status(500).json(json('Could not load the team.'))
