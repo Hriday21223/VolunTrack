@@ -23,10 +23,52 @@ export const MAX_BODY = 2000
 export const MAX_GROUP_NAME = 60
 // A message can be edited only this long after it was sent (#1123).
 export const EDIT_HOURS = 24
+// Deleting a message or a chat can be undone for this long (#1247). The text
+// is kept in deleted_body only until then, and cleared a minute after.
+export const UNDO_SECONDS = 30
 const KEEP_DAYS = 365
 const PAGE = 200
 const MAX_GROUPS_PER_ADMIN = 20
 let lastPrune = 0
+
+// Presence (#1247): the admin panel checks /unread every 30 s while it's
+// visible and the chat polls /messages every 5 s, so each of those notes the
+// time (at most every 20 s). Seen in the last ONLINE_MS = online.
+export const ONLINE_MS = 2 * 60 * 1000
+function noteSeen(userId) {
+  query(`UPDATE users SET admin_seen_at = now()
+          WHERE id = $1 AND (admin_seen_at IS NULL OR admin_seen_at < now() - interval '20 seconds')`, [userId]).catch(() => {})
+}
+export const isOnline = (seenAt, now = Date.now()) => Boolean(seenAt) && now - new Date(seenAt).getTime() < ONLINE_MS
+
+// Every admin's presence: online, last seen, away mode and approved time off
+// that's on now or starts in the next 14 days (dates only, never the reason).
+async function presence(viewerId) {
+  const { rows } = await query(
+    `SELECT u.id, u.name, u.email, u.admin_seen_at, u.admin_away_at, u.admin_away_note,
+            l.starts_s, l.ends_s
+       FROM users u
+       LEFT JOIN LATERAL (
+         SELECT to_char(starts_on, 'YYYY-MM-DD') AS starts_s, to_char(ends_on, 'YYYY-MM-DD') AS ends_s
+           FROM admin_leave_requests
+          WHERE admin_id = u.id AND status = 'approved'
+            AND ends_on >= (now() AT TIME ZONE 'America/Chicago')::date
+            AND starts_on <= (now() AT TIME ZONE 'America/Chicago')::date + 14
+          ORDER BY starts_on LIMIT 1) l ON true
+      WHERE u.role = 'admin'
+      ORDER BY u.name`,
+  )
+  const now = Date.now()
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name || r.email,
+    me: r.id === viewerId,
+    online: r.id === viewerId || isOnline(r.admin_seen_at, now),
+    lastSeen: r.admin_seen_at,
+    away: r.admin_away_at ? { since: r.admin_away_at, note: r.admin_away_note || '' } : null,
+    timeOff: r.starts_s ? { startsOn: r.starts_s, endsOn: r.ends_s } : null,
+  }))
+}
 
 function requireDb(_req, res, next) {
   if (!hasDatabase()) return res.status(503).json({ error: 'Server database is not configured.' })
@@ -147,6 +189,12 @@ async function markRead(me, key) {
   )
 }
 
+// Forget deleted text once Undo has run out (called on deletes and sends).
+function forgetUndone() {
+  query(`UPDATE admin_chat_messages SET deleted_body = NULL, deleted_batch = NULL
+          WHERE deleted_body IS NOT NULL AND deleted_at < now() - interval '1 minute'`).catch(() => {})
+}
+
 function prune() {
   if (Date.now() - lastPrune < 24 * 60 * 60 * 1000) return
   lastPrune = Date.now()
@@ -160,8 +208,9 @@ function prune() {
 // Also the admins (for making a group) and whether the viewer is the main admin.
 router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   const me = req.auth.sub
+  noteSeen(me)
   try {
-    const [{ rows: admins }, { rows: groups }, { rows: unread }, { rows: last }, access] = await Promise.all([
+    const [{ rows: admins }, { rows: groups }, { rows: unread }, { rows: last }, access, people] = await Promise.all([
       query('SELECT id, name, email FROM users WHERE role = $1 AND id <> $2 ORDER BY name', ['admin', me]),
       query(
         `SELECT g.id, g.name, g.created_by,
@@ -190,20 +239,23 @@ router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) 
         [me],
       ),
       adminAccess(me),
+      presence(me),
     ])
+    const presenceBy = Object.fromEntries(people.map((p) => [p.id, p]))
     const unreadBy = Object.fromEntries(unread.map((u) => [u.room, u.n]))
     const lastBy = Object.fromEntries(last.map((l) => [l.room, { body: l.body.slice(0, 120), createdAt: l.created_at, mine: l.sender_id === me }]))
     const withCounts = (r) => ({ ...r, unread: unreadBy[r.id] || 0, last: lastBy[r.id] || null })
     const rooms = [
       withCounts({ id: 'team', kind: 'team', name: 'All admins', canDelete: access.isMain }),
       ...groups.map((g) => withCounts({ id: `g:${g.id}`, kind: 'group', name: g.name, members: g.members.map((n) => n || 'Admin'), mine: g.created_by === me, canDelete: g.created_by === me })),
-      ...admins.map((a) => withCounts({ id: a.id, kind: 'dm', name: a.name || a.email, email: a.email, canDelete: true })),
+      ...admins.map((a) => withCounts({ id: a.id, kind: 'dm', name: a.name || a.email, email: a.email, canDelete: true, presence: presenceBy[a.id] || null })),
     ]
     return res.json({
       rooms,
       total: rooms.reduce((n, r) => n + r.unread, 0),
       admins: admins.map((a) => ({ id: a.id, name: a.name || a.email })),
       isMain: access.isMain,
+      people,
     })
   } catch (error) {
     console.error('admin chat rooms failed:', error)
@@ -214,6 +266,7 @@ router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) 
 // GET /api/admin/chat/unread — just the total, for the tab's badge.
 router.get('/unread', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   const me = req.auth.sub
+  noteSeen(me)
   try {
     const { rows } = await query(
       `SELECT COUNT(*)::int AS n
@@ -234,6 +287,7 @@ router.get('/unread', limiter, requireDb, requireAuth('admin'), async (req, res)
 // GET /api/admin/chat/messages?room=&after= — the latest messages in a room,
 // or, with after (an updated_at), only rows sent, edited or deleted since.
 router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  noteSeen(req.auth.sub)
   const me = req.auth.sub
   try {
     const room = await resolveRoom(req.query.room, me)
@@ -354,16 +408,35 @@ router.post('/messages/:id/reactions', limiter, requireDb, requireAuth('admin'),
 // DELETE /api/admin/chat/messages/:id — only your own message.
 router.delete('/messages/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
+    forgetUndone()
     const { rowCount } = await query(
-      `UPDATE admin_chat_messages SET body = '', deleted_at = now(), updated_at = now()
+      `UPDATE admin_chat_messages SET deleted_body = body, body = '', deleted_at = now(), updated_at = now()
         WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL`,
       [String(req.params.id), req.auth.sub],
     )
     if (!rowCount) return res.status(404).json({ error: 'That message is gone or isn\'t yours.' })
-    return res.status(204).end()
+    return res.json({ undoSeconds: UNDO_SECONDS })
   } catch (error) {
     console.error('admin chat delete failed:', error)
     return res.status(500).json({ error: 'Could not delete the message.' })
+  }
+})
+
+// POST /api/admin/chat/messages/:id/restore — Undo a delete, within
+// UNDO_SECONDS (plus a few for a slow connection), by whoever deleted it.
+router.post('/messages/:id/restore', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rowCount } = await query(
+      `UPDATE admin_chat_messages SET body = deleted_body, deleted_body = NULL, deleted_at = NULL, updated_at = now()
+        WHERE id = $1 AND sender_id = $2 AND deleted_at IS NOT NULL AND deleted_body IS NOT NULL
+          AND deleted_batch IS NULL AND deleted_at > now() - make_interval(secs => $3)`,
+      [String(req.params.id), req.auth.sub, UNDO_SECONDS + 5],
+    )
+    if (!rowCount) return res.status(409).json({ error: 'It’s too late to undo that.' })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('admin chat restore failed:', error)
+    return res.status(500).json({ error: 'Could not undo it.' })
   }
 })
 
@@ -398,17 +471,42 @@ router.delete('/rooms/:room', limiter, requireDb, requireAuth('admin'), async (r
     if (room.kind === 'team' && !(await adminAccess(me)).isMain) {
       return res.status(403).json({ error: 'Only the main admin can delete the All admins chat.' })
     }
-    const params = [me]
+    forgetUndone()
+    const batch = uid('undo')
+    const params = [me, batch]
     const where = roomWhere(room, params)
     await query(
-      `UPDATE admin_chat_messages m SET body = '', deleted_at = now(), updated_at = now()
+      `UPDATE admin_chat_messages m SET deleted_body = m.body, deleted_batch = $2, deleted_by = $1, body = '', deleted_at = now(), updated_at = now()
         WHERE ${where} AND m.deleted_at IS NULL`,
       params,
     )
-    return res.status(204).end()
+    return res.json({ undo: batch, undoSeconds: UNDO_SECONDS })
   } catch (error) {
     console.error('admin chat room delete failed:', error)
     return res.status(500).json({ error: 'Could not delete the chat.' })
+  }
+})
+
+// POST /api/admin/chat/rooms/:room/restore { undo } — Undo "Delete chat"
+// within UNDO_SECONDS, by the admin who deleted it.
+router.post('/rooms/:room/restore', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const room = await resolveRoom(req.params.room, me)
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
+    const params = [me, String(req.body?.undo || ''), UNDO_SECONDS + 5]
+    const where = roomWhere(room, params)
+    const { rowCount } = await query(
+      `UPDATE admin_chat_messages m SET body = m.deleted_body, deleted_body = NULL, deleted_batch = NULL, deleted_by = NULL, deleted_at = NULL, updated_at = now()
+        WHERE ${where} AND m.deleted_batch = $2 AND m.deleted_by = $1 AND m.deleted_body IS NOT NULL
+          AND m.deleted_at > now() - make_interval(secs => $3)`,
+      params,
+    )
+    if (!rowCount) return res.status(409).json({ error: 'It’s too late to undo that.' })
+    return res.json({ restored: rowCount })
+  } catch (error) {
+    console.error('admin chat room restore failed:', error)
+    return res.status(500).json({ error: 'Could not undo it.' })
   }
 })
 
