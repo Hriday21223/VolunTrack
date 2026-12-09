@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import {
+  Wallet,
   Sun, Search, MessageSquare, MessagesSquare, CalendarClock, LifeBuoy, School, Building2, Users, UserPlus,
   Calendar, Star, Bug, Flag, Wrench, AlertTriangle, Terminal, Compass,
 } from 'lucide-react'
@@ -14,6 +15,7 @@ export const ADMIN_TAB_GROUPS = [
     { id: 'inbox', label: 'Inbox', icon: MessageSquare, tour: 'admin-inbox' },
     { id: 'chat', label: 'Team chat', icon: MessagesSquare },
     { id: 'calendar', label: 'Calendar', icon: CalendarClock },
+    { id: 'pay', label: 'Pay', icon: Wallet },
     { id: 'helpdesk', label: 'Help desk', icon: LifeBuoy },
   ] },
   { id: 'customers', label: 'Customers', icon: School, tabs: [

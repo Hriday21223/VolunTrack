@@ -1,0 +1,442 @@
+import express from 'express'
+import rateLimit from 'express-rate-limit'
+import { createHash, timingSafeEqual } from 'crypto'
+import { query, hasDatabase } from '../db.js'
+import { uid, generateNumericCode } from '../ids.js'
+import { requireAuth } from '../auth.js'
+import { perPersonKey } from '../rateKey.js'
+import { adminAccess } from '../adminPermissions.js'
+import { requireMainAdmin } from './adminTeam.js'
+import { sendEmail } from '../email.js'
+import { escapeHtml } from '../html.js'
+import { notifyAdmins } from '../adminNotify.js'
+import {
+  BASIS_LABEL, METHODS, MAX_SHIFT_HOURS, CODE_MINUTES, CODE_TRIES,
+  readAmount, readRate, readShift, earnedDetail, owed, owedFrom, rangeFor, shiftMinutes, money, hoursText, addDays,
+} from '../adminPay.js'
+
+// Admin → Pay (#1277): co-admins check in and out (checking in needs a code
+// emailed to them, so it's really them at their own inbox), and the main
+// admin sets each co-admin's pay by the hour, week, month or year, sees what
+// they've earned and owes, and records payments. Every admin has the tab (no
+// RULES entry): a co-admin sees only their own; the team view, rates, fixing
+// shifts and paying are the main admin's (requireMainAdmin). Nothing here
+// moves money.
+const router = express.Router()
+const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const codeLimiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many tries. Please wait a while.' } })
+const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
+const admin = [limiter, requireDb, requireAuth('admin')]
+const main = [...admin, requireMainAdmin]
+
+const TZ = 'America/Chicago'
+const site = () => (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')
+const codeHash = (userId, code) => createHash('sha256').update(`voluntrack-checkin:${userId}:${code}`).digest('hex')
+
+async function chicagoToday() {
+  const { rows: [r] } = await query(`SELECT to_char(now() AT TIME ZONE '${TZ}', 'YYYY-MM-DD') AS d`)
+  return r.d
+}
+
+// A shift nobody checked out of ends by itself after MAX_SHIFT_HOURS.
+function endForgotten() {
+  return query(
+    `UPDATE admin_shifts SET ended_at = started_at + make_interval(hours => $1), auto_ended = true
+      WHERE ended_at IS NULL AND started_at < now() - make_interval(hours => $1)`,
+    [MAX_SHIFT_HOURS],
+  ).catch((e) => console.error('auto check-out failed:', e.message))
+}
+
+async function rateOf(userId) {
+  const { rows: [r] } = await query(
+    `SELECT basis, amount::float AS amount, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(paid_through, 'YYYY-MM-DD') AS paid_through
+       FROM admin_pay_rates WHERE user_id = $1`,
+    [userId],
+  )
+  return r ? { basis: r.basis, amount: r.amount, startsOn: r.starts_on, paidThrough: r.paid_through } : null
+}
+
+async function leavesOf(userId) {
+  const { rows } = await query(
+    `SELECT to_char(starts_on, 'YYYY-MM-DD') AS s, to_char(ends_on, 'YYYY-MM-DD') AS e, half_day
+       FROM admin_leave_requests WHERE admin_id = $1 AND status = 'approved'`,
+    [userId],
+  )
+  return rows.map((r) => ({ startsOn: r.s, endsOn: r.e, halfDay: r.half_day }))
+}
+
+const shiftJson = (r) => ({
+  id: r.id, startedAt: r.started_at, endedAt: r.ended_at, minutes: shiftMinutes(r.started_at, r.ended_at),
+  autoEnded: r.auto_ended, source: r.source, note: r.note, paid: Boolean(r.payment_id),
+})
+const paymentJson = (r) => ({
+  id: r.id, basis: r.basis, rate: Number(r.rate), minutes: r.minutes, periodFrom: r.period_from, periodTo: r.period_to,
+  worked: Number(r.worked), amount: Number(r.amount), method: r.method, reference: r.reference, note: r.note, paidBy: r.paid_by_name || null, at: r.created_at,
+})
+const PAYMENT_SELECT = `SELECT p.*, to_char(p.period_from, 'YYYY-MM-DD') AS period_from, to_char(p.period_to, 'YYYY-MM-DD') AS period_to, u.name AS paid_by_name
+  FROM admin_pay_payments p LEFT JOIN users u ON u.id = p.paid_by`
+
+// Hours, pay and what's owed for one person over this week, month or year.
+async function summaryOf(userId, range, today) {
+  const { from, to } = rangeFor(range, today)
+  const [rate, leaves, { rows: [m] }, { rows: [open] }, { rows: [last] }] = await Promise.all([
+    rateOf(userId),
+    leavesOf(userId),
+    query(
+      `SELECT COALESCE(SUM(LEAST(EXTRACT(EPOCH FROM (COALESCE(ended_at, now()) - started_at)) / 60, $4)) FILTER (
+                WHERE (started_at AT TIME ZONE '${TZ}')::date BETWEEN $2::date AND $3::date), 0)::int AS range_minutes,
+              COALESCE(SUM(LEAST(EXTRACT(EPOCH FROM (ended_at - started_at)) / 60, $4)) FILTER (
+                WHERE ended_at IS NOT NULL AND payment_id IS NULL), 0)::int AS unpaid_minutes
+         FROM admin_shifts WHERE user_id = $1`,
+      [userId, from, to, MAX_SHIFT_HOURS * 60],
+    ),
+    query('SELECT started_at FROM admin_shifts WHERE user_id = $1 AND ended_at IS NULL', [userId]),
+    query(`SELECT amount::float AS amount, created_at FROM admin_pay_payments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`, [userId]),
+  ])
+  const until = to < today ? to : today
+  const detail = rate?.basis === 'hour'
+    ? earnedDetail(rate, { minutes: m.range_minutes })
+    : earnedDetail(rate, { from, to: until, leaves })
+  return {
+    range, from, to,
+    rate,
+    minutes: m.range_minutes,
+    earned: detail.amount,
+    workdays: detail.days,
+    daysOff: detail.off,
+    owed: rate ? owed(rate, { unpaidMinutes: m.unpaid_minutes, paidThrough: rate.paidThrough, today, leaves }) : 0,
+    owedFrom: rate && rate.basis !== 'hour' ? owedFrom(rate, rate.paidThrough) : null,
+    unpaidMinutes: m.unpaid_minutes,
+    checkedInAt: open?.started_at || null,
+    lastPaid: last ? { amount: last.amount, at: last.created_at } : null,
+  }
+}
+
+const readRange = (r) => (['week', 'month', 'year'].includes(r) ? r : 'month')
+
+// GET /api/admin/pay/me?range= — my own pay, check-in and history.
+router.get('/me', ...admin, async (req, res) => {
+  const me = req.auth.sub
+  try {
+    await endForgotten()
+    const today = await chicagoToday()
+    const { isMain } = await adminAccess(me)
+    const [summary, { rows: shifts }, { rows: payments }, { rows: [code] }] = await Promise.all([
+      summaryOf(me, readRange(req.query.range), today),
+      query('SELECT * FROM admin_shifts WHERE user_id = $1 ORDER BY started_at DESC LIMIT 40', [me]),
+      query(`${PAYMENT_SELECT} WHERE p.user_id = $1 ORDER BY p.created_at DESC LIMIT 24`, [me]),
+      query('SELECT sent_at FROM admin_checkin_codes WHERE user_id = $1 AND expires_at > now()', [me]),
+    ])
+    return res.json({ isMain, today, summary, shifts: shifts.map(shiftJson), payments: payments.map(paymentJson), codeSentAt: code?.sent_at || null })
+  } catch (error) {
+    console.error('pay me failed:', error.message)
+    return res.status(500).json({ error: 'Could not load your pay.' })
+  }
+})
+
+// POST /api/admin/pay/checkin/send — email me a code to check in with.
+router.post('/checkin/send', codeLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const { isMain } = await adminAccess(me)
+    if (isMain) return res.status(400).json({ error: 'You’re the owner, so you don’t check in.' })
+    await endForgotten()
+    const { rows: [open] } = await query('SELECT 1 FROM admin_shifts WHERE user_id = $1 AND ended_at IS NULL', [me])
+    if (open) return res.status(409).json({ error: 'You’re already checked in.' })
+    const code = generateNumericCode(6)
+    // One code a minute; a new one replaces the old.
+    const { rows: [saved] } = await query(
+      `INSERT INTO admin_checkin_codes (user_id, code_hash, tries, sent_at, expires_at)
+       VALUES ($1, $2, 0, now(), now() + make_interval(mins => $3))
+       ON CONFLICT (user_id) DO UPDATE SET code_hash = $2, tries = 0, sent_at = now(), expires_at = now() + make_interval(mins => $3)
+         WHERE admin_checkin_codes.sent_at < now() - interval '1 minute'
+       RETURNING sent_at`,
+      [me, codeHash(me, code), CODE_MINUTES],
+    )
+    if (!saved) return res.status(429).json({ error: 'A code was just sent. Wait a minute before asking for another.' })
+    const { rows: [u] } = await query('SELECT email, name FROM users WHERE id = $1', [me])
+    const to = String(u?.email || '')
+    if (!to || to.toLowerCase().endsWith('@test.com')) {
+      console.log(`[check-in code] ${to}: ${code}`)
+    } else {
+      await sendEmail({
+        to,
+        subject: 'Your VolunTrack check-in code',
+        html: `<p>Hi ${escapeHtml(String(u.name || '').split(' ')[0] || 'there')},</p>
+<p>Your code to check in for work is:</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>
+<p>It works for ${CODE_MINUTES} minutes. If you didn’t try to check in, you can ignore this email.</p>`,
+      })
+    }
+    return res.json({ sent: true, minutes: CODE_MINUTES })
+  } catch (error) {
+    console.error('check-in code failed:', error.message)
+    return res.status(500).json({ error: 'Could not send the code.' })
+  }
+})
+
+// POST /api/admin/pay/checkin { code } — check in with the emailed code.
+router.post('/checkin', codeLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  const code = String(req.body?.code || '').replace(/\D/g, '')
+  if (code.length !== 6) return res.status(400).json({ error: 'Type the 6-digit code from your email.' })
+  try {
+    // The try is counted in the same UPDATE, before the code is checked.
+    const { rows: [c] } = await query(
+      `UPDATE admin_checkin_codes SET tries = tries + 1
+        WHERE user_id = $1 AND expires_at > now() AND tries < $2 RETURNING code_hash, tries`,
+      [me, CODE_TRIES],
+    )
+    if (!c) return res.status(400).json({ error: 'That code has run out. Ask for a new one.', expired: true })
+    const want = Buffer.from(c.code_hash, 'hex')
+    const got = Buffer.from(codeHash(me, code), 'hex')
+    if (!timingSafeEqual(want, got)) {
+      const left = CODE_TRIES - c.tries
+      return res.status(400).json({ error: left > 0 ? `That code isn’t right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That code isn’t right. Ask for a new one.' })
+    }
+    await query('DELETE FROM admin_checkin_codes WHERE user_id = $1', [me])
+    const { rows: [s] } = await query(
+      `INSERT INTO admin_shifts (id, user_id, started_at, source) VALUES ($1, $2, now(), 'checkin')
+       ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING RETURNING *`,
+      [uid('shift'), me],
+    )
+    if (!s) return res.status(409).json({ error: 'You’re already checked in.' })
+    return res.status(201).json({ shift: shiftJson(s) })
+  } catch (error) {
+    console.error('check-in failed:', error.message)
+    return res.status(500).json({ error: 'Could not check you in.' })
+  }
+})
+
+// POST /api/admin/pay/checkout — end my open shift.
+router.post('/checkout', ...admin, async (req, res) => {
+  try {
+    await endForgotten()
+    const { rows: [s] } = await query(
+      'UPDATE admin_shifts SET ended_at = now() WHERE user_id = $1 AND ended_at IS NULL RETURNING *',
+      [req.auth.sub],
+    )
+    if (!s) return res.status(409).json({ error: 'You’re not checked in.' })
+    return res.json({ shift: shiftJson(s) })
+  } catch (error) {
+    console.error('check-out failed:', error.message)
+    return res.status(500).json({ error: 'Could not check you out.' })
+  }
+})
+
+// ---- The main admin ----
+
+// GET /api/admin/pay/team?range=week|month|year — every co-admin's pay.
+router.get('/team', ...main, async (req, res) => {
+  try {
+    await endForgotten()
+    const today = await chicagoToday()
+    const range = readRange(req.query.range)
+    const { rows: people } = await query(`SELECT id, name, email FROM users WHERE role = 'admin' AND id <> $1 ORDER BY name`, [req.auth.sub])
+    const rows = await Promise.all(people.map(async (p) => ({ id: p.id, name: p.name || p.email, email: p.email, ...(await summaryOf(p.id, range, today)) })))
+    return res.json({ today, range, ...rangeFor(range, today), people: rows, methods: METHODS })
+  } catch (error) {
+    console.error('pay team failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the team’s pay.' })
+  }
+})
+
+async function coAdmin(id, me) {
+  const { rows: [u] } = await query(`SELECT id, name, email FROM users WHERE id = $1 AND role = 'admin' AND id <> $2`, [String(id), me])
+  return u || null
+}
+
+// GET /api/admin/pay/team/:id — one co-admin's shifts, payments and time off.
+router.get('/team/:id', ...main, async (req, res) => {
+  try {
+    const u = await coAdmin(req.params.id, req.auth.sub)
+    if (!u) return res.status(404).json({ error: 'That person isn’t a co-admin.' })
+    await endForgotten()
+    const [{ rows: shifts }, { rows: payments }, leaves] = await Promise.all([
+      query('SELECT * FROM admin_shifts WHERE user_id = $1 ORDER BY started_at DESC LIMIT 100', [u.id]),
+      query(`${PAYMENT_SELECT} WHERE p.user_id = $1 ORDER BY p.created_at DESC LIMIT 50`, [u.id]),
+      leavesOf(u.id),
+    ])
+    const today = await chicagoToday()
+    return res.json({
+      shifts: shifts.map(shiftJson), payments: payments.map(paymentJson),
+      timeOff: leaves.filter((l) => l.endsOn >= addDays(today, -90)).sort((a, b) => (a.startsOn < b.startsOn ? 1 : -1)),
+    })
+  } catch (error) {
+    console.error('pay person failed:', error.message)
+    return res.status(500).json({ error: 'Could not load their pay.' })
+  }
+})
+
+// PUT /api/admin/pay/rates/:id { basis, amount, startsOn }
+router.put('/rates/:id', ...main, async (req, res) => {
+  try {
+    const u = await coAdmin(req.params.id, req.auth.sub)
+    if (!u) return res.status(404).json({ error: 'That person isn’t a co-admin.' })
+    let r
+    try { r = readRate(req.body, await chicagoToday()) } catch (e) { return res.status(400).json({ error: e.message }) }
+    await query(
+      `INSERT INTO admin_pay_rates (user_id, basis, amount, starts_on, updated_by) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (user_id) DO UPDATE SET basis = $2, amount = $3, starts_on = $4, updated_by = $5, updated_at = now()`,
+      [u.id, r.basis, r.amount, r.startsOn, req.auth.sub],
+    )
+    notifyAdmins([u.id], { kind: 'admin_pay', title: 'Your pay was set', body: `${money(r.amount)} ${BASIS_LABEL[r.basis]}, from ${r.startsOn}`, link: '/admin/pay' })
+    return res.json({ rate: await rateOf(u.id) })
+  } catch (error) {
+    console.error('pay rate failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the pay.' })
+  }
+})
+
+// POST /api/admin/pay/team/:id/shifts { startedAt, endedAt, note } — add time they forgot.
+router.post('/team/:id/shifts', ...main, async (req, res) => {
+  try {
+    const u = await coAdmin(req.params.id, req.auth.sub)
+    if (!u) return res.status(404).json({ error: 'That person isn’t a co-admin.' })
+    let s
+    try { s = readShift(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
+    const { rows: [row] } = await query(
+      `INSERT INTO admin_shifts (id, user_id, started_at, ended_at, source, note, edited_by) VALUES ($1, $2, $3, $4, 'added', $5, $6) RETURNING *`,
+      [uid('shift'), u.id, s.startedAt, s.endedAt, s.note, req.auth.sub],
+    )
+    return res.status(201).json({ shift: shiftJson(row) })
+  } catch (error) {
+    console.error('add shift failed:', error.message)
+    return res.status(500).json({ error: 'Could not add the time.' })
+  }
+})
+
+// PUT /api/admin/pay/shifts/:shiftId — fix a finished, unpaid shift.
+router.put('/shifts/:shiftId', ...main, async (req, res) => {
+  try {
+    let s
+    try { s = readShift(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
+    const { rows: [row] } = await query(
+      `UPDATE admin_shifts SET started_at = $2, ended_at = $3, note = $4, edited_by = $5, auto_ended = false
+        WHERE id = $1 AND payment_id IS NULL AND ended_at IS NOT NULL RETURNING *`,
+      [String(req.params.shiftId), s.startedAt, s.endedAt, s.note, req.auth.sub],
+    )
+    if (!row) return res.status(409).json({ error: 'Only finished time that isn’t paid yet can be changed.' })
+    return res.json({ shift: shiftJson(row) })
+  } catch (error) {
+    console.error('fix shift failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the time.' })
+  }
+})
+
+router.delete('/shifts/:shiftId', ...main, async (req, res) => {
+  try {
+    const { rowCount } = await query('DELETE FROM admin_shifts WHERE id = $1 AND payment_id IS NULL', [String(req.params.shiftId)])
+    if (!rowCount) return res.status(409).json({ error: 'Paid time can’t be deleted.' })
+    return res.status(204).end()
+  } catch (error) {
+    console.error('delete shift failed:', error.message)
+    return res.status(500).json({ error: 'Could not delete the time.' })
+  }
+})
+
+// POST /api/admin/pay/team/:id/pay { amount?, method, reference?, note? } —
+// record that the owner paid them what's owed now (or another amount, e.g.
+// with a bonus). Hourly: claims every finished unpaid shift. Otherwise: the
+// work days since the last payment through today, less time off.
+router.post('/team/:id/pay', ...main, async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const u = await coAdmin(req.params.id, me)
+    if (!u) return res.status(404).json({ error: 'That person isn’t a co-admin.' })
+    const method = METHODS.includes(req.body?.method) ? req.body.method : null
+    if (!method) return res.status(400).json({ error: 'Pick how you paid them.' })
+    const typed = req.body?.amount === undefined || req.body?.amount === '' ? null : readAmount(req.body.amount)
+    if (req.body?.amount !== undefined && req.body?.amount !== '' && typed === null) return res.status(400).json({ error: 'Type the amount like 250.00.' })
+    const reference = String(req.body?.reference || '').trim().slice(0, 100) || null
+    const note = String(req.body?.note || '').replace(/\s+/g, ' ').trim().slice(0, 300) || null
+    const rate = await rateOf(u.id)
+    if (!rate) return res.status(400).json({ error: 'Set their pay first.' })
+    const today = await chicagoToday()
+    const id = uid('pay')
+    await query(
+      `INSERT INTO admin_pay_payments (id, user_id, basis, rate, period_to, worked, amount, method, reference, note, paid_by)
+       VALUES ($1, $2, $3, $4, $5, 0, 0, $6, $7, $8, $9)`,
+      [id, u.id, rate.basis, rate.amount, today, method, reference, note, me],
+    )
+    let worked = 0; let minutes = 0; let periodFrom = null
+    if (rate.basis === 'hour') {
+      const { rows } = await query(
+        `UPDATE admin_shifts SET payment_id = $2 WHERE user_id = $1 AND payment_id IS NULL AND ended_at IS NOT NULL
+         RETURNING started_at, ended_at`,
+        [u.id, id],
+      )
+      minutes = rows.reduce((n, r) => n + shiftMinutes(r.started_at, r.ended_at), 0)
+      worked = earnedDetail(rate, { minutes }).amount
+      periodFrom = rows.length ? rows.map((r) => new Date(r.started_at).toLocaleDateString('en-CA', { timeZone: TZ })).sort()[0] : null
+    } else {
+      // Claim the days in one UPDATE, reading the old paid-through date.
+      const { rows: [r] } = await query(
+        `UPDATE admin_pay_rates SET paid_through = $2
+           FROM (SELECT to_char(paid_through, 'YYYY-MM-DD') AS old FROM admin_pay_rates WHERE user_id = $1 FOR UPDATE) o
+          WHERE user_id = $1 AND (paid_through IS NULL OR paid_through < $2::date) RETURNING o.old`,
+        [u.id, today],
+      )
+      if (r) {
+        periodFrom = owedFrom(rate, r.old)
+        worked = earnedDetail(rate, { from: periodFrom, to: today, leaves: await leavesOf(u.id) }).amount
+      }
+    }
+    const amount = typed ?? worked
+    if (!amount) {
+      await query('DELETE FROM admin_pay_payments WHERE id = $1', [id])
+      return res.status(400).json({ error: 'Nothing is owed right now. Type an amount to pay something anyway.' })
+    }
+    const { rows: [p] } = await query(
+      `UPDATE admin_pay_payments SET worked = $2, amount = $3, minutes = $4, period_from = $5 WHERE id = $1 RETURNING id`,
+      [id, worked, amount, minutes, periodFrom],
+    )
+    const { rows: [row] } = await query(`${PAYMENT_SELECT} WHERE p.id = $1`, [p.id])
+    const payment = paymentJson(row)
+    const what = rate.basis === 'hour' ? `${hoursText(minutes)} at ${money(rate.amount)} an hour` : `${periodFrom ? `${periodFrom} to ` : ''}${today}`
+    notifyAdmins([u.id], { kind: 'admin_pay', title: `You were paid ${money(amount)}`, body: `${method}${reference ? ` · ${reference}` : ''} · ${what}`, link: '/admin/pay' })
+    payStubEmail(u, payment, what).catch((e) => console.error('pay stub email failed:', e.message))
+    return res.status(201).json({ payment })
+  } catch (error) {
+    console.error('pay failed:', error.message)
+    return res.status(500).json({ error: 'Could not record the payment.' })
+  }
+})
+
+async function payStubEmail(u, p, what) {
+  const to = String(u.email || '')
+  if (!to || to.toLowerCase().endsWith('@test.com')) return
+  const row = (k, v) => `<tr><td style="padding:4px 12px 4px 0;color:#555">${k}</td><td style="padding:4px 0"><strong>${escapeHtml(v)}</strong></td></tr>`
+  await sendEmail({
+    to,
+    subject: `VolunTrack: you were paid ${money(p.amount)}`,
+    html: `<p>Hi ${escapeHtml(String(u.name || '').split(' ')[0] || 'there')},</p>
+<p>The owner recorded a payment to you.</p>
+<table>${row('Amount', money(p.amount))}${row('For', what)}${p.worked !== p.amount ? row('Worked out', money(p.worked)) : ''}${row('Paid by', p.method)}${p.reference ? row('Reference', p.reference) : ''}${p.note ? row('Note', p.note) : ''}</table>
+<p><a href="${escapeHtml(site())}/admin/pay">See your hours and pay</a></p>`,
+  })
+}
+
+// DELETE /api/admin/pay/payments/:id — undo the newest payment for someone
+// (a mistake): its time is unpaid again.
+router.delete('/payments/:id', ...main, async (req, res) => {
+  try {
+    const { rows: [p] } = await query(
+      `SELECT id, user_id, basis, to_char(period_from, 'YYYY-MM-DD') AS period_from FROM admin_pay_payments p
+        WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM admin_pay_payments q WHERE q.user_id = p.user_id AND q.created_at > p.created_at)`,
+      [String(req.params.id)],
+    )
+    if (!p) return res.status(409).json({ error: 'Only their newest payment can be undone.' })
+    await query('UPDATE admin_shifts SET payment_id = NULL WHERE payment_id = $1', [p.id])
+    if (p.basis !== 'hour') {
+      await query('UPDATE admin_pay_rates SET paid_through = $2 WHERE user_id = $1', [p.user_id, p.period_from ? addDays(p.period_from, -1) : null])
+    }
+    await query('DELETE FROM admin_pay_payments WHERE id = $1', [p.id])
+    return res.status(204).end()
+  } catch (error) {
+    console.error('undo payment failed:', error.message)
+    return res.status(500).json({ error: 'Could not undo it.' })
+  }
+})
+
+export default router

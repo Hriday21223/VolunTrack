@@ -16,7 +16,7 @@ const todayChicago = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 
 export default function AdminTimeOff({ onChange }) {
   const [d, setD] = useState(null)
-  const [form, setForm] = useState({ startsOn: '', endsOn: '', reason: '' })
+  const [form, setForm] = useState({ startsOn: '', endsOn: '', reason: '', halfDay: false })
   const [declining, setDeclining] = useState(null) // { id, note }
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -40,7 +40,7 @@ export default function AdminTimeOff({ onChange }) {
   const ask = async (e) => {
     e.preventDefault()
     const done = await call(base, form, d?.isMain ? 'Saved. Your own time off needs nobody’s OK.' : 'Sent. The owner will approve or decline it, and you’ll get an email.')
-    if (done) setForm({ startsOn: '', endsOn: '', reason: '' })
+    if (done) setForm({ startsOn: '', endsOn: '', reason: '', halfDay: false })
   }
 
   if (!d) return <p className="text-xs text-earth-500 px-1">Loading time off…</p>
@@ -54,7 +54,7 @@ export default function AdminTimeOff({ onChange }) {
           <ul className="divide-y divide-earth-200 dark:divide-earth-800" data-testid="time-off-waiting">
             {d.waiting.map((l) => (
               <li key={l.id} className="py-2">
-                <p><strong>{l.name || 'A co-admin'}</strong> · {range(l.startsOn, l.endsOn)} ({days(l.startsOn, l.endsOn)} day{days(l.startsOn, l.endsOn) === 1 ? '' : 's'})</p>
+                <p><strong>{l.name || 'A co-admin'}</strong> · {range(l.startsOn, l.endsOn)} ({l.halfDay ? 'half day' : `${days(l.startsOn, l.endsOn)} day${days(l.startsOn, l.endsOn) === 1 ? '' : 's'}`})</p>
                 <p className="text-earth-500 break-words">{l.reason}</p>
                 {declining?.id === l.id ? (
                   <div className="flex flex-wrap gap-2 mt-1">
@@ -84,10 +84,13 @@ export default function AdminTimeOff({ onChange }) {
             onChange={(e) => setForm({ ...form, endsOn: e.target.value })} /></label>
           <label className="text-xs flex-1 min-w-[12rem]">Reason<input className="input py-1 text-sm block w-full" maxLength={300} required placeholder="e.g. Family trip" value={form.reason}
             onChange={(e) => setForm({ ...form, reason: e.target.value })} /></label>
+          {form.startsOn && form.startsOn === form.endsOn && (
+            <label className="text-xs inline-flex items-center gap-1 pb-1.5"><input type="checkbox" checked={form.halfDay} onChange={(e) => setForm({ ...form, halfDay: e.target.checked })} data-testid="half-day" /> Half day</label>
+          )}
           <button type="submit" disabled={busy} className="btn-primary btn-sm">{d.isMain ? 'Save' : 'Send request'}</button>
         </form>
         <p className="text-xs text-earth-500 mt-1">
-          {d.isMain ? 'Your own time off is approved at once.' : 'The owner approves or declines it.'} On those days you’re set to away (no new Inbox conversations or help chats), and back on your own after the last day.
+          {d.isMain ? 'Your own time off is approved at once.' : 'The owner approves or declines it.'} On those days you’re set to away (no new Inbox conversations or help chats), and back on your own after the last day. If you’re paid by the week, month or year, time off comes off your pay (a half day is half).
         </p>
       </section>
       {msg && <p role="status" className="text-xs text-earth-500">{msg}</p>}
@@ -100,7 +103,7 @@ export default function AdminTimeOff({ onChange }) {
               const canCancel = l.status === 'pending' || (l.status === 'approved' && l.endsOn >= today)
               return (
                 <li key={l.id} className="py-1.5 flex flex-wrap items-center gap-x-3">
-                  <span className="flex-1 min-w-0">{range(l.startsOn, l.endsOn)} · <span className="text-earth-500">{l.reason}</span></span>
+                  <span className="flex-1 min-w-0">{range(l.startsOn, l.endsOn)}{l.halfDay ? ' (half day)' : ''} · <span className="text-earth-500">{l.reason}</span></span>
                   <span className={`text-xs ${TONE[l.status]}`}>{STATUS[l.status]}{l.status === 'declined' && l.note ? `: ${l.note}` : ''}</span>
                   {canCancel && <button type="button" disabled={busy} className="text-xs text-earth-500 hover:underline" onClick={() => call(`${base}/${encodeURIComponent(l.id)}/cancel`, {}, 'Cancelled.')}>Cancel</button>}
                 </li>
@@ -115,7 +118,7 @@ export default function AdminTimeOff({ onChange }) {
         {d.team.length ? (
           <ul className="space-y-0.5" data-testid="time-off-team">
             {d.team.map((l) => (
-              <li key={l.id}>{l.name || 'An admin'}: {range(l.startsOn, l.endsOn)}{l.startsOn <= today ? <span className="text-amber-600"> (off now)</span> : null}</li>
+              <li key={l.id}>{l.name || 'An admin'}: {range(l.startsOn, l.endsOn)}{l.halfDay ? ' (half day)' : ''}{l.startsOn <= today ? <span className="text-amber-600"> (off now)</span> : null}</li>
             ))}
           </ul>
         ) : <p className="text-earth-500">Nobody in the next 60 days.</p>}

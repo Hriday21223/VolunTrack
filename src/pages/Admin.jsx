@@ -39,6 +39,7 @@ import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
 import AdminTodayPanel from '@/components/AdminTodayPanel.jsx'
+import AdminPayPanel from '@/components/AdminPayPanel.jsx'
 import { ADMIN_TAB_GROUPS, groupBadge, setAdminNav } from '@/lib/adminNav.js'
 import SavedReplies from '@/components/SavedReplies.jsx'
 import AdminDesk from '@/components/AdminDesk.jsx'
@@ -174,7 +175,7 @@ function threadTopic(thread) {
 
 // Short names for the areas an admin can be lent for a while (#1235).
 const AREA_LABELS = { inbox: 'Inbox', reviews: 'Reviews', schools: 'Schools & billing', invites: 'Invites & codes', events: 'Events', incidents: 'Incidents', reports: 'Reports', announcements: 'Announcements', settings: 'Settings', users: 'Users', test_accounts: 'Test accounts', api: 'API', blueprint: 'Blueprint' }
-const ADMIN_TABS = ['today', 'search', 'inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
+const ADMIN_TABS = ['today', 'pay', 'search', 'inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
 
 // The backend service's Render dashboard, where the env-var values the Email
 // provider card falls back to are set (Environment tab).
@@ -1791,8 +1792,8 @@ export default function Admin() {
 
   return (
     <AppLayout
-      title={tab === 'today' ? 'Today' : tab === 'search' ? 'Search' : tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'calendar' ? 'Calendar' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'events' ? 'Events' : tab === 'orgevents' ? 'Org events' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
-      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
+      title={tab === 'today' ? 'Today' : tab === 'pay' ? 'Pay' : tab === 'search' ? 'Search' : tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'calendar' ? 'Calendar' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'events' ? 'Events' : tab === 'orgevents' ? 'Org events' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
+      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'pay' ? 'Check-ins, hours and pay for co-admins' : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
         <AdminTabNav
@@ -3078,6 +3079,8 @@ export default function Admin() {
         <ReportsPanel canPause={canArea('users')} />
       ) : tab === 'today' ? (
         <AdminTodayPanel />
+      ) : tab === 'pay' ? (
+        <AdminPayPanel />
       ) : tab === 'search' ? (
         <AdminSearch autoFocus />
       ) : tab === 'chat' ? (

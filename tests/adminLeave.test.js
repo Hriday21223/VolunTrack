@@ -9,6 +9,11 @@ test('readLeave accepts a normal request', () => {
   assert.deepEqual(r, { startsOn: '2026-12-21', endsOn: '2026-12-23', reason: 'Family trip', days: 3 })
 })
 
+test('readLeave takes a half day on one day only', () => {
+  assert.equal(readLeave({ startsOn: '2026-12-21', endsOn: '2026-12-21', reason: 'Dentist', halfDay: true }, today).halfDay, true)
+  assert.match(readLeave({ startsOn: '2026-12-21', endsOn: '2026-12-22', reason: 'Dentist', halfDay: true }, today).error, /half day/)
+})
+
 test('readLeave allows today and a single day', () => {
   assert.equal(readLeave({ startsOn: today, endsOn: today, reason: 'Doctor' }, today).days, 1)
 })

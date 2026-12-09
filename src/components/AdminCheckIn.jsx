@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Clock, LogIn, LogOut } from 'lucide-react'
+import { sinceText } from '@/lib/adminPayText.js'
+
+// Check in / check out for co-admins (#1277), on the desk row at the top of
+// the admin panel and on the Pay tab. Checking in needs a 6-digit code emailed
+// to the co-admin; checking out is one tap. The owner doesn't check in.
+const apiUrl = import.meta.env.VITE_API_URL || '/api'
+const base = `${apiUrl}/admin/pay`
+const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
+
+
+export default function AdminCheckIn({ onChange, big = false }) {
+  const [me, setMe] = useState(null) // { isMain, checkedInAt, codeSentAt }
+  const [code, setCode] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState(null)
+  const [, setTick] = useState(0)
+
+  const load = useCallback(() => {
+    if (document.hidden) return
+    fetch(`${base}/me`, { headers: headers() }).then((r) => (r.ok ? r.json() : null)).then((x) => {
+      if (!x) return
+      setMe({ isMain: x.isMain, checkedInAt: x.summary.checkedInAt, codeSentAt: x.codeSentAt })
+      if (x.codeSentAt && !x.summary.checkedInAt) setAsking(true)
+    }).catch(() => {})
+  }, [])
+  useEffect(() => {
+    load()
+    const t = setInterval(() => { setTick((n) => n + 1); load() }, 60000)
+    document.addEventListener('visibilitychange', load)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', load) }
+  }, [load])
+
+  if (!me || me.isMain) return null
+
+  const post = async (path, body) => {
+    setBusy(true); setMsg(null)
+    try {
+      const res = await fetch(`${base}${path}`, { method: 'POST', headers: headers(), body: JSON.stringify(body || {}) })
+      const x = await res.json().catch(() => ({}))
+      if (!res.ok) { setMsg(x.error || 'Something went wrong.'); if (x.expired) setCode(''); return null }
+      return x
+    } finally { setBusy(false) }
+  }
+  const sendCode = async () => {
+    const x = await post('/checkin/send')
+    if (x) { setAsking(true); setMsg(`We emailed you a code. It works for ${x.minutes} minutes.`) }
+  }
+  const checkIn = async (e) => {
+    e.preventDefault()
+    const x = await post('/checkin', { code })
+    if (x) { setAsking(false); setCode(''); setMsg('You’re checked in.'); load(); onChange?.() }
+  }
+  const checkOut = async () => {
+    const x = await post('/checkout')
+    if (x) { setMsg(`Checked out after ${sinceText(x.shift.startedAt, new Date(x.shift.endedAt).getTime())}.`); load(); onChange?.() }
+  }
+
+  const btn = big ? 'btn-primary' : 'btn-primary btn-sm py-0.5'
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2" data-testid="check-in">
+      {me.checkedInAt ? (
+        <>
+          <span className="inline-flex items-center gap-1.5 text-emerald-600 font-medium" data-testid="checked-in">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            Checked in · {sinceText(me.checkedInAt)}
+          </span>
+          <button type="button" className={big ? 'btn-ghost' : 'btn-ghost btn-sm py-0.5'} onClick={checkOut} disabled={busy} data-testid="check-out-button">
+            <LogOut className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />Check out
+          </button>
+        </>
+      ) : asking ? (
+        <form onSubmit={checkIn} className="inline-flex flex-wrap items-center gap-2">
+          <input className="input py-0.5 text-sm w-28 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code"
+            aria-label="Code from your email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="check-in-code" autoFocus />
+          <button type="submit" className={btn} disabled={busy || code.length !== 6} data-testid="check-in-submit">Check in</button>
+          <button type="button" className="text-xs text-earth-500 hover:underline" onClick={sendCode} disabled={busy}>Send a new code</button>
+          <button type="button" className="text-xs text-earth-500 hover:underline" onClick={() => { setAsking(false); setMsg(null) }}>Cancel</button>
+        </form>
+      ) : (
+        <button type="button" className={btn} onClick={sendCode} disabled={busy} data-testid="check-in-button">
+          {big ? <LogIn className="w-4 h-4 inline mr-1" aria-hidden="true" /> : <Clock className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />}Check in
+        </button>
+      )}
+      {msg && <span role="status" className="text-xs text-earth-500">{msg}</span>}
+    </span>
+  )
+}
