@@ -123,7 +123,7 @@ function MyPay() {
   )
 }
 
-function Person({ p, methods, onChange }) {
+function Person({ p, methods, onChange, saved, onSaved }) {
   const [d, setD] = useState(null)
   const [rate, setRate] = useState({ basis: p.rate?.basis || 'hour', amount: p.rate ? String(p.rate.amount) : '', startsOn: p.rate?.startsOn || '' })
   const [pay, setPay] = useState(null) // { amount, method, reference, note }
@@ -135,6 +135,19 @@ function Person({ p, methods, onChange }) {
     setMsg(null)
     try { await fn(); setMsg(ok); load(); onChange() } catch (e) { setMsg(e.message) }
   }
+  const pickSaved = (id) => {
+    const x = saved.find((r) => r.id === id)
+    if (x) setRate({ ...rate, basis: x.basis, amount: String(x.amount) })
+  }
+  const keepRate = () => {
+    const name = window.prompt(`Name this rate (for example "Standard ${BASIS_PICK.find(([k]) => k === rate.basis)[1].toLowerCase()}"):`)
+    if (!name) return
+    setMsg(null)
+    call('/saved-rates', { method: 'POST', body: JSON.stringify({ name, basis: rate.basis, amount: rate.amount }) })
+      .then(() => { setMsg('Rate saved. Pick it from Saved rates for anyone.'); onSaved() })
+      .catch((e) => setMsg(e.message))
+  }
+  const savedMatch = saved.find((r) => r.basis === rate.basis && String(r.amount) === String(Number(rate.amount)))
   const saveRate = (e) => { e.preventDefault(); run(() => call(`/rates/${p.id}`, { method: 'PUT', body: JSON.stringify(rate) }), 'Pay saved.') }
   const record = (e) => {
     e.preventDefault()
@@ -150,6 +163,14 @@ function Person({ p, methods, onChange }) {
   return (
     <div className="px-3 pb-4 pt-1 space-y-4 text-sm" data-testid="pay-person">
       <form onSubmit={saveRate} className="flex flex-wrap items-end gap-2" data-testid="rate-form">
+        {saved.length > 0 && (
+          <label className="text-xs">Saved rates
+            <select className="input py-1 text-sm block" value={savedMatch?.id || ''} onChange={(e) => pickSaved(e.target.value)} data-testid="rate-saved">
+              <option value="">Pick one…</option>
+              {saved.map((r) => <option key={r.id} value={r.id}>{r.name} · {rateText(r)}</option>)}
+            </select>
+          </label>
+        )}
         <label className="text-xs">Paid
           <select className="input py-1 text-sm block" value={rate.basis} onChange={(e) => setRate({ ...rate, basis: e.target.value })} data-testid="rate-basis">
             {BASIS_PICK.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
@@ -162,6 +183,7 @@ function Person({ p, methods, onChange }) {
           <input type="date" className="input py-1 text-sm block" value={rate.startsOn} onChange={(e) => setRate({ ...rate, startsOn: e.target.value })} />
         </label>
         <button type="submit" className="btn-primary btn-sm">Save pay</button>
+        {rate.amount && !savedMatch && <button type="button" className="btn-secondary btn-sm" onClick={keepRate} data-testid="rate-keep">Save this rate for later</button>}
       </form>
       {rate.basis !== 'hour' && <p className="text-xs text-earth-500 -mt-2">Weekly, monthly and yearly pay is counted per work day (Monday to Friday), so approved time off comes off it; a half day is half.</p>}
 
@@ -232,8 +254,15 @@ function TeamPay() {
   const [d, setD] = useState(null)
   const [open, setOpen] = useState(null)
   const [error, setError] = useState('')
+  const [saved, setSaved] = useState([])
   const load = useCallback(() => { call(`/team?range=${range}`).then(setD).catch((e) => setError(e.message)) }, [range])
+  const loadSaved = useCallback(() => { call('/saved-rates').then((x) => setSaved(x.rates)).catch(() => {}) }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => { loadSaved() }, [loadSaved])
+  const dropSaved = (r) => {
+    if (!window.confirm(`Delete the saved rate "${r.name}"? Anyone already on it keeps their pay.`)) return
+    call(`/saved-rates/${r.id}`, { method: 'DELETE' }).then(loadSaved).catch((e) => setError(e.message))
+  }
   if (error) return <Card><p className="text-sm text-red-500">{error}</p></Card>
   if (!d) return <Card><p className="text-sm text-earth-500">Loading…</p></Card>
   const totalOwed = d.people.reduce((n, p) => n + p.owed, 0)
@@ -261,10 +290,21 @@ function TeamPay() {
                 {p.checkedInAt && <span className="text-xs text-emerald-600 inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />Checked in since {timeText(p.checkedInAt)}</span>}
                 <span className="ml-auto">{open === p.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}</span>
               </button>
-              {open === p.id && <Person p={p} methods={d.methods} onChange={load} />}
+              {open === p.id && <Person p={p} methods={d.methods} onChange={load} saved={saved} onSaved={loadSaved} />}
             </li>
           ))}
         </ul>
+      )}
+      {saved.length > 0 && (
+        <div className="mt-3 text-sm" data-testid="saved-rates">
+          <span className="text-xs text-earth-500 mr-2">Saved rates:</span>
+          {saved.map((r) => (
+            <span key={r.id} className="inline-flex items-center gap-1 rounded-full border border-earth-200 dark:border-earth-700 px-2 py-0.5 mr-1 mb-1 text-xs">
+              {r.name} · {rateText(r)}
+              <button type="button" onClick={() => dropSaved(r)} aria-label={`Delete ${r.name}`} className="text-earth-400 hover:text-red-500"><Trash2 className="w-3 h-3" /></button>
+            </span>
+          ))}
+        </div>
       )}
       <p className="text-xs text-earth-500 mt-3">VolunTrack only keeps track: pay them your usual way, then record it. Hourly pay comes from the time they’re checked in; weekly, monthly and yearly pay is per work day, less approved time off.</p>
     </Card>
