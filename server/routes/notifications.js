@@ -81,4 +81,25 @@ router.post('/read', limiter, requireDb, requireAuth(), async (req, res) => {
   }
 })
 
+// DELETE /api/notifications/:id — clear one of mine; DELETE /api/notifications — clear all of mine.
+router.delete('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    await query('DELETE FROM notifications WHERE user_id = $1 AND id = $2', [req.auth.sub, String(req.params.id)])
+    return res.status(204).end()
+  } catch (error) {
+    console.error('notification clear failed:', error)
+    return res.status(500).json({ error: 'Could not clear the notification.' })
+  }
+})
+
+router.delete('/', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const result = await query('DELETE FROM notifications WHERE user_id = $1', [req.auth.sub])
+    return res.json({ ok: true, cleared: result.rowCount })
+  } catch (error) {
+    console.error('notifications clear failed:', error)
+    return res.status(500).json({ error: 'Could not clear notifications.' })
+  }
+})
+
 export default router

@@ -196,6 +196,18 @@ export default function NotificationBell({ className }) {
     } catch { /* the next poll shows the true state */ }
   }
 
+  // Clear one, or all (#1288): gone from the list for good.
+  const clear = async (id) => {
+    const token = getToken()
+    if (!token) return
+    if (!id && !window.confirm(tr('Clear every notification? This can’t be undone.'))) return
+    setItems((list) => (id ? list.filter((n) => n.id !== id) : []))
+    setUnread((n) => (id ? Math.max(0, n - (items.find((x) => x.id === id && !x.readAt) ? 1 : 0)) : 0))
+    try {
+      await fetch(`${apiUrl}/notifications${id ? `/${encodeURIComponent(id)}` : ''}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+    } catch { /* the next poll shows the true state */ }
+  }
+
   const openItem = (n) => {
     if (!n.readAt) markRead([n.id])
     setOpen(false)
@@ -238,11 +250,18 @@ export default function NotificationBell({ className }) {
         >
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-earth-800">
             <span className="font-semibold text-sm">{tr('Notifications')}</span>
-            {unread > 0 && (
-              <button type="button" onClick={() => markRead(null)} className="text-xs font-medium text-brand-300 hover:text-brand-200">
-                {tr('Mark all read')}
-              </button>
-            )}
+            <span className="flex items-center gap-3">
+              {unread > 0 && (
+                <button type="button" onClick={() => markRead(null)} className="text-xs font-medium text-brand-300 hover:text-brand-200">
+                  {tr('Mark all read')}
+                </button>
+              )}
+              {items.length > 0 && (
+                <button type="button" onClick={() => clear(null)} className="text-xs font-medium text-earth-400 hover:text-red-300" data-testid="notifications-clear-all">
+                  {tr('Clear all')}
+                </button>
+              )}
+            </span>
           </div>
           <div className="max-h-[min(26rem,70vh)] overflow-y-auto">
             {items.length === 0 ? (
@@ -252,11 +271,21 @@ export default function NotificationBell({ className }) {
             ) : (
               <ul className="divide-y divide-earth-800/70">
                 {items.map((n) => (
-                  <li key={n.id}>
+                  <li key={n.id} className="relative group">
+                    <button
+                      type="button"
+                      onClick={() => clear(n.id)}
+                      className="absolute right-2 top-2 p-1 rounded text-earth-500 hover:text-white hover:bg-white/10"
+                      aria-label={tr('Clear this notification')}
+                      title={tr('Clear this notification')}
+                      data-testid="notification-clear"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => openItem(n)}
-                      className={cn('w-full text-left px-4 py-3 flex gap-3 hover:bg-white/5', !n.readAt && 'bg-brand-500/5')}
+                      className={cn('w-full text-left pl-4 pr-9 py-3 flex gap-3 hover:bg-white/5', !n.readAt && 'bg-brand-500/5')}
                     >
                       <span
                         className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.readAt ? 'bg-transparent' : 'bg-brand-400')}

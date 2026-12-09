@@ -4406,4 +4406,7 @@ export default {
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "Les listes d’élèves, la vérification des entrées et des documents et l’ajout de co-référents se font sur le tableau de bord de chaque établissement.",
   "Buzz for new notifications": "Alerte sonore et vibration",
   "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "Un petit son, une vibration sur le téléphone et une fenêtre quand une nouvelle notification arrive. Sur cet appareil seulement.",
+  "Clear all": "Tout effacer",
+  "Clear this notification": "Effacer cette notification",
+  "Clear every notification? This can’t be undone.": "Effacer toutes les notifications ? C’est définitif.",
 }
