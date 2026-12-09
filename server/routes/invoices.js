@@ -14,6 +14,8 @@ import { emailMainAdmin } from '../adminPermissions.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { csvCell } from '../../src/lib/csv.js'
 import { requireOwnerOk } from '../approvals.js'
+import { requireCronKey, cronLimiter } from '../cronAuth.js'
+import { reminderStage, reminderSubject, reminderIntro } from '../invoiceReminders.js'
 
 const router = express.Router()
 
@@ -38,13 +40,13 @@ const BILLING_PERIOD_LABELS = { monthly: '/ month', yearly: '/ year', one_time: 
 
 // Mirrors paymentNoticeHtml in server/routes/school.js, but for a single
 // numbered invoice rather than a free-text payment notice.
-function invoiceNoticeHtml({ entityType, entityName, accountCode, invoiceNumber, poNumber, amount, subtotal, discountLabel, billingPeriod, dueDate, description, paymentInstructions, charges }) {
+function invoiceNoticeHtml({ entityType, entityName, accountCode, invoiceNumber, poNumber, amount, subtotal, discountLabel, billingPeriod, dueDate, description, paymentInstructions, charges, intro = null }) {
   const dashboardLink = `${process.env.FRONTEND_URL || ''}${entityType === 'organization' ? '/organization/dashboard' : '/school/dashboard/setup/billing'}`
   const dueDateStr = dueDate ? new Date(dueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : null
   const periodLabel = BILLING_PERIOD_LABELS[billingPeriod] || ''
   return [
     `<p>Hi ${escapeHtml(entityName)},</p>`,
-    `<p>You have a new invoice from VolunTrack.</p>`,
+    `<p>${escapeHtml(intro || 'You have a new invoice from VolunTrack.')}</p>`,
     `<table cellpadding="4" cellspacing="0">`,
     `<tr><td><strong>Invoice</strong></td><td>${escapeHtml(invoiceNumber)}</td></tr>`,
     accountCode ? `<tr><td><strong>Account ID</strong></td><td>${escapeHtml(accountCode)}</td></tr>` : '',
@@ -428,12 +430,101 @@ router.get('/admin/:entityType/:entityId/history', limiter, requireDb, requireAu
        LIMIT 100`,
       [entityType, entityId],
     )
-    return res.json({ events: rows })
+    // Reminders sent for these invoices (#1269), noted on each one.
+    const ids = [...new Set(rows.map((r) => r.invoice_id).filter(Boolean))]
+    const { rows: rem } = ids.length
+      ? await query(`SELECT invoice_id, stage, sent_at, sent_to, status FROM invoice_reminders WHERE invoice_id = ANY($1::text[]) ORDER BY sent_at`, [ids])
+      : { rows: [] }
+    const { rows: [ent] } = await query(`SELECT invoice_reminders_off FROM ${ENTITY_TABLES[entityType]} WHERE id = $1`, [entityId])
+    const by = {}
+    for (const r of rem) (by[r.invoice_id] ||= []).push({ stage: r.stage, sentAt: r.sent_at, to: r.sent_to, status: r.status })
+    return res.json({ events: rows.map((r) => ({ ...r, reminders: r.invoice_id ? by[r.invoice_id] || [] : [] })), remindersOff: Boolean(ent?.invoice_reminders_off) })
   } catch (error) {
     console.error('invoice history failed:', error)
     return res.status(500).json({ error: 'Could not fetch payment history.' })
   }
 })
+
+// ---- Invoice reminders (#1269) ----
+
+/**
+ * Emails each unpaid invoice's reminder for today (3 days before, the due
+ * day, 7 days after; see invoiceReminders.js), unless the customer turned
+ * them off or has no contact email. Each is claimed in invoice_reminders
+ * before sending (so two runs can't both send it) and handed back if the
+ * send fails. @test.com addresses are logged, not emailed. Counts only.
+ */
+export async function sendInvoiceReminders({ dryRun = false } = {}) {
+  const { rows: [t] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`)
+  const today = t.d
+  const { rows } = await query(
+    `SELECT i.*, to_char(i.due_date, 'YYYY-MM-DD') AS due_s, e.name, e.contact_email, e.account_code, e.invoice_reminders_off
+       FROM invoices i
+       JOIN (SELECT 'school' AS kind, id, name, contact_email, account_code, invoice_reminders_off FROM schools
+             UNION ALL SELECT 'organization', id, name, contact_email, account_code, invoice_reminders_off FROM organizations) e
+         ON e.kind = i.entity_type AND e.id = i.entity_id
+      WHERE i.status = 'sent' AND i.due_date IS NOT NULL
+        AND i.due_date BETWEEN (now() AT TIME ZONE 'America/Chicago')::date - 30 AND (now() AT TIME ZONE 'America/Chicago')::date + 3`,
+  )
+  const out = { checked: rows.length, due: 0, sent: 0, skipped: 0, failed: 0 }
+  let instructions = null
+  for (const inv of rows) {
+    const stage = reminderStage(inv.due_s, today)
+    if (!stage) continue
+    if (inv.invoice_reminders_off || !inv.contact_email) { out.skipped++; continue }
+    const { rows: done } = await query('SELECT 1 FROM invoice_reminders WHERE invoice_id = $1 AND stage = $2', [inv.id, stage])
+    if (done[0]) continue
+    out.due++
+    if (dryRun) continue
+    const { rows: claimed } = await query(
+      `INSERT INTO invoice_reminders (invoice_id, stage, sent_to) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING invoice_id`,
+      [inv.id, stage, inv.contact_email],
+    )
+    if (!claimed[0]) continue
+    const dueText = new Date(`${inv.due_s}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+    if (/@test\.com$/i.test(inv.contact_email)) {
+      console.log(`[invoice reminder] ${stage} ${inv.invoice_number} -> ${inv.contact_email} (test address, not emailed)`)
+      await query(`UPDATE invoice_reminders SET status = 'logged' WHERE invoice_id = $1 AND stage = $2`, [inv.id, stage])
+      out.sent++
+      continue
+    }
+    instructions ??= await getPaymentInstructions()
+    const html = invoiceNoticeHtml({
+      entityType: inv.entity_type, entityName: inv.name, accountCode: inv.account_code, invoiceNumber: inv.invoice_number,
+      poNumber: inv.po_number, amount: inv.amount, subtotal: inv.subtotal, discountLabel: inv.discount_label,
+      billingPeriod: inv.billing_period, dueDate: inv.due_s, description: inv.description, paymentInstructions: instructions,
+      charges: inv.charges, intro: reminderIntro(stage, dueText),
+    })
+    const r = await sendEmail({ to: inv.contact_email, subject: reminderSubject(stage, inv.invoice_number), html }).catch(() => ({ sent: false }))
+    if (r.sent) {
+      await query(`UPDATE invoice_reminders SET status = 'sent' WHERE invoice_id = $1 AND stage = $2`, [inv.id, stage])
+      out.sent++
+    } else {
+      await query('DELETE FROM invoice_reminders WHERE invoice_id = $1 AND stage = $2', [inv.id, stage])
+      out.failed++
+    }
+  }
+  return out
+}
+
+// POST /api/invoices/internal/reminders { dryRun? } (x-cron-key), daily from
+// .github/workflows/invoice-reminders.yml. Answers counts only.
+router.post('/internal/reminders', cronLimiter(), requireCronKey, requireDb, async (req, res) => {
+  try {
+    return res.json({ ok: true, dryRun: req.body?.dryRun === true, ...(await sendInvoiceReminders({ dryRun: req.body?.dryRun === true })) })
+  } catch (error) {
+    console.error('invoice reminders failed:', error)
+    return res.status(500).json({ error: 'Could not send invoice reminders.' })
+  }
+})
+
+/** Every hour after listen too, so a sleeping server catches up when it wakes. */
+export function startInvoiceReminders() {
+  if (!hasDatabase()) return
+  const run = () => sendInvoiceReminders().catch((e) => console.error('invoice reminders failed:', e.message))
+  setTimeout(run, 60 * 1000)
+  setInterval(run, 60 * 60 * 1000).unref?.()
+}
 
 /**
  * Marks a still-open invoice paid and unlocks the account it bills, the way
