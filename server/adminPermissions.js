@@ -34,6 +34,19 @@ export const PRESETS = [
   { id: 'tech', label: 'Tech', areas: ['incidents', 'api', 'blueprint'] },
 ]
 
+/**
+ * The role shown next to an admin's name in Team chat: "Owner" for the main
+ * admin, "Co-admin · Full access" for one with every area, "Co-admin ·
+ * Support" when their areas are exactly a preset, else "Co-admin".
+ */
+export function adminRoleLabel({ isMain, permissions }) {
+  if (isMain) return 'Owner'
+  if (permissions == null) return 'Co-admin · Full access'
+  const mine = [...new Set(permissions)].sort().join(',')
+  const preset = PRESETS.find((p) => [...p.areas].sort().join(',') === mine)
+  return preset ? `Co-admin · ${preset.label}` : 'Co-admin'
+}
+
 // Access that expires (#1235): 1 to MAX_TEMP_DAYS days.
 export const MAX_TEMP_DAYS = 30
 

@@ -77,6 +77,7 @@ function RoomButton({ r, active, onPick }) {
       <span className="relative shrink-0"><Icon className="w-4 h-4" /><PresenceDot p={p} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate">{r.name}</span>
+        {p?.role && <span className="block truncate text-[0.7rem] text-brand-600 dark:text-brand-300" data-testid="room-role">{p.role}</span>}
         <OffChip p={p} />
         {r.last && <span className="block truncate text-xs text-earth-500">{r.last.mine ? 'You: ' : ''}{r.last.body}</span>}
       </span>
@@ -357,6 +358,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
       ? `Members: ${(current.members || []).join(', ')}`
       : dmPresence ? `${lastSeenText(dmPresence)} · Only the two of you see this chat.` : 'Only the two of you see this chat.'
   const people = data?.people || []
+  const roleOf = Object.fromEntries(people.map((p) => [p.id, p.role]))
   const mentionNames = (data?.admins || []).map((a) => a.name).concat(people.map((p) => p.name))
   // Who @ could name in this room: everyone in All admins and groups, the other person in a private chat.
   const mentionable = (data?.admins || []).filter((a) => room === 'team' || current?.kind === 'group' || a.id === room)
@@ -406,7 +408,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
       <Card className="p-0 flex flex-col h-[32rem]">
         <div className="px-4 py-3 border-b border-earth-200 dark:border-earth-700 flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold truncate">{current?.name || 'All admins'}</h2>
+            <h2 className="font-semibold truncate">{current?.name || 'All admins'}{dmPresence?.role && <span className="ml-2 text-xs font-medium text-brand-600 dark:text-brand-300" data-testid="chat-role">{dmPresence.role}</span>}</h2>
             <p className="text-xs text-earth-500 truncate" data-testid="chat-subtitle">{subtitle}</p>
             {dmPresence && offText(dmPresence) && <p className={`text-xs ${isOffNow(dmPresence) ? 'text-amber-600' : 'text-earth-500'}`}>{offText(dmPresence)}</p>}
             {room === 'team' && people.length > 1 && (
@@ -414,7 +416,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
                 {people.map((p) => (
                   <li key={p.id} className="inline-flex items-center gap-1.5" title={[lastSeenText(p), offText(p)].filter(Boolean).join(' · ')}>
                     <span className={`w-2 h-2 rounded-full ${p.online ? 'bg-green-500' : 'bg-earth-400'}`} aria-hidden="true" />
-                    <span>{p.me ? 'You' : p.name}</span>
+                    <span>{p.me ? 'You' : p.name}{p.role && <span className="text-earth-500"> · {p.role}</span>}</span>
                     {offText(p) && <span className={isOffNow(p) ? 'text-amber-600' : 'text-earth-500'}>({offText(p)})</span>}
                   </li>
                 ))}
@@ -453,7 +455,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
           {messages.map((m) => (
             <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
               <div id={`msg-${m.id}`} data-testid="chat-message" className={`max-w-[80%] rounded-2xl px-3 py-2 transition-shadow ${m.mine ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
-                {!m.mine && <div className="text-xs font-semibold mb-0.5">{m.senderName}</div>}
+                {!m.mine && <div className="text-xs font-semibold mb-0.5">{m.senderName}{roleOf[m.senderId] && <span className="font-normal opacity-70" data-testid="sender-role"> · {roleOf[m.senderId]}</span>}</div>}
                 {m.replyTo && (
                   <button type="button" onClick={() => jumpTo(m.replyTo.id)} data-testid="chat-quote"
                     className={`block w-full text-left text-xs mb-1 pl-2 border-l-2 rounded-sm ${m.mine ? 'border-white/60 text-white/85' : 'border-brand-500 text-earth-600 dark:text-earth-300'}`}>

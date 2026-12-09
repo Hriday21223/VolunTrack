@@ -3,7 +3,12 @@ import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
-import { adminAccess } from '../adminPermissions.js'
+import { adminAccess, adminRoleLabel } from '../adminPermissions.js'
+
+const isMainEmail = (email) => {
+  const main = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
+  return Boolean(main) && String(email || '').toLowerCase() === main
+}
 import { notifyChat, clearChatNotices, notifyMentions } from '../adminNotify.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
@@ -47,7 +52,7 @@ export const isOnline = (seenAt, now = Date.now()) => Boolean(seenAt) && now - n
 // that's on now or starts in the next 14 days (dates only, never the reason).
 async function presence(viewerId) {
   const { rows } = await query(
-    `SELECT u.id, u.name, u.email, u.admin_seen_at, u.admin_away_at, u.admin_away_note,
+    `SELECT u.id, u.name, u.email, u.admin_permissions, u.admin_seen_at, u.admin_away_at, u.admin_away_note,
             l.starts_s, l.ends_s
        FROM users u
        LEFT JOIN LATERAL (
@@ -65,6 +70,7 @@ async function presence(viewerId) {
     id: r.id,
     name: r.name || r.email,
     me: r.id === viewerId,
+    role: adminRoleLabel({ isMain: isMainEmail(r.email), permissions: r.admin_permissions }),
     online: r.id === viewerId || isOnline(r.admin_seen_at, now),
     lastSeen: r.admin_seen_at,
     away: r.admin_away_at ? { since: r.admin_away_at, note: r.admin_away_note || '' } : null,
