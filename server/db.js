@@ -3247,6 +3247,65 @@ export async function initSchema() {
       )
     `)
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_leave_id TEXT')
+    await query('ALTER TABLE admin_leave_requests ADD COLUMN IF NOT EXISTS half_day BOOLEAN NOT NULL DEFAULT false')
+    // Pay for co-admins (#1277, server/adminPay.js, server/routes/adminPay.js):
+    // a rate per co-admin, time checked in (with a code emailed to them) and
+    // payments the main admin records. Tracking only: no money moves here.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_pay_rates (
+        user_id      TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        basis        TEXT NOT NULL CHECK (basis IN ('hour', 'week', 'month', 'year')),
+        amount       NUMERIC(12, 2) NOT NULL,
+        starts_on    DATE NOT NULL,
+        paid_through DATE,
+        updated_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_pay_payments (
+        id          TEXT PRIMARY KEY,
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        basis       TEXT NOT NULL,
+        rate        NUMERIC(12, 2) NOT NULL,
+        minutes     INTEGER NOT NULL DEFAULT 0,
+        period_from DATE,
+        period_to   DATE NOT NULL,
+        worked      NUMERIC(12, 2) NOT NULL,
+        amount      NUMERIC(12, 2) NOT NULL,
+        method      TEXT NOT NULL,
+        reference   TEXT,
+        note        TEXT,
+        paid_by     TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_shifts (
+        id         TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        started_at TIMESTAMPTZ NOT NULL,
+        ended_at   TIMESTAMPTZ,
+        auto_ended BOOLEAN NOT NULL DEFAULT false,
+        source     TEXT NOT NULL DEFAULT 'checkin' CHECK (source IN ('checkin', 'added')),
+        note       TEXT,
+        edited_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        payment_id TEXT REFERENCES admin_pay_payments(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS admin_shifts_user_idx ON admin_shifts (user_id, started_at DESC)')
+    // One open shift per person.
+    await query('CREATE UNIQUE INDEX IF NOT EXISTS admin_shifts_open_idx ON admin_shifts (user_id) WHERE ended_at IS NULL')
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_checkin_codes (
+        user_id    TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        code_hash  TEXT NOT NULL,
+        tries      INTEGER NOT NULL DEFAULT 0,
+        sent_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expires_at TIMESTAMPTZ NOT NULL
+      )
+    `)
     // Team chat presence (#1247): when this admin's panel last checked in.
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_seen_at TIMESTAMPTZ')
     // Undo a Team chat delete for 30 s (#1247): the text waits in deleted_body.

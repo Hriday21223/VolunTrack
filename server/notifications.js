@@ -68,6 +68,8 @@ export const NOTIFICATION_KINDS = new Set([
   // handed to you, someone waiting in the help desk, time off, meetings.
   'admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned',
   'admin_help_waiting', 'admin_time_off', 'admin_meeting',
+  // Pay for co-admins (#1277): their pay was set, or a payment recorded.
+  'admin_pay',
 ])
 
 const LIMITS = { title: 200, body: 500, link: 300 }

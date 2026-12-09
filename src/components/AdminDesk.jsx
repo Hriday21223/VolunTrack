@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ClipboardList, StickyNote, Plane, ChevronDown, ChevronUp, CalendarDays, CalendarClock } from 'lucide-react'
 import AdminTimeOff from './AdminTimeOff'
+import AdminCheckIn from './AdminCheckIn'
 
 // Each admin's desk (#1236), under "Needs attention": the team's handover
 // note, My work (what's waiting on me) and away mode. All of it lives on the
@@ -87,6 +88,7 @@ export default function AdminDesk() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <AdminCheckIn />
         <button type="button" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1.5 font-semibold hover:underline" aria-expanded={open} data-testid="my-work-toggle">
           <ClipboardList className="w-4 h-4" aria-hidden="true" /> My work{count ? ` (${count})` : ': nothing waiting on you'}
           {count > 0 && (open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />)}

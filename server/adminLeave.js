@@ -31,7 +31,10 @@ export function readLeave(body, today) {
   if (dayNum(startsOn) - dayNum(today) > MAX_AHEAD_DAYS) return { error: 'Ask at most a year ahead.' }
   if (!reason) return { error: 'Add a short reason.' }
   if (reason.length > MAX_REASON) return { error: `Keep the reason under ${MAX_REASON} characters.` }
-  return { startsOn, endsOn, reason, days: dayNum(endsOn) - dayNum(startsOn) + 1 }
+  // A half day (#1277) is one day only; it takes half a day's pay.
+  const halfDay = body?.halfDay === true
+  if (halfDay && startsOn !== endsOn) return { error: 'A half day is one day: pick the same first and last day.' }
+  return { startsOn, endsOn, reason, days: dayNum(endsOn) - dayNum(startsOn) + 1, ...(halfDay ? { halfDay: true } : {}) }
 }
 
 export const dayLabel = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
@@ -64,7 +67,7 @@ export async function comeBack(adminId) {
 
 export const leaveJson = (r) => ({
   id: r.id, adminId: r.admin_id, name: r.name || null, startsOn: r.starts_s, endsOn: r.ends_s,
-  reason: r.reason, status: r.status, decidedBy: r.decided_name || null, decidedAt: r.decided_at, note: r.decline_note || null, createdAt: r.created_at,
+  halfDay: Boolean(r.half_day), reason: r.reason, status: r.status, decidedBy: r.decided_name || null, decidedAt: r.decided_at, note: r.decline_note || null, createdAt: r.created_at,
 })
 
 // Dates as text: node-pg would turn a DATE into a Date at the server's local midnight.
@@ -99,9 +102,9 @@ export async function requestLeave(adminId, body, site) {
   const { isMain } = await adminAccess(adminId)
   const id = uid('leave')
   await query(
-    `INSERT INTO admin_leave_requests (id, admin_id, starts_on, ends_on, reason, status, decided_by, decided_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [id, adminId, r.startsOn, r.endsOn, r.reason, isMain ? 'approved' : 'pending', isMain ? adminId : null, isMain ? new Date() : null],
+    `INSERT INTO admin_leave_requests (id, admin_id, starts_on, ends_on, reason, status, decided_by, decided_at, half_day)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [id, adminId, r.startsOn, r.endsOn, r.reason, isMain ? 'approved' : 'pending', isMain ? adminId : null, isMain ? new Date() : null, Boolean(r.halfDay)],
   )
   const { rows: [row] } = await query(`${SELECT} WHERE l.id = $1`, [id])
   if (!isMain) {
