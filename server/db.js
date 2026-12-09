@@ -3248,6 +3248,51 @@ export async function initSchema() {
     `)
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_away_leave_id TEXT')
     await query('ALTER TABLE admin_leave_requests ADD COLUMN IF NOT EXISTS half_day BOOLEAN NOT NULL DEFAULT false')
+    // The team's to-do list and customer follow-ups (#1266, #1267,
+    // server/adminTasks.js). A task may point at a school, organization,
+    // person or Inbox thread (link_kind/link_id, no FK: the label stays if it
+    // goes). Customer stage, last contact and notes are per school/org.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_tasks (
+        id          TEXT PRIMARY KEY,
+        title       TEXT NOT NULL,
+        notes       TEXT,
+        assigned_to TEXT REFERENCES users(id) ON DELETE SET NULL,
+        due_on      DATE,
+        link_kind   TEXT CHECK (link_kind IN ('school', 'organization', 'person', 'thread')),
+        link_id     TEXT,
+        link_label  TEXT,
+        created_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        done_at     TIMESTAMPTZ,
+        done_by     TEXT REFERENCES users(id) ON DELETE SET NULL
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS admin_tasks_open_idx ON admin_tasks (assigned_to, due_on) WHERE done_at IS NULL')
+    await query('CREATE INDEX IF NOT EXISTS admin_tasks_link_idx ON admin_tasks (link_kind, link_id)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_customer_info (
+        kind            TEXT NOT NULL CHECK (kind IN ('school', 'organization')),
+        entity_id       TEXT NOT NULL,
+        stage           TEXT CHECK (stage IN ('interested', 'trial', 'paying', 'renewal_due', 'lost')),
+        last_contact_on DATE,
+        updated_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (kind, entity_id)
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_customer_notes (
+        id         TEXT PRIMARY KEY,
+        kind       TEXT NOT NULL CHECK (kind IN ('school', 'organization')),
+        entity_id  TEXT NOT NULL,
+        author_id  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        body       TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS admin_customer_notes_idx ON admin_customer_notes (kind, entity_id, created_at DESC)')
     // Pay for co-admins (#1277, server/adminPay.js, server/routes/adminPay.js):
     // a rate per co-admin, time checked in (with a code emailed to them) and
     // payments the main admin records. Tracking only: no money moves here.

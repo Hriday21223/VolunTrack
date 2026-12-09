@@ -14,6 +14,7 @@ import { sendEmail } from '../email.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
 import { countWaitingForOwner } from '../approvals.js'
 import { notifyAdmins } from '../adminNotify.js'
+import { tasksDueFor } from '../adminTasks.js'
 
 // Live help desk (#1128). From the help assistant, a visitor or signed-in
 // person presses *Talk to a person* and chats with the admin team; every
@@ -849,7 +850,9 @@ function attentionEmail(c) {
   if (c.feedback) lines.push([`${c.feedback} bug report${c.feedback === 1 ? '' : 's'} or request${c.feedback === 1 ? '' : 's'} to review`, '/admin/feedback'])
   if (c.helpLine) lines.push([`${c.helpLine} ${c.helpLine === 1 ? 'person' : 'people'} waiting in the help line`, '/admin/helpdesk'])
   if (c.approvals) lines.push([`${c.approvals} co-admin request${c.approvals === 1 ? '' : 's'} waiting for your OK`, '/admin'])
-  const total = (c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) + (c.approvals || 0)
+  // Tasks (#1267): each one due today or overdue, by name.
+  for (const t of c.tasks || []) lines.push([`Task${t.dueOn < c.today ? ' (overdue)' : ' due today'}: ${t.title}`, '/admin/tasks'])
+  const total = (c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) + (c.approvals || 0) + (c.tasks?.length || 0)
   return {
     subject: `VolunTrack: ${total} thing${total === 1 ? '' : 's'} need${total === 1 ? 's' : ''} you today`,
     html: `<p>Good morning! Here's what's waiting in the VolunTrack admin panel:</p><ul>${
@@ -871,8 +874,8 @@ router.post('/internal/attention-email', cronLimiter(), requireCronKey, requireD
     )
     const plan = []
     for (const a of admins) {
-      const c = await attentionFor(a.id)
-      if ((c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) + (c.approvals || 0) > 0) plan.push({ a, c })
+      const c = { ...(await attentionFor(a.id)), tasks: await tasksDueFor(a.id), today: (await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`)).rows[0].d }
+      if ((c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) + (c.approvals || 0) + c.tasks.length > 0) plan.push({ a, c })
     }
     if (dryRun || !plan.length) return res.json({ ok: true, dryRun, admins: admins.length, toEmail: plan.length, sent: 0 })
     const { rows: [{ today }] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS today`)

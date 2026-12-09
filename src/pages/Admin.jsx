@@ -40,6 +40,8 @@ import FindUserCard from '@/components/FindUserCard.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
 import AdminTodayPanel from '@/components/AdminTodayPanel.jsx'
 import AdminPayPanel from '@/components/AdminPayPanel.jsx'
+import AdminTasksPanel from '@/components/AdminTasksPanel.jsx'
+import { CrmBadge, CrmButton, CrmDialog } from '@/components/CustomerCrm.jsx'
 import { ADMIN_TAB_GROUPS, groupBadge, setAdminNav } from '@/lib/adminNav.js'
 import SavedReplies from '@/components/SavedReplies.jsx'
 import AdminDesk from '@/components/AdminDesk.jsx'
@@ -175,7 +177,7 @@ function threadTopic(thread) {
 
 // Short names for the areas an admin can be lent for a while (#1235).
 const AREA_LABELS = { inbox: 'Inbox', reviews: 'Reviews', schools: 'Schools & billing', invites: 'Invites & codes', events: 'Events', incidents: 'Incidents', reports: 'Reports', announcements: 'Announcements', settings: 'Settings', users: 'Users', test_accounts: 'Test accounts', api: 'API', blueprint: 'Blueprint' }
-const ADMIN_TABS = ['today', 'pay', 'search', 'inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
+const ADMIN_TABS = ['today', 'tasks', 'pay', 'search', 'inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
 
 // The backend service's Render dashboard, where the env-var values the Email
 // provider card falls back to are set (Environment tab).
@@ -494,6 +496,8 @@ export default function Admin() {
   const [applyCouponToInvoice, setApplyCouponToInvoice] = useState(false)
   // { entityType, entity } whose Coupons dialog is open (#966).
   const [couponsFor, setCouponsFor] = useState(null)
+  // { kind, id } whose notes / follow-ups / stage dialog is open (#1266).
+  const [crmFor, setCrmFor] = useState(null)
   // A referral credit this customer has earned, chosen instead of the join
   // offer — the server rejects both on one invoice.
   const [selectedCreditId, setSelectedCreditId] = useState('')
@@ -1622,6 +1626,13 @@ export default function Admin() {
     const next = new URLSearchParams(searchParams); next.delete('q'); setSearchParams(next, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per link
   }, [linkedSearch, tab])
+  // /admin/schools?crm=<id> and /admin/organizations?crm=<id> (a task's link,
+  // #1266) open that customer's notes; closing tidies the address.
+  const linkedCrm = searchParams.get('crm')
+  useEffect(() => {
+    if (!linkedCrm || (tab !== 'schools' && tab !== 'organizations')) return
+    setCrmFor({ kind: tab === 'schools' ? 'school' : 'organization', id: linkedCrm })
+  }, [linkedCrm, tab])
   // Inbox topic filter (#1065), kept in the address: /admin/inbox?topic=bug.
   // A linked thread always shows, whatever the filter.
   const inboxTopic = INBOX_TOPICS.some(([k]) => k === searchParams.get('topic')) ? searchParams.get('topic') : 'all'
@@ -1792,8 +1803,8 @@ export default function Admin() {
 
   return (
     <AppLayout
-      title={tab === 'today' ? 'Today' : tab === 'pay' ? 'Pay' : tab === 'search' ? 'Search' : tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'calendar' ? 'Calendar' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'events' ? 'Events' : tab === 'orgevents' ? 'Org events' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
-      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'pay' ? 'Check-ins, hours and pay for co-admins' : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
+      title={tab === 'today' ? 'Today' : tab === 'tasks' ? 'Tasks' : tab === 'pay' ? 'Pay' : tab === 'search' ? 'Search' : tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'calendar' ? 'Calendar' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'events' ? 'Events' : tab === 'orgevents' ? 'Org events' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
+      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'tasks' ? 'The team’s to-do list and follow-ups' : tab === 'pay' ? 'Check-ins, hours and pay for co-admins' : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
         <AdminTabNav
@@ -1985,6 +1996,7 @@ export default function Admin() {
                     <School className="w-8 h-8 text-brand-600 shrink-0" />
                     <div className="min-w-0">
                       <p className="font-medium text-sm">{s.name}</p>
+                      <CrmBadge kind="school" id={s.id} />
                       <p className="text-xs text-earth-400">
                         {s.account_code && <>Account ID: <span className="font-mono">{s.account_code}</span> · </>}
                         Code: <span className="font-mono">{s.pin}</span>
@@ -2069,6 +2081,7 @@ export default function Admin() {
                     <button onClick={() => { setNotifySchoolId(s.id); setNotifyAmount(s.price_amount || ''); setNotifyBillingPeriod(s.price_period || 'monthly'); setShowNotifyModal(true) }} className="text-brand-400 hover:text-brand-300 p-2" title="Notify this school">
                       <Bell className="w-4 h-4" />
                     </button>
+                    <CrmButton kind="school" id={s.id} onClick={() => setCrmFor({ kind: 'school', id: s.id })} />
                     <button onClick={() => setCouponsFor({ entityType: 'school', entity: s })} className="text-brand-400 hover:text-brand-300 p-2" title="Coupons">
                       <Ticket className="w-4 h-4" />
                     </button>
@@ -2210,6 +2223,7 @@ export default function Admin() {
                     <Building2 className="w-8 h-8 text-brand-600 shrink-0" />
                     <div className="min-w-0">
                       <p className="font-medium text-sm">{org.name}</p>
+                      <CrmBadge kind="organization" id={org.id} />
                       <p className="text-xs text-earth-400">
                         {org.account_code && <>Account ID: <span className="font-mono">{org.account_code}</span> · </>}
                         {org.contact_email}
@@ -2270,6 +2284,7 @@ export default function Admin() {
                     <button onClick={() => { setNotifyOrgId(org.id); setNotifyAmount(orgPerSchoolTotal(org)?.total || org.price_amount || ''); setNotifyBillingPeriod(org.price_period || 'monthly'); setShowNotifyModal(true) }} className="text-brand-400 hover:text-brand-300 p-2" title="Notify this organization">
                       <Bell className="w-4 h-4" />
                     </button>
+                    <CrmButton kind="organization" id={org.id} onClick={() => setCrmFor({ kind: 'organization', id: org.id })} />
                     <button onClick={() => setCouponsFor({ entityType: 'organization', entity: org })} className="text-brand-400 hover:text-brand-300 p-2" title="Coupons">
                       <Ticket className="w-4 h-4" />
                     </button>
@@ -3079,6 +3094,8 @@ export default function Admin() {
         <ReportsPanel canPause={canArea('users')} />
       ) : tab === 'today' ? (
         <AdminTodayPanel />
+      ) : tab === 'tasks' ? (
+        <AdminTasksPanel />
       ) : tab === 'pay' ? (
         <AdminPayPanel />
       ) : tab === 'search' ? (
@@ -3555,6 +3572,7 @@ export default function Admin() {
         </div>
       )}
 
+      {crmFor && <CrmDialog kind={crmFor.kind} id={crmFor.id} onClose={() => { setCrmFor(null); if (searchParams.get('crm')) { const n = new URLSearchParams(searchParams); n.delete('crm'); setSearchParams(n, { replace: true }) } }} />}
       {couponsFor && <CouponsDialog entityType={couponsFor.entityType} entity={couponsFor.entity} onClose={() => setCouponsFor(null)} />}
 
       {orgPriceModal && (

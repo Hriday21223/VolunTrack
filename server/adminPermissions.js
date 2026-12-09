@@ -61,6 +61,8 @@ const RULES = [
   [/^\/announcements\/admin/, 'announcements'],
   [/^\/events\/admin/, 'events'],
   [/^\/admin\/walk-ins/, 'events'],
+  // Notes, follow-ups and stage for schools and organizations (#1266).
+  [/^\/admin\/customers/, 'schools'],
   [/^\/settings\/blueprint-docs/, 'blueprint'],
   [/^\/settings\/(email|office-hours|maintenance)/, 'settings'],
   [/^\/parent\/admin/, 'settings'],
