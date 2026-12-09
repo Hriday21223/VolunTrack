@@ -161,7 +161,7 @@ export default function Sidebar() {
   useEffect(() => { if (role === 'admin') loadAdminTabs() }, [role])
   const items = menuFor(user, role, adminNav)
   const { pathname } = useLocation()
-  const adminTab = pathname.startsWith('/admin') ? (pathname.split('/')[2] || 'inbox') : null
+  const adminTab = pathname.startsWith('/admin') ? (pathname.split('/')[2] || 'today') : null
 
   return (
     <aside className="hidden md:flex md:flex-col w-72 shrink-0 border-r border-earth-900/80 bg-[#06141a] text-earth-200 sticky top-[var(--test-banner,0px)] h-[calc(100vh-var(--test-banner,0px))]">

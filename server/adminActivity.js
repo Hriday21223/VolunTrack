@@ -62,6 +62,7 @@ const LABELS = [
   ['PUT', /^\/api\/admin\/desk\/away$/, 'Went away or came back'],
   ['PUT', /^\/api\/admin\/desk\/note$/, 'Changed the handover note'],
   ['POST', /^\/api\/admin\/desk\/leave$/, 'Asked for time off'],
+  ['PUT', /^\/api\/admin\/today\/goals$/, 'Set this month’s goals'],
   ['POST', /^\/api\/admin\/meetings$/, 'Booked a meeting'],
   ['PUT', /^\/api\/admin\/meetings\/emails$/, 'Changed meeting emails'],
   ['PUT', /^\/api\/admin\/meetings\/[^/]+$/, 'Changed a meeting'],

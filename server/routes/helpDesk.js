@@ -798,7 +798,7 @@ router.get('/admin/stats', ...admin, async (req, res) => {
 // What needs someone on the team (#1141), counted for one admin's areas:
 // unanswered Inbox messages and bug reports/requests waiting for approval
 // (both need the Inbox area), and people in the help line (everyone).
-async function attentionFor(adminId) {
+export async function attentionFor(adminId) {
   const { permissions, isMain } = await adminAccess(adminId)
   const inboxArea = permissions.includes('inbox')
   const { rows: [r] } = await query(

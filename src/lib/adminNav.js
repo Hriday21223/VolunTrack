@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import {
-  Search, MessageSquare, MessagesSquare, CalendarClock, LifeBuoy, School, Building2, Users, UserPlus,
+  Sun, Search, MessageSquare, MessagesSquare, CalendarClock, LifeBuoy, School, Building2, Users, UserPlus,
   Calendar, Star, Bug, Flag, Wrench, AlertTriangle, Terminal, Compass,
 } from 'lucide-react'
 
@@ -9,6 +9,7 @@ import {
 // the page shows both rows. A new admin tab goes in one group here.
 export const ADMIN_TAB_GROUPS = [
   { id: 'work', label: 'Work', icon: MessageSquare, tabs: [
+    { id: 'today', label: 'Today', icon: Sun },
     { id: 'search', label: 'Search', icon: Search, title: 'Search (press /)' },
     { id: 'inbox', label: 'Inbox', icon: MessageSquare, tour: 'admin-inbox' },
     { id: 'chat', label: 'Team chat', icon: MessagesSquare },

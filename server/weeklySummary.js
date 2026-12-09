@@ -1,5 +1,6 @@
 import { query } from './db.js'
 import { escapeHtml } from './html.js'
+import { goalsForMonth } from './adminGoals.js'
 
 // The main admin's Monday email (#1160): one look at how the past week went.
 // Counts and totals only, never a person's name or email. Admin accounts and
@@ -36,7 +37,7 @@ export async function teamSummary(mainEmail = process.env.ADMIN_EMAIL) {
 }
 
 export async function weeklySummary() {
-  const [signups, hours, chats, errors, invoices, team] = await Promise.all([
+  const [signups, hours, chats, errors, invoices, team, goals] = await Promise.all([
     query(
       `SELECT u.role, COUNT(*)::int AS n FROM users u
         WHERE u.created_at > now() - interval '7 days' AND ${REAL_USER}
@@ -64,6 +65,7 @@ export async function weeklySummary() {
          FROM invoices WHERE status NOT IN ('paid', 'void')`,
     ),
     teamSummary(),
+    goalsForMonth(),
   ])
   const byRole = signups.rows.map((r) => ({ role: r.role, n: r.n }))
   return {
@@ -73,6 +75,7 @@ export async function weeklySummary() {
     errors: { groups: errors.rows[0].groups, newGroups: errors.rows[0].new_groups },
     unpaid: { count: invoices.rows[0].n, total: Math.round(invoices.rows[0].total * 100) / 100, overdue: invoices.rows[0].overdue },
     team,
+    goals: goals.goals,
   }
 }
 
@@ -106,11 +109,17 @@ export function weeklySummaryEmail(s, site = process.env.FRONTEND_URL || 'https:
 <table style="border-collapse:collapse;font-size:14px">${team.map(([k, v]) =>
     `<tr><td style="${cell};font-weight:600">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td></tr>`).join('')}</table>
 <p style="color:#666;font-size:13px">${link('/admin/users', 'What admins did')} has every step.</p>` : ''
+  // This month's goals (#1270), when the main admin has set some.
+  const goalsHtml = (s.goals || []).length ? `<h3 style="font-size:15px;margin:20px 0 6px">This month's goals</h3>
+<table style="border-collapse:collapse;font-size:14px">${s.goals.map((g) =>
+    `<tr><td style="${cell};font-weight:600">${escapeHtml(g.label)}</td><td style="${cell}">${escapeHtml(`${g.done.toLocaleString('en-US')} of ${g.target.toLocaleString('en-US')} (${g.percent}%)`)}</td></tr>`).join('')}</table>
+<p style="color:#666;font-size:13px">${link('/admin/today', 'Today')} shows them as they move.</p>` : ''
   return {
     subject: `VolunTrack this week: ${plural(s.signups.total, 'sign-up')}, ${s.hours.hours} hours logged`,
     html: `<p>Here's how VolunTrack's past 7 days went.</p>
 <table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v, l]) =>
       `<tr><td style="${cell};font-weight:600">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td><td style="${cell}">${l}</td></tr>`).join('')}</table>
+${goalsHtml}
 ${teamHtml}
 <p style="color:#666;font-size:13px">Test accounts and admins are left out of sign-ups and hours. This goes to the main admin every Monday.</p>`,
   }
