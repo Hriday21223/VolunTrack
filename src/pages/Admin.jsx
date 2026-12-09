@@ -28,6 +28,7 @@ import ReportsPanel from '@/components/ReportsPanel.jsx'
 import FeedbackPanel from '@/components/FeedbackPanel.jsx'
 import AdminChatPanel from '@/components/AdminChatPanel.jsx'
 import AdminCalendarPanel from '@/components/AdminCalendarPanel.jsx'
+import HelpDeskRoster from '@/components/HelpDeskRoster.jsx'
 import AdminHelpDeskPanel from '@/components/AdminHelpDeskPanel.jsx'
 import AdminAttentionBar from '@/components/AdminAttentionBar.jsx'
 import { alertsOn, chime, desktopNotice, unlockSound } from '@/lib/helpDeskAlerts.js'
@@ -3103,9 +3104,9 @@ export default function Admin() {
       ) : tab === 'chat' ? (
         <AdminChatPanel onUnreadChange={setChatUnread} />
       ) : tab === 'calendar' ? (
-        <AdminCalendarPanel />
+        <div className="space-y-4"><AdminCalendarPanel /><HelpDeskRoster /></div>
       ) : tab === 'helpdesk' ? (
-        <AdminHelpDeskPanel onCountChange={setHelpWaiting} />
+        <div className="space-y-4"><AdminHelpDeskPanel onCountChange={setHelpWaiting} /><HelpDeskRoster /></div>
       ) : tab === 'feedback' ? (
         <FeedbackPanel />
       ) : tab === 'blueprint' ? (

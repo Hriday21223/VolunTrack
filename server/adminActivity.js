@@ -64,6 +64,8 @@ const LABELS = [
   ['POST', /^\/api\/admin\/desk\/leave$/, 'Asked for time off'],
   ['PUT', /^\/api\/admin\/today\/goals$/, 'Set this month’s goals'],
   ['POST', /^\/api\/admin\/pay\/checkin\/send$/, 'Asked for a check-in code'],
+  ['POST', /^\/api\/admin\/roster$/, 'Added a help desk shift'],
+  ['DELETE', /^\/api\/admin\/roster\/[^/]+$/, 'Removed a help desk shift'],
   ['POST', /^\/api\/admin\/tasks$/, 'Added a task'],
   ['PUT', /^\/api\/admin\/tasks\/[^/]+$/, 'Changed a task'],
   ['POST', /^\/api\/admin\/tasks\/[^/]+\/done$/, 'Finished a task'],

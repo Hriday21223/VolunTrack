@@ -27,6 +27,7 @@ import adminMeetingsRoutes from './server/routes/adminMeetings.js'
 import adminTodayRoutes from './server/routes/adminToday.js'
 import adminPayRoutes from './server/routes/adminPay.js'
 import adminTasksRoutes from './server/routes/adminTasks.js'
+import adminRosterRoutes, { startRosterReminders } from './server/routes/adminRoster.js'
 import adminCustomersRoutes from './server/routes/adminCustomers.js'
 import adminApprovalsRoutes from './server/routes/adminApprovals.js'
 import { maintenanceGuard } from './server/maintenance.js'
@@ -250,6 +251,7 @@ app.use('/api/admin/meetings', adminMeetingsRoutes)
 app.use('/api/admin/today', adminTodayRoutes)
 app.use('/api/admin/pay', adminPayRoutes)
 app.use('/api/admin/tasks', adminTasksRoutes)
+app.use('/api/admin/roster', adminRosterRoutes)
 app.use('/api/admin/customers', adminCustomersRoutes)
 app.use('/api/email-events', emailEventsRoutes)
 app.use('/api/help-desk', helpDeskRoutes)
@@ -1062,6 +1064,8 @@ async function start() {
     startLeaveScheduler()
     // Admin meeting reminders (#1251): a day and 15 minutes before, every minute.
     startMeetingReminders()
+    // Help desk roster (#1268): shift reminders and no-cover warnings, every minute.
+    startRosterReminders()
     // Free-trial reminders and endings missed while the server slept (#892, #894); the hourly run is
     // .github/workflows/end-trials.yml.
     if (hasDatabase()) runTrialJob().catch((e) => console.error('end trials at start failed:', e.message))
