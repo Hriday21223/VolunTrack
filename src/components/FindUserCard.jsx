@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AdminUserNotes from '@/components/AdminUserNotes.jsx'
 import AccountHistory from '@/components/AccountHistory.jsx'
+import AuditTrailCard from '@/components/AuditTrailCard.jsx'
 import UserLists from '@/components/UserLists.jsx'
 import { Search, KeyRound, ShieldOff, Mail, X, UserRound, PauseCircle, PlayCircle, Download } from 'lucide-react'
 import Card from '@/components/Card.jsx'
@@ -349,6 +350,7 @@ export default function FindUserCard() {
             />
           </div>
           <AccountHistory key={`${user.id}-${historyVersion}`} userId={user.id} />
+          <AuditTrailCard key={`audit-${user.id}-${historyVersion}`} userId={user.id} />
         </div>
       )}
     </Card>
