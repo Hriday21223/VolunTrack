@@ -40,7 +40,6 @@ import FindUserCard from '@/components/FindUserCard.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
 import SavedReplies from '@/components/SavedReplies.jsx'
 import AdminDesk from '@/components/AdminDesk.jsx'
-import AuditTrailCard from '@/components/AuditTrailCard.jsx'
 import WalkInsCard from '@/components/WalkInsCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
 import InboxThreadState from '@/components/InboxThreadState.jsx'
@@ -2878,7 +2877,6 @@ export default function Admin() {
         <div className="space-y-6">
           <FindUserCard />
           <AdminTeamCard />
-          <AuditTrailCard />
           {canArea('test_accounts') && <TestAccountsCard />}
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-earth-500 dark:text-earth-400">

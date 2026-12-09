@@ -72,7 +72,7 @@ function publicEvent(row) {
 }
 
 // GET /api/audit — the tenant's own access trail, newest first.
-// Filters: subjectUserId, action, outcome, before (ISO cursor), limit.
+// Filters: personId, subjectUserId, action, outcome, before (ISO cursor), limit.
 router.get(
   '/',
   limiter,
@@ -91,6 +91,11 @@ router.get(
         params.push(scope.schoolId || null, scope.organizationId || null)
         conditions.push(`(($1::text IS NOT NULL AND e.school_id = $1)
                        OR ($2::text IS NOT NULL AND e.organization_id = $2))`)
+      }
+      // personId: everything about this person or done by them (Find a user).
+      if (req.query.personId) {
+        params.push(String(req.query.personId))
+        conditions.push(`(e.subject_user_id = $${params.length} OR e.actor_id = $${params.length})`)
       }
       if (req.query.subjectUserId) {
         params.push(String(req.query.subjectUserId))
