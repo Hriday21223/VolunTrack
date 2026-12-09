@@ -41,7 +41,7 @@ import schoolRoutes from './server/routes/school.js'
 import organizationRoutes from './server/routes/organization.js'
 import embedRoutes from './server/routes/embed.js'
 import walletRoutes from './server/routes/wallet.js'
-import { perPersonKey, signInKey } from './server/rateKey.js'
+import { perPersonKey, signInKey, EVERYDAY_MAX } from './server/rateKey.js'
 import { startMeetingReminders } from './server/meetingEmails.js'
 import { startLeaveScheduler } from './server/adminLeave.js'
 import { startAnnouncementScheduler } from './server/routes/announcements.js'
@@ -120,7 +120,7 @@ const port = process.env.PORT || 10000
 // counting by address alone would throttle a classroom using the app at once.
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 600, // 600 requests per windowMs
+  max: EVERYDAY_MAX, // see EVERYDAY_MAX in server/rateKey.js
   keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,

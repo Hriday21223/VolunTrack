@@ -11,6 +11,7 @@ import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { activityLabel } from '../adminActivity.js'
 import { AREAS, AREA_IDS, TAB_AREA, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin } from '../adminPermissions.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 // Admin team (#909). The main admin is the account at ADMIN_EMAIL (seeded on
 // boot). Only it can invite more admins, remove them and read the activity
@@ -20,7 +21,7 @@ import { AREAS, AREA_IDS, TAB_AREA, PRESETS, MAX_TEMP_DAYS, cleanPermissions, ad
 // and signs it out everywhere; what it did stays in the log.
 const router = express.Router()
 
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const inviteLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many tries. Please try again later.' } })
 
 function requireDb(_req, res, next) {

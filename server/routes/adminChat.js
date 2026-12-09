@@ -5,6 +5,7 @@ import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { adminAccess } from '../adminPermissions.js'
 import { notifyChat, clearChatNotices } from '../adminNotify.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 // Admin team chat (#1116, #1120). Every admin (the main admin and invited
 // ones, whatever their areas) can use it. Rooms:
@@ -17,8 +18,8 @@ import { notifyChat, clearChatNotices } from '../adminNotify.js'
 const router = express.Router()
 
 // The open tab polls every few seconds, so this is looser than other admin routes.
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 400, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
-const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'You are sending messages too fast. Wait a moment.' } })
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'You are sending messages too fast. Wait a moment.' } })
 
 export const MAX_BODY = 2000
 export const MAX_GROUP_NAME = 60

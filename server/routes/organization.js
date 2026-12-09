@@ -1,7 +1,7 @@
 import express from 'express'
 import { requestLang } from '../emailStrings.js'
 import rateLimit from 'express-rate-limit'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import validator from 'validator'
 import { query, hasDatabase, nextAccountCode, assignReferralCode, settleSingleOpenInvoice } from '../db.js'
 import { uid, generateToken } from '../ids.js'
@@ -38,7 +38,7 @@ const router = express.Router()
 const limiter = rateLimit({
   keyGenerator: perPersonKey,
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: EVERYDAY_MAX,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },

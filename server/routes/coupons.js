@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit'
 import { query, hasDatabase, getPool } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { uid, generateUpgradeCode } from '../ids.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { readCouponRequest, hashCoupon, couponHint, couponLabel } from '../coupons.js'
 import { requireOwnerOk } from '../approvals.js'
 
@@ -12,7 +12,7 @@ const router = express.Router()
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: EVERYDAY_MAX,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: perPersonKey,

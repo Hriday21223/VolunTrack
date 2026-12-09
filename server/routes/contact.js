@@ -11,6 +11,7 @@ import { requestLang } from '../emailStrings.js'
 import { createFeedbackIssue, setFeedbackIssueState, hasIssueFiling } from '../github.js'
 import { requireOwnerOk } from '../approvals.js'
 import { notifyAdmins } from '../adminNotify.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 const router = express.Router()
 
@@ -34,7 +35,7 @@ export const EFFECTIVE_STATUS_SQL = `CASE
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: EVERYDAY_MAX, keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },

@@ -2,7 +2,7 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { attentionFor } from './helpDesk.js'
 import { requireMainAdmin } from './adminTeam.js'
@@ -14,7 +14,7 @@ import { chicagoMonth, goalsForMonth, readGoalTargets, saveGoals } from '../admi
 // numbers from parts they can't open. Counts only, never names. Monthly goals
 // (#1270) are shown to everyone; only the main admin sets them.
 const router = express.Router()
-const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
 const admin = [limiter, requireDb, requireAuth('admin')]
 

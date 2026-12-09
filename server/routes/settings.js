@@ -9,14 +9,14 @@ import { emailStatus, emailHealthSnapshot, refreshEmailHealth, sendEmail } from 
 import { EMAIL_KEY_FIELDS, saveEmailOverrides } from '../emailSettings.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { readMaintenance, saveMaintenance, DEFAULT_MESSAGE } from '../maintenance.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { requireOwnerOk } from '../approvals.js'
 
 const router = express.Router()
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 60,
+  max: EVERYDAY_MAX, keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
@@ -35,7 +35,7 @@ const DEFAULT_OFFICE_HOURS = {
 
 // Maintenance switch (#1164). GET is public: the app checks it on load and
 // while its maintenance notice is showing, so it has its own roomier limit.
-const statusLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
+const statusLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
 router.get('/maintenance', statusLimiter, async (_req, res) => {
   const m = await readMaintenance().catch(() => ({ on: false }))
   res.set('Cache-Control', 'no-store')

@@ -4,7 +4,7 @@ import { createHash, timingSafeEqual } from 'crypto'
 import { query, hasDatabase } from '../db.js'
 import { uid, generateNumericCode } from '../ids.js'
 import { requireAuth } from '../auth.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { requireMainAdmin } from './adminTeam.js'
 import { sendEmail } from '../email.js'
@@ -23,7 +23,7 @@ import {
 // shifts and paying are the main admin's (requireMainAdmin). Nothing here
 // moves money.
 const router = express.Router()
-const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const codeLimiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many tries. Please wait a while.' } })
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
 const admin = [limiter, requireDb, requireAuth('admin')]

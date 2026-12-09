@@ -7,12 +7,13 @@ import { hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { keyOwnerFor, listKeys, createKey, revokeKey, ApiKeyError, SCOPES_BY_OWNER } from '../apiKeys.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 const router = express.Router()
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 60,
+  max: EVERYDAY_MAX, keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },

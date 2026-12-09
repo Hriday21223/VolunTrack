@@ -2,7 +2,7 @@ import express from 'express'
 import { emitStudent, emitHours, emitSignupFor, emitEventSignup } from '../webhooks.js'
 import { withPartnerPlaces, listPartners, PARTNER_TASK_SQL } from '../partners.js'
 import rateLimit from 'express-rate-limit'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import validator from 'validator'
 import { query, hasDatabase, getPool, nextAccountCode, assignReferralCode, settleSingleOpenInvoice } from '../db.js'
 import { createHash, createHmac, timingSafeEqual, randomInt } from 'crypto'
@@ -106,8 +106,8 @@ router.get('/public-tasks/:id/checkin', async (req, res, next) => {
 // one address.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 400,
-  keyGenerator: (req) => (req.auth?.sub ? `user:${req.auth.sub}` : `ip:${req.ip}`),
+  max: EVERYDAY_MAX,
+  keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },

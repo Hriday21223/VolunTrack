@@ -2,7 +2,7 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { likePattern, accountCodeFrom } from './adminUsers.js'
 
@@ -12,7 +12,7 @@ import { likePattern, accountCodeFrom } from './adminUsers.js'
 // single RULES entry in server/adminPermissions.js: each kind below is only
 // searched when the admin has that kind's area (KIND_AREA).
 const router = express.Router()
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Database not configured.' }))
 
 export const PER_KIND = 5

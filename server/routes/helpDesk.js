@@ -5,7 +5,7 @@ import { query, hasDatabase } from '../db.js'
 import { uid, generateToken } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { verifyTurnstile } from '../turnstile.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { emailMainAdmin, adminAccess } from '../adminPermissions.js'
 import { cleanSettings, takingChats, estimateMinutes } from '../helpDeskRules.js'
 import { escapeHtml } from '../html.js'
@@ -47,7 +47,7 @@ const startLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeade
 // The open chat polls every few seconds.
 // An admin with a chat open polls the list (5 s) and the chat (4 s): ~405
 // requests in 15 minutes, so leave room.
-const pollLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 900, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: json('Too many requests. Please try again later.') })
+const pollLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: json('Too many requests. Please try again later.') })
 const sendLimiter = rateLimit({ windowMs: 60 * 1000, max: 20, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: json('You are sending messages too fast. Wait a moment.') })
 
 function requireDb(_req, res, next) {

@@ -5,6 +5,7 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { sendAdminAppErrorsEmail } from '../email.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 // Error logging for the browser and the apps (src/lib/errorReporting.js): a
 // crash there used to leave no trace anywhere. Reports are grouped by
@@ -22,7 +23,7 @@ const reportLimiter = rateLimit({
 })
 const adminLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 120,
+  max: EVERYDAY_MAX, keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },

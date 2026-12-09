@@ -4,7 +4,7 @@
 // and the route decides which list it leaves.
 import express from 'express'
 import rateLimit from 'express-rate-limit'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { hasEmail } from '../email.js'
@@ -21,7 +21,7 @@ const router = express.Router()
 const limiter = rateLimit({
   keyGenerator: perPersonKey,
   windowMs: 15 * 60 * 1000,
-  max: 60,
+  max: EVERYDAY_MAX,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
