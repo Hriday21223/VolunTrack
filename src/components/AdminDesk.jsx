@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ClipboardList, StickyNote, Plane, ChevronDown, ChevronUp, CalendarDays } from 'lucide-react'
+import { ClipboardList, StickyNote, Plane, ChevronDown, ChevronUp, CalendarDays, CalendarClock } from 'lucide-react'
 import AdminTimeOff from './AdminTimeOff'
 
 // Each admin's desk (#1236), under "Needs attention": the team's handover
@@ -95,6 +95,12 @@ export default function AdminDesk() {
           <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" /> Time off
           {d.leave?.waiting > 0 && <span className="ml-1 rounded-full bg-amber-500 text-white text-[0.65rem] px-1.5 font-semibold" data-testid="time-off-waiting-count">{d.leave.waiting} to review</span>}
         </button>
+        {d.nextMeeting && (
+          <Link to="/admin/calendar" className="inline-flex items-center gap-1 text-brand-600 hover:underline" data-testid="next-meeting">
+            <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+            {new Date(d.nextMeeting.startsAt) <= new Date() ? 'Now' : `Next: ${new Date(d.nextMeeting.startsAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`} · {d.nextMeeting.title}
+          </Link>
+        )}
         {!d.note.text && !editing && (
           <button type="button" className="inline-flex items-center gap-1 text-earth-500 hover:underline" onClick={() => setEditing({ text: '', baseAt: d.note.at })}>
             <StickyNote className="w-3.5 h-3.5" aria-hidden="true" /> Add a handover note

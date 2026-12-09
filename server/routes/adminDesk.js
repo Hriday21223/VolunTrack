@@ -58,6 +58,14 @@ router.get('/mine', ...admin, async (req, res) => {
       [me],
     )
     const { rows: [u] } = await query('SELECT admin_away_at, admin_away_note FROM users WHERE id = $1', [me])
+    // My next meeting (#1251): on now or starting in the next 24 hours.
+    const { rows: [next] } = await query(
+      `SELECT m.id, m.title, m.starts_at, m.ends_at, m.link FROM admin_meetings m
+         JOIN admin_meeting_attendees a ON a.meeting_id = m.id AND a.user_id = $1
+        WHERE m.ends_at > now() AND m.starts_at < now() + interval '24 hours'
+        ORDER BY m.starts_at LIMIT 1`,
+      [me],
+    )
     // Time off (#1243): requests waiting for the main admin; my own coming up.
     const { rows: [lv] } = await query(
       `SELECT (SELECT COUNT(*)::int FROM admin_leave_requests WHERE $2 AND status = 'pending' AND ends_on >= (now() AT TIME ZONE 'America/Chicago')::date) AS waiting,
@@ -71,6 +79,7 @@ router.get('/mine', ...admin, async (req, res) => {
       away: u?.admin_away_at ? { since: u.admin_away_at, note: u.admin_away_note || '' } : null,
       note: await readNote(),
       leave: { waiting: lv.waiting, mine: lv.mine },
+      nextMeeting: next ? { id: next.id, title: next.title, startsAt: next.starts_at, endsAt: next.ends_at, link: next.link } : null,
     })
   } catch (error) {
     console.error('admin desk mine failed:', error.message)

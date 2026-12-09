@@ -6,6 +6,7 @@ import { requireAuth } from '../auth.js'
 import { perPersonKey } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { readMeeting, freeSlots, validTimeZone, dayIn, KINDS, MAX_ATTENDEES } from '../adminMeetings.js'
+import { notifyMeeting, loadForEmail } from '../meetingEmails.js'
 
 // Admin calendar (#1249), for every admin whatever their areas (no RULES
 // entry, like Team chat). Everyone sees every admin meeting, so the team can
@@ -62,10 +63,22 @@ router.get('/', ...admin, async (req, res) => {
       admins(),
       timeOffBetween(dayIn(from), dayIn(to)),
     ])
-    return res.json({ meetings: rows.map((r) => shape(r, me, isMain)), admins: team, timeOff: off, me, isMain })
+    const { rows: [pref] } = await query('SELECT meeting_email_opt_out FROM users WHERE id = $1', [me])
+    return res.json({ meetings: rows.map((r) => shape(r, me, isMain)), admins: team, timeOff: off, me, isMain, emails: !pref?.meeting_email_opt_out })
   } catch (error) {
     console.error('admin meetings read failed:', error)
     return res.status(500).json({ error: 'Could not load the calendar.' })
+  }
+})
+
+// PUT /api/admin/meetings/emails { on } — invite emails and reminders for me.
+router.put('/emails', ...admin, async (req, res) => {
+  try {
+    await query('UPDATE users SET meeting_email_opt_out = $2 WHERE id = $1', [req.auth.sub, req.body?.on === false])
+    return res.json({ emails: req.body?.on !== false })
+  } catch (error) {
+    console.error('meeting email setting failed:', error)
+    return res.status(500).json({ error: 'Could not save that.' })
   }
 })
 
@@ -125,6 +138,7 @@ async function saveMeeting(me, body, id = null) {
     if (old?.created_by && names[old.created_by] && !people.includes(old.created_by)) people.push(old.created_by)
   }
   if (!people.length) return { error: 'Pick who is in the meeting.', status: 400 }
+  const before = id ? await loadForEmail(id) : null
   const client = await getPool().connect()
   try {
     await client.query('BEGIN')
@@ -166,7 +180,25 @@ async function saveMeeting(me, body, id = null) {
       `INSERT INTO admin_meeting_attendees (meeting_id, user_id) SELECT $1, unnest($2::text[])`,
       [meetingId, people],
     )
+    // Reminders already covered by the invite or change email count as sent.
+    await client.query(
+      `UPDATE admin_meetings SET
+         reminded_day_at = CASE WHEN starts_at <= now() + interval '24 hours' THEN now() END,
+         reminded_soon_at = CASE WHEN starts_at <= now() + interval '20 minutes' THEN now() END
+       WHERE id = $1`,
+      [meetingId],
+    )
     await client.query('COMMIT')
+    const after = await loadForEmail(meetingId)
+    if (after) {
+      const was = new Set((before?.attendees || []).map((a) => a.id))
+      const now = after.attendees.map((a) => a.id)
+      notifyMeeting('invite', after, now.filter((x) => !was.has(x)), me)
+      const moved = before && ['title', 'link', 'withName', 'kind'].some((k) => (before[k] || null) !== (after[k] || null))
+        || (before && (+new Date(before.startsAt) !== +new Date(after.startsAt) || +new Date(before.endsAt) !== +new Date(after.endsAt)))
+      if (moved) notifyMeeting('changed', after, now.filter((x) => was.has(x)), me)
+      if (before) notifyMeeting('removed', before, [...was].filter((x) => !now.includes(x)), me)
+    }
     const { isMain } = await adminAccess(me)
     const { rows: [row] } = await query(`${MEETING_SELECT} WHERE m.id = $1`, [meetingId])
     return { meeting: shape(row, me, isMain) }
@@ -214,7 +246,9 @@ router.delete('/:id', ...admin, async (req, res) => {
   try {
     const ok = await mayEdit(id, req.auth.sub)
     if (ok.error) return res.status(ok.status).json({ error: ok.error })
+    const gone = await loadForEmail(id)
     await query('DELETE FROM admin_meetings WHERE id = $1', [id])
+    if (gone) notifyMeeting('cancelled', gone, gone.attendees.map((a) => a.id), req.auth.sub)
     return res.status(204).end()
   } catch (error) {
     console.error('admin meeting delete failed:', error)

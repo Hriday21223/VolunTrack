@@ -40,6 +40,7 @@ import organizationRoutes from './server/routes/organization.js'
 import embedRoutes from './server/routes/embed.js'
 import walletRoutes from './server/routes/wallet.js'
 import { perPersonKey, signInKey } from './server/rateKey.js'
+import { startMeetingReminders } from './server/meetingEmails.js'
 import { startLeaveScheduler } from './server/adminLeave.js'
 import { startAnnouncementScheduler } from './server/routes/announcements.js'
 import { startWalletUpdates } from './server/walletUpdates.js'
@@ -1051,6 +1052,8 @@ async function start() {
     startAnnouncementScheduler()
     // Admin time off (#1243): away mode on and off with approved days, every 10 minutes.
     startLeaveScheduler()
+    // Admin meeting reminders (#1251): a day and 15 minutes before, every minute.
+    startMeetingReminders()
     // Free-trial reminders and endings missed while the server slept (#892, #894); the hourly run is
     // .github/workflows/end-trials.yml.
     if (hasDatabase()) runTrialJob().catch((e) => console.error('end trials at start failed:', e.message))
