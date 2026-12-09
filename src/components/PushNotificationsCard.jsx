@@ -5,6 +5,7 @@ import { tr } from '@/lib/i18n.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { nativePushOn, enableNativePush, disableNativePush, nativePushSupported } from '@/lib/nativePush.js'
 import { pushSupported, getPushConfig, currentSubscription, enablePush, disablePush } from '@/lib/push.js'
+import { buzzOn, setBuzzOn } from '@/lib/buzz.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -14,6 +15,8 @@ const GROUPS = [
   { key: 'family', label: () => tr('Family'), help: () => tr('Cheers from a parent, and tasks waiting for a parent’s OK.') },
   { key: 'reminders', label: () => tr('Reminders'), help: () => tr('Deadlines coming up and reminders to log hours.') },
   { key: 'messages', label: () => tr('Messages with your school'), help: () => tr('A new message from your school, or from a student.') },
+  // Admin only, and the admin panel is English only (#1275).
+  { key: 'team', label: () => 'Admin team', help: () => 'Team chat messages, requests for your OK and their answers, Inbox conversations given to you, people waiting in the help desk, time off and meetings.' },
 ]
 
 // Which switches each kind of account sees (#829): only the notices it can
@@ -25,6 +28,7 @@ const GROUPS_FOR_ROLE = {
   school: ['tasks', 'messages'],
   school_staff: ['tasks', 'messages'],
   org: ['tasks'],
+  admin: ['team'],
 }
 
 function headers() {
@@ -59,7 +63,8 @@ export default function PushNotificationsCard({ role } = {}) {
     return () => { live = false }
   }, [])
 
-  if (!state) return null
+  const buzzRow = <BuzzToggle />
+  if (!state) return <Card>{buzzRow}</Card>
   const canDevice = isNativeApp ? (state.available.native && nativePushSupported()) : (state.available.web && pushSupported() && webKey)
 
   const toggleDevice = async () => {
@@ -110,6 +115,7 @@ export default function PushNotificationsCard({ role } = {}) {
         <p className="text-xs text-earth-500">{tr('Push notifications aren’t available here yet. Everything still shows in the bell.')}</p>
       )}
       {error && <p className="text-sm text-red-500 mt-2">{error}</p>}
+      <div className="mt-4">{buzzRow}</div>
       <div className="mt-4 space-y-3">
         <p className="text-xs font-medium text-earth-500 uppercase tracking-wide">{tr('What to send')}</p>
         {shownGroups.map((g) => (
@@ -123,5 +129,20 @@ export default function PushNotificationsCard({ role } = {}) {
         ))}
       </div>
     </Card>
+  )
+}
+
+// A sound, a vibration and a pop-up when a new notification arrives while
+// VolunTrack is open (#1275). Saved on this device only.
+function BuzzToggle() {
+  const [on, setOn] = useState(buzzOn)
+  return (
+    <label className="flex items-start justify-between gap-3 cursor-pointer">
+      <span>
+        <span className="text-sm font-medium block">{tr('Buzz for new notifications')}</span>
+        <span className="text-xs text-earth-500 dark:text-earth-400">{tr('A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.')}</span>
+      </span>
+      <input type="checkbox" data-testid="buzz-toggle" className="mt-1 h-4 w-4 shrink-0" checked={on} onChange={() => { setBuzzOn(!on); setOn(!on) }} />
+    </label>
   )
 }

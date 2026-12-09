@@ -4404,4 +4404,6 @@ export default {
   "The schools you invited and whether they finished setting up.": "आपके बुलाए स्कूल और क्या उन्होंने सेटअप पूरा कर लिया।",
   "What each school does itself": "हर स्कूल खुद क्या करता है",
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "छात्र सूचियाँ, प्रविष्टियों और दस्तावेज़ों की समीक्षा, और सह-सलाहकार जोड़ना हर स्कूल के अपने डैशबोर्ड पर होता है।",
+  "Buzz for new notifications": "नई सूचना पर आवाज़ और कंपन",
+  "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "नई सूचना आने पर एक छोटी आवाज़, फ़ोन पर कंपन और एक पॉप-अप। सिर्फ़ इस डिवाइस पर।",
 }

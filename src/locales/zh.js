@@ -4405,4 +4405,6 @@ export default {
   "The schools you invited and whether they finished setting up.": "你邀请的学校以及它们是否已完成设置。",
   "What each school does itself": "各校自己负责的事",
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "学生名单、审核记录和文件、添加协同指导老师，都在各校自己的面板上进行。",
+  "Buzz for new notifications": "新通知时提醒",
+  "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "收到新通知时播放简短提示音、手机振动并弹出提示。仅限此设备。",
 }

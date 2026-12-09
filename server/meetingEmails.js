@@ -2,6 +2,7 @@ import { query, hasDatabase } from './db.js'
 import { sendEmail } from './email.js'
 import { escapeHtml } from './html.js'
 import { icsText, icsFold } from './ics.js'
+import { notifyAdmins } from './adminNotify.js'
 
 // Invite emails and reminders for the admin calendar (#1251, #1249). Each
 // admin in a meeting is emailed separately when they're invited, when it
@@ -81,8 +82,15 @@ ${link}
  * Emails `kind` about meeting `m` to the admins in `to` (user ids), one
  * message each, without waiting. Never throws.
  */
+const MEETING_TITLES = { invite: 'added you to a meeting', changed: 'changed a meeting', removed: 'took you off a meeting', cancelled: 'cancelled a meeting' }
+
 export function notifyMeeting(kind, m, to, byId = null) {
   if (!to?.length) return
+  if (MEETING_TITLES[kind]) {
+    query('SELECT name FROM users WHERE id = $1', [byId || '']).then(({ rows: [u] }) => notifyAdmins(to.filter((id) => id !== byId), {
+      kind: 'admin_meeting', title: `${u?.name || 'Someone'} ${MEETING_TITLES[kind]}`, body: `${m.title} · ${whenText(m.startsAt, m.endsAt)}`, link: '/admin/calendar',
+    })).catch(() => {})
+  }
   ;(async () => {
     const { rows } = await query(
       `SELECT id, email, COALESCE(name, email) AS name, meeting_email_opt_out FROM users WHERE id = ANY($1) OR id = $2`,

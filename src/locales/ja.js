@@ -4404,4 +4404,6 @@ export default {
   "The schools you invited and whether they finished setting up.": "招待した学校と、設定が終わったかどうか。",
   "What each school does itself": "各学校が自分で行うこと",
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "生徒の一覧、記録や書類の確認、共同担当者の追加は、各学校のダッシュボードで行います。",
+  "Buzz for new notifications": "新しい通知を音と振動で知らせる",
+  "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "新しい通知が届いたときに短い音、スマートフォンの振動、ポップアップでお知らせします。この端末のみ。",
 }

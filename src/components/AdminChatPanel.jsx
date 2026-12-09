@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check, Reply, Smile } from 'lucide-react'
 
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
@@ -131,7 +132,11 @@ function NewGroupForm({ admins, onCancel, onCreated }) {
 // while the tab is open and the page is visible.
 export default function AdminChatPanel({ onUnreadChange }) {
   const [data, setData] = useState(null) // { rooms, admins, isMain }
-  const [room, setRoom] = useState('team')
+  // ?room= (from a Team chat notification, #1275) opens that room.
+  const [params] = useSearchParams()
+  const linkedRoom = params.get('room')
+  const [room, setRoom] = useState(() => linkedRoom || 'team')
+  useEffect(() => { if (linkedRoom) setRoom(linkedRoom) }, [linkedRoom])
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')

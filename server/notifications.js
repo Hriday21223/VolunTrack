@@ -64,6 +64,10 @@ export const NOTIFICATION_KINDS = new Set([
   // Messages with your school (#1174): a new message for the student, or
   // for the school's admins and co-admins.
   'school_message',
+  // To admins (#1275): Team chat, the owner's OK, an Inbox conversation
+  // handed to you, someone waiting in the help desk, time off, meetings.
+  'admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned',
+  'admin_help_waiting', 'admin_time_off', 'admin_meeting',
 ])
 
 const LIMITS = { title: 200, body: 500, link: 300 }

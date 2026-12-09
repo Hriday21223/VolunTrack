@@ -4404,4 +4404,6 @@ export default {
   "The schools you invited and whether they finished setting up.": "المدارس التي دعوتها وهل أكملت الإعداد.",
   "What each school does itself": "ما تقوم به كل مدرسة بنفسها",
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "قوائم الطلاب ومراجعة الإدخالات والمستندات وإضافة المشرفين المساعدين تتم في لوحة كل مدرسة.",
+  "Buzz for new notifications": "تنبيه بصوت واهتزاز للإشعارات الجديدة",
+  "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "صوت قصير واهتزاز على الهاتف ونافذة منبثقة عند وصول إشعار جديد. على هذا الجهاز فقط.",
 }

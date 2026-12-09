@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell } from 'lucide-react'
+import { Bell, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { cn } from '@/utils/cn.js'
 import { tr, language } from '@/lib/i18n.js'
+import { buzz, freshNotifications } from '@/lib/buzz.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const POLL_MS = 60 * 1000
+// Admins hear about messages sooner, and keep checking in a background tab so
+// the desktop notice can reach them (#1275).
+const ADMIN_POLL_MS = 20 * 1000
+const TOAST_MS = 7000
 const PANEL_MAX = 352 // 22rem
 const GUTTER = 16
 
@@ -50,6 +55,14 @@ const KIND_LABELS = {
   report_rejected: tr('Report sent back'),
   goal_reached: tr('Goal reached'),
   rate_task: tr('Rate an event'),
+  // The admin panel is English only.
+  admin_chat: 'Team chat',
+  admin_ok_request: 'Needs your OK',
+  admin_ok_answer: 'Your request',
+  admin_assigned: 'Inbox',
+  admin_help_waiting: 'Help desk',
+  admin_time_off: 'Time off',
+  admin_meeting: 'Calendar',
 }
 
 const getToken = () => {
@@ -83,7 +96,10 @@ export default function NotificationBell({ className }) {
   // right edge (the header wraps on a phone), so the panel is clamped to the
   // screen with a 16px gutter rather than hung off the bell's right side.
   const [panel, setPanel] = useState({ left: 0, width: PANEL_MAX })
+  const [toast, setToast] = useState(null) // { n, more }
   const rootRef = useRef(null)
+  const userIdRef = useRef(null)
+  userIdRef.current = user?.id || null
 
   const load = useCallback(async () => {
     const token = getToken()
@@ -93,23 +109,47 @@ export default function NotificationBell({ className }) {
       const r = await fetch(`${apiUrl}/notifications`, { headers: { Authorization: `Bearer ${token}` } })
       if (!r.ok) return
       const d = await r.json()
-      setItems(d.notifications || [])
+      const list = d.notifications || []
+      setItems(list)
       setUnread(Number(d.unread) || 0)
       setLoaded(true)
+      if (userIdRef.current) {
+        // A chat you're looking at right now doesn't need to buzz.
+        const here = document.visibilityState === 'visible' ? window.location.pathname + window.location.search : ''
+        const fresh = freshNotifications(userIdRef.current, list).filter((n) => !(n.kind === 'admin_chat' && here === n.link))
+        if (fresh.length) {
+          const n = fresh[0]
+          buzz(n, () => openRef.current?.(n))
+          setToast({ n, more: fresh.length - 1 })
+        }
+      }
     } catch { /* offline or asleep: try again on the next tick */ }
   }, [])
 
+  const isAdmin = user?.role === 'admin'
   useEffect(() => {
     if (!user) return undefined
     load()
-    const tick = () => { if (document.visibilityState === 'visible') load() }
-    const timer = setInterval(tick, POLL_MS)
-    document.addEventListener('visibilitychange', tick)
+    let last = Date.now()
+    const tick = () => {
+      const visible = document.visibilityState === 'visible'
+      const every = isAdmin ? (visible ? ADMIN_POLL_MS : POLL_MS) : POLL_MS
+      if ((visible || isAdmin) && Date.now() - last >= every - 1000) { last = Date.now(); load() }
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') { last = Date.now(); load() } }
+    const timer = setInterval(tick, isAdmin ? ADMIN_POLL_MS : POLL_MS)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       clearInterval(timer)
-      document.removeEventListener('visibilitychange', tick)
+      document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [user, load])
+  }, [user, isAdmin, load])
+
+  useEffect(() => {
+    if (!toast) return undefined
+    const t = setTimeout(() => setToast(null), TOAST_MS)
+    return () => clearTimeout(t)
+  }, [toast])
 
   const place = useCallback(() => {
     const rect = rootRef.current?.getBoundingClientRect()
@@ -155,8 +195,11 @@ export default function NotificationBell({ className }) {
   const openItem = (n) => {
     if (!n.readAt) markRead([n.id])
     setOpen(false)
+    setToast(null)
     if (n.link) navigate(n.link)
   }
+  const openRef = useRef(null)
+  openRef.current = openItem
 
   if (!user || !hasToken) return null
 
@@ -229,6 +272,25 @@ export default function NotificationBell({ className }) {
               </ul>
             )}
           </div>
+        </div>
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          data-testid="buzz-toast"
+          className="fixed z-[60] right-4 left-4 sm:left-auto sm:w-96 bottom-24 md:bottom-6 rounded-2xl border border-brand-500/40 bg-[#0b1a22] shadow-2xl text-earth-100 flex items-start gap-3 p-4"
+        >
+          <Bell className="w-5 h-5 mt-0.5 shrink-0 text-brand-300" aria-hidden="true" />
+          <button type="button" onClick={() => openItem(toast.n)} className="min-w-0 flex-1 text-left">
+            <span className="block text-xs font-medium text-earth-400">{KIND_LABELS[toast.n.kind] || tr('Update')}</span>
+            <span className="block text-sm font-semibold text-white">{toast.n.title}</span>
+            {toast.n.body && <span className="block text-xs text-earth-300 line-clamp-2">{toast.n.body}</span>}
+            {toast.more > 0 && <span className="block text-xs text-brand-300 mt-1">{tr('and {n} more', { n: toast.more })}</span>}
+          </button>
+          <button type="button" onClick={() => setToast(null)} className="p-1 -m-1 rounded text-earth-400 hover:text-white" aria-label={tr('Close')}>
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
     </div>

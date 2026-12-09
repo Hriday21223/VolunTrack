@@ -4404,4 +4404,6 @@ export default {
   "The schools you invited and whether they finished setting up.": "As escolas que você convidou e se já terminaram a configuração.",
   "What each school does itself": "O que cada escola faz por conta própria",
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "Listas de alunos, revisão de registros e documentos e adicionar coorientadores acontecem no painel de cada escola.",
+  "Buzz for new notifications": "Avisar com som e vibração",
+  "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "Um som curto, uma vibração no celular e um aviso na tela quando chega uma notificação nova. Só neste dispositivo.",
 }

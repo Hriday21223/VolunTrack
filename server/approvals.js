@@ -3,6 +3,7 @@ import { query } from './db.js'
 import { uid } from './ids.js'
 import { adminAccess, emailMainAdmin } from './adminPermissions.js'
 import { escapeHtml } from './html.js'
+import { notifyMainAdmin, notifyAdmins } from './adminNotify.js'
 import validator from 'validator'
 import { readCouponRequest } from './coupons.js'
 import { loadMergeUser, mergeProblem } from './accountMerge.js'
@@ -332,6 +333,9 @@ export function requireOwnerOk(kind) {
           [id, kind, req.method, path, JSON.stringify(req.body ?? {}), key, description, reason, req.auth.sub],
         )
         tellOwner(req.auth.sub, risky.label, description)
+        query('SELECT name FROM users WHERE id = $1', [req.auth.sub]).then(({ rows: [u] }) => notifyMainAdmin({
+          kind: 'admin_ok_request', title: `${u?.name || 'A co-admin'} needs your OK`, body: description, link: '/admin/today',
+        }, req.auth.sub)).catch(() => {})
       }
       return res.status(202).json({
         approvalNeeded: true,
@@ -352,7 +356,7 @@ async function runApproved(req, res, next, approvalId) {
   const { rows: [a] } = await query(
     `UPDATE admin_approvals SET status = 'running', decided_by = $2, decided_at = now()
       WHERE id = $1 AND status = 'pending' AND expires_at > now() AND method = $3 AND path = $4 AND body_key = $5
-      RETURNING id`,
+      RETURNING id, requested_by, description`,
     [String(approvalId), req.auth.sub, req.method, pathOf(req), bodyKey(req.body)],
   )
   if (!a) return res.status(409).json({ error: 'That request was already handled, has expired, or doesn’t match.' })
@@ -362,6 +366,9 @@ async function runApproved(req, res, next, approvalId) {
       `UPDATE admin_approvals SET status = $2, result = $3 WHERE id = $1`,
       [a.id, ok ? 'approved' : 'pending', ok ? null : `The action failed (${res.statusCode}); try again or decline it.`],
     ).catch((e) => console.error('approval finish failed:', e.message))
+    if (ok && a.requested_by !== req.auth.sub) {
+      notifyAdmins([a.requested_by], { kind: 'admin_ok_answer', title: 'The main admin said yes', body: a.description, link: '/admin/today' })
+    }
   })
   return next()
 }
