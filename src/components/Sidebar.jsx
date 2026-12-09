@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus } from 'lucide-react'
 import { schoolLock } from '@/lib/schoolLock.js'
 import { NavLink, Link, useLocation } from 'react-router-dom'
@@ -7,6 +8,7 @@ import { tr } from '@/lib/i18n.js'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import { OPERATOR_NAME } from '@/lib/business.js'
 import { useWhatsNewDot } from '@/hooks/useWhatsNewDot.js'
+import { visibleGroups, groupBadge, useAdminNav, loadAdminTabs } from '@/lib/adminNav.js'
 
 // The sections of the school and organization dashboards, each its own menu
 // entry like a student's pages. The address picks the tab (dashboardTabs.js);
@@ -31,8 +33,16 @@ const ORG_SECTIONS = [
 ]
 
 // A locked school sees only the payment screen, so it keeps the single entry.
-function menuFor(user, role) {
+// An admin's single Admin entry becomes its tab groups (adminNav.js).
+function menuFor(user, role, adminNav) {
   const items = ROLE_ITEMS[role] || ROLE_ITEMS.student
+  if (role === 'admin') {
+    const groups = visibleGroups(adminNav.tabs).map((g) => ({
+      to: `/admin/${g.tabs[0].id}`, label: g.label, icon: g.icon, tour: `nav-admin-${g.id}`,
+      adminTabs: g.tabs.map((t) => t.id), badge: groupBadge(g, adminNav.badges),
+    }))
+    return [...groups, ...items.filter((i) => i.to !== '/admin')]
+  }
   if (role === 'org') return [...ORG_SECTIONS, ...items.filter((i) => i.to !== ORG_BASE)]
   if (role !== 'school' && role !== 'school_staff') return items
   const locked = Boolean(schoolLock(user))
@@ -147,8 +157,11 @@ export default function Sidebar() {
   const { user } = useAuth()
   const unseen = useWhatsNewDot()
   const role = user?.role || 'student'
-  const items = menuFor(user, role)
+  const adminNav = useAdminNav()
+  useEffect(() => { if (role === 'admin') loadAdminTabs() }, [role])
+  const items = menuFor(user, role, adminNav)
   const { pathname } = useLocation()
+  const adminTab = pathname.startsWith('/admin') ? (pathname.split('/')[2] || 'inbox') : null
 
   return (
     <aside className="hidden md:flex md:flex-col w-72 shrink-0 border-r border-earth-900/80 bg-[#06141a] text-earth-200 sticky top-[var(--test-banner,0px)] h-[calc(100vh-var(--test-banner,0px))]">
@@ -164,7 +177,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="px-4 py-3 flex-1 space-y-1">
-        {items.map(({ to, label, icon: Icon, section, home, tour }) => (
+        {items.map(({ to, label, icon: Icon, section, home, tour, adminTabs, badge }) => (
           <NavLink
             key={to}
             to={to}
@@ -173,7 +186,7 @@ export default function Sidebar() {
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition',
-                (section ? (home && pathname === to) || pathname.startsWith(section) : isActive)
+                (adminTabs ? adminTabs.includes(adminTab) : section ? (home && pathname === to) || pathname.startsWith(section) : isActive)
                   ? 'bg-brand-700/10 text-white shadow-sm shadow-brand-500/10'
                   : 'text-earth-300 hover:bg-white/5 hover:text-white',
               )
@@ -181,6 +194,7 @@ export default function Sidebar() {
           >
             <Icon className="w-4 h-4" />
             {tr(label)}
+            {badge > 0 && !adminTabs?.includes(adminTab) && <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[0.625rem] font-bold flex items-center justify-center">{badge > 9 ? '9+' : badge}</span>}
             {to === '/whats-new' && unseen && <span className="ml-auto w-2 h-2 rounded-full bg-brand-400" aria-label={tr('New')} />}
           </NavLink>
         ))}

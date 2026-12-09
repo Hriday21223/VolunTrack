@@ -1,0 +1,74 @@
+import { useSyncExternalStore } from 'react'
+import {
+  Search, MessageSquare, MessagesSquare, CalendarClock, LifeBuoy, School, Building2, Users, UserPlus,
+  Calendar, Star, Bug, Flag, Wrench, AlertTriangle, Terminal, Compass,
+} from 'lucide-react'
+
+// The admin tabs in five groups (Dec 8). On a computer the groups are side-menu
+// entries (Sidebar.jsx) and the page shows the open group's tabs; on a phone
+// the page shows both rows. A new admin tab goes in one group here.
+export const ADMIN_TAB_GROUPS = [
+  { id: 'work', label: 'Work', icon: MessageSquare, tabs: [
+    { id: 'search', label: 'Search', icon: Search, title: 'Search (press /)' },
+    { id: 'inbox', label: 'Inbox', icon: MessageSquare, tour: 'admin-inbox' },
+    { id: 'chat', label: 'Team chat', icon: MessagesSquare },
+    { id: 'calendar', label: 'Calendar', icon: CalendarClock },
+    { id: 'helpdesk', label: 'Help desk', icon: LifeBuoy },
+  ] },
+  { id: 'customers', label: 'Customers', icon: School, tabs: [
+    { id: 'schools', label: 'Schools', icon: School, tour: 'admin-schools' },
+    { id: 'organizations', label: 'Organizations', icon: Building2 },
+    { id: 'users', label: 'Users', icon: Users },
+    { id: 'invites', label: 'Invites', icon: UserPlus, tour: 'admin-invites' },
+  ] },
+  { id: 'events', label: 'Events', icon: Calendar, tabs: [
+    { id: 'events', label: 'Events', icon: Calendar },
+    { id: 'orgevents', label: 'Org events', icon: Building2 },
+  ] },
+  { id: 'feedback', label: 'Feedback', icon: Star, tabs: [
+    { id: 'feedback', label: 'Bugs & requests', icon: Bug },
+    { id: 'reviews', label: 'Reviews', icon: Star },
+    { id: 'reports', label: 'Reports', icon: Flag },
+  ] },
+  { id: 'system', label: 'System', icon: Wrench, tabs: [
+    { id: 'incidents', label: 'Incidents', icon: AlertTriangle, tour: 'admin-incidents' },
+    { id: 'settings', label: 'Site settings', icon: Wrench },
+    { id: 'api', label: 'API', icon: Terminal },
+    { id: 'blueprint', label: 'Blueprint', icon: Compass },
+  ] },
+]
+
+// The groups this admin can use (`tabs` from /admin/team/me; null = all yet).
+export function visibleGroups(tabs) {
+  return ADMIN_TAB_GROUPS
+    .map((g) => ({ ...g, tabs: g.tabs.filter((t) => !tabs || tabs.includes(t.id)) }))
+    .filter((g) => g.tabs.length > 0)
+}
+
+export const groupBadge = (g, badges) => g.tabs.reduce((n, t) => n + (badges?.[t.id] || 0), 0)
+
+// What the admin page knows (allowed tabs, red badges), shared with the side
+// menu. Kept in memory only.
+let state = { tabs: null, badges: {} }
+const listeners = new Set()
+export function setAdminNav(next) {
+  const merged = { ...state, ...next }
+  if (JSON.stringify(merged) === JSON.stringify(state)) return
+  state = merged
+  listeners.forEach((l) => l())
+}
+const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l) }
+export const useAdminNav = () => useSyncExternalStore(subscribe, () => state)
+
+// The side menu can open before the admin page has loaded this admin's tabs
+// (e.g. straight to Settings), so it asks once itself.
+let asked = false
+export function loadAdminTabs() {
+  if (asked || state.tabs) return
+  asked = true
+  const token = localStorage.getItem('voluntrack:auth_token')
+  if (!token) return
+  fetch(`${import.meta.env.VITE_API_URL || '/api'}/admin/team/me`, { headers: { Authorization: `Bearer ${token}` } })
+    .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.tabs) setAdminNav({ tabs: d.tabs }) })
+    .catch(() => {}).finally(() => { if (!state.tabs) asked = false })
+}
