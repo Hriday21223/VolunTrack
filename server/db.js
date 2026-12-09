@@ -1752,6 +1752,34 @@ export async function initSchema() {
   // Fee lines and tax (#968): { priceTotal, fees: [{ label, amount }], taxPercent,
   // taxAmount }. NULL on an invoice with neither; amount stays the total owed.
   try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS charges JSONB`) } catch {}
+  // Invoice reminders (#1269): each one sent, noted on the invoice; off per customer.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS invoice_reminders (
+        invoice_id TEXT NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+        stage TEXT NOT NULL CHECK (stage IN ('before', 'due', 'after')),
+        sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        sent_to TEXT,
+        status TEXT NOT NULL DEFAULT 'sending',
+        PRIMARY KEY (invoice_id, stage)
+      )`)
+  } catch {}
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // Bulk email to chosen schools and organizations (#1272): one email each.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_bulk_emails (
+        id TEXT PRIMARY KEY,
+        subject TEXT NOT NULL,
+        message TEXT NOT NULL,
+        sent_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        total INT NOT NULL DEFAULT 0,
+        sent INT NOT NULL DEFAULT 0,
+        failed INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`)
+  } catch {}
 
   // Referral programme (see server/routes/referral.js). Every school/org gets a
   // shareable code; a new customer that quotes one creates a `referrals` row.

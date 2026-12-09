@@ -54,7 +54,7 @@ import logsRoutes from './server/routes/logs.js'
 import parentRoutes from './server/routes/parent.js'
 import contactRoutes, { handleInboundWebhook } from './server/routes/contact.js'
 import reviewsRoutes from './server/routes/reviews.js'
-import invoicesRoutes, { handleStripeWebhook } from './server/routes/invoices.js'
+import invoicesRoutes, { handleStripeWebhook, startInvoiceReminders } from './server/routes/invoices.js'
 import couponsRoutes from './server/routes/coupons.js'
 import settingsRoutes from './server/routes/settings.js'
 import statusRoutes, { handleGithubWebhook } from './server/routes/status.js'
@@ -1066,6 +1066,8 @@ async function start() {
     startMeetingReminders()
     // Help desk roster (#1268): shift reminders and no-cover warnings, every minute.
     startRosterReminders()
+    // Invoice reminders (#1269): 3 days before, on the day, 7 days after; hourly (and daily from Actions).
+    startInvoiceReminders()
     // Free-trial reminders and endings missed while the server slept (#892, #894); the hourly run is
     // .github/workflows/end-trials.yml.
     if (hasDatabase()) runTrialJob().catch((e) => console.error('end trials at start failed:', e.message))
