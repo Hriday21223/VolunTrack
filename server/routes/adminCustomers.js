@@ -5,6 +5,9 @@ import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
+import { sendEmail, emailFooterHtml } from '../email.js'
+import { escapeHtml } from '../html.js'
+import { readBulkEmail, bulkRecipients, fillName } from '../invoiceReminders.js'
 import { readNote, readCustomerInfo, CUSTOMER_KINDS, TASK_SELECT, TODAY_SQL, taskJson, STAGE_LABEL } from '../adminTasks.js'
 
 // Notes, follow-ups and stage for schools and organizations (#1266): the
@@ -24,6 +27,70 @@ async function customer(kind, id) {
   const { rows: [r] } = await query(`SELECT id, name, invoice_reminders_off FROM ${TABLE[kind]} WHERE id = $1`, [String(id)])
   return r || null
 }
+
+// ---- Bulk email (#1272) ----
+// POST /api/admin/customers/bulk-email { targets: ["school:<id>", …], subject, message, dryRun? }
+// Each customer gets their own email (never a shared thread, which would show
+// the customer list). dryRun answers who'd get it and the first one's email,
+// for the preview; a send answers at once and emails five at a time after.
+const bulkHtml = (name, message) => `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>${emailFooterHtml()}`
+
+router.post('/bulk-email', ...admin, async (req, res) => {
+  const b = readBulkEmail(req.body)
+  if (b.error) return res.status(400).json({ error: b.error })
+  try {
+    const found = []
+    for (const kind of ['school', 'organization']) {
+      const ids = b.targets.filter((t) => t.kind === kind).map((t) => t.id)
+      if (!ids.length) continue
+      const { rows } = await query(`SELECT id, name, contact_email FROM ${TABLE[kind]} WHERE id = ANY($1::text[])`, [ids])
+      for (const r of rows) found.push({ kind, id: r.id, name: r.name, email: r.contact_email })
+    }
+    const order = new Map(b.targets.map((t, i) => [`${t.kind}:${t.id}`, i]))
+    found.sort((x, y) => order.get(`${x.kind}:${x.id}`) - order.get(`${y.kind}:${y.id}`))
+    const { recipients, skipped } = bulkRecipients(found)
+    if (req.body?.dryRun === true) {
+      const first = recipients[0]
+      return res.json({
+        recipients, skipped,
+        email: first ? { to: first.email, subject: fillName(b.subject, first.name), html: bulkHtml(first.name, fillName(b.message, first.name)), note: `This is ${first.name}’s copy. ${recipients.length} ${recipients.length === 1 ? 'customer gets' : 'customers each get'} their own email.` } : null,
+      })
+    }
+    if (!recipients.length) return res.status(400).json({ error: 'None of them has a contact email.' })
+    const id = uid('bulk')
+    await query('INSERT INTO admin_bulk_emails (id, subject, message, sent_by, total) VALUES ($1, $2, $3, $4, $5)', [id, b.subject, b.message, req.auth.sub, recipients.length])
+    res.status(202).json({ id, total: recipients.length, skipped })
+    const sendOne = async (r) => {
+      let ok
+      if (/@test\.com$/i.test(r.email)) { console.log(`[bulk email] "${fillName(b.subject, r.name)}" -> ${r.email} (test address, not emailed)`); ok = true } else {
+        ok = (await sendEmail({ to: r.email, subject: fillName(b.subject, r.name), html: bulkHtml(r.name, fillName(b.message, r.name)) }).catch(() => ({ sent: false }))).sent
+      }
+      await query(`UPDATE admin_bulk_emails SET ${ok ? 'sent = sent + 1' : 'failed = failed + 1'} WHERE id = $1`, [id])
+      if (ok) {
+        await query('INSERT INTO admin_customer_notes (id, kind, entity_id, author_id, body) VALUES ($1, $2, $3, $4, $5)',
+          [uid('cnote'), r.kind, r.id, req.auth.sub, `Bulk email sent: “${fillName(b.subject, r.name)}”`]).catch(() => {})
+      }
+    }
+    for (let i = 0; i < recipients.length; i += 5) await Promise.all(recipients.slice(i, i + 5).map(sendOne))
+  } catch (error) {
+    console.error('bulk email failed:', error.message)
+    if (!res.headersSent) res.status(500).json({ error: 'Could not send the emails.' })
+  }
+})
+
+// GET /api/admin/customers/bulk-emails — the last 20 sends, with progress.
+router.get('/bulk-emails', ...admin, async (_req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT b.id, b.subject, b.total, b.sent, b.failed, b.created_at, u.name AS by FROM admin_bulk_emails b
+         LEFT JOIN users u ON u.id = b.sent_by ORDER BY b.created_at DESC LIMIT 20`,
+    )
+    return res.json({ sends: rows.map((r) => ({ id: r.id, subject: r.subject, total: r.total, sent: r.sent, failed: r.failed, at: r.created_at, by: r.by })) })
+  } catch (error) {
+    console.error('bulk emails list failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the sends.' })
+  }
+})
 
 // GET /api/admin/customers/summary — stage, last contact and the next
 // follow-up for every school and organization that has any, for the cards.

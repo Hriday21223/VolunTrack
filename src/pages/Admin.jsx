@@ -43,6 +43,7 @@ import AdminTodayPanel from '@/components/AdminTodayPanel.jsx'
 import AdminPayPanel from '@/components/AdminPayPanel.jsx'
 import AdminTasksPanel from '@/components/AdminTasksPanel.jsx'
 import { CrmBadge, CrmButton, CrmDialog } from '@/components/CustomerCrm.jsx'
+import BulkEmailDialog, { BulkEmailBar } from '@/components/BulkEmailDialog.jsx'
 import { ADMIN_TAB_GROUPS, groupBadge, setAdminNav } from '@/lib/adminNav.js'
 import SavedReplies from '@/components/SavedReplies.jsx'
 import AdminDesk from '@/components/AdminDesk.jsx'
@@ -499,6 +500,12 @@ export default function Admin() {
   const [couponsFor, setCouponsFor] = useState(null)
   // { kind, id } whose notes / follow-ups / stage dialog is open (#1266).
   const [crmFor, setCrmFor] = useState(null)
+  // Schools and organizations ticked for a bulk email (#1272): [{ kind, id, name }].
+  const [bulkPicked, setBulkPicked] = useState([])
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const isPicked = (kind, id) => bulkPicked.some((p) => p.kind === kind && p.id === id)
+  const togglePick = (kind, e) => setBulkPicked((list) => (list.some((p) => p.kind === kind && p.id === e.id) ? list.filter((p) => !(p.kind === kind && p.id === e.id)) : [...list, { kind, id: e.id, name: e.name }]))
+  const pickAll = (kind, list) => setBulkPicked((cur) => [...cur, ...list.filter((e) => !cur.some((p) => p.kind === kind && p.id === e.id)).map((e) => ({ kind, id: e.id, name: e.name }))])
   // A referral credit this customer has earned, chosen instead of the join
   // offer — the server rejects both on one invoice.
   const [selectedCreditId, setSelectedCreditId] = useState('')
@@ -1990,10 +1997,15 @@ export default function Admin() {
             {customerSearch.trim() && schools.filter(matchesCustomerSearch).length === 0 && (
               <p className="text-sm text-earth-500 text-center py-8">No schools match “{customerSearch.trim()}”.</p>
             )}
+            <div className="flex items-center justify-end">
+              <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('school', schools.filter(matchesCustomerSearch))} data-testid="bulk-pick-all">Pick all {schools.filter(matchesCustomerSearch).length} shown for an email</button>
+            </div>
+            <BulkEmailBar picked={bulkPicked} onOpen={() => setBulkOpen(true)} onClear={() => setBulkPicked([])} />
             {schools.filter(matchesCustomerSearch).map((s) => (
               <Card key={s.id} padded={false} className="p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <input type="checkbox" className="shrink-0" checked={isPicked('school', s.id)} onChange={() => togglePick('school', s)} aria-label={`Pick ${s.name} for an email`} data-testid="bulk-pick" />
                     <School className="w-8 h-8 text-brand-600 shrink-0" />
                     <div className="min-w-0">
                       <p className="font-medium text-sm">{s.name}</p>
@@ -2217,10 +2229,15 @@ export default function Admin() {
             {customerSearch.trim() && organizations.filter(matchesCustomerSearch).length === 0 && (
               <p className="text-sm text-earth-500 text-center py-8">No organizations match “{customerSearch.trim()}”.</p>
             )}
+            <div className="flex items-center justify-end">
+              <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('organization', organizations.filter(matchesCustomerSearch))}>Pick all {organizations.filter(matchesCustomerSearch).length} shown for an email</button>
+            </div>
+            <BulkEmailBar picked={bulkPicked} onOpen={() => setBulkOpen(true)} onClear={() => setBulkPicked([])} />
             {organizations.filter(matchesCustomerSearch).map((org) => (
               <Card key={org.id} padded={false} className="p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <input type="checkbox" className="shrink-0" checked={isPicked('organization', org.id)} onChange={() => togglePick('organization', org)} aria-label={`Pick ${org.name} for an email`} data-testid="bulk-pick" />
                     <Building2 className="w-8 h-8 text-brand-600 shrink-0" />
                     <div className="min-w-0">
                       <p className="font-medium text-sm">{org.name}</p>
@@ -3573,6 +3590,7 @@ export default function Admin() {
         </div>
       )}
 
+      {bulkOpen && <BulkEmailDialog picked={bulkPicked} onClose={(sent) => { setBulkOpen(false); if (sent) setBulkPicked([]) }} />}
       {crmFor && <CrmDialog kind={crmFor.kind} id={crmFor.id} onClose={() => { setCrmFor(null); if (searchParams.get('crm')) { const n = new URLSearchParams(searchParams); n.delete('crm'); setSearchParams(n, { replace: true }) } }} />}
       {couponsFor && <CouponsDialog entityType={couponsFor.entityType} entity={couponsFor.entity} onClose={() => setCouponsFor(null)} />}
 

@@ -1,0 +1,53 @@
+name: Invoice reminders
+
+# Once a day: emails unpaid invoices' reminders (3 days before the due date,
+# on the day, and 7 days after; #1269). The backend does the work, claims
+# each reminder on the invoice before sending (so a repeated run sends
+# nothing twice) and answers counts only. The backend also runs it hourly
+# while awake.
+#
+# Setup: repo secret CRON_SECRET (matching the backend's env var) and repo
+# variable PUBLIC_BACKEND_URL.
+
+on:
+  schedule:
+    # ~15:00 UTC (~9:00 US Central).
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Count the reminders due instead of emailing them
+        type: boolean
+        default: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the invoice reminders endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BACKEND_URL: ${{ vars.PUBLIC_BACKEND_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || false }}
+        run: |
+          set -uo pipefail
+          url="$BACKEND_URL/api/invoices/internal/reminders"
+          body="$(mktemp)"
+          attempt=1
+          while :; do
+            code=$(curl -sS -X POST --connect-timeout 30 --max-time 300 \
+              -o "$body" -w '%{http_code}' \
+              -H "x-cron-key: $CRON_SECRET" -H 'content-type: application/json' \
+              -d "{\"dryRun\": $DRY_RUN }" "$url") || code=000
+            echo "HTTP $code"; cat "$body"; echo
+            # 503 + maintenance: the database is down or MAINTENANCE_MODE is on
+            # (#1061). Skip this run quietly instead of failing and emailing.
+            if [ "$code" = 503 ] && grep -q '"maintenance":true' "$body"; then echo "::warning::VolunTrack is down for maintenance; skipped this run."; exit 0; fi
+            case "$code" in
+              2??) exit 0 ;;
+              000) : ;;
+              *) echo "::error::unexpected HTTP $code from the invoice reminders endpoint."; exit 1 ;;
+            esac
+            if [ "$attempt" -ge 3 ]; then echo "::error::backend unreachable after $attempt attempts."; exit 1; fi
+            attempt=$((attempt + 1)); sleep 30
+          done

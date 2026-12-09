@@ -33,3 +33,48 @@ export function reminderIntro(stage, dueText) {
   if (stage === 'due') return `This invoice is due today (${dueText}).`
   return `This invoice was due on ${dueText} and we haven’t recorded a payment yet. If you’ve already paid, thank you, and please reply from your dashboard so we can match it.`
 }
+
+// ---- Bulk email (#1272) ----
+
+export const BULK_MAX = 200
+export const BULK_SUBJECT_MAX = 150
+export const BULK_MESSAGE_MAX = 5000
+
+/** { subject, message, targets: [{ kind, id }] } from a request, or { error }. */
+export function readBulkEmail(body) {
+  const subject = String(body?.subject || '').replace(/\s+/g, ' ').trim()
+  const message = String(body?.message || '').replace(/\r\n/g, '\n').trim()
+  if (!subject) return { error: 'Write a subject.' }
+  if (subject.length > BULK_SUBJECT_MAX) return { error: `Keep the subject under ${BULK_SUBJECT_MAX} characters.` }
+  if (!message) return { error: 'Write the message.' }
+  if (message.length > BULK_MESSAGE_MAX) return { error: `Keep the message under ${BULK_MESSAGE_MAX} characters.` }
+  const raw = Array.isArray(body?.targets) ? body.targets : []
+  const seen = new Set()
+  const targets = []
+  for (const t of raw) {
+    const [kind, ...rest] = String(t).split(':')
+    const id = rest.join(':')
+    if (!['school', 'organization'].includes(kind) || !id || seen.has(`${kind}:${id}`)) continue
+    seen.add(`${kind}:${id}`)
+    targets.push({ kind, id })
+  }
+  if (!targets.length) return { error: 'Pick at least one school or organization.' }
+  if (targets.length > BULK_MAX) return { error: `Pick up to ${BULK_MAX} at a time.` }
+  return { subject, message, targets }
+}
+
+/** {name} in the subject or message becomes the customer's name. */
+export const fillName = (text, name) => String(text).replace(/\{name\}/g, name || 'there')
+
+/** One address per person: the first customer with an address keeps it. */
+export function bulkRecipients(customers) {
+  const out = []; const skipped = []; const seen = new Set()
+  for (const c of customers) {
+    const email = String(c.email || '').trim().toLowerCase()
+    if (!email) { skipped.push({ ...c, reason: 'No contact email' }); continue }
+    if (seen.has(email)) { skipped.push({ ...c, reason: 'Same email as another one picked' }); continue }
+    seen.add(email)
+    out.push({ ...c, email })
+  }
+  return { recipients: out, skipped }
+}

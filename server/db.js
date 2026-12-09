@@ -1766,6 +1766,20 @@ export async function initSchema() {
   } catch {}
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // Bulk email to chosen schools and organizations (#1272): one email each.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_bulk_emails (
+        id TEXT PRIMARY KEY,
+        subject TEXT NOT NULL,
+        message TEXT NOT NULL,
+        sent_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        total INT NOT NULL DEFAULT 0,
+        sent INT NOT NULL DEFAULT 0,
+        failed INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`)
+  } catch {}
 
   // Referral programme (see server/routes/referral.js). Every school/org gets a
   // shareable code; a new customer that quotes one creates a `referrals` row.
