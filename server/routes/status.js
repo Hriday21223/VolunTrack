@@ -84,7 +84,7 @@ async function notifyIncident({ service, detail, source, skipAdmin = false, publ
 
   const admin = skipAdmin ? null : notifyRecipient()
   if (admin) {
-    const privateNote = published ? '' : `<p><strong>It's private:</strong> only admins can see it. If people should know, make it public in <a href="${frontendUrl()}/admin/incidents">Admin → Incidents</a>; that also emails the status subscribers.</p>`
+    const privateNote = published ? '' : `<p><strong>It's private:</strong> only admins can see it. If people should know, make it public in <a href="${frontendUrl()}/admin/incidents">System → Incidents</a>; that also emails the status subscribers.</p>`
     sendEmail({ to: admin, subject: `VolunTrack incident${published ? '' : ' (private)'}: ${service}`, html: bodyHtml + privateNote }).catch(() => {})
   }
 
@@ -444,7 +444,7 @@ async function alertLiveChecks({ broken, fixed, runUrl, summary }) {
       + (summary ? `<p><strong>What probably happened</strong> (written by AI — check before acting):<br>${escapeHtml(summary)}</p>` : '')
     : '')
     + (fixed.length > 0 ? `<p>Passing again:</p>${list(fixed)}` : '')
-    + `<p><a href="${frontendUrl()}/admin/incidents">Open Admin → Incidents</a>${runUrl ? ` · <a href="${escapeHtml(runUrl)}">GitHub run</a>` : ''}</p>`
+    + `<p><a href="${frontendUrl()}/admin/incidents">Open System → Incidents</a>${runUrl ? ` · <a href="${escapeHtml(runUrl)}">GitHub run</a>` : ''}</p>`
   await sendEmail({ to: admin, subject, html })
 }
 

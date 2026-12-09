@@ -361,7 +361,7 @@ router.post('/email/test', emailTestLimiter, requireDb, requireAuth('admin'), as
   const result = await sendEmail({
     to,
     subject: 'VolunTrack test email',
-    html: '<p>This is a test from Admin → Settings. If you can read it, email is working.</p>',
+    html: '<p>This is a test from System → Site settings. If you can read it, email is working.</p>',
   })
   await refreshEmailHealth()
   return res.json({ sent: result.sent, error: result.sent ? null : (result.error || 'No email provider is configured.'), to, ...emailSettingsResponse() })

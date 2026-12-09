@@ -248,7 +248,7 @@ function TeamPay() {
         <Stat label={`Earned ${RANGES.find(([k]) => k === range)[1].toLowerCase()} (${dayText(d.from)} – ${dayText(d.to)})`} value={money(totalEarned)} testid="team-earned" />
         <Stat label="You owe now" value={money(totalOwed)} testid="team-owed" />
       </div>
-      {d.people.length === 0 ? <p className="text-sm text-earth-500">No co-admins yet. Invite one in Users → Admin team.</p> : (
+      {d.people.length === 0 ? <p className="text-sm text-earth-500">No co-admins yet. Invite one in Customers → Users → Admin team.</p> : (
         <ul className="divide-y divide-earth-200 dark:divide-earth-800 rounded-xl border border-earth-200 dark:border-earth-700" data-testid="team-pay">
           {d.people.map((p) => (
             <li key={p.id}>

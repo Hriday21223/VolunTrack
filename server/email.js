@@ -605,7 +605,7 @@ export async function sendAdminAppErrorsEmail({ errors, total }) {
     html: `<p>These errors happened in people's browsers or the app since the last note. Nobody's name or email is in them.</p>
 <table style="border-collapse:collapse;font-size:14px">${rows}</table>
 ${more}
-<p><a href="${appLink()}/admin/incidents">Open Admin → Incidents</a> to see the details, and clear an error there once it's fixed.</p>`,
+<p><a href="${appLink()}/admin/incidents">Open System → Incidents</a> to see the details, and clear an error there once it's fixed.</p>`,
   })
 }
 

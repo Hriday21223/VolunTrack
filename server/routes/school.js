@@ -205,7 +205,7 @@ async function checkClubDomain(email) {
     await sendEmail({
       to,
       subject: `${rows.length} free clubs from @${domain}`,
-      html: `<p>${rows.length} free clubs have now been started with <strong>@${escapeHtml(domain)}</strong> addresses. That is often one school splitting into clubs to stay on the free plan, and a good moment to offer them the school plan.</p><ul>${list}</ul><p>You can see them in Admin → Schools.</p>`,
+      html: `<p>${rows.length} free clubs have now been started with <strong>@${escapeHtml(domain)}</strong> addresses. That is often one school splitting into clubs to stay on the free plan, and a good moment to offer them the school plan.</p><ul>${list}</ul><p>You can see them in Customers → Schools.</p>`,
     })
   } catch (error) {
     console.error('club domain check failed:', error.message)
