@@ -4407,4 +4407,7 @@ export default {
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "学生名单、审核记录和文件、添加协同指导老师，都在各校自己的面板上进行。",
   "Buzz for new notifications": "新通知时提醒",
   "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "收到新通知时播放简短提示音、手机振动并弹出提示。仅限此设备。",
+  "Clear all": "全部清除",
+  "Clear this notification": "清除此通知",
+  "Clear every notification? This can’t be undone.": "清除所有通知？此操作无法撤销。",
 }

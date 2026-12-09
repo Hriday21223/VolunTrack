@@ -4406,4 +4406,7 @@ export default {
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "छात्र सूचियाँ, प्रविष्टियों और दस्तावेज़ों की समीक्षा, और सह-सलाहकार जोड़ना हर स्कूल के अपने डैशबोर्ड पर होता है।",
   "Buzz for new notifications": "नई सूचना पर आवाज़ और कंपन",
   "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "नई सूचना आने पर एक छोटी आवाज़, फ़ोन पर कंपन और एक पॉप-अप। सिर्फ़ इस डिवाइस पर।",
+  "Clear all": "सब हटाएँ",
+  "Clear this notification": "यह सूचना हटाएँ",
+  "Clear every notification? This can’t be undone.": "सभी सूचनाएँ हटाएँ? इसे वापस नहीं किया जा सकता।",
 }

@@ -4406,4 +4406,7 @@ export default {
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "Списки учеников, проверка записей и документов и добавление со-кураторов — на панели каждой школы.",
   "Buzz for new notifications": "Звук и вибрация для новых уведомлений",
   "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "Короткий звук, вибрация на телефоне и всплывающее окно, когда приходит новое уведомление. Только на этом устройстве.",
+  "Clear all": "Очистить всё",
+  "Clear this notification": "Удалить это уведомление",
+  "Clear every notification? This can’t be undone.": "Удалить все уведомления? Это нельзя отменить.",
 }
