@@ -4405,4 +4405,6 @@ export default {
   "The schools you invited and whether they finished setting up.": "Các trường bạn đã mời và họ đã thiết lập xong chưa.",
   "What each school does itself": "Những việc mỗi trường tự làm",
   "Student lists, reviewing entries and documents, and adding co-advisers happen on each school's own dashboard.": "Danh sách học sinh, việc xem xét mục ghi và tài liệu, và thêm đồng cố vấn diễn ra trên bảng điều khiển riêng của từng trường.",
+  "Buzz for new notifications": "Báo bằng âm thanh và rung",
+  "A short sound, a vibration on phones and a pop-up when a new notification comes in. Only on this device.": "Một tiếng chuông ngắn, rung trên điện thoại và một thông báo bật lên khi có thông báo mới. Chỉ trên thiết bị này.",
 }

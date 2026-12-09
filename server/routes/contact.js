@@ -10,6 +10,7 @@ import { escapeHtml } from '../html.js'
 import { requestLang } from '../emailStrings.js'
 import { createFeedbackIssue, setFeedbackIssueState, hasIssueFiling } from '../github.js'
 import { requireOwnerOk } from '../approvals.js'
+import { notifyAdmins } from '../adminNotify.js'
 
 const router = express.Router()
 
@@ -240,6 +241,15 @@ router.put('/admin/threads/:id/state', limiter, requireDb, requireAuth('admin'),
        RETURNING assigned_to, status, updated_at`,
       [threadId, assignee, setStatus ? body.status : null, req.auth.sub, setAssign],
     )
+    if (assignee && assignee !== req.auth.sub) {
+      query(
+        `SELECT (SELECT name FROM users WHERE id = $2) AS who,
+                (SELECT COALESCE(NULLIF(subject, ''), name) FROM contact_messages WHERE thread_id = $1 ORDER BY created_at LIMIT 1) AS about`,
+        [threadId, req.auth.sub],
+      ).then(({ rows: [r] }) => notifyAdmins([assignee], {
+        kind: 'admin_assigned', title: `${r?.who || 'An admin'} gave you an Inbox conversation`, body: r?.about || '', link: `/admin/inbox?thread=${encodeURIComponent(threadId)}`,
+      })).catch(() => {})
+    }
     return res.json({ assignedTo: st.assigned_to, status: st.status, updatedAt: st.updated_at })
   } catch (error) {
     console.error('thread state failed:', error.message)

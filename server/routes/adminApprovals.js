@@ -6,6 +6,7 @@ import { perPersonKey } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { listApprovals, ownerOkChoices, saveOwnerOkChoices, riskyList } from '../approvals.js'
 import { recordAudit, AUDIT } from '../audit.js'
+import { notifyAdmins } from '../adminNotify.js'
 
 // The owner's OK for risky actions (#1166, server/approvals.js). Every admin
 // can open this (no RULES entry): a co-admin sees and cancels their own
@@ -58,11 +59,17 @@ router.post('/:id/decline', ...admin, async (req, res) => {
     const { isMain } = await adminAccess(req.auth.sub)
     if (!isMain) return res.status(403).json({ error: 'Only the main admin can decline these.' })
     const note = String(req.body?.note || '').trim().slice(0, 300) || null
-    const { rowCount } = await query(
-      `UPDATE admin_approvals SET status = 'declined', decided_by = $2, decided_at = now(), result = $3 WHERE id = $1 AND status = 'pending'`,
+    const { rows: [declined] } = await query(
+      `UPDATE admin_approvals SET status = 'declined', decided_by = $2, decided_at = now(), result = $3 WHERE id = $1 AND status = 'pending'
+       RETURNING requested_by, description`,
       [String(req.params.id), req.auth.sub, note],
     )
-    if (!rowCount) return res.status(409).json({ error: 'That request was already handled.' })
+    if (!declined) return res.status(409).json({ error: 'That request was already handled.' })
+    if (declined.requested_by !== req.auth.sub) {
+      notifyAdmins([declined.requested_by], {
+        kind: 'admin_ok_answer', title: 'The main admin said no', body: note ? `${declined.description} — ${note}` : declined.description, link: '/admin/today',
+      })
+    }
     return res.json({ ok: true })
   } catch (error) {
     console.error('decline approval failed:', error.message)

@@ -4,6 +4,7 @@ import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { adminAccess } from '../adminPermissions.js'
+import { notifyChat, clearChatNotices } from '../adminNotify.js'
 
 // Admin team chat (#1116, #1120). Every admin (the main admin and invited
 // ones, whatever their areas) can use it. Rooms:
@@ -182,6 +183,7 @@ const SELECT_MSG = `m.id, m.sender_id, m.body, m.created_at, m.updated_at, m.edi
      FROM admin_chat_reactions x WHERE x.message_id = m.id) AS reactions`
 
 async function markRead(me, key) {
+  clearChatNotices(me, key)
   await query(
     `INSERT INTO admin_chat_reads (user_id, room, last_read_at) VALUES ($1, $2, now())
      ON CONFLICT (user_id, room) DO UPDATE SET last_read_at = now()`,
@@ -295,6 +297,7 @@ router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, re
     const params = [me]
     let where = roomWhere(room, params)
     const after = req.query.after ? new Date(String(req.query.after)) : null
+    if (!after) clearChatNotices(me, room.key)
     if (after && !Number.isNaN(after.getTime())) {
       params.push(after.toISOString())
       where += ` AND m.updated_at > $${params.length}`
@@ -348,6 +351,7 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
     const { rows } = await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [id])
     // Sending counts as reading everything up to now in that room.
     await markRead(me, room.key)
+    notifyChat(room, me, body)
     prune()
     return res.status(201).json({ message: shape(rows[0], me) })
   } catch (error) {

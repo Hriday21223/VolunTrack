@@ -3,6 +3,7 @@ import { uid } from './ids.js'
 import { sendEmail } from './email.js'
 import { escapeHtml } from './html.js'
 import { adminAccess, emailMainAdmin } from './adminPermissions.js'
+import { notifyMainAdmin, notifyAdmins } from './adminNotify.js'
 
 // Admin time off (#1243), like leave requests in Workday: a co-admin asks for
 // days off, the main admin approves or declines, and approved days turn on
@@ -104,6 +105,7 @@ export async function requestLeave(adminId, body, site) {
   )
   const { rows: [row] } = await query(`${SELECT} WHERE l.id = $1`, [id])
   if (!isMain) {
+    notifyMainAdmin({ kind: 'admin_time_off', title: `${row.name || 'A co-admin'} asked for time off`, body: `${rangeLabel(r.startsOn, r.endsOn)}: ${r.reason}`, link: '/admin/today' })
     emailMainAdmin(`${row.name || 'A co-admin'} asked for time off: ${rangeLabel(r.startsOn, r.endsOn)}`,
       `<p><strong>${escapeHtml(row.name || 'A co-admin')}</strong> asked for ${r.days} day${r.days === 1 ? '' : 's'} off, ${escapeHtml(rangeLabel(r.startsOn, r.endsOn))}.</p>
 <p>Reason: ${escapeHtml(r.reason)}</p>
@@ -131,6 +133,7 @@ export async function decideLeave(id, deciderId, approve, note = '') {
   if (!done) return { error: 'That request was already answered or cancelled.', status: 409 }
   const { rows: [row] } = await query(`${SELECT} WHERE l.id = $1`, [id])
   const when = rangeLabel(row.starts_s, row.ends_s)
+  notifyAdmins([row.admin_id], { kind: 'admin_time_off', title: approve ? 'Your time off is approved' : 'Your time off wasn’t approved', body: cleanNote && !approve ? `${when} — ${cleanNote}` : when, link: '/admin/today' })
   tell(row, approve ? `Your time off is approved: ${when}` : `Your time-off request wasn’t approved: ${when}`,
     approve
       ? `<p>Your time off for ${escapeHtml(when)} is approved. VolunTrack sets you to away for those days, so you won’t be given Inbox conversations or help chats, and turns it off after your last day.</p>`

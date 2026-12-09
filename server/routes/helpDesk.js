@@ -13,6 +13,7 @@ import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { sendEmail } from '../email.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
 import { countWaitingForOwner } from '../approvals.js'
+import { notifyAdmins } from '../adminNotify.js'
 
 // Live help desk (#1128). From the help assistant, a visitor or signed-in
 // person presses *Talk to a person* and chats with the admin team; every
@@ -280,6 +281,9 @@ router.post('/chats', startLimiter, requireDb, verifyTurnstile(), async (req, re
     )
     await query(`INSERT INTO help_chat_messages (id, chat_id, sender, body) VALUES ($1, $2, 'visitor', $3)`, [uid('hm'), id, message])
     tellAdmins(name, message)
+    query(`SELECT id FROM users WHERE role = 'admin' AND help_desk_on AND admin_away_at IS NULL`).then(({ rows }) => notifyAdmins(rows.map((r) => r.id), {
+      kind: 'admin_help_waiting', title: `${name} is waiting in the help desk`, body: message.slice(0, 200), link: '/admin/helpdesk',
+    })).catch(() => {})
     prune()
     return res.status(201).json({ id, token })
   } catch (error) {
