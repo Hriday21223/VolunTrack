@@ -374,7 +374,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
           {dms.map((r) => <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>)}
         </ul>
         {data && dms.length === 0 && (
-          <p className="px-3 py-2 text-xs text-earth-500">You're the only admin right now. Invite one from Users → Admin team, and they'll show up here.</p>
+          <p className="px-3 py-2 text-xs text-earth-500">You're the only admin right now. Invite one from Customers → Users → Admin team, and they'll show up here.</p>
         )}
       </Card>
 

@@ -143,7 +143,7 @@ function noteRefused(userId, area) {
       const who = rows[0] ? `${rows[0].name} (${rows[0].email})` : 'An admin'
       return emailMainAdmin(
         'An admin keeps trying parts of VolunTrack they can’t use',
-        `<p>${escapeHtml(who)} was refused more than ${REFUSED_ALERT} times in the last hour, most recently for <strong>${escapeHtml(AREAS[area] || area)}</strong>.</p><p>If they need it, tick it for them in Admin → Users → Admin team. If not, check What admins did, or remove them.</p>`,
+        `<p>${escapeHtml(who)} was refused more than ${REFUSED_ALERT} times in the last hour, most recently for <strong>${escapeHtml(AREAS[area] || area)}</strong>.</p><p>If they need it, tick it for them in Customers → Users → Admin team. If not, check What admins did, or remove them.</p>`,
       )
     }).catch(() => {})
   }

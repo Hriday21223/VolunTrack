@@ -94,7 +94,7 @@ router.post('/', reportLimiter, requireDb, requireAuth(), async (req, res) => {
         html: `<p>A volunteer task was reported.</p>
 <p><strong>Task:</strong> ${escapeHtml(task.title)}<br><strong>Where:</strong> ${escapeHtml(task.location || '')}<br><strong>Posted by:</strong> ${escapeHtml(task.creator_name || '')}</p>
 <p><strong>Reason:</strong> ${escapeHtml(REPORT_REASONS[reason])}${details ? `<br><strong>Details:</strong> ${escapeHtml(details)}` : ''}</p>
-<p>Review it in <a href="${link}">Admin → Reports</a>. Apple expects reports to be acted on within 24 hours.</p>${emailFooterHtml()}`,
+<p>Review it in <a href="${link}">Feedback → Reports</a>. Apple expects reports to be acted on within 24 hours.</p>${emailFooterHtml()}`,
       }).catch((e) => console.error('report email failed:', e.message))
     }
     return res.status(201).json({ ok: true, blocked: req.body?.block === true })

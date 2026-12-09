@@ -365,7 +365,7 @@ router.post('/invite/:token', inviteLimiter, requireDb, async (req, res) => {
     recordAudit({ auth: { sub: id, role: 'admin' }, headers: req.headers, ip: req.ip }, { action: AUDIT.ADMIN_ADDED, subjectUserId: id })
     const areas = (cleanPermissions(invite.permissions) || []).map((a) => AREAS[a]).join(', ') || 'nothing yet'
     emailMainAdmin(`${invite.name} joined the VolunTrack admin team`,
-      `<p><strong>${escapeHtml(invite.name)}</strong> (${escapeHtml(invite.email)}) accepted your invite and is now an admin. They can use: ${escapeHtml(areas)}.</p><p>They’ll set up two-step sign-in the first time they sign in. Change their access or remove them in Admin → Users → Admin team.</p>`)
+      `<p><strong>${escapeHtml(invite.name)}</strong> (${escapeHtml(invite.email)}) accepted your invite and is now an admin. They can use: ${escapeHtml(areas)}.</p><p>They’ll set up two-step sign-in the first time they sign in. Change their access or remove them in Customers → Users → Admin team.</p>`)
     return res.json({ ok: true, email: invite.email })
   } catch (error) {
     console.error('admin invite accept failed:', error)

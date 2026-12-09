@@ -158,7 +158,7 @@ router.post('/', submitLimiter, requireDb, verifyTurnstile(), async (req, res) =
     const couponLine = couponCode ? `Coupon: ${escapeHtml(couponCode)}<br>` : ''
     // A link straight to this conversation in Admin → Inbox.
     const site = (process.env.FRONTEND_URL || '').split(',')[0].trim().replace(/\/$/, '')
-    const openLine = site ? `<br><br><a href="${escapeHtml(`${site}/admin/inbox?thread=${encodeURIComponent(id)}`)}">Open it in Admin → Inbox</a>` : ''
+    const openLine = site ? `<br><br><a href="${escapeHtml(`${site}/admin/inbox?thread=${encodeURIComponent(id)}`)}">Open it in Work → Inbox</a>` : ''
     const body = `New contact message from ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;<br>Subject: ${escapeHtml(subject)}<br>${accountLine}${couponLine}<br>${escapeHtml(message).replace(/\n/g, '<br>')}${openLine}`
     if (to) await sendEmail({ to, subject: `VolunTrack contact: ${subject}`, html: body })
 
