@@ -29,7 +29,10 @@ async function call(path, options = {}) {
 // Admin → Users (#1150): find one person by name or email, see their account
 // and help with it, or pause it (#1152). Any admin with the Users area can.
 export default function FindUserCard() {
-  const [q, setQ] = useState('')
+  // The search and the open account live in the address (?find=, ?user=), so a
+  // refresh or Back keeps the admin where they were.
+  const [params, setParams] = useSearchParams()
+  const [q, setQ] = useState(() => params.get('find') || '')
   const [results, setResults] = useState(null)
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState(null)
@@ -58,7 +61,21 @@ export default function FindUserCard() {
     return () => clearTimeout(timer)
   }, [q])
 
+  // Keep ?find= in step with the box (replace, so typing doesn't fill history).
+  useEffect(() => {
+    const text = q.trim()
+    const now = new URLSearchParams(window.location.search)
+    if ((now.get('find') || '') === text) return
+    if (text) now.set('find', text); else now.delete('find')
+    setParams(now, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setParams changes with the address
+  }, [q])
+
+  const openId = useRef(null)
   const open = async (id) => {
+    openId.current = id
+    const now = new URLSearchParams(window.location.search)
+    if (now.get('user') !== id) { now.set('user', id); setParams(now) }
     setBusy('open'); setError(null); setNotice(null); setConfirm(null); setNewEmail(''); setReason('')
     try {
       const d = await call(`/${encodeURIComponent(id)}`)
@@ -66,15 +83,21 @@ export default function FindUserCard() {
     } catch (err) { setError(err.message) } finally { setBusy(null) }
   }
 
-  // /admin/users?user=<id> (from the Help desk) opens that account.
-  const [params, setParams] = useSearchParams()
+  // /admin/users?user=<id> (a link from the Help desk, or a refresh) opens that
+  // account; Back to search (or the browser's Back) takes it away again.
   const linked = params.get('user')
   useEffect(() => {
-    if (!linked) return
-    open(linked)
-    const next = new URLSearchParams(params); next.delete('user'); setParams(next, { replace: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- open once per link
+    if (linked && linked !== openId.current) open(linked)
+    if (!linked && openId.current) { openId.current = null; setUser(null); setNotice(null); setError(null); setConfirm(null) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- follow the address only
   }, [linked])
+
+  const backToSearch = () => {
+    openId.current = null
+    setUser(null); setNotice(null); setError(null); setConfirm(null)
+    const now = new URLSearchParams(window.location.search)
+    if (now.has('user')) { now.delete('user'); setParams(now) }
+  }
 
   const act = async (kind) => {
     setBusy(kind); setError(null); setNotice(null)
@@ -186,7 +209,7 @@ export default function FindUserCard() {
               <p className="text-sm text-earth-500 dark:text-earth-400 break-all">{user.email}</p>
               {user.accountCode && <p className="text-xs font-mono text-earth-500 dark:text-earth-400 mt-0.5">ID {user.accountCode}</p>}
             </div>
-            <button type="button" onClick={() => { setUser(null); setNotice(null); setError(null); setConfirm(null) }} className="btn-ghost btn-sm shrink-0">
+            <button type="button" onClick={backToSearch} className="btn-ghost btn-sm shrink-0">
               <X className="w-3.5 h-3.5 mr-1" /> Back to search
             </button>
           </div>
