@@ -8,6 +8,7 @@ import {
 } from '../registrationCodes.js'
 import { hashUpgradeCode, upgradeCodeHint, readTrialDays } from '../upgradeCodes.js'
 import { validEventCode, EVENT_AUDIENCES } from '../eventCodes.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 // Admin management of one-time registration codes (#287). Redeeming one
 // happens inside POST /api/school/register and /api/organization/register.
@@ -15,7 +16,7 @@ const router = express.Router()
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: EVERYDAY_MAX, keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },

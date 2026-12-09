@@ -2,7 +2,7 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth, verifySchoolChatToken } from '../auth.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { uid } from '../ids.js'
 import { notify } from '../notifications.js'
 import { clubScope, inScope } from '../clubScope.js'
@@ -17,7 +17,7 @@ import { clubScope, inScope } from '../clubScope.js'
 // 365 days.
 const router = express.Router()
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Database not configured.' }))
-const readLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 600, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
+const readLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
 const sendLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 60, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
 
 export const MAX_MESSAGE = 2000

@@ -2,7 +2,7 @@ import express from 'express'
 import { emitHours } from '../webhooks.js'
 import { cleanSkills } from '../skills.js'
 import rateLimit from 'express-rate-limit'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { isValidDateString, logDateRangeError, logTextError, MAX_HOURS_PER_ENTRY } from '../validate.js'
@@ -20,7 +20,7 @@ const router = express.Router()
 const limiter = rateLimit({
   keyGenerator: perPersonKey,
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: EVERYDAY_MAX,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },

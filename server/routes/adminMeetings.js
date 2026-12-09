@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { readMeeting, freeSlots, validTimeZone, dayIn, KINDS, MAX_ATTENDEES } from '../adminMeetings.js'
 import { notifyMeeting, loadForEmail } from '../meetingEmails.js'
@@ -13,7 +13,7 @@ import { notifyMeeting, loadForEmail } from '../meetingEmails.js'
 // see who is busy; bookings that would put someone in two meetings at once,
 // or in a meeting on their time off, are refused. All on the server.
 const router = express.Router()
-const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
 const admin = [limiter, requireDb, requireAuth('admin')]
 

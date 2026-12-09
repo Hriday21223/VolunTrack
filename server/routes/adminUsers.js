@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit'
 import validator from 'validator'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth, hashPassword, endSessions, mfaRequiredForRole, forgetSessionState } from '../auth.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { generateNumericCode } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
 import { escapeHtml } from '../html.js'
@@ -26,7 +26,7 @@ import { loadMergeUser, mergeProblem, mergePreview, mergeAccounts, undoMerge, me
 // accounts are left alone here: the Admin team card manages them.
 const router = express.Router()
 
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const actionLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many account changes. Please try again later.' } })
 
 function requireDb(_req, res, next) {

@@ -2,7 +2,7 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { CODE_MAX_SENDS, CODE_MAX_TRIES } from '../quickWalkIns.js'
 
 // Admin → Events → Walk-in check-ins (#1225): how quick check-ins without an
@@ -11,7 +11,7 @@ import { CODE_MAX_SENDS, CODE_MAX_TRIES } from '../quickWalkIns.js'
 // so "waiting" and "problem" are about the last day or so; walk-ins cover the
 // chosen window. Needs the Events area (server/adminPermissions.js).
 const router = express.Router()
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 200, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false })
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Database not configured.' }))
 
 export const WINDOWS = [7, 30, 90]

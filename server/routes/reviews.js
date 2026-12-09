@@ -1,6 +1,6 @@
 import express from 'express'
 import rateLimit from 'express-rate-limit'
-import { perPersonKey } from '../rateKey.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import bcrypt from 'bcryptjs'
 import { randomInt } from 'crypto'
 import { query, hasDatabase } from '../db.js'
@@ -26,7 +26,7 @@ const submitLimiter = rateLimit({
 const limiter = rateLimit({
   keyGenerator: perPersonKey,
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: EVERYDAY_MAX,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
@@ -37,7 +37,7 @@ const limiter = rateLimit({
 // ran out of requests alongside anyone else on the same network.
 const adminLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: EVERYDAY_MAX, keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
