@@ -148,11 +148,19 @@ export default function AdminCalendarPanel() {
         <button type="button" className="btn-ghost btn-sm" aria-label="Next week" onClick={() => setWeek(addDays(week, 7))}><ChevronRight className="w-4 h-4" /></button>
         <h2 className="font-semibold ml-1" data-testid="week-label">{weekLabel}</h2>
         <label className="ml-auto text-sm inline-flex items-center gap-1.5"><input type="checkbox" checked={justMine} onChange={(e) => setJustMine(e.target.checked)} /> Just my meetings</label>
+        <label className="text-sm inline-flex items-center gap-1.5" title="An email when you’re added to, moved in, or taken off a meeting, and reminders a day and 15 minutes before">
+          <input type="checkbox" data-testid="meeting-emails" checked={d.emails !== false} onChange={async (e) => {
+            const on = e.target.checked
+            setD((cur) => ({ ...cur, emails: on }))
+            const r = await fetch(`${base}/emails`, { method: 'PUT', headers: headers(), body: JSON.stringify({ on }) })
+            if (!r.ok) { setD((cur) => ({ ...cur, emails: !on })); setError('Could not save that.') }
+          }} /> Email me invites and reminders
+        </label>
         <button type="button" className="btn-primary btn-sm" onClick={() => { setForm(blankForm(d.me)); setOpen(null); setSlots(null); setClashes([]); setError('') }} data-testid="book-meeting">
           <Plus className="w-4 h-4 mr-1" /> Book a meeting
         </button>
       </div>
-      <p className="text-xs text-earth-500">Every admin sees the whole team’s meetings here, so you can see who is busy. Nobody can be booked into two meetings at once or on a day off. Times are in your time zone ({TZ}).</p>
+      <p className="text-xs text-earth-500">Every admin sees the whole team’s meetings here, so you can see who is busy. Nobody can be booked into two meetings at once or on a day off. Everyone in a meeting gets an email invite (with a calendar file) and reminders a day and 15 minutes before. Times are in your time zone ({TZ}).</p>
       {error && !form && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       {form && (

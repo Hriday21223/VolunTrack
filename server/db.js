@@ -3280,6 +3280,10 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_admin_meeting_attendees_user ON admin_meeting_attendees(user_id)')
+    // Meeting emails (#1251, server/meetingEmails.js): each reminder is sent once.
+    await query('ALTER TABLE admin_meetings ADD COLUMN IF NOT EXISTS reminded_day_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_meetings ADD COLUMN IF NOT EXISTS reminded_soon_at TIMESTAMPTZ')
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS meeting_email_opt_out BOOLEAN NOT NULL DEFAULT false')
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (
