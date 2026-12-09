@@ -244,6 +244,89 @@ function orgPerSchoolTotal(org) {
   return { total, label: `${n} school${n === 1 ? '' : 's'} × $${each.toFixed(2)} = $${total}` }
 }
 
+// The admin tabs, in five groups (Dec 8): the top row picks a group and the
+// second row shows that group's tabs, instead of 18 buttons in one row.
+const ADMIN_TAB_GROUPS = [
+  { id: 'work', label: 'Work', icon: MessageSquare, tabs: [
+    { id: 'search', label: 'Search', icon: Search, title: 'Search (press /)' },
+    { id: 'inbox', label: 'Inbox', icon: MessageSquare, tour: 'admin-inbox' },
+    { id: 'chat', label: 'Team chat', icon: MessagesSquare },
+    { id: 'calendar', label: 'Calendar', icon: CalendarClock },
+    { id: 'helpdesk', label: 'Help desk', icon: LifeBuoy },
+  ] },
+  { id: 'customers', label: 'Customers', icon: School, tabs: [
+    { id: 'schools', label: 'Schools', icon: School, tour: 'admin-schools' },
+    { id: 'organizations', label: 'Organizations', icon: Building2 },
+    { id: 'users', label: 'Users', icon: Users },
+    { id: 'invites', label: 'Invites', icon: UserPlus, tour: 'admin-invites' },
+  ] },
+  { id: 'events', label: 'Events', icon: Calendar, tabs: [
+    { id: 'events', label: 'Events', icon: Calendar },
+    { id: 'orgevents', label: 'Org events', icon: Building2 },
+  ] },
+  { id: 'feedback', label: 'Feedback', icon: Star, tabs: [
+    { id: 'feedback', label: 'Bugs & requests', icon: Bug },
+    { id: 'reviews', label: 'Reviews', icon: Star },
+    { id: 'reports', label: 'Reports', icon: Flag },
+  ] },
+  { id: 'system', label: 'System', icon: Wrench, tabs: [
+    { id: 'incidents', label: 'Incidents', icon: AlertTriangle, tour: 'admin-incidents' },
+    { id: 'settings', label: 'Settings', icon: Wrench },
+    { id: 'api', label: 'API', icon: Terminal },
+    { id: 'blueprint', label: 'Blueprint', icon: Compass },
+  ] },
+]
+
+function NavBadge({ n }) {
+  if (!(n > 0)) return null
+  return <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{n > 9 ? '9+' : n}</span>
+}
+
+function AdminTabNav({ tab, can, badges, onIncidents }) {
+  const groups = ADMIN_TAB_GROUPS
+    .map((g) => ({ ...g, tabs: g.tabs.filter((t) => can(t.id)) }))
+    .filter((g) => g.tabs.length > 0)
+  const current = groups.find((g) => g.tabs.some((t) => t.id === tab)) || groups[0]
+  const sum = (g) => g.tabs.reduce((n, t) => n + (badges[t.id] || 0), 0)
+  return (
+    <nav aria-label="Admin sections" className="flex flex-col gap-2" data-testid="admin-tab-nav">
+      <div className="flex gap-2" role="list">
+        {groups.map((g) => {
+          const Icon = g.icon
+          const on = current && g.id === current.id
+          return (
+            <Link key={g.id} role="listitem" to={`/admin/${g.tabs[0].id}`} aria-current={on ? 'true' : undefined} data-testid={`admin-group-${g.id}`} className={`btn-sm whitespace-nowrap relative ${on ? 'btn-primary' : 'btn-ghost'}`}>
+              <Icon className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {g.label}
+              {!on && <NavBadge n={sum(g)} />}
+            </Link>
+          )
+        })}
+      </div>
+      {current && current.tabs.length > 1 && (
+        <div className="flex gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2" data-testid="admin-subtabs">
+          {current.tabs.map((t) => {
+            const Icon = t.icon
+            return (
+              <Link
+                key={t.id}
+                to={`/admin/${t.id}`}
+                title={t.title}
+                data-tour={t.tour}
+                aria-current={tab === t.id ? 'page' : undefined}
+                onClick={t.id === 'incidents' ? (e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onIncidents() } : undefined}
+                className={`btn-sm whitespace-nowrap relative ${tab === t.id ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300 font-semibold' : 'btn-ghost'}`}
+              >
+                <Icon className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {t.label}
+                <NavBadge n={badges[t.id]} />
+              </Link>
+            )
+          })}
+        </div>
+      )}
+    </nav>
+  )
+}
+
 export default function Admin() {
   const nav = useNavigate()
   const { tab: tabParam } = useParams()
@@ -1735,107 +1818,12 @@ export default function Admin() {
       subtitle={tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
-        <div className="flex gap-2">
-          {can('search') && (
-          <Link to="/admin/search" title="Search (press /)" className={`btn-sm ${tab === 'search' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Search className="w-3.5 h-3.5 mr-1" /> Search
-          </Link>
-          )}
-          {can('inbox') && (
-          <Link data-tour="admin-inbox" to="/admin/inbox" className={`btn-sm ${tab === 'inbox' ? 'btn-primary' : 'btn-ghost'}`}>
-            <MessageSquare className="w-3.5 h-3.5 mr-1" /> Inbox
-          </Link>
-          )}
-          {can('chat') && (
-          <Link to="/admin/chat" className={`btn-sm whitespace-nowrap ${tab === 'chat' ? 'btn-primary' : 'btn-ghost'} relative`}>
-            <MessagesSquare className="w-3.5 h-3.5 mr-1" /> Team chat
-            {chatUnread > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{chatUnread > 9 ? '9+' : chatUnread}</span>
-            )}
-          </Link>
-          )}
-          {can('calendar') && (
-          <Link to="/admin/calendar" className={`btn-sm whitespace-nowrap ${tab === 'calendar' ? 'btn-primary' : 'btn-ghost'}`}>
-            <CalendarClock className="w-3.5 h-3.5 mr-1" /> Calendar
-          </Link>
-          )}
-          {can('helpdesk') && (
-          <Link to="/admin/helpdesk" className={`btn-sm whitespace-nowrap ${tab === 'helpdesk' ? 'btn-primary' : 'btn-ghost'} relative`}>
-            <LifeBuoy className="w-3.5 h-3.5 mr-1" /> Help desk
-            {helpWaiting > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{helpWaiting > 9 ? '9+' : helpWaiting}</span>
-            )}
-          </Link>
-          )}
-          {can('feedback') && (
-          <Link to="/admin/feedback" className={`btn-sm whitespace-nowrap ${tab === 'feedback' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Bug className="w-3.5 h-3.5 mr-1" /> Bugs & requests
-          </Link>
-          )}
-          {can('reviews') && (
-          <Link to="/admin/reviews" className={`btn-sm ${tab === 'reviews' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Star className="w-3.5 h-3.5 mr-1" /> Reviews
-          </Link>
-          )}
-          {can('schools') && (
-          <Link data-tour="admin-schools" to="/admin/schools" className={`btn-sm ${tab === 'schools' ? 'btn-primary' : 'btn-ghost'}`}>
-            <School className="w-3.5 h-3.5 mr-1" /> Schools
-          </Link>
-          )}
-          {can('invites') && (
-          <Link data-tour="admin-invites" to="/admin/invites" className={`btn-sm ${tab === 'invites' ? 'btn-primary' : 'btn-ghost'}`}>
-            <UserPlus className="w-3.5 h-3.5 mr-1" /> Invites
-          </Link>
-          )}
-          {can('events') && (
-          <Link to="/admin/events" className={`btn-sm ${tab === 'events' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Calendar className="w-3.5 h-3.5 mr-1" /> Events
-          </Link>
-          )}
-          {can('orgevents') && (
-          <Link to="/admin/orgevents" className={`btn-sm whitespace-nowrap ${tab === 'orgevents' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Building2 className="w-3.5 h-3.5 mr-1" /> Org events
-          </Link>
-          )}
-          {can('organizations') && (
-          <Link to="/admin/organizations" className={`btn-sm ${tab === 'organizations' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Building2 className="w-3.5 h-3.5 mr-1" /> Organizations
-          </Link>
-          )}
-          {can('incidents') && (
-          <Link data-tour="admin-incidents" to="/admin/incidents" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) loadIncidents() }} className={`btn-sm ${tab === 'incidents' ? 'btn-primary' : 'btn-ghost'} relative`}>
-            <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Incidents
-            {activeIncidentCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{activeIncidentCount > 9 ? '9+' : activeIncidentCount}</span>
-            )}
-          </Link>
-          )}
-          {can('reports') && (
-          <Link to="/admin/reports" className={`btn-sm ${tab === 'reports' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Flag className="w-3.5 h-3.5 mr-1" /> Reports
-          </Link>
-          )}
-          {can('settings') && (
-          <Link to="/admin/settings" className={`btn-sm ${tab === 'settings' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Wrench className="w-3.5 h-3.5 mr-1" /> Settings
-          </Link>
-          )}
-          {can('users') && (
-          <Link to="/admin/users" className={`btn-sm ${tab === 'users' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Users className="w-3.5 h-3.5 mr-1" /> Users
-          </Link>
-          )}
-          {can('api') && (
-          <Link to="/admin/api" className={`btn-sm ${tab === 'api' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Terminal className="w-3.5 h-3.5 mr-1" /> API
-          </Link>
-          )}
-          {can('blueprint') && (
-          <Link to="/admin/blueprint" className={`btn-sm ${tab === 'blueprint' ? 'btn-primary' : 'btn-ghost'}`}>
-            <Compass className="w-3.5 h-3.5 mr-1" /> Blueprint
-          </Link>
-          )}
-        </div>
+        <AdminTabNav
+          tab={tab}
+          can={can}
+          badges={{ chat: chatUnread, helpdesk: helpWaiting, incidents: activeIncidentCount }}
+          onIncidents={loadIncidents}
+        />
       }
     >
       <AdminAttentionBar />
