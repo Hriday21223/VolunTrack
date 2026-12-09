@@ -3,6 +3,13 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-08',
+    date: '2026-12-08',
+    items: [
+      { text: "Find a user's email check now shows whether each email was delivered, bounced, blocked or marked as spam, not just whether we sent it.", for: ["admin"] },
+    ],
+  },
+  {
     id: '2026-11-27',
     date: '2026-11-27',
     items: [
