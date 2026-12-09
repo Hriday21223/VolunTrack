@@ -38,6 +38,7 @@ import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
+import { ADMIN_TAB_GROUPS, groupBadge, setAdminNav } from '@/lib/adminNav.js'
 import SavedReplies from '@/components/SavedReplies.jsx'
 import AdminDesk from '@/components/AdminDesk.jsx'
 import WalkInsCard from '@/components/WalkInsCard.jsx'
@@ -244,53 +245,22 @@ function orgPerSchoolTotal(org) {
   return { total, label: `${n} school${n === 1 ? '' : 's'} × $${each.toFixed(2)} = $${total}` }
 }
 
-// The admin tabs, in five groups (Dec 8): the top row picks a group and the
-// second row shows that group's tabs, instead of 18 buttons in one row.
-const ADMIN_TAB_GROUPS = [
-  { id: 'work', label: 'Work', icon: MessageSquare, tabs: [
-    { id: 'search', label: 'Search', icon: Search, title: 'Search (press /)' },
-    { id: 'inbox', label: 'Inbox', icon: MessageSquare, tour: 'admin-inbox' },
-    { id: 'chat', label: 'Team chat', icon: MessagesSquare },
-    { id: 'calendar', label: 'Calendar', icon: CalendarClock },
-    { id: 'helpdesk', label: 'Help desk', icon: LifeBuoy },
-  ] },
-  { id: 'customers', label: 'Customers', icon: School, tabs: [
-    { id: 'schools', label: 'Schools', icon: School, tour: 'admin-schools' },
-    { id: 'organizations', label: 'Organizations', icon: Building2 },
-    { id: 'users', label: 'Users', icon: Users },
-    { id: 'invites', label: 'Invites', icon: UserPlus, tour: 'admin-invites' },
-  ] },
-  { id: 'events', label: 'Events', icon: Calendar, tabs: [
-    { id: 'events', label: 'Events', icon: Calendar },
-    { id: 'orgevents', label: 'Org events', icon: Building2 },
-  ] },
-  { id: 'feedback', label: 'Feedback', icon: Star, tabs: [
-    { id: 'feedback', label: 'Bugs & requests', icon: Bug },
-    { id: 'reviews', label: 'Reviews', icon: Star },
-    { id: 'reports', label: 'Reports', icon: Flag },
-  ] },
-  { id: 'system', label: 'System', icon: Wrench, tabs: [
-    { id: 'incidents', label: 'Incidents', icon: AlertTriangle, tour: 'admin-incidents' },
-    { id: 'settings', label: 'Settings', icon: Wrench },
-    { id: 'api', label: 'API', icon: Terminal },
-    { id: 'blueprint', label: 'Blueprint', icon: Compass },
-  ] },
-]
-
 function NavBadge({ n }) {
   if (!(n > 0)) return null
   return <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[0.5625rem] flex items-center justify-center font-bold">{n > 9 ? '9+' : n}</span>
 }
 
+// The open group's tabs; on a phone also a row of groups above them (on a
+// computer the groups are in the side menu, Sidebar.jsx).
 function AdminTabNav({ tab, can, badges, onIncidents }) {
   const groups = ADMIN_TAB_GROUPS
     .map((g) => ({ ...g, tabs: g.tabs.filter((t) => can(t.id)) }))
     .filter((g) => g.tabs.length > 0)
   const current = groups.find((g) => g.tabs.some((t) => t.id === tab)) || groups[0]
-  const sum = (g) => g.tabs.reduce((n, t) => n + (badges[t.id] || 0), 0)
+  const sum = (g) => groupBadge(g, badges)
   return (
     <nav aria-label="Admin sections" className="flex flex-col gap-2" data-testid="admin-tab-nav">
-      <div className="flex gap-2" role="list">
+      <div className="flex gap-2 md:hidden" role="list">
         {groups.map((g) => {
           const Icon = g.icon
           const on = current && g.id === current.id
@@ -303,7 +273,7 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
         })}
       </div>
       {current && current.tabs.length > 1 && (
-        <div className="flex gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2" data-testid="admin-subtabs">
+        <div className="flex gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
           {current.tabs.map((t) => {
             const Icon = t.icon
             return (
@@ -369,6 +339,7 @@ export default function Admin() {
       .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setAccess(d) }).catch(() => {})
   }, [])
   const can = (t) => !access || access.tabs.includes(t)
+  useEffect(() => { if (access) setAdminNav({ tabs: access.tabs }) }, [access])
   const canArea = (a) => !access || access.permissions.includes(a)
   useEffect(() => {
     if (access && !access.tabs.includes(tab) && access.tabs[0]) nav(`/admin/${access.tabs[0]}`, { replace: true })
@@ -537,6 +508,11 @@ export default function Admin() {
   const [incidents, setIncidents] = useState([])
   // The tab badge is a call to action, so resolved history must not count.
   const activeIncidentCount = incidents.filter((i) => i.status !== 'resolved').length
+  // The side menu shows the same red badges on its groups.
+  useEffect(() => {
+    setAdminNav({ badges: { chat: chatUnread, helpdesk: helpWaiting, incidents: activeIncidentCount } })
+  }, [chatUnread, helpWaiting, activeIncidentCount])
+
   const [loadingIncidents, setLoadingIncidents] = useState(false)
   const [resolvingId, setResolvingId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
