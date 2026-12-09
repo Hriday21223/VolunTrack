@@ -130,6 +130,25 @@ function NewGroupForm({ admins, onCancel, onCreated }) {
 // Admin → Team chat (#1116, #1120): every admin can talk to all admins, to a
 // group of admins, or to one other admin, without leaving VolunTrack. Polls
 // while the tab is open and the page is visible.
+// @mentions (#1271): names in a message drawn bold; the server decides who
+// is notified (adminRoster.js findMentions).
+const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+function withMentions(text, names) {
+  const list = [...new Set(names.filter(Boolean))].sort((a, b) => b.length - a.length)
+  if (!list.length || !text.includes('@')) return text
+  const firsts = list.map((n) => n.split(' ')[0])
+  const re = new RegExp(`@(${[...list, ...firsts].map(escapeRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu')
+  const out = []
+  let last = 0
+  for (const m of text.matchAll(re)) {
+    if (m.index > last) out.push(text.slice(last, m.index))
+    out.push(<span key={m.index} className="font-semibold text-brand-500 dark:text-brand-300" data-testid="chat-mention">{m[0]}</span>)
+    last = m.index + m[0].length
+  }
+  if (last < text.length) out.push(text.slice(last))
+  return out
+}
+
 export default function AdminChatPanel({ onUnreadChange }) {
   const [data, setData] = useState(null) // { rooms, admins, isMain }
   // ?room= (from a Team chat notification, #1275) opens that room.
@@ -338,6 +357,12 @@ export default function AdminChatPanel({ onUnreadChange }) {
       ? `Members: ${(current.members || []).join(', ')}`
       : dmPresence ? `${lastSeenText(dmPresence)} · Only the two of you see this chat.` : 'Only the two of you see this chat.'
   const people = data?.people || []
+  const mentionNames = (data?.admins || []).map((a) => a.name).concat(people.map((p) => p.name))
+  // Who @ could name in this room: everyone in All admins and groups, the other person in a private chat.
+  const mentionable = (data?.admins || []).filter((a) => room === 'team' || current?.kind === 'group' || a.id === room)
+  const atMatch = /(^|\s)@([\p{L}\p{N}]*)$/u.exec(draft)
+  const suggestions = atMatch ? mentionable.filter((a) => a.name.toLowerCase().startsWith(atMatch[2].toLowerCase())).slice(0, 5) : []
+  const pickMention = (a) => { setDraft(draft.replace(/@([\p{L}\p{N}]*)$/u, `@${a.name} `)); document.getElementById('admin-chat-input')?.focus() }
   const deleteWarning = current?.kind === 'group'
     ? 'Delete this group and all its messages for everyone in it?'
     : current?.kind === 'team'
@@ -458,7 +483,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="text-sm whitespace-pre-wrap break-words">{m.body}</div>
+                  <div className="text-sm whitespace-pre-wrap break-words">{withMentions(m.body, mentionNames)}</div>
                 )}
                 {m.reactions?.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1" data-testid="chat-reactions">
@@ -517,6 +542,14 @@ export default function AdminChatPanel({ onUnreadChange }) {
             <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="text-earth-500 hover:text-earth-800 dark:hover:text-earth-200"><X className="w-3.5 h-3.5" /></button>
           </div>
         )}
+        {suggestions.length > 0 && (
+          <div className="mx-3 mt-2 flex flex-wrap gap-1 text-xs" role="listbox" aria-label="Mention someone" data-testid="mention-suggestions">
+            <span className="text-earth-500 self-center">Mention:</span>
+            {suggestions.map((a) => (
+              <button key={a.id} type="button" role="option" aria-selected="false" className="rounded-full border border-brand-500/50 px-2 py-0.5 hover:bg-brand-500/10" onClick={() => pickMention(a)}>@{a.name}</button>
+            ))}
+          </div>
+        )}
         <form onSubmit={send} className="flex gap-2 p-3 border-t border-earth-200 dark:border-earth-700">
           <label htmlFor="admin-chat-input" className="sr-only">Message</label>
           <textarea
@@ -524,11 +557,12 @@ export default function AdminChatPanel({ onUnreadChange }) {
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, MAX_BODY))}
             onKeyDown={(e) => {
+              if ((e.key === 'Tab' || e.key === 'Enter') && !e.shiftKey && suggestions.length > 0) { e.preventDefault(); pickMention(suggestions[0]); return }
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) }
               if (e.key === 'Escape' && replyTo) setReplyTo(null)
             }}
             rows={1}
-            placeholder={room === 'team' ? 'Message all admins' : `Message ${current?.name || ''}`}
+            placeholder={room === 'team' ? 'Message all admins (type @ to mention someone)' : `Message ${current?.name || ''}`}
             className="input flex-1 resize-none"
           />
           <button type="submit" className="btn-primary" disabled={!draft.trim() || sending} aria-label="Send">

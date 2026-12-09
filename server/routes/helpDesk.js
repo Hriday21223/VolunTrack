@@ -171,7 +171,7 @@ async function visitorChat(req) {
 
 // Chat hours and the on/off switch (#1132), set by the main admin.
 let settingsCache = null
-async function deskSettings() {
+export async function deskSettings() {
   if (settingsCache && Date.now() - settingsCache.at < 30 * 1000) return settingsCache.value
   const { rows } = await query(`SELECT value FROM site_settings WHERE key = 'help_desk_settings'`)
   let raw = rows[0]?.value

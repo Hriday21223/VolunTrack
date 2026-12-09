@@ -1,4 +1,5 @@
 import express from 'express'
+import { chatLink } from '../adminNotify.js'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
@@ -80,10 +81,21 @@ router.get('/mine', ...admin, async (req, res) => {
         ORDER BY t.due_on ASC NULLS LAST, t.created_at DESC LIMIT 30`,
       [me],
     )
+    // @mentions in Team chat (#1271) I haven't opened yet, last 14 days.
+    const { rows: mentions } = await query(
+      `SELECT mm.message_id, mm.room_key, mm.created_at, m.body, s.name AS sender
+         FROM admin_chat_mentions mm
+         JOIN admin_chat_messages m ON m.id = mm.message_id AND m.deleted_at IS NULL
+         LEFT JOIN users s ON s.id = m.sender_id
+        WHERE mm.user_id = $1 AND mm.seen_at IS NULL AND mm.created_at > now() - interval '14 days'
+        ORDER BY mm.created_at DESC LIMIT 20`,
+      [me],
+    )
     const { rows: [td] } = await query(`SELECT to_char(${TODAY_SQL}, 'YYYY-MM-DD') AS d`)
     return res.json({
       today: td.d,
       tasks: tasks.map(taskJson).map((t) => forViewer(t, permissions)),
+      mentions: mentions.map((r) => ({ id: r.message_id, from: r.sender || 'An admin', body: String(r.body || '').slice(0, 140), at: r.created_at, to: chatLink(r.room_key) })),
       inbox: inbox.map((r) => ({ threadId: r.thread_id, name: r.name, subject: r.subject, at: r.created_at, state: r.state })),
       helpChats: chats.map((c) => ({ id: c.id, name: c.name, at: c.updated_at })),
       approvals: approvals.map((a) => ({ id: a.id, description: a.description, at: a.created_at })),

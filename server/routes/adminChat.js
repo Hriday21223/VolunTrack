@@ -4,7 +4,7 @@ import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { adminAccess } from '../adminPermissions.js'
-import { notifyChat, clearChatNotices } from '../adminNotify.js'
+import { notifyChat, clearChatNotices, notifyMentions } from '../adminNotify.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 // Admin team chat (#1116, #1120). Every admin (the main admin and invited
@@ -190,6 +190,8 @@ async function markRead(me, key) {
      ON CONFLICT (user_id, room) DO UPDATE SET last_read_at = now()`,
     [me, key],
   )
+  // Opening the room also clears my @mentions in it (#1271).
+  await query('UPDATE admin_chat_mentions SET seen_at = now() WHERE user_id = $1 AND room_key = $2 AND seen_at IS NULL', [me, key])
 }
 
 // Forget deleted text once Undo has run out (called on deletes and sends).
@@ -352,7 +354,7 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
     const { rows } = await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [id])
     // Sending counts as reading everything up to now in that room.
     await markRead(me, room.key)
-    notifyChat(room, me, body)
+    notifyMentions(room, me, id, body).then((mentioned) => notifyChat(room, me, body, mentioned))
     prune()
     return res.status(201).json({ message: shape(rows[0], me) })
   } catch (error) {
@@ -381,6 +383,10 @@ router.patch('/messages/:id', sendLimiter, requireDb, requireAuth('admin'), asyn
       if (old[0]) return res.status(403).json({ error: `Messages can only be edited for ${EDIT_HOURS} hours after you send them.` })
       return res.status(404).json({ error: 'That message is gone or isn\'t yours.' })
     }
+    // An edit that adds an @mention tells the newly named admin (#1271).
+    const { rows: [where] } = await query('SELECT recipient_id, group_id FROM admin_chat_messages WHERE id = $1', [done[0].id])
+    const room = where.group_id ? await resolveRoom(`g:${where.group_id}`, me) : where.recipient_id ? { kind: 'dm', peer: where.recipient_id, key: where.recipient_id } : { kind: 'team', key: 'team' }
+    if (room) notifyMentions(room, me, done[0].id, body)
     return res.json({ message: shape(rows[0], me) })
   } catch (error) {
     console.error('admin chat edit failed:', error)

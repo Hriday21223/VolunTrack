@@ -6,6 +6,7 @@
 // Fire-and-forget like notify(): never awaited from a request, never throws.
 import { query } from './db.js'
 import { notify } from './notifications.js'
+import { findMentions } from './adminRoster.js'
 
 const mainEmail = () => String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
 
@@ -45,7 +46,7 @@ export async function notifyMainAdmin(n, exceptId = null) {
 const CHAT_QUIET_MS = 2 * 60 * 1000
 export const chatLink = (roomKey) => `/admin/chat?room=${encodeURIComponent(roomKey)}`
 
-export async function notifyChat(room, senderId, body) {
+export async function notifyChat(room, senderId, body, skip = []) {
   try {
     const { rows: [s] } = await query('SELECT name FROM users WHERE id = $1', [senderId])
     const who = s?.name || 'An admin'
@@ -67,7 +68,7 @@ export async function notifyChat(room, senderId, body) {
       const { rows } = await query(`SELECT id FROM users WHERE role = 'admin'`)
       readers = rows.map((r) => r.id)
     }
-    readers = readers.filter((id) => id && id !== senderId)
+    readers = readers.filter((id) => id && id !== senderId && !skip.includes(id))
     if (!readers.length) return
     const links = readers.map((id) => chatLink(roomFor(id)))
     const { rows: recent } = await query(
@@ -91,4 +92,44 @@ export function clearChatNotices(userId, roomKey) {
     `UPDATE notifications SET read_at = now() WHERE user_id = $1 AND kind = 'admin_chat' AND link = $2 AND read_at IS NULL`,
     [userId, chatLink(roomKey)],
   ).catch(() => {})
+}
+
+/**
+ * @mentions (#1271): every admin in the room named in the message gets an
+ * `admin_mention` notice (not throttled, unlike chat notices) and a row in
+ * admin_chat_mentions for My work. Already-noted ones (an edit) are skipped.
+ * Returns the ids newly mentioned, so the chat notice can leave them out.
+ */
+export async function notifyMentions(room, senderId, messageId, body) {
+  try {
+    let members
+    if (room.kind === 'dm') members = [room.peer]
+    else if (room.kind === 'group') members = (await query('SELECT user_id FROM admin_chat_group_members WHERE group_id = $1', [room.groupId])).rows.map((r) => r.user_id)
+    else members = null
+    const { rows: people } = await query(
+      `SELECT id, name FROM users WHERE role = 'admin' AND ($1::text[] IS NULL OR id = ANY($1::text[]) OR id = $2)`,
+      [members, senderId],
+    )
+    const ids = findMentions(body, people, senderId)
+    if (!ids.length) return []
+    const who = people.find((p) => p.id === senderId)?.name || 'An admin'
+    let where = 'All admins'
+    if (room.kind === 'dm') where = 'a private chat'
+    else if (room.kind === 'group') where = (await query('SELECT name FROM admin_chat_groups WHERE id = $1', [room.groupId])).rows[0]?.name || 'your group'
+    const fresh = []
+    for (const id of ids) {
+      const key = room.kind === 'dm' ? senderId : room.key
+      const { rows } = await query(
+        `INSERT INTO admin_chat_mentions (message_id, user_id, room_key) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING user_id`,
+        [messageId, id, key],
+      )
+      if (!rows[0]) continue
+      fresh.push(id)
+      await notify(id, { kind: 'admin_mention', title: `${who} mentioned you in ${where}`, body: String(body).slice(0, 200), link: chatLink(key) })
+    }
+    return fresh
+  } catch (error) {
+    console.error('mention notification failed:', error.message)
+    return []
+  }
 }

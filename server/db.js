@@ -3293,6 +3293,36 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS admin_customer_notes_idx ON admin_customer_notes (kind, entity_id, created_at DESC)')
+    // Help desk roster (#1268): weekly shifts in the help desk's time zone;
+    // reminders sent (one per shift or gap per day).
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_roster_shifts (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        weekday SMALLINT NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+        starts TEXT NOT NULL,
+        ends TEXT NOT NULL,
+        created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_roster_reminders (
+        ref TEXT NOT NULL,
+        day DATE NOT NULL,
+        sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (ref, day)
+      )`)
+    // @mentions in Team chat (#1271): room_key is the room as the mentioned admin sees it.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_chat_mentions (
+        message_id TEXT NOT NULL REFERENCES admin_chat_messages(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        room_key TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        seen_at TIMESTAMPTZ,
+        PRIMARY KEY (message_id, user_id)
+      )`)
+    await query('CREATE INDEX IF NOT EXISTS admin_chat_mentions_user_idx ON admin_chat_mentions (user_id, seen_at)')
     // Pay for co-admins (#1277, server/adminPay.js, server/routes/adminPay.js):
     // a rate per co-admin, time checked in (with a code emailed to them) and
     // payments the main admin records. Tracking only: no money moves here.

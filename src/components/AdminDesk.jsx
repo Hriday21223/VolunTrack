@@ -37,7 +37,8 @@ export default function AdminDesk() {
   if (!d) return null
 
   const tasks = d.tasks || []
-  const count = tasks.length + d.inbox.length + d.helpChats.length + d.approvals.length
+  const mentions = d.mentions || []
+  const count = mentions.length + tasks.length + d.inbox.length + d.helpChats.length + d.approvals.length
 
   const saveNote = async () => {
     setMsg(null)
@@ -131,6 +132,13 @@ export default function AdminDesk() {
 
       {open && count > 0 && (
         <ul className="rounded-xl border border-earth-200 dark:border-earth-700 divide-y divide-earth-200 dark:divide-earth-800 text-sm" data-testid="my-work">
+          {mentions.map((m) => (
+            <li key={m.id} className="px-3 py-1.5 flex gap-2" data-testid="my-work-mention">
+              <span className="text-xs text-earth-500 w-20 shrink-0 pt-0.5">Mention</span>
+              <Link className="flex-1 min-w-0 truncate hover:underline" to={m.to}>{m.from}: {m.body}</Link>
+              <span className="text-xs text-earth-500">{ago(m.at)}</span>
+            </li>
+          ))}
           {tasks.map((t) => {
             const late = t.dueOn && d.today && t.dueOn < d.today
             const today = t.dueOn && t.dueOn === d.today

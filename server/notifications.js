@@ -72,6 +72,8 @@ export const NOTIFICATION_KINDS = new Set([
   'admin_pay',
   // The team's to-do list (#1267): a task given to you, or one you made finished.
   'admin_task',
+  'admin_mention',
+  'admin_help_shift',
 ])
 
 const LIMITS = { title: 200, body: 500, link: 300 }
