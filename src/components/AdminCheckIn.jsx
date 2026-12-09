@@ -4,11 +4,14 @@ import { sinceText } from '@/lib/adminPayText.js'
 
 // Check in / check out for co-admins (#1277), on the desk row at the top of
 // the admin panel and on the Pay tab. Checking in needs a 6-digit code emailed
-// to the co-admin; checking out is one tap. The owner doesn't check in.
+// to the co-admin; checking out is one tap, no code (always shown, greyed
+// until they're checked in). The owner doesn't check in.
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/admin/pay`
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
-
+// The desk row and the Pay tab both show this; a change in one tells the other.
+const CHANGED = 'voluntrack:checkin-changed'
+const tellOthers = () => window.dispatchEvent(new Event(CHANGED))
 
 export default function AdminCheckIn({ onChange, big = false }) {
   const [me, setMe] = useState(null) // { isMain, checkedInAt, codeSentAt }
@@ -30,7 +33,8 @@ export default function AdminCheckIn({ onChange, big = false }) {
     load()
     const t = setInterval(() => { setTick((n) => n + 1); load() }, 60000)
     document.addEventListener('visibilitychange', load)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', load) }
+    window.addEventListener(CHANGED, load)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', load); window.removeEventListener(CHANGED, load) }
   }, [load])
 
   if (!me || me.isMain) return null
@@ -51,11 +55,11 @@ export default function AdminCheckIn({ onChange, big = false }) {
   const checkIn = async (e) => {
     e.preventDefault()
     const x = await post('/checkin', { code })
-    if (x) { setAsking(false); setCode(''); setMsg('You’re checked in.'); load(); onChange?.() }
+    if (x) { setAsking(false); setCode(''); setMsg('You’re checked in. Press Check out when you finish.'); tellOthers(); onChange?.() }
   }
   const checkOut = async () => {
     const x = await post('/checkout')
-    if (x) { setMsg(`Checked out after ${sinceText(x.shift.startedAt, new Date(x.shift.endedAt).getTime())}.`); load(); onChange?.() }
+    if (x) { setMsg(`Checked out after ${sinceText(x.shift.startedAt, new Date(x.shift.endedAt).getTime())}.`); tellOthers(); onChange?.() }
   }
 
   const btn = big ? 'btn-primary' : 'btn-primary btn-sm py-0.5'
@@ -67,7 +71,7 @@ export default function AdminCheckIn({ onChange, big = false }) {
             <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
             Checked in · {sinceText(me.checkedInAt)}
           </span>
-          <button type="button" className={big ? 'btn-ghost' : 'btn-ghost btn-sm py-0.5'} onClick={checkOut} disabled={busy} data-testid="check-out-button">
+          <button type="button" className={`${btn} !bg-red-600 hover:!bg-red-700`} onClick={checkOut} disabled={busy} data-testid="check-out-button">
             <LogOut className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />Check out
           </button>
         </>
@@ -80,9 +84,14 @@ export default function AdminCheckIn({ onChange, big = false }) {
           <button type="button" className="text-xs text-earth-500 hover:underline" onClick={() => { setAsking(false); setMsg(null) }}>Cancel</button>
         </form>
       ) : (
-        <button type="button" className={btn} onClick={sendCode} disabled={busy} data-testid="check-in-button">
-          {big ? <LogIn className="w-4 h-4 inline mr-1" aria-hidden="true" /> : <Clock className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />}Check in
-        </button>
+        <>
+          <button type="button" className={btn} onClick={sendCode} disabled={busy} data-testid="check-in-button">
+            {big ? <LogIn className="w-4 h-4 inline mr-1" aria-hidden="true" /> : <Clock className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />}Check in
+          </button>
+          <button type="button" className={`${btn} opacity-50 cursor-not-allowed`} disabled title="Check in first" data-testid="check-out-button">
+            <LogOut className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />Check out
+          </button>
+        </>
       )}
       {msg && <span role="status" className="text-xs text-earth-500">{msg}</span>}
     </span>
