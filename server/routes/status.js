@@ -50,6 +50,7 @@ import testAccountsRouter, { returnRouter as testReturnRouter } from './testAcco
 import adminTeamRouter from './adminTeam.js'
 import adminChatRouter from './adminChat.js'
 import adminDeskRouter from './adminDesk.js'
+import adminMeetingsRouter from './adminMeetings.js'
 import adminUsersRouter from './adminUsers.js'
 import adminSummaryRouter from './adminSummary.js'
 import adminApprovalsRouter from './adminApprovals.js'
@@ -297,6 +298,7 @@ const MOUNTED_ROUTERS = [
   ['admin', '/api/admin/team', adminTeamRouter],
   ['admin', '/api/admin/chat', adminChatRouter],
   ['admin', '/api/admin/desk', adminDeskRouter],
+  ['admin', '/api/admin/meetings', adminMeetingsRouter],
   ['admin', '/api/admin/users', adminUsersRouter],
   ['admin', '/api/admin/summary', adminSummaryRouter],
   ['admin', '/api/admin/approvals', adminApprovalsRouter],
