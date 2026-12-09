@@ -8,6 +8,8 @@ import { EFFECTIVE_STATUS_SQL } from './contact.js'
 import { noteRecent, recentFor } from '../adminRecent.js'
 import { goAway, comeBack, leaveFor, requestLeave, decideLeave, cancelLeave } from '../adminLeave.js'
 import { requireMainAdmin } from './adminTeam.js'
+import { TASK_SELECT, TODAY_SQL, taskJson } from '../adminTasks.js'
+import { forViewer } from './adminTasks.js'
 
 // Each admin's own desk (#1236), for every admin whatever their areas (no
 // RULES entry): My work (what's waiting on me), away mode, and the team's
@@ -72,7 +74,16 @@ router.get('/mine', ...admin, async (req, res) => {
               (SELECT COUNT(*)::int FROM admin_leave_requests WHERE admin_id = $1 AND status IN ('pending', 'approved') AND ends_on >= (now() AT TIME ZONE 'America/Chicago')::date) AS mine`,
       [me, isMain === true],
     )
+    // The team's to-do list (#1267): my open tasks, soonest due first.
+    const { rows: tasks } = await query(
+      `${TASK_SELECT} WHERE t.done_at IS NULL AND (t.assigned_to = $1 OR (t.assigned_to IS NULL AND t.created_by = $1))
+        ORDER BY t.due_on ASC NULLS LAST, t.created_at DESC LIMIT 30`,
+      [me],
+    )
+    const { rows: [td] } = await query(`SELECT to_char(${TODAY_SQL}, 'YYYY-MM-DD') AS d`)
     return res.json({
+      today: td.d,
+      tasks: tasks.map(taskJson).map((t) => forViewer(t, permissions)),
       inbox: inbox.map((r) => ({ threadId: r.thread_id, name: r.name, subject: r.subject, at: r.created_at, state: r.state })),
       helpChats: chats.map((c) => ({ id: c.id, name: c.name, at: c.updated_at })),
       approvals: approvals.map((a) => ({ id: a.id, description: a.description, at: a.created_at })),

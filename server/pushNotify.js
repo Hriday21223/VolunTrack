@@ -18,7 +18,7 @@ export const PUSH_GROUPS = {
   family: ['parent_cheer', 'family_goal', 'parent_ok_request', 'parent_ok_given', 'parent_ok_declined', 'child_checked_in', 'child_checked_out'],
   reminders: ['hours_reminder', 'deadline_reminder', 'comeback_nudge'],
   messages: ['school_message'],
-  team: ['admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned', 'admin_help_waiting', 'admin_time_off', 'admin_meeting', 'admin_pay'],
+  team: ['admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned', 'admin_help_waiting', 'admin_time_off', 'admin_meeting', 'admin_pay', 'admin_task'],
 }
 export const PUSH_GROUP_NAMES = Object.keys(PUSH_GROUPS)
 

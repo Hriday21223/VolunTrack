@@ -53,6 +53,8 @@ import adminDeskRouter from './adminDesk.js'
 import adminMeetingsRouter from './adminMeetings.js'
 import adminTodayRouter from './adminToday.js'
 import adminPayRouter from './adminPay.js'
+import adminTasksRouter from './adminTasks.js'
+import adminCustomersRouter from './adminCustomers.js'
 import adminUsersRouter from './adminUsers.js'
 import adminSummaryRouter from './adminSummary.js'
 import adminApprovalsRouter from './adminApprovals.js'
@@ -303,6 +305,8 @@ const MOUNTED_ROUTERS = [
   ['admin', '/api/admin/meetings', adminMeetingsRouter],
   ['admin', '/api/admin/today', adminTodayRouter],
   ['admin', '/api/admin/pay', adminPayRouter],
+  ['admin', '/api/admin/tasks', adminTasksRouter],
+  ['admin', '/api/admin/customers', adminCustomersRouter],
   ['admin', '/api/admin/users', adminUsersRouter],
   ['admin', '/api/admin/summary', adminSummaryRouter],
   ['admin', '/api/admin/approvals', adminApprovalsRouter],

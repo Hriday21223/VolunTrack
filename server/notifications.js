@@ -70,6 +70,8 @@ export const NOTIFICATION_KINDS = new Set([
   'admin_help_waiting', 'admin_time_off', 'admin_meeting',
   // Pay for co-admins (#1277): their pay was set, or a payment recorded.
   'admin_pay',
+  // The team's to-do list (#1267): a task given to you, or one you made finished.
+  'admin_task',
 ])
 
 const LIMITS = { title: 200, body: 500, link: 300 }

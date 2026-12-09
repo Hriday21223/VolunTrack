@@ -36,7 +36,8 @@ export default function AdminDesk() {
   }, [load])
   if (!d) return null
 
-  const count = d.inbox.length + d.helpChats.length + d.approvals.length
+  const tasks = d.tasks || []
+  const count = tasks.length + d.inbox.length + d.helpChats.length + d.approvals.length
 
   const saveNote = async () => {
     setMsg(null)
@@ -130,6 +131,17 @@ export default function AdminDesk() {
 
       {open && count > 0 && (
         <ul className="rounded-xl border border-earth-200 dark:border-earth-700 divide-y divide-earth-200 dark:divide-earth-800 text-sm" data-testid="my-work">
+          {tasks.map((t) => {
+            const late = t.dueOn && d.today && t.dueOn < d.today
+            const today = t.dueOn && t.dueOn === d.today
+            return (
+              <li key={t.id} className="px-3 py-1.5 flex gap-2" data-testid="my-work-task">
+                <span className="text-xs text-earth-500 w-20 shrink-0 pt-0.5">Task</span>
+                <Link className="flex-1 min-w-0 truncate hover:underline" to="/admin/tasks">{t.title}{t.link?.label ? ` · ${t.link.label}` : ''}</Link>
+                <span className={`text-xs ${late ? 'text-red-500 font-semibold' : today ? 'text-amber-500 font-semibold' : 'text-earth-500'}`}>{late ? 'Overdue' : today ? 'Due today' : t.dueOn ? `Due ${new Date(`${t.dueOn}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })}` : 'No date'}</span>
+              </li>
+            )
+          })}
           {d.inbox.map((t) => (
             <li key={t.threadId} className="px-3 py-1.5 flex gap-2">
               <span className="text-xs text-earth-500 w-20 shrink-0 pt-0.5">Inbox</span>

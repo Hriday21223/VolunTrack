@@ -1,0 +1,153 @@
+import express from 'express'
+import rateLimit from 'express-rate-limit'
+import { query, hasDatabase } from '../db.js'
+import { uid } from '../ids.js'
+import { requireAuth } from '../auth.js'
+import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
+import { adminAccess } from '../adminPermissions.js'
+import { readNote, readCustomerInfo, CUSTOMER_KINDS, TASK_SELECT, TODAY_SQL, taskJson, STAGE_LABEL } from '../adminTasks.js'
+
+// Notes, follow-ups and stage for schools and organizations (#1266): the
+// *Notes & follow-ups* button on each card in Admin → Schools and
+// Organizations. Schools area (RULES: /admin/customers). Private to the team;
+// never shown to the school or organization. Follow-ups are tasks
+// (admin_tasks) pointing at the customer, made from here or the Tasks tab.
+const router = express.Router()
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, keyGenerator: perPersonKey, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
+const admin = [limiter, requireDb, requireAuth('admin')]
+const MAX_NOTES_PER = 200
+const TABLE = { school: 'schools', organization: 'organizations' }
+
+async function customer(kind, id) {
+  if (!CUSTOMER_KINDS.includes(kind)) return null
+  const { rows: [r] } = await query(`SELECT id, name FROM ${TABLE[kind]} WHERE id = $1`, [String(id)])
+  return r || null
+}
+
+// GET /api/admin/customers/summary — stage, last contact and the next
+// follow-up for every school and organization that has any, for the cards.
+router.get('/summary', ...admin, async (_req, res) => {
+  try {
+    const [{ rows: info }, { rows: tasks }, { rows: notes }] = await Promise.all([
+      query(`SELECT kind, entity_id, stage, to_char(last_contact_on, 'YYYY-MM-DD') AS last FROM admin_customer_info`),
+      query(
+        `SELECT link_kind, link_id, COUNT(*)::int AS open, to_char(MIN(due_on), 'YYYY-MM-DD') AS next_due
+           FROM admin_tasks WHERE done_at IS NULL AND link_kind IN ('school', 'organization') GROUP BY link_kind, link_id`,
+      ),
+      query(`SELECT kind, entity_id, COUNT(*)::int AS n FROM admin_customer_notes GROUP BY kind, entity_id`),
+    ])
+    const out = { school: {}, organization: {} }
+    const at = (k, id) => (out[k][id] ||= { stage: null, lastContactOn: null, openFollowUps: 0, nextDue: null, notes: 0 })
+    for (const r of info) Object.assign(at(r.kind, r.entity_id), { stage: r.stage, lastContactOn: r.last })
+    for (const r of tasks) Object.assign(at(r.link_kind, r.link_id), { openFollowUps: r.open, nextDue: r.next_due })
+    for (const r of notes) at(r.kind, r.entity_id).notes = r.n
+    const { rows: [t] } = await query(`SELECT to_char(${TODAY_SQL}, 'YYYY-MM-DD') AS d`)
+    return res.json({ ...out, today: t.d, stages: STAGE_LABEL })
+  } catch (error) {
+    console.error('customer summary failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the notes.' })
+  }
+})
+
+// GET /api/admin/customers/:kind/:id — stage, notes and follow-ups.
+router.get('/:kind/:id', ...admin, async (req, res) => {
+  try {
+    const c = await customer(req.params.kind, req.params.id)
+    if (!c) return res.status(404).json({ error: 'Not found.' })
+    const kind = req.params.kind
+    const [{ rows: [info] }, { rows: notes }, { rows: tasks }, { rows: admins }, { rows: [t] }, { isMain }] = await Promise.all([
+      query(
+        `SELECT i.stage, to_char(i.last_contact_on, 'YYYY-MM-DD') AS last, i.updated_at, u.name AS by
+           FROM admin_customer_info i LEFT JOIN users u ON u.id = i.updated_by WHERE i.kind = $1 AND i.entity_id = $2`,
+        [kind, c.id],
+      ),
+      query(
+        `SELECT n.id, n.body, n.created_at, n.author_id, u.name AS author FROM admin_customer_notes n LEFT JOIN users u ON u.id = n.author_id
+          WHERE n.kind = $1 AND n.entity_id = $2 ORDER BY n.created_at DESC LIMIT ${MAX_NOTES_PER}`,
+        [kind, c.id],
+      ),
+      query(`${TASK_SELECT} WHERE t.link_kind = $1 AND t.link_id = $2 AND (t.done_at IS NULL OR t.done_at > now() - interval '90 days')
+              ORDER BY t.done_at IS NOT NULL, t.due_on ASC NULLS LAST, t.created_at DESC LIMIT 100`, [kind, c.id]),
+      query(`SELECT id, COALESCE(name, email) AS name, admin_away_at IS NOT NULL AS away FROM users WHERE role = 'admin' ORDER BY name`),
+      query(`SELECT to_char(${TODAY_SQL}, 'YYYY-MM-DD') AS d`),
+      adminAccess(req.auth.sub),
+    ])
+    return res.json({
+      kind, id: c.id, name: c.name, today: t.d, me: req.auth.sub, isMain, admins, stages: STAGE_LABEL,
+      info: { stage: info?.stage || null, lastContactOn: info?.last || null, updatedBy: info?.by || null, updatedAt: info?.updated_at || null },
+      notes: notes.map((n) => ({ id: n.id, body: n.body, at: n.created_at, authorId: n.author_id, author: n.author || 'A former admin' })),
+      followUps: tasks.map(taskJson),
+    })
+  } catch (error) {
+    console.error('customer read failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the notes.' })
+  }
+})
+
+// PUT /api/admin/customers/:kind/:id { stage?, lastContactOn? }
+router.put('/:kind/:id', ...admin, async (req, res) => {
+  try {
+    const c = await customer(req.params.kind, req.params.id)
+    if (!c) return res.status(404).json({ error: 'Not found.' })
+    const { rows: [t] } = await query(`SELECT to_char(${TODAY_SQL}, 'YYYY-MM-DD') AS d`)
+    const r = readCustomerInfo(req.body, t.d)
+    if (r.error) return res.status(400).json({ error: r.error })
+    if (r.stage === undefined && r.lastContactOn === undefined) return res.status(400).json({ error: 'Nothing to change.' })
+    await query(
+      `INSERT INTO admin_customer_info (kind, entity_id, stage, last_contact_on, updated_by) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (kind, entity_id) DO UPDATE SET
+         stage = CASE WHEN $6 THEN $3 ELSE admin_customer_info.stage END,
+         last_contact_on = CASE WHEN $7 THEN $4::date ELSE admin_customer_info.last_contact_on END,
+         updated_by = $5, updated_at = now()`,
+      [req.params.kind, c.id, r.stage ?? null, r.lastContactOn ?? null, req.auth.sub, r.stage !== undefined, r.lastContactOn !== undefined],
+    )
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('customer info failed:', error.message)
+    return res.status(500).json({ error: 'Could not save.' })
+  }
+})
+
+// POST /api/admin/customers/:kind/:id/notes { body } — also counts as contact
+// only when the admin ticks it (contacted: true).
+router.post('/:kind/:id/notes', ...admin, async (req, res) => {
+  try {
+    const c = await customer(req.params.kind, req.params.id)
+    if (!c) return res.status(404).json({ error: 'Not found.' })
+    const n = readNote(req.body)
+    if (n.error) return res.status(400).json({ error: n.error })
+    const { rows: [{ count }] } = await query('SELECT COUNT(*)::int AS count FROM admin_customer_notes WHERE kind = $1 AND entity_id = $2', [req.params.kind, c.id])
+    if (count >= MAX_NOTES_PER) return res.status(429).json({ error: `There are ${MAX_NOTES_PER} notes already. Delete old ones first.` })
+    const id = uid('cnote')
+    await query('INSERT INTO admin_customer_notes (id, kind, entity_id, author_id, body) VALUES ($1, $2, $3, $4, $5)', [id, req.params.kind, c.id, req.auth.sub, n.text])
+    if (req.body?.contacted === true) {
+      await query(
+        `INSERT INTO admin_customer_info (kind, entity_id, last_contact_on, updated_by) VALUES ($1, $2, ${TODAY_SQL}, $3)
+         ON CONFLICT (kind, entity_id) DO UPDATE SET last_contact_on = ${TODAY_SQL}, updated_by = $3, updated_at = now()`,
+        [req.params.kind, c.id, req.auth.sub],
+      )
+    }
+    return res.status(201).json({ id })
+  } catch (error) {
+    console.error('customer note failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the note.' })
+  }
+})
+
+// DELETE /api/admin/customers/notes/:noteId — whoever wrote it or the main admin.
+router.delete('/notes/:noteId', ...admin, async (req, res) => {
+  try {
+    const { rows: [n] } = await query('SELECT author_id FROM admin_customer_notes WHERE id = $1', [String(req.params.noteId)])
+    if (!n) return res.status(404).json({ error: 'That note is gone.' })
+    const { isMain } = await adminAccess(req.auth.sub)
+    if (!isMain && n.author_id !== req.auth.sub) return res.status(403).json({ error: 'Only whoever wrote it or the main admin can delete it.' })
+    await query('DELETE FROM admin_customer_notes WHERE id = $1', [String(req.params.noteId)])
+    return res.status(204).end()
+  } catch (error) {
+    console.error('customer note delete failed:', error.message)
+    return res.status(500).json({ error: 'Could not delete the note.' })
+  }
+})
+
+export default router

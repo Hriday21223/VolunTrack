@@ -64,6 +64,7 @@ const KIND_LABELS = {
   admin_time_off: 'Time off',
   admin_meeting: 'Calendar',
   admin_pay: 'Pay',
+  admin_task: 'Tasks',
 }
 
 const getToken = () => {
