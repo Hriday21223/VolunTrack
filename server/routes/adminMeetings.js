@@ -1,0 +1,225 @@
+import express from 'express'
+import rateLimit from 'express-rate-limit'
+import { query, hasDatabase, getPool } from '../db.js'
+import { uid } from '../ids.js'
+import { requireAuth } from '../auth.js'
+import { perPersonKey } from '../rateKey.js'
+import { adminAccess } from '../adminPermissions.js'
+import { readMeeting, freeSlots, validTimeZone, dayIn, KINDS, MAX_ATTENDEES } from '../adminMeetings.js'
+
+// Admin calendar (#1249), for every admin whatever their areas (no RULES
+// entry, like Team chat). Everyone sees every admin meeting, so the team can
+// see who is busy; bookings that would put someone in two meetings at once,
+// or in a meeting on their time off, are refused. All on the server.
+const router = express.Router()
+const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
+const admin = [limiter, requireDb, requireAuth('admin')]
+
+const CHI = `'America/Chicago'`
+const MEETING_SELECT = `SELECT m.*, c.name AS created_name,
+  COALESCE((SELECT json_agg(json_build_object('id', u.id, 'name', COALESCE(u.name, u.email)) ORDER BY u.name)
+              FROM admin_meeting_attendees a JOIN users u ON u.id = a.user_id WHERE a.meeting_id = m.id), '[]') AS people
+  FROM admin_meetings m LEFT JOIN users c ON c.id = m.created_by`
+
+const shape = (r, me, isMain) => ({
+  id: r.id, title: r.title, kind: r.kind, kindLabel: KINDS[r.kind], withName: r.with_name,
+  startsAt: r.starts_at, endsAt: r.ends_at, link: r.link, notes: r.notes,
+  createdBy: r.created_by, createdName: r.created_name || null,
+  attendees: r.people, mine: r.people.some((p) => p.id === me),
+  canEdit: r.created_by === me || isMain,
+})
+
+async function admins() {
+  const { rows } = await query(`SELECT id, COALESCE(name, email) AS name FROM users WHERE role = 'admin' ORDER BY name`)
+  return rows
+}
+
+// Approved time off overlapping [from, to] (Chicago dates), dates only.
+async function timeOffBetween(fromDay, toDay) {
+  const { rows } = await query(
+    `SELECT l.admin_id, COALESCE(u.name, u.email) AS name, to_char(l.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(l.ends_on, 'YYYY-MM-DD') AS ends_on
+       FROM admin_leave_requests l JOIN users u ON u.id = l.admin_id AND u.role = 'admin'
+      WHERE l.status = 'approved' AND l.starts_on <= $2::date AND l.ends_on >= $1::date
+      ORDER BY l.starts_on`,
+    [fromDay, toDay],
+  )
+  return rows.map((r) => ({ adminId: r.admin_id, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on }))
+}
+
+// GET /api/admin/meetings?from=&to= (ISO times, at most 62 days apart)
+router.get('/', ...admin, async (req, res) => {
+  const me = req.auth.sub
+  const from = Date.parse(req.query.from)
+  const to = Date.parse(req.query.to)
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 62 * 864e5) {
+    return res.status(400).json({ error: 'Pick a week or a month to show.' })
+  }
+  try {
+    const { isMain } = await adminAccess(me)
+    const [{ rows }, team, off] = await Promise.all([
+      query(`${MEETING_SELECT} WHERE m.starts_at < $2 AND m.ends_at > $1 ORDER BY m.starts_at LIMIT 500`, [new Date(from), new Date(to)]),
+      admins(),
+      timeOffBetween(dayIn(from), dayIn(to)),
+    ])
+    return res.json({ meetings: rows.map((r) => shape(r, me, isMain)), admins: team, timeOff: off, me, isMain })
+  } catch (error) {
+    console.error('admin meetings read failed:', error)
+    return res.status(500).json({ error: 'Could not load the calendar.' })
+  }
+})
+
+// GET /api/admin/meetings/free?attendees=a,b&minutes=30&from=YYYY-MM-DD&days=5&tz=&dayStart=09:00&dayEnd=17:00
+// The best times: when everyone picked is free and not on time off.
+router.get('/free', ...admin, async (req, res) => {
+  const me = req.auth.sub
+  const minutes = Math.round(Number(req.query.minutes) || 30)
+  const days = Math.min(14, Math.max(1, Math.round(Number(req.query.days) || 5)))
+  const tz = String(req.query.tz || 'America/Chicago')
+  const from = String(req.query.from || '')
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/
+  const dayStart = time.test(req.query.dayStart) ? req.query.dayStart : '09:00'
+  const dayEnd = time.test(req.query.dayEnd) ? req.query.dayEnd : '17:00'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !validTimeZone(tz) || minutes < 5 || minutes > 480 || dayEnd <= dayStart) {
+    return res.status(400).json({ error: 'Pick a day, a length and working hours.' })
+  }
+  try {
+    const team = await admins()
+    const ids = new Set(team.map((a) => a.id))
+    const people = [...new Set([me, ...String(req.query.attendees || '').split(',').filter(Boolean)])].filter((id) => ids.has(id)).slice(0, MAX_ATTENDEES)
+    const ignore = String(req.query.ignore || '') // the meeting being moved
+    const start = new Date(Date.parse(`${from}T00:00:00Z`) - 864e5)
+    const end = new Date(Date.parse(`${from}T00:00:00Z`) + (days + 1) * 864e5)
+    const { rows: busy } = await query(
+      `SELECT DISTINCT m.id, m.starts_at, m.ends_at FROM admin_meetings m JOIN admin_meeting_attendees a ON a.meeting_id = m.id
+        WHERE a.user_id = ANY($1) AND m.starts_at < $3 AND m.ends_at > $2 AND m.id <> $4`,
+      [people, start, end, ignore],
+    )
+    const off = (await timeOffBetween(dayIn(start), dayIn(end))).filter((l) => people.includes(l.adminId))
+    const offDays = new Set()
+    for (const l of off) for (let d = l.startsOn; d <= l.endsOn; d = new Date(Date.parse(`${d}T12:00:00Z`) + 864e5).toISOString().slice(0, 10)) offDays.add(d)
+    const slots = freeSlots({
+      busy: busy.map((b) => ({ start: new Date(b.starts_at).getTime(), end: new Date(b.ends_at).getTime() })),
+      offDays, from, days, minutes, timeZone: tz, dayStart, dayEnd, weekends: req.query.weekends === '1',
+    })
+    return res.json({ slots, people: people.length })
+  } catch (error) {
+    console.error('admin meetings free failed:', error)
+    return res.status(500).json({ error: 'Could not find free times.' })
+  }
+})
+
+// Saves a new or changed meeting under a lock, so two admins booking at the
+// same moment can't both take the same person's time. → { meeting } or { error, status, clashes }
+async function saveMeeting(me, body, id = null) {
+  const m = readMeeting(body)
+  if (m.error) return { error: m.error, status: 400 }
+  const team = await admins()
+  const names = Object.fromEntries(team.map((a) => [a.id, a.name]))
+  if (m.attendees.some((a) => !names[a])) return { error: 'Only admins can be invited.', status: 400 }
+  // A new meeting always has the admin who booked it; a changed one keeps
+  // whoever booked it, even when the main admin edits it.
+  const people = [...new Set(id ? m.attendees : [me, ...m.attendees])]
+  if (id) {
+    const { rows: [old] } = await query('SELECT created_by FROM admin_meetings WHERE id = $1', [id])
+    if (old?.created_by && names[old.created_by] && !people.includes(old.created_by)) people.push(old.created_by)
+  }
+  if (!people.length) return { error: 'Pick who is in the meeting.', status: 400 }
+  const client = await getPool().connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('admin_meetings'))`)
+    const { rows: clashes } = await client.query(
+      `SELECT a.user_id, m.title, m.starts_at, m.ends_at FROM admin_meetings m JOIN admin_meeting_attendees a ON a.meeting_id = m.id
+        WHERE a.user_id = ANY($1) AND m.starts_at < $3 AND m.ends_at > $2 AND m.id <> $4
+        ORDER BY m.starts_at`,
+      [people, m.startsAt, m.endsAt, id || ''],
+    )
+    const { rows: off } = await client.query(
+      `SELECT admin_id, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on FROM admin_leave_requests
+        WHERE admin_id = ANY($1) AND status = 'approved'
+          AND starts_on <= ($3::timestamptz AT TIME ZONE ${CHI})::date AND ends_on >= ($2::timestamptz AT TIME ZONE ${CHI})::date`,
+      [people, m.startsAt, m.endsAt],
+    )
+    if (clashes.length || off.length) {
+      await client.query('ROLLBACK')
+      const list = [
+        ...clashes.map((c) => ({ adminId: c.user_id, name: c.user_id === me ? 'You' : names[c.user_id], title: c.title, startsAt: c.starts_at, endsAt: c.ends_at })),
+        ...off.map((o) => ({ adminId: o.admin_id, name: o.admin_id === me ? 'You' : names[o.admin_id], timeOff: { startsOn: o.starts_on, endsOn: o.ends_on } })),
+      ]
+      return { error: 'That time clashes with someone’s other meeting or time off. Pick another time, or use Find the best time.', status: 409, clashes: list }
+    }
+    const meetingId = id || uid('mtg')
+    if (id) {
+      await client.query(
+        `UPDATE admin_meetings SET title = $2, kind = $3, with_name = $4, starts_at = $5, ends_at = $6, link = $7, notes = $8, updated_at = now() WHERE id = $1`,
+        [id, m.title, m.kind, m.withName, m.startsAt, m.endsAt, m.link, m.notes],
+      )
+      await client.query('DELETE FROM admin_meeting_attendees WHERE meeting_id = $1', [id])
+    } else {
+      await client.query(
+        `INSERT INTO admin_meetings (id, title, kind, with_name, starts_at, ends_at, link, notes, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [meetingId, m.title, m.kind, m.withName, m.startsAt, m.endsAt, m.link, m.notes, me],
+      )
+    }
+    await client.query(
+      `INSERT INTO admin_meeting_attendees (meeting_id, user_id) SELECT $1, unnest($2::text[])`,
+      [meetingId, people],
+    )
+    await client.query('COMMIT')
+    const { isMain } = await adminAccess(me)
+    const { rows: [row] } = await query(`${MEETING_SELECT} WHERE m.id = $1`, [meetingId])
+    return { meeting: shape(row, me, isMain) }
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+const answer = (res, out, ok = 200) => (out.error ? res.status(out.status).json({ error: out.error, clashes: out.clashes }) : res.status(ok).json(out))
+
+// POST /api/admin/meetings — book a meeting.
+router.post('/', ...admin, async (req, res) => {
+  try { return answer(res, await saveMeeting(req.auth.sub, req.body), 201) } catch (error) {
+    console.error('admin meeting create failed:', error)
+    return res.status(500).json({ error: 'Could not book the meeting.' })
+  }
+})
+
+async function mayEdit(id, me) {
+  const { rows: [m] } = await query('SELECT created_by FROM admin_meetings WHERE id = $1', [id])
+  if (!m) return { error: 'That meeting is gone.', status: 404 }
+  if (m.created_by !== me && !(await adminAccess(me)).isMain) return { error: 'Only the admin who booked it, or the main admin, can change it.', status: 403 }
+  return {}
+}
+
+// PUT /api/admin/meetings/:id — move or change it (who booked it, or the main admin).
+router.put('/:id', ...admin, async (req, res) => {
+  const id = String(req.params.id)
+  try {
+    const ok = await mayEdit(id, req.auth.sub)
+    if (ok.error) return res.status(ok.status).json({ error: ok.error })
+    return answer(res, await saveMeeting(req.auth.sub, req.body, id))
+  } catch (error) {
+    console.error('admin meeting update failed:', error)
+    return res.status(500).json({ error: 'Could not save the meeting.' })
+  }
+})
+
+// DELETE /api/admin/meetings/:id — cancel it (who booked it, or the main admin).
+router.delete('/:id', ...admin, async (req, res) => {
+  const id = String(req.params.id)
+  try {
+    const ok = await mayEdit(id, req.auth.sub)
+    if (ok.error) return res.status(ok.status).json({ error: ok.error })
+    await query('DELETE FROM admin_meetings WHERE id = $1', [id])
+    return res.status(204).end()
+  } catch (error) {
+    console.error('admin meeting delete failed:', error)
+    return res.status(500).json({ error: 'Could not cancel the meeting.' })
+  }
+})
+
+export default router

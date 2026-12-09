@@ -3253,6 +3253,33 @@ export async function initSchema() {
     await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_body TEXT')
     await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_batch TEXT')
     await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_by TEXT')
+    // Admin calendar (#1249, server/adminMeetings.js): meetings admins book;
+    // nobody can be in two at once (checked under a lock when saving).
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_meetings (
+        id         TEXT PRIMARY KEY,
+        title      TEXT NOT NULL,
+        kind       TEXT NOT NULL DEFAULT 'team' CHECK (kind IN ('team', 'school', 'org', 'other')),
+        with_name  TEXT,
+        starts_at  TIMESTAMPTZ NOT NULL,
+        ends_at    TIMESTAMPTZ NOT NULL,
+        link       TEXT,
+        notes      TEXT,
+        created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CHECK (ends_at > starts_at)
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_meetings_time ON admin_meetings(starts_at, ends_at)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_meeting_attendees (
+        meeting_id TEXT NOT NULL REFERENCES admin_meetings(id) ON DELETE CASCADE,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        PRIMARY KEY (meeting_id, user_id)
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_meeting_attendees_user ON admin_meeting_attendees(user_id)')
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (
