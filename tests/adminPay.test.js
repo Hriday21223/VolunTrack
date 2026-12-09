@@ -52,3 +52,11 @@ test('ranges and shifts', () => {
   assert.throws(() => readShift({ startedAt: '2026-12-08T12:00:00Z', endedAt: '2026-12-08T21:00:00Z' }, now), /future/)
   assert.equal(readShift({ startedAt: '2026-12-08T12:00:00Z', endedAt: '2026-12-08T14:00:00Z', note: ' Help  desk ' }, now).note, 'Help desk')
 })
+
+test('readSavedRate checks name, basis and amount', async () => {
+  const { readSavedRate } = await import('../server/adminPay.js')
+  assert.deepEqual(readSavedRate({ name: '  Standard   hourly ', basis: 'hour', amount: '18.5' }), { name: 'Standard hourly', basis: 'hour', amount: 18.5 })
+  assert.throws(() => readSavedRate({ name: '', basis: 'hour', amount: 18 }), /name/)
+  assert.throws(() => readSavedRate({ name: 'x', basis: 'day', amount: 18 }), /hourly/)
+  assert.throws(() => readSavedRate({ name: 'x', basis: 'week', amount: 'abc' }), /amount/)
+})

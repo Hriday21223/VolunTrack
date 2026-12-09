@@ -43,6 +43,20 @@ export function readRate(body, today) {
   return { basis, amount, startsOn }
 }
 
+// Saved rates (the owner's own list, e.g. "Standard hourly $18"), so a
+// co-admin's pay is picked rather than typed each time.
+export const MAX_SAVED_RATES = 20
+export function readSavedRate(body) {
+  const name = String(body?.name || '').trim().replace(/\s+/g, ' ')
+  if (!name) throw new Error('Give the saved rate a name.')
+  if (name.length > 40) throw new Error('Keep the name under 40 characters.')
+  const basis = String(body?.basis || '')
+  if (!BASES.includes(basis)) throw new Error('Pick hourly, weekly, monthly or yearly.')
+  const amount = readAmount(body?.amount)
+  if (amount === null) throw new Error('Type the pay as an amount like 18.50.')
+  return { name, basis, amount }
+}
+
 const isWeekday = (n) => { const d = new Date(n * 864e5).getUTCDay(); return d !== 0 && d !== 6 }
 
 /** Monday-to-Friday days from..to, both counted. */

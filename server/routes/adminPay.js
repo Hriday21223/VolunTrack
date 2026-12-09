@@ -12,7 +12,7 @@ import { escapeHtml } from '../html.js'
 import { notifyAdmins } from '../adminNotify.js'
 import {
   BASIS_LABEL, METHODS, MAX_SHIFT_HOURS, CODE_MINUTES, CODE_TRIES,
-  readAmount, readRate, readShift, earnedDetail, owed, owedFrom, rangeFor, shiftMinutes, money, hoursText, addDays,
+  readAmount, readRate, readSavedRate, MAX_SAVED_RATES, readShift, earnedDetail, owed, owedFrom, rangeFor, shiftMinutes, money, hoursText, addDays,
 } from '../adminPay.js'
 
 // Admin → Pay (#1277): co-admins check in and out (checking in needs a code
@@ -269,6 +269,43 @@ router.get('/team/:id', ...main, async (req, res) => {
 })
 
 // PUT /api/admin/pay/rates/:id { basis, amount, startsOn }
+// Saved rates (main admin): GET the list, POST one, DELETE one.
+const SAVED_KEY = 'admin_pay_saved_rates'
+async function savedRates() {
+  const { rows: [r] } = await query('SELECT value FROM site_settings WHERE key = $1', [SAVED_KEY])
+  try { const v = JSON.parse(r?.value || '[]'); return Array.isArray(v) ? v : [] } catch { return [] }
+}
+const writeSaved = (list) => query(
+  `INSERT INTO site_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = now()`,
+  [SAVED_KEY, JSON.stringify(list)])
+
+router.get('/saved-rates', ...main, async (_req, res) => {
+  try { res.json({ rates: await savedRates() }) } catch (e) { console.error('[pay] saved rates:', e); res.status(500).json({ error: 'Could not load saved rates.' }) }
+})
+
+router.post('/saved-rates', ...main, async (req, res) => {
+  let r
+  try { r = readSavedRate(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
+  try {
+    const list = await savedRates()
+    if (list.some((x) => x.name.toLowerCase() === r.name.toLowerCase())) return res.status(409).json({ error: 'You already have a saved rate with that name.' })
+    if (list.length >= MAX_SAVED_RATES) return res.status(400).json({ error: `You can keep up to ${MAX_SAVED_RATES} saved rates. Delete one first.` })
+    const rate = { id: uid('prate'), ...r }
+    await writeSaved([...list, rate])
+    res.status(201).json({ rate })
+  } catch (e) { console.error('[pay] save rate:', e); res.status(500).json({ error: 'Could not save the rate.' }) }
+})
+
+router.delete('/saved-rates/:id', ...main, async (req, res) => {
+  try {
+    const list = await savedRates()
+    const left = list.filter((x) => x.id !== req.params.id)
+    if (left.length === list.length) return res.status(404).json({ error: 'That saved rate is gone.' })
+    await writeSaved(left)
+    res.status(204).end()
+  } catch (e) { console.error('[pay] delete rate:', e); res.status(500).json({ error: 'Could not delete the rate.' }) }
+})
+
 router.put('/rates/:id', ...main, async (req, res) => {
   try {
     const u = await coAdmin(req.params.id, req.auth.sub)
