@@ -10,7 +10,7 @@ const ICON = { person: UserRound, school: School, organization: Building2, event
 // organizations and events at once, from /api/admin/search. Press / to jump
 // to it; arrows and Enter pick a result. With nothing typed it lists what
 // this admin opened last (#1237), kept on the server.
-export default function AdminSearch() {
+export default function AdminSearch({ autoFocus = false }) {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [results, setResults] = useState(null)
@@ -91,6 +91,7 @@ export default function AdminSearch() {
         <Search className="w-4 h-4 text-earth-400 shrink-0" aria-hidden="true" />
         <input
           ref={input}
+          autoFocus={autoFocus}
           className="input flex-1"
           role="combobox"
           aria-expanded={showList || showRecent}

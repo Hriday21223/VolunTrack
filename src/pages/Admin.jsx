@@ -172,7 +172,7 @@ function threadTopic(thread) {
 
 // Short names for the areas an admin can be lent for a while (#1235).
 const AREA_LABELS = { inbox: 'Inbox', reviews: 'Reviews', schools: 'Schools & billing', invites: 'Invites & codes', events: 'Events', incidents: 'Incidents', reports: 'Reports', announcements: 'Announcements', settings: 'Settings', users: 'Users', test_accounts: 'Test accounts', api: 'API', blueprint: 'Blueprint' }
-const ADMIN_TABS = ['inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
+const ADMIN_TABS = ['search', 'inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint']
 
 // The backend service's Render dashboard, where the env-var values the Email
 // provider card falls back to are set (Environment tab).
@@ -247,6 +247,18 @@ function orgPerSchoolTotal(org) {
 export default function Admin() {
   const nav = useNavigate()
   const { tab: tabParam } = useParams()
+  // The search has its own tab; "/" on any other tab goes there.
+  useEffect(() => {
+    if (tabParam === 'search') return undefined
+    const onKey = (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
+      const el = document.activeElement
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
+      e.preventDefault(); nav('/admin/search')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tabParam, nav])
   const { user } = useAuth()
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [threads, setThreads] = useState([])
@@ -1719,11 +1731,16 @@ export default function Admin() {
 
   return (
     <AppLayout
-      title={tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'calendar' ? 'Calendar' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'events' ? 'Events' : tab === 'orgevents' ? 'Org events' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
-      subtitle={tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
+      title={tab === 'search' ? 'Search' : tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'calendar' ? 'Calendar' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'events' ? 'Events' : tab === 'orgevents' ? 'Org events' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
+      subtitle={tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
         <div className="flex gap-2">
+          {can('search') && (
+          <Link to="/admin/search" title="Search (press /)" className={`btn-sm ${tab === 'search' ? 'btn-primary' : 'btn-ghost'}`}>
+            <Search className="w-3.5 h-3.5 mr-1" /> Search
+          </Link>
+          )}
           {can('inbox') && (
           <Link data-tour="admin-inbox" to="/admin/inbox" className={`btn-sm ${tab === 'inbox' ? 'btn-primary' : 'btn-ghost'}`}>
             <MessageSquare className="w-3.5 h-3.5 mr-1" /> Inbox
@@ -1821,7 +1838,6 @@ export default function Admin() {
         </div>
       }
     >
-      <AdminSearch />
       <AdminAttentionBar />
       <AdminDesk />
       {access?.temporary?.length > 0 && (
@@ -3095,6 +3111,8 @@ export default function Admin() {
         </div>
       ) : tab === 'reports' ? (
         <ReportsPanel canPause={canArea('users')} />
+      ) : tab === 'search' ? (
+        <AdminSearch autoFocus />
       ) : tab === 'chat' ? (
         <AdminChatPanel onUnreadChange={setChatUnread} />
       ) : tab === 'calendar' ? (
