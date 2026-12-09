@@ -3979,6 +3979,11 @@ export default function Admin() {
                     </div>
                     <p className="text-xs text-earth-400 mt-0.5">{new Date(ev.created_at).toLocaleString()}{ev.po_number && ` · ${poLabel(ev.po_number)}`}</p>
                     {ev.notes && <p className="text-xs text-earth-500 mt-1">{ev.notes}</p>}
+                    {ev.event_type === 'invoice_sent' && ev.reminders?.length > 0 && (
+                      <p className="text-xs text-amber-500 mt-1" data-testid="invoice-reminders">
+                        Reminders: {ev.reminders.map((r) => `${{ before: '3 days before', due: 'due day', after: '7 days late' }[r.stage]} (${new Date(r.sentAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}${r.status === 'logged' ? ', test address' : ''})`).join(' · ')}
+                      </p>
+                    )}
                     {ev.event_type === 'invoice_sent' && (
                       <div className="flex gap-1 mt-2">
                         <button onClick={() => viewInvoicePdf(ev)} className="btn-sm btn-ghost">

@@ -89,6 +89,10 @@ export function CrmDialog({ kind, id, onClose }) {
                 <input type="date" className="input py-1 text-sm block" max={d.today} value={d.info.lastContactOn || ''} onChange={(e) => save({ lastContactOn: e.target.value || null })} data-testid="crm-last-contact" />
               </label>
               <button type="button" className="btn-secondary btn-sm" onClick={() => save({ lastContactOn: d.today })} data-testid="crm-contacted-today"><PhoneCall className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />Contacted today</button>
+              <label className="text-xs inline-flex items-center gap-1.5" title="Emails 3 days before an unpaid invoice is due, on the day, and 7 days after">
+                <input type="checkbox" checked={d.invoiceReminders} onChange={(e) => save({ invoiceReminders: e.target.checked })} data-testid="crm-invoice-reminders" />
+                Email invoice reminders
+              </label>
               {d.info.updatedBy && <span className="text-xs text-earth-500">Changed by {d.info.updatedBy} {shortDay(String(d.info.updatedAt).slice(0, 10))}</span>}
             </section>
 

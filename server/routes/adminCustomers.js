@@ -21,7 +21,7 @@ const TABLE = { school: 'schools', organization: 'organizations' }
 
 async function customer(kind, id) {
   if (!CUSTOMER_KINDS.includes(kind)) return null
-  const { rows: [r] } = await query(`SELECT id, name FROM ${TABLE[kind]} WHERE id = $1`, [String(id)])
+  const { rows: [r] } = await query(`SELECT id, name, invoice_reminders_off FROM ${TABLE[kind]} WHERE id = $1`, [String(id)])
   return r || null
 }
 
@@ -74,7 +74,7 @@ router.get('/:kind/:id', ...admin, async (req, res) => {
       adminAccess(req.auth.sub),
     ])
     return res.json({
-      kind, id: c.id, name: c.name, today: t.d, me: req.auth.sub, isMain, admins, stages: STAGE_LABEL,
+      kind, id: c.id, name: c.name, invoiceReminders: !c.invoice_reminders_off, today: t.d, me: req.auth.sub, isMain, admins, stages: STAGE_LABEL,
       info: { stage: info?.stage || null, lastContactOn: info?.last || null, updatedBy: info?.by || null, updatedAt: info?.updated_at || null },
       notes: notes.map((n) => ({ id: n.id, body: n.body, at: n.created_at, authorId: n.author_id, author: n.author || 'A former admin' })),
       followUps: tasks.map(taskJson),
@@ -91,6 +91,11 @@ router.put('/:kind/:id', ...admin, async (req, res) => {
     const c = await customer(req.params.kind, req.params.id)
     if (!c) return res.status(404).json({ error: 'Not found.' })
     const { rows: [t] } = await query(`SELECT to_char(${TODAY_SQL}, 'YYYY-MM-DD') AS d`)
+    // Invoice reminders on or off for this customer (#1269).
+    if (typeof req.body?.invoiceReminders === 'boolean') {
+      await query(`UPDATE ${TABLE[req.params.kind]} SET invoice_reminders_off = $2 WHERE id = $1`, [c.id, !req.body.invoiceReminders])
+      if (req.body.stage === undefined && req.body.lastContactOn === undefined) return res.json({ ok: true })
+    }
     const r = readCustomerInfo(req.body, t.d)
     if (r.error) return res.status(400).json({ error: r.error })
     if (r.stage === undefined && r.lastContactOn === undefined) return res.status(400).json({ error: 'Nothing to change.' })
