@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { NotebookPen, X, Trash2, Plus, PhoneCall } from 'lucide-react'
 import { useCrm, reloadCrm, STAGE_STYLE, shortDay, dueState } from '@/lib/adminCrm.js'
 import { TaskForm, TaskRow } from '@/components/AdminTasksPanel.jsx'
+import CustomerTimeline from '@/components/CustomerTimeline.jsx'
 
 // Notes, follow-ups and stage for one school or organization (#1266), on its
 // card in Admin → Customers. The badge reads the shared summary; the dialog
@@ -56,7 +57,8 @@ export function CrmDialog({ kind, id, onClose }) {
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [onClose])
-  const changed = () => { load(); reloadCrm() }
+  const [version, setVersion] = useState(0)
+  const changed = () => { load(); reloadCrm(); setVersion((v) => v + 1) }
   const run = async (fn) => { setMsg(null); try { await fn(); changed() } catch (e) { setMsg(e.message) } }
   const save = (patch) => run(() => call(`/${kind}/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(patch) }))
   const addNote = (e) => {
@@ -136,6 +138,8 @@ export function CrmDialog({ kind, id, onClose }) {
                 </ul>
               )}
             </section>
+
+            <CustomerTimeline kind={kind} id={id} version={version} />
           </>
         )}
       </div>
