@@ -1830,14 +1830,20 @@ export default function Admin() {
         />
       }
     >
-      <AdminAttentionBar />
-      <AdminDesk />
-      {access?.temporary?.length > 0 && (
-        <p className="mb-4 text-xs text-earth-500" data-testid="temp-access-note">
-          For a while you can also use: {access.temporary.map((t) => `${AREA_LABELS[t.area] || t.area} (until ${new Date(t.expiresAt).toLocaleDateString([], { month: 'short', day: 'numeric' })})`).join(', ')}.
-        </p>
+      {/* The attention bar, My work row and requests waiting for the OK live
+          on Today only (the owner's wish, Dec 9); the tab badges still alert. */}
+      {tab === 'today' && (
+        <>
+          <AdminAttentionBar />
+          <AdminDesk />
+          {access?.temporary?.length > 0 && (
+            <p className="mb-4 text-xs text-earth-500" data-testid="temp-access-note">
+              For a while you can also use: {access.temporary.map((t) => `${AREA_LABELS[t.area] || t.area} (until ${new Date(t.expiresAt).toLocaleDateString([], { month: 'short', day: 'numeric' })})`).join(', ')}.
+            </p>
+          )}
+          <OwnerApprovalsCard />
+        </>
       )}
-      <OwnerApprovalsCard />
       {tab === 'inbox' && !loadingThreads && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />
       )}
