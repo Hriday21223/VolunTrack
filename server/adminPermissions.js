@@ -53,7 +53,7 @@ export const MAX_TEMP_DAYS = 30
 // Admin panel tab → the area it needs.
 export const TAB_AREA = {
   inbox: 'inbox', feedback: 'inbox', reviews: 'reviews', schools: 'schools', organizations: 'schools', invites: 'invites', events: 'events', orgevents: 'events',
-  incidents: 'incidents', reports: 'reports', settings: 'settings', users: 'users', api: 'api', blueprint: 'blueprint',
+  incidents: 'incidents', reports: 'reports', settings: 'settings', users: 'users', api: 'api', blueprint: 'blueprint', testaccounts: 'test_accounts',
 }
 
 // Path (after /api) → area. First match wins; more specific rules first.
