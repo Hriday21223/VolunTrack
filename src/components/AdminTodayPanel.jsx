@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, Target, Pencil, ExternalLink } from 'lucide-react'
+import { CalendarClock, Target, Pencil, ExternalLink, AlertTriangle } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 
 // Admin → Today (#1265): the first page of the admin panel. One row of
@@ -61,6 +61,22 @@ export default function AdminTodayPanel() {
           </Link>
         ))}
       </div>
+
+      {d.atRisk?.length > 0 && (
+        <Card data-testid="today-at-risk">
+          <h3 className="font-display font-semibold flex items-center gap-2 mb-1"><AlertTriangle className="w-4 h-4 text-red-400" aria-hidden="true" /> Customers at risk</h3>
+          <p className="text-xs text-earth-500 mb-2">Paying, and no hours logged, sign-ins or new students for {d.quietDays}+ days. Get in touch before they stop paying.</p>
+          <ul className="divide-y divide-earth-200 dark:divide-earth-800 text-sm">
+            {d.atRisk.slice(0, 10).map((r) => (
+              <li key={`${r.kind}-${r.id}`} className="py-1.5 flex items-center justify-between gap-2">
+                <Link to={`/admin/${r.kind === 'school' ? 'schools' : 'organizations'}?crm=${encodeURIComponent(r.id)}`} className="text-brand-600 hover:underline truncate">{r.name}</Link>
+                <span className="text-xs text-earth-500 shrink-0">{r.kind === 'school' ? 'School' : 'Organization'} · {r.lastActiveAt ? `last active ${new Date(r.lastActiveAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : 'never active'}</span>
+              </li>
+            ))}
+          </ul>
+          {d.atRisk.length > 10 && <p className="text-xs text-earth-500 mt-1">and {d.atRisk.length - 10} more: <Link to="/admin/schools?risk=1" className="text-brand-600 hover:underline">schools</Link> · <Link to="/admin/organizations?risk=1" className="text-brand-600 hover:underline">organizations</Link></p>}
+        </Card>
+      )}
 
       <Card>
         <h3 className="font-display font-semibold flex items-center gap-2 mb-2"><CalendarClock className="w-4 h-4" aria-hidden="true" /> Today’s meetings</h3>

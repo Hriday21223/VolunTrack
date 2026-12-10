@@ -45,6 +45,7 @@ import { displayName } from './portfolio.js'
 import { pruneEmailSignups } from '../emailSignupPrune.js'
 import { canManageTask, refuseTaskAccess, MANAGED_BY_SQL, CLOSED_OUT_SQL, CLOSED_OUT_ERROR, taskClosedOut, COHOST_MAX, COHOST_ROLES, COHOST_GENERIC_REFUSAL } from '../taskCohosts.js'
 import { renewalDueSql } from '../renewalsDue.js'
+import { atRiskSql, lastActiveSql } from '../atRisk.js'
 import { schoolLimited, PENDING_LIMITED_MESSAGE } from '../schoolActive.js'
 import { readPaidWhen } from '../invoiceClaims.js'
 import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProblem, clubStudentCount, joinWithSeat, CLUB_STUDENT_LIMIT, CLUB_MAX_CO_ADMINS, PLANS } from '../plans.js'
@@ -8439,6 +8440,7 @@ router.get('/admin/list', limiter, requireDb, requireAuth('admin'), async (req, 
       `SELECT s.id, s.name, s.pin, s.account_code, s.contact_email, s.plan, s.payment_status, s.payment_notes, s.admin_notes, s.paid_at, s.payment_due_date, s.payment_confirmation_ref, s.price_amount, s.price_period, s.created_at, s.trial_ends_at, s.had_trial_at,
         (SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student') AS student_count,
         ${renewalDueSql('s', 'school')} AS renewal_due,
+        ${atRiskSql('s', 'school')} AS at_risk, ${lastActiveSql('s', 'school')} AS last_active_at,
         (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'school' AND i.entity_id = s.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting
        FROM schools s ORDER BY s.created_at DESC`,
     )
@@ -8460,6 +8462,7 @@ router.get('/admin/organizations', limiter, requireDb, requireAuth('admin'), asy
         o.admin_notes, o.payment_status, o.payment_notes, o.paid_at, o.trial_ends_at,
         COUNT(s.id)::int AS school_count,
         ${renewalDueSql('o', 'organization')} AS renewal_due,
+        ${atRiskSql('o', 'organization')} AS at_risk, ${lastActiveSql('o', 'organization')} AS last_active_at,
         (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'organization' AND i.entity_id = o.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting
        FROM organizations o
        LEFT JOIN schools s ON s.organization_id = o.id
