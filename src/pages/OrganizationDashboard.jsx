@@ -23,6 +23,7 @@ import { PayByCardButton, CardPaymentReturn, CardPaymentNote } from '@/component
 import PdfPreview from '@/components/PdfPreview.jsx'
 import PaymentDetails from '@/components/PaymentDetails.jsx'
 import CouponCard from '@/components/CouponCard.jsx'
+import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
 import OrgRequirements from '@/components/OrgRequirements.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
@@ -231,6 +232,7 @@ export default function OrganizationDashboard() {
       {tab === 'schools' && <ReferralCard className="mb-4" />}
       {/* Tucked away until a new organization has schools or an invoice: a coupon is rare. */}
       {tab === 'schools' && (schools.length > 0 || invoices.length > 0) && <CouponCard className="mb-4" onRedeemed={loadInvoices} compact />}
+      {tab === 'schools' && <PayAheadCard className="mb-4" onCreated={loadInvoices} />}
       {/* How to pay while an invoice is open (#952), or while its schools are locked (#962). */}
       {tab === 'schools' && accountCode && (invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void') || (orgPaymentStatus && orgPaymentStatus !== 'paid' && schools.length > 0)) && (
         <Card className="mb-4">
@@ -255,6 +257,7 @@ export default function OrganizationDashboard() {
                   {inv.discount_label && (
                     <p className="text-xs text-brand-600 dark:text-brand-400 mt-0.5">{inv.discount_label}</p>
                   )}
+                  <PayAheadLine invoice={inv} onChanged={loadInvoices} />
                   <p className="text-xs text-earth-500 mt-0.5">
                     {inv.due_date ? tr('Due {date}', { date: fmtDate(String(inv.due_date).slice(0, 10)) }) : new Date(inv.created_at).toLocaleDateString()}
                     {inv.po_number && ` · ${poLabel(inv.po_number)}`}

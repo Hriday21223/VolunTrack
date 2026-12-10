@@ -1,7 +1,7 @@
 import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
-import { query, hasDatabase } from '../db.js'
+import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { sendEmail, emailFooterHtml, paymentInstructionsHtml } from '../email.js'
@@ -16,6 +16,8 @@ import { csvCell } from '../../src/lib/csv.js'
 import { requireOwnerOk } from '../approvals.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { reminderStage, reminderSubject, reminderIntro } from '../invoiceReminders.js'
+import { payAheadPlan, readPayAheadDiscount, shortDate, MAX_OPEN_AHEAD } from '../payAhead.js'
+import { requireMainAdmin } from './adminTeam.js'
 
 const router = express.Router()
 
@@ -554,6 +556,16 @@ export async function markInvoicePaid(invoiceId, { via = 'manual', cardSessionId
     // An organization's schools unlock with it (#962).
     await query(`UPDATE organizations SET payment_status = 'paid', paid_at = now(), trial_ends_at = NULL WHERE id = $1`, [invoice.entity_id])
   }
+  // A paid period (#1273) moves the next payment date past it, never back.
+  if (invoice.period_end && ENTITY_TABLES[invoice.entity_type]) {
+    await query(
+      `UPDATE ${ENTITY_TABLES[invoice.entity_type]}
+          SET payment_due_date = GREATEST(COALESCE(payment_due_date, p.next), p.next)
+         FROM (SELECT period_end + 1 AS next FROM invoices WHERE id = $2) p
+        WHERE id = $1`,
+      [invoice.entity_id, invoice.id],
+    )
+  }
   return invoice
 }
 
@@ -602,7 +614,9 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
 
     const { rows: entityRows } = await query(`SELECT name, account_code, payment_status FROM ${table} WHERE id = $1`, [entityId])
     const { rows } = await query(
-      `SELECT id, invoice_number, amount, subtotal, discount_percent, discount_label, discount_code, referral_id, billing_period, description, due_date, po_number, status, created_at, paid_at, charges, paid_via
+      `SELECT id, invoice_number, amount, subtotal, discount_percent, discount_label, discount_code, referral_id, billing_period, description, due_date, po_number, status, created_at, paid_at, charges, paid_via,
+              to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end, pay_ahead,
+              (pay_ahead AND status = 'sent' AND period_start > (now() AT TIME ZONE 'America/Chicago')::date) AS cancellable
        FROM invoices WHERE entity_type = $1 AND entity_id = $2 ORDER BY created_at DESC LIMIT 50`,
       [entityType, entityId],
     )
@@ -616,6 +630,206 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
   } catch (error) {
     console.error('list own invoices failed:', error)
     return res.status(500).json({ error: 'Could not fetch invoices.' })
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Paying ahead (#1273, server/payAhead.js). A school's main account or an
+// organization picks how many future periods to pay now; each period becomes
+// its own invoice, paid on its own (bank transfer or card), never combined.
+
+const todayChicago = async () => {
+  const { rows } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`)
+  return rows[0].d
+}
+
+async function payAheadDiscount() {
+  const { rows } = await query(`SELECT value FROM site_settings WHERE key = 'pay_ahead_discount'`)
+  const v = rows[0]?.value
+  const parsed = readPayAheadDiscount(typeof v === 'string' ? JSON.parse(v) : v || {})
+  return parsed.error ? { percent: 0, minPeriods: 1 } : parsed
+}
+
+// Everything a plan needs about the caller's own account, or { error }.
+async function payAheadAccount(auth, db = { query }) {
+  const entityType = auth.role === 'org' ? 'organization' : 'school'
+  const column = entityType === 'organization' ? 'organization_id' : 'school_id'
+  const { rows: me } = await db.query(`SELECT ${column} AS id FROM users WHERE id = $1`, [auth.sub])
+  const entityId = me[0]?.id
+  if (!entityId) return { error: 'No account to pay for.', status: 404 }
+  const table = ENTITY_TABLES[entityType]
+  const cols = entityType === 'organization'
+    ? `name, contact_email, account_code, price_amount, price_period, to_char(payment_due_date, 'YYYY-MM-DD') AS payment_due_date, price_per_school,
+       (SELECT COUNT(*)::int FROM schools s WHERE s.organization_id = o.id) AS school_count`
+    : `name, contact_email, account_code, price_amount, price_period, to_char(payment_due_date, 'YYYY-MM-DD') AS payment_due_date, plan, organization_id`
+  const { rows } = await db.query(`SELECT ${cols} FROM ${table} o WHERE id = $1`, [entityId])
+  const entity = rows[0]
+  if (!entity) return { error: 'No account to pay for.', status: 404 }
+  if (entityType === 'school' && entity.plan === 'club') return { error: 'A free club has nothing to pay.', status: 409, off: true }
+  if (entityType === 'school' && entity.organization_id) return { error: 'Your organization pays for your school.', status: 409, off: true }
+  const { rows: cover } = await db.query(
+    `SELECT to_char(MAX(period_end), 'YYYY-MM-DD') AS through,
+            COUNT(*) FILTER (WHERE pay_ahead AND status = 'sent')::int AS open_ahead
+       FROM invoices WHERE entity_type = $1 AND entity_id = $2 AND status <> 'void'`,
+    [entityType, entityId],
+  )
+  return { entityType, entityId, entity, coveredThrough: cover[0]?.through || null, openAhead: cover[0]?.open_ahead || 0 }
+}
+
+const planFor = (acct, today, count, discount = null) => payAheadPlan({
+  price: acct.entity.price_amount,
+  period: acct.entity.price_period,
+  perSchool: Boolean(acct.entity.price_per_school),
+  schoolCount: acct.entity.school_count,
+  coveredThrough: acct.coveredThrough,
+  dueDate: acct.entity.payment_due_date || null,
+  today, count, openAhead: acct.openAhead, discount,
+})
+
+// GET /api/invoices/pay-ahead — what paying ahead would bill, at the list
+// price. The owner's discount is never sent: it's a surprise on the invoices.
+router.get('/pay-ahead', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+  try {
+    const acct = await payAheadAccount(req.auth)
+    if (acct.error) return res.json({ available: false })
+    const today = await todayChicago()
+    const period = acct.entity.price_period
+    const probe = planFor(acct, today, 1)
+    if (probe.error) return res.json({ available: false, full: acct.openAhead >= MAX_OPEN_AHEAD, openAhead: acct.openAhead })
+    const full = planFor(acct, today, probe.room)
+    return res.json({
+      available: true,
+      period,
+      max: probe.room,
+      openAhead: acct.openAhead,
+      periods: full.periods.map(({ start, end, listPrice, description }) => ({ start, end, amount: listPrice, description })),
+    })
+  } catch (error) {
+    console.error('pay-ahead plan failed:', error)
+    return res.status(500).json({ error: 'Could not load paying ahead.' })
+  }
+})
+
+function payAheadEmailHtml(entityName, accountCode, created, instructions) {
+  const rows = created.map((i) => `<tr><td style="padding:4px 8px">${escapeHtml(i.invoiceNumber)}</td><td style="padding:4px 8px">${escapeHtml(shortDate(i.periodStart))} – ${escapeHtml(shortDate(i.periodEnd))}</td><td style="padding:4px 8px;text-align:right">$${Number(i.amount).toFixed(2)}${i.discountLabel ? `<br><span style="color:#059669;font-size:12px">${escapeHtml(i.discountLabel)}</span>` : ''}</td><td style="padding:4px 8px">Due ${escapeHtml(shortDate(i.dueDate))}</td></tr>`).join('')
+  return `<p>Hi ${escapeHtml(entityName)},</p>
+<p>Thank you for paying ahead. Here are your ${created.length} invoice${created.length === 1 ? '' : 's'}, one for each period. Each one is paid on its own; please don't combine them into one payment.</p>
+<table style="border-collapse:collapse;font-size:14px">${rows}</table>
+${paymentInstructionsHtml(instructions, accountCode)}
+${emailFooterHtml()}`
+}
+
+// POST /api/invoices/pay-ahead { count } — one invoice per period.
+router.post('/pay-ahead', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+  const client = await getPool().connect()
+  let created = []
+  let acct
+  try {
+    await client.query('BEGIN')
+    const pre = await payAheadAccount(req.auth, client)
+    if (pre.error) { await client.query('ROLLBACK'); return res.status(pre.status).json({ error: pre.error }) }
+    // One pay-ahead per account at a time, so a double click can't bill a period twice.
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`pay_ahead:${pre.entityType}:${pre.entityId}`])
+    acct = await payAheadAccount(req.auth, client)
+    const today = await todayChicago()
+    const plan = planFor(acct, today, req.body?.count, await payAheadDiscount())
+    if (plan.error) { await client.query('ROLLBACK'); return res.status(400).json({ error: plan.error }) }
+    for (const p of plan.periods) {
+      const { rows: seq } = await client.query(`SELECT nextval('invoice_number_seq') AS n`)
+      const invoiceNumber = `INV-${String(seq[0].n).padStart(6, '0')}`
+      const id = uid('invc')
+      const dueDate = p.start > today ? p.start : today
+      await client.query(
+        `INSERT INTO invoices (id, invoice_number, entity_type, entity_id, amount, subtotal, discount_percent, discount_label,
+                               billing_period, description, due_date, status, period_start, period_end, pay_ahead)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'sent', $12, $13, true)`,
+        [id, invoiceNumber, acct.entityType, acct.entityId, p.amount, p.percent ? p.listPrice : null, p.percent || null, p.discountLabel,
+          acct.entity.price_period, p.description, dueDate, p.start, p.end],
+      )
+      await client.query(
+        `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_sent', $4, $5, 'Paid ahead by the customer')`,
+        [uid('pev'), acct.entityType, acct.entityId, p.amount, id],
+      )
+      created.push({ id, invoiceNumber, amount: p.amount, discountLabel: p.discountLabel, periodStart: p.start, periodEnd: p.end, dueDate })
+    }
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    console.error('pay ahead failed:', error)
+    return res.status(500).json({ error: 'Could not make the invoices. Please try again.' })
+  } finally {
+    client.release()
+  }
+
+  res.status(201).json({ invoices: created })
+  // After the answer: one note to the account listing each invoice, and one to the owner.
+  const name = acct.entity.name
+  const to = acct.entity.contact_email
+  const total = created.reduce((s, i) => s + Number(i.amount), 0)
+  try {
+    if (to && !to.toLowerCase().endsWith('@test.com')) {
+      await sendEmail({ to, subject: `Your pay-ahead invoices from VolunTrack (${created.length})`, html: payAheadEmailHtml(name, acct.entity.account_code, created, await getPaymentInstructions()) })
+    } else {
+      console.log(`[pay ahead] ${created.length} invoice(s) for ${name}; email to ${to || 'nobody'} logged, not sent.`)
+    }
+    await emailMainAdmin(
+      `${name} paid ahead: ${created.length} invoice${created.length === 1 ? '' : 's'}`,
+      `<p>${escapeHtml(name)} chose to pay ahead. ${created.length} separate invoice${created.length === 1 ? '' : 's'} (${created.map((i) => escapeHtml(i.invoiceNumber)).join(', ')}), $${total.toFixed(2)} in all, each due at the start of its period.</p>`,
+    )
+  } catch (e) {
+    console.error('pay-ahead emails failed:', e.message)
+  }
+})
+
+// POST /api/invoices/:id/cancel-ahead — the customer takes back a pay-ahead
+// invoice they haven't paid, before its period starts.
+router.post('/:id/cancel-ahead', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+  try {
+    const acct = await payAheadAccount(req.auth)
+    if (acct.error) return res.status(404).json({ error: 'Invoice not found.' })
+    const today = await todayChicago()
+    const { rows } = await query(
+      `UPDATE invoices SET status = 'void'
+        WHERE id = $1 AND entity_type = $2 AND entity_id = $3 AND pay_ahead AND status = 'sent' AND period_start > $4::date
+        RETURNING id, amount`,
+      [req.params.id, acct.entityType, acct.entityId, today],
+    )
+    if (!rows[0]) return res.status(409).json({ error: 'Only an unpaid pay-ahead invoice whose period hasn’t started can be cancelled.' })
+    await query(
+      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_void', $4, $5, 'Pay-ahead cancelled by the customer')`,
+      [uid('pev'), acct.entityType, acct.entityId, rows[0].amount, rows[0].id],
+    )
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('cancel pay-ahead failed:', error)
+    return res.status(500).json({ error: 'Could not cancel the invoice.' })
+  }
+})
+
+// The owner's surprise discount for paying ahead. Main admin only; never
+// returned to customers.
+router.get('/admin/pay-ahead-discount', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (_req, res) => {
+  try {
+    return res.json({ discount: await payAheadDiscount() })
+  } catch (error) {
+    console.error('read pay-ahead discount failed:', error)
+    return res.status(500).json({ error: 'Could not load the discount.' })
+  }
+})
+
+router.put('/admin/pay-ahead-discount', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  const d = readPayAheadDiscount(req.body)
+  if (d.error) return res.status(400).json({ error: d.error })
+  try {
+    await query(
+      `INSERT INTO site_settings (key, value, updated_at) VALUES ('pay_ahead_discount', $1, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [JSON.stringify(d)],
+    )
+    return res.json({ discount: d })
+  } catch (error) {
+    console.error('save pay-ahead discount failed:', error)
+    return res.status(500).json({ error: 'Could not save the discount.' })
   }
 })
 

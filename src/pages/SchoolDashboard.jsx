@@ -42,6 +42,7 @@ import { submitDocumentToSchool } from '@/lib/schoolDocument.js'
 import PaymentDetails from '@/components/PaymentDetails.jsx'
 import { schoolLock } from '@/lib/schoolLock.js'
 import CouponCard from '@/components/CouponCard.jsx'
+import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
 import { fmtDate } from '@/utils/date.js'
 import InviteClassCard from '@/components/InviteClassCard.jsx'
@@ -829,6 +830,7 @@ export default function SchoolDashboard() {
         })()}
         {billingTab && <ReferralCard />}
         {billingTab && <CouponCard onRedeemed={() => { refreshUser?.(); loadData() }} />}
+        {billingTab && user?.role === 'school' && <PayAheadCard onCreated={reloadInvoices} />}
         {/* How to pay only when something is owed (#952): a free club never pays. */}
         {billingTab && accountCode && (
           invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void')
@@ -857,6 +859,7 @@ export default function SchoolDashboard() {
                     {inv.discount_label && (
                       <p className="text-xs text-brand-600 dark:text-brand-400 mt-0.5">{inv.discount_label}</p>
                     )}
+                    <PayAheadLine invoice={inv} canCancel={user?.role === 'school'} onChanged={reloadInvoices} />
                     <p className="text-xs text-earth-500 mt-0.5">
                       {inv.due_date ? tr('Due {date}', { date: fmtDate(String(inv.due_date).slice(0, 10)) }) : new Date(inv.created_at).toLocaleDateString()}
                       {inv.po_number && ` · ${poLabel(inv.po_number)}`}

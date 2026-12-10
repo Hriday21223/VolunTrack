@@ -379,7 +379,8 @@ export async function assignReferralCode(table, id, name) {
 // outstanding — with several, which one the money was for is not ours to guess.
 export async function settleSingleOpenInvoice(entityType, entityId) {
   const { rows } = await query(
-    `SELECT id, amount FROM invoices WHERE entity_type = $1 AND entity_id = $2 AND status = 'sent'`,
+    // Pay-ahead invoices (#1273) are for later periods, each paid on its own.
+    `SELECT id, amount FROM invoices WHERE entity_type = $1 AND entity_id = $2 AND status = 'sent' AND NOT pay_ahead`,
     [entityType, entityId],
   )
   if (rows.length !== 1) return null
@@ -1752,6 +1753,11 @@ export async function initSchema() {
   // Fee lines and tax (#968): { priceTotal, fees: [{ label, amount }], taxPercent,
   // taxAmount }. NULL on an invoice with neither; amount stays the total owed.
   try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS charges JSONB`) } catch {}
+  // Paying ahead (#1273): the period an invoice covers, and whether the
+  // customer made it by paying ahead (one invoice per period).
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS period_start DATE`) } catch {}
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS period_end DATE`) } catch {}
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pay_ahead BOOLEAN NOT NULL DEFAULT false`) } catch {}
   // Invoice reminders (#1269): each one sent, noted on the invoice; off per customer.
   try {
     await query(`
