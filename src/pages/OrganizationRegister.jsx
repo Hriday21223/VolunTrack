@@ -151,9 +151,9 @@ export default function OrganizationRegister() {
               />
               <span>
                 {tr("I've read the short version and agree to the")}{' '}
-                <Link to="/terms" target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Terms of Service')}</Link>
+                <Link to="/terms?for=org" target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Terms of Service')}</Link>
                 {' '}{tr('and')}{' '}
-                <Link to="/privacy" target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Privacy Policy')}</Link>.
+                <Link to="/privacy?for=org" target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Privacy Policy')}</Link>.
               </span>
             </label>
 

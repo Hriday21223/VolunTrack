@@ -28,7 +28,7 @@ import { APP_LANGUAGES, requestAppLang, requestLang } from '../emailStrings.js'
 import { useSocialTicket, linkSocialLogin, randomPassword } from './authSocial.js'
 import { upcomingEventsFor, notifyEventsCancelledByDeletion } from './school.js'
 
-import { LEGAL_VERSION } from '../legal.js'
+import { legalVersionFor } from '../legal.js'
 const router = express.Router()
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
@@ -191,7 +191,7 @@ export function publicUser(row) {
     hasUnlockPin: Boolean(row.unlock_pin_hash),
     // Google, Apple and school sign-in accounts have none.
     hasPassword: Boolean(row.password_hash),
-    legalVersion: row.email && process.env.MONITOR_EMAIL && row.email.toLowerCase() === process.env.MONITOR_EMAIL.toLowerCase() ? LEGAL_VERSION : (row.legal_version ?? null),
+    legalVersion: row.email && process.env.MONITOR_EMAIL && row.email.toLowerCase() === process.env.MONITOR_EMAIL.toLowerCase() ? legalVersionFor(row.role) : (row.legal_version ?? null),
     createdAt: row.created_at,
   }
 }
@@ -324,7 +324,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
        RETURNING *`,
       // The app's language at sign-up (#604), so the first emails already use it.
       // The sign-up form's "I agree" box covers the current Terms / Privacy (#689).
-      [id, role, name, email, hash, grade || null, studentIdNumber || null, signupPlatform(req), requestAppLang(req) !== 'en' ? requestAppLang(req) : null, LEGAL_VERSION],
+      [id, role, name, email, hash, grade || null, studentIdNumber || null, signupPlatform(req), requestAppLang(req) !== 'en' ? requestAppLang(req) : null, legalVersionFor(role)],
     )
     if (social) await linkSocialLogin(rows[0].id, social)
     const user = publicUser(rows[0])
@@ -915,11 +915,11 @@ router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (r
 // current Terms of Service and Privacy Policy (#689). Only the current
 // version can be accepted, so a stale tab can't accept an old one.
 router.put('/me/legal', requireDb, requireAuth(), async (req, res) => {
-  if (req.body?.version !== LEGAL_VERSION) return res.status(400).json({ error: 'Please reload the page to see the latest Terms and Privacy Policy.' })
+  if (req.body?.version !== legalVersionFor(req.auth.role)) return res.status(400).json({ error: 'Please reload the page to see the latest Terms and Privacy Policy.' })
   try {
     const { rows } = await query(
       `UPDATE users SET legal_version = $2, legal_accepted_at = now() WHERE id = $1 RETURNING id`,
-      [req.auth.sub, LEGAL_VERSION],
+      [req.auth.sub, legalVersionFor(req.auth.role)],
     )
     if (rows.length === 0) return res.status(404).json({ error: 'Account not found.' })
     const { rows: me } = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.id = $1`, [req.auth.sub])
