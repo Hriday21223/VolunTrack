@@ -44,6 +44,7 @@ import { notify } from '../notifications.js'
 import { displayName } from './portfolio.js'
 import { pruneEmailSignups } from '../emailSignupPrune.js'
 import { canManageTask, refuseTaskAccess, MANAGED_BY_SQL, CLOSED_OUT_SQL, CLOSED_OUT_ERROR, taskClosedOut, COHOST_MAX, COHOST_ROLES, COHOST_GENERIC_REFUSAL } from '../taskCohosts.js'
+import { renewalDueSql } from '../renewalsDue.js'
 import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProblem, clubStudentCount, joinWithSeat, CLUB_STUDENT_LIMIT, CLUB_MAX_CO_ADMINS, PLANS } from '../plans.js'
 import { SPOTS_USED_SQL, SIGNUP_SPOTS_SQL, spotsUsed, readGuests, groupTooBigMessage } from '../spots.js'
 import { readWaiverText, readWaiverAgreement, saveWaiverAgreement, hashWaiverToken, WAIVER_STATUS_SQL } from '../taskWaivers.js'
@@ -8425,7 +8426,8 @@ router.get('/admin/list', limiter, requireDb, requireAuth('admin'), async (req, 
   try {
     const { rows } = await query(
       `SELECT s.id, s.name, s.pin, s.account_code, s.contact_email, s.plan, s.payment_status, s.payment_notes, s.admin_notes, s.paid_at, s.payment_due_date, s.payment_confirmation_ref, s.price_amount, s.price_period, s.created_at, s.trial_ends_at, s.had_trial_at,
-        (SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student') AS student_count
+        (SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student') AS student_count,
+        ${renewalDueSql('s', 'school')} AS renewal_due
        FROM schools s ORDER BY s.created_at DESC`,
     )
     return res.json({ schools: rows })
@@ -8444,7 +8446,8 @@ router.get('/admin/organizations', limiter, requireDb, requireAuth('admin'), asy
     const { rows } = await query(
       `SELECT o.id, o.name, o.account_code, o.contact_email, o.created_at, o.price_amount, o.price_period, o.price_per_school, o.payment_due_date,
         o.admin_notes, o.payment_status, o.payment_notes, o.paid_at, o.trial_ends_at,
-        COUNT(s.id)::int AS school_count
+        COUNT(s.id)::int AS school_count,
+        ${renewalDueSql('o', 'organization')} AS renewal_due
        FROM organizations o
        LEFT JOIN schools s ON s.organization_id = o.id
        GROUP BY o.id

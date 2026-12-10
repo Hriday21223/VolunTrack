@@ -1536,6 +1536,8 @@ export default function Admin() {
   // One box filters both customer lists — name, contact email, or the account
   // ID an admin has just read off an incoming bank transfer.
   const matchesCustomerSearch = (entity) => {
+    // ?due=month (#1316, from Today's *Renewals due*): only those due by month end.
+    if (dueFilter && !entity.renewal_due) return false
     const q = customerSearch.trim().toLowerCase()
     if (!q) return true
     return [entity.name, entity.contact_email, entity.account_code, entity.pin]
@@ -1668,6 +1670,14 @@ export default function Admin() {
   // /admin/schools?q=… and /admin/organizations?q=… (from the admin search,
   // #1227) fill that tab's search box once, then tidy the address.
   const linkedSearch = searchParams.get('q')
+  const dueFilter = searchParams.get('due') === 'month'
+  const clearDueFilter = () => { const n = new URLSearchParams(searchParams); n.delete('due'); setSearchParams(n, { replace: true }) }
+  const dueChip = (kind, list) => dueFilter && (
+    <div className="flex items-center gap-2 text-sm" data-testid="due-filter">
+      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">Renewals due this month: {list.filter((e) => e.renewal_due).length} {list.filter((e) => e.renewal_due).length === 1 ? kind.slice(0, -1) : kind}</span>
+      <button type="button" className="text-xs text-brand-400 hover:underline" onClick={clearDueFilter}>Show all</button>
+    </div>
+  )
   useEffect(() => {
     if (linkedSearch == null || (tab !== 'schools' && tab !== 'organizations')) return
     setCustomerSearch(linkedSearch)
@@ -2041,8 +2051,9 @@ export default function Admin() {
                 onChange={(e) => setCustomerSearch(e.target.value)}
               />
             </div>
-            {customerSearch.trim() && schools.filter(matchesCustomerSearch).length === 0 && (
-              <p className="text-sm text-earth-500 text-center py-8">No schools match “{customerSearch.trim()}”.</p>
+            {dueChip('schools', schools)}
+            {(customerSearch.trim() || dueFilter) && schools.filter(matchesCustomerSearch).length === 0 && (
+              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No schools match “{customerSearch.trim()}”.</> : 'No schools are due this month.'}</p>
             )}
             <div className="flex items-center justify-end">
               <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('school', schools.filter(matchesCustomerSearch))} data-testid="bulk-pick-all">Pick all {schools.filter(matchesCustomerSearch).length} shown for an email</button>
@@ -2274,8 +2285,9 @@ export default function Admin() {
                 <Megaphone className="w-3.5 h-3.5 mr-1" /> Announcement
               </button>
             </div>
-            {customerSearch.trim() && organizations.filter(matchesCustomerSearch).length === 0 && (
-              <p className="text-sm text-earth-500 text-center py-8">No organizations match “{customerSearch.trim()}”.</p>
+            {dueChip('organizations', organizations)}
+            {(customerSearch.trim() || dueFilter) && organizations.filter(matchesCustomerSearch).length === 0 && (
+              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No organizations match “{customerSearch.trim()}”.</> : 'No organizations are due this month.'}</p>
             )}
             <div className="flex items-center justify-end">
               <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('organization', organizations.filter(matchesCustomerSearch))}>Pick all {organizations.filter(matchesCustomerSearch).length} shown for an email</button>

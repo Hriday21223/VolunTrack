@@ -6,6 +6,7 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { attentionFor } from './helpDesk.js'
 import { requireMainAdmin } from './adminTeam.js'
+import { renewalDueSql } from '../renewalsDue.js'
 import { chicagoMonth, goalsForMonth, readGoalTargets, saveGoals } from '../adminGoals.js'
 
 // Admin → Today (#1265): the first page of the admin panel, one row of numbers
@@ -28,7 +29,7 @@ router.get('/', ...admin, async (req, res) => {
   try {
     const { permissions, isMain } = await adminAccess(me)
     const has = (a) => permissions.includes(a)
-    const [att, users, money, inc, meetings, goals] = await Promise.all([
+    const [att, users, money, renewals, inc, meetings, goals] = await Promise.all([
       attentionFor(me),
       has('users') ? query(
         `SELECT (SELECT COUNT(*)::int FROM users u WHERE (u.created_at AT TIME ZONE 'America/Chicago')::date = ${TODAY} AND ${REAL_USER}) AS signups_today,
@@ -39,6 +40,11 @@ router.get('/', ...admin, async (req, res) => {
         `SELECT COUNT(*)::int AS n, COALESCE(SUM(amount), 0)::float AS total,
                 COUNT(*) FILTER (WHERE due_date < CURRENT_DATE)::int AS overdue
            FROM invoices WHERE status NOT IN ('paid', 'void')`,
+      ).then((r) => r.rows[0]) : null,
+      // Renewals due by the end of this month (#1316).
+      has('schools') ? query(
+        `SELECT (SELECT COUNT(*)::int FROM schools s WHERE ${renewalDueSql('s', 'school')}) AS schools,
+                (SELECT COUNT(*)::int FROM organizations o WHERE ${renewalDueSql('o', 'organization')}) AS orgs`,
       ).then((r) => r.rows[0]) : null,
       has('incidents') ? query(`SELECT COUNT(*)::int AS n FROM incidents WHERE status <> 'resolved'`).then((r) => r.rows[0]) : null,
       query(
@@ -60,6 +66,11 @@ router.get('/', ...admin, async (req, res) => {
     if (att.feedback != null) cards.push({ key: 'feedback', label: 'Bugs & requests to review', value: att.feedback, to: '/admin/feedback', alert: att.feedback > 0 })
     cards.push({ key: 'helpLine', label: 'Waiting in the help line', value: att.helpLine, to: '/admin/help-desk', alert: att.helpLine > 0 })
     if (money) cards.push({ key: 'unpaid', label: 'Unpaid invoices', value: money.n, to: '/admin/schools', detail: money.n ? `$${money.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${money.overdue ? ` · ${money.overdue} past due` : ''}` : null, alert: money.overdue > 0 })
+    if (renewals) {
+      const n = renewals.schools + renewals.orgs
+      const parts = [renewals.schools && `${renewals.schools} school${renewals.schools === 1 ? '' : 's'}`, renewals.orgs && `${renewals.orgs} organization${renewals.orgs === 1 ? '' : 's'}`].filter(Boolean)
+      cards.push({ key: 'renewals', label: 'Renewals due this month', value: n, to: renewals.schools || !renewals.orgs ? '/admin/schools?due=month' : '/admin/organizations?due=month', detail: n ? parts.join(' · ') : null, alert: n > 0 })
+    }
     if (inc) cards.push({ key: 'incidents', label: 'Open incidents', value: inc.n, to: '/admin/incidents', alert: inc.n > 0 })
     if (isMain && att.approvals) cards.push({ key: 'approvals', label: 'Waiting for your OK', value: att.approvals, to: '/admin/today', alert: true })
     return res.json({
