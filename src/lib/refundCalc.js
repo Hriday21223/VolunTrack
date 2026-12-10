@@ -1,8 +1,8 @@
 // Refund calculator for the admin (#1325), following the refund policy on
 // /refunds: what they paid for the period ÷ months in the period × months
 // not used. The month the cancellation arrives in counts as used; a period
-// that hasn't started yet comes back in full. One-time fee lines (and the tax
-// on them) are kept once the account is set up.
+// that hasn't started yet comes back in full. The sign-up fee and other
+// one-time fee lines (and the tax on them) are never refunded.
 
 const round2 = (n) => Math.round(n * 100) / 100
 

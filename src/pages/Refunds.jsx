@@ -52,7 +52,7 @@ export default function Refunds() {
           </Section>
 
           <Section title="How the amount is worked out">
-            <p>Refunds are based on the amount you actually paid for a period, after any discount, coupon or referral credit, and including any tax charged on it. One-time fees shown on their own line, such as a sign-up fee, are not refunded once the account has been set up. Nothing is owed for a period you haven&apos;t paid for yet.</p>
+            <p>Refunds are based on the amount you actually paid for a period, after any discount, coupon or referral credit, and including any tax charged on it. The sign-up fee, and any other one-time fee shown on its own line, is not refundable. Nothing is owed for a period you haven&apos;t paid for yet.</p>
           </Section>
 
           <Section title="How and when you get it">
