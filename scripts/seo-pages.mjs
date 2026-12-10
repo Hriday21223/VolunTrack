@@ -82,6 +82,7 @@ export const SITEMAP_ENTRIES = [
   // Schools and districts reviewing an app look for these.
   { path: '/privacy', src: ['src/pages/Privacy.jsx'], changefreq: 'monthly', priority: '0.4' },
   { path: '/terms', src: ['src/pages/Terms.jsx'], changefreq: 'monthly', priority: '0.4' },
+  { path: '/refunds', src: ['src/pages/Refunds.jsx'], changefreq: 'monthly', priority: '0.3' },
   // Guides (src/lib/guides.js) are what students and parents search for.
   { path: '/guides', src: ['src/pages/Guides.jsx', 'src/lib/guides.js'], changefreq: 'monthly', priority: '0.6' },
   ...GUIDES.map((g) => ({ path: `/guides/${g.slug}`, src: ['src/pages/Guides.jsx', 'src/lib/guides.js'], changefreq: 'monthly', priority: '0.7' })),

@@ -427,6 +427,7 @@ router.get('/admin/:entityType/:entityId/history', limiter, requireDb, requireAu
       `SELECT e.id, e.event_type, e.amount, e.notes, e.created_at,
               i.id AS invoice_id, i.invoice_number, i.status AS invoice_status, i.due_date, i.description, i.billing_period,
               i.subtotal, i.discount_percent, i.discount_label, i.discount_code, i.referral_id, i.po_number, i.charges, i.paid_at,
+              i.amount AS invoice_amount, i.pay_ahead, to_char(i.period_start, 'YYYY-MM-DD') AS period_start, to_char(i.period_end, 'YYYY-MM-DD') AS period_end,
               i.claim_ref, i.claimed_at, i.claim_batch, i.claim_rejected_at, i.claim_reject_note, i.payment_pending_at, to_char(i.claim_paid_on, 'YYYY-MM-DD') AS claim_paid_on, i.claim_paid_time,
               (SELECT string_agg(o.invoice_number, ', ' ORDER BY o.invoice_number) FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id) AS claim_with,
               (SELECT COUNT(*)::int FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id AND o.status = 'sent' AND o.claimed_at IS NOT NULL AND o.claim_rejected_at IS NULL) AS claim_waiting_with

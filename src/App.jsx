@@ -44,6 +44,7 @@ const JoinSchool = lazy(() => import('@/pages/JoinSchool.jsx'))
 const SchoolFlyer = lazy(() => import('@/pages/SchoolFlyer.jsx'))
 const InviteLanding = lazy(() => import('@/pages/InviteLanding.jsx'))
 const Terms = lazy(() => import('@/pages/Terms.jsx'))
+const Refunds = lazy(() => import('@/pages/Refunds.jsx'))
 const PublicOpportunities = lazy(() => import('@/pages/PublicOpportunities.jsx'))
 const GuidesIndex = lazy(() => import('@/pages/Guides.jsx').then((m) => ({ default: m.GuidesIndex })))
 const GuidePage = lazy(() => import('@/pages/Guides.jsx').then((m) => ({ default: m.GuidePage })))
@@ -195,6 +196,7 @@ function Shell() {
           <Route path="/join/:code"      element={<JoinSchool />} />
           <Route path="/invite/:code"    element={<InviteLanding />} />
           <Route path="/terms"           element={<Terms />} />
+          <Route path="/refunds"         element={<Refunds />} />
           <Route path="/guides"          element={<GuidesIndex />} />
           <Route path="/volunteer-opportunities" element={<PublicOpportunities />} />
           <Route path="/guides/:slug"    element={<GuidePage />} />

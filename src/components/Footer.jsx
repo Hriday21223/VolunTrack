@@ -11,6 +11,7 @@ const LINKS = [
   { to: '/guides', label: 'Guides' },
   { to: '/for-schools', label: 'For schools' },
   { to: '/terms', label: 'Terms' },
+  { to: '/refunds', label: 'Refunds' },
   { to: '/privacy', label: 'Privacy' },
 ]
 

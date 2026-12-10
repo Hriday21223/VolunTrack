@@ -25,7 +25,7 @@ export default function Terms() {
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 pb-20">
         <h1 className="text-3xl md:text-4xl font-bold text-center">Terms of Service</h1>
-        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: November 22, 2026</p>
+        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: December 10, 2026</p>
 
         <Card className="mt-10 space-y-6 text-sm text-earth-700 dark:text-earth-200">
           <Section title="Acceptance of Terms">
@@ -59,9 +59,11 @@ export default function Terms() {
             <p className="mt-2">We may offer discounts, such as a promotional code, a referral credit for recommending VolunTrack to another school, or a coupon we give to a particular school or organization. An offer applies only on the terms stated when it is made, may be limited in number or time, and cannot be combined with another offer on the same invoice, transferred, or exchanged for cash. A coupon made for one account works only for that account, once, and before any expiry date it carries. The price and any discount on an invoice are fixed once that invoice is sent. Questions about an invoice go to the contact email address below.</p>
           </Section>
 
-          <Section id="refunds" title="Cancellation and Refunds">
-            <p>A school or organization can cancel its paid account at any time by emailing us at the address below. We then refund the full months left in the billing period you paid for, counted from the first day of the month after we receive your request. The month in which you cancel is not refunded, and your account keeps working until the end of that month.</p>
-            <p className="mt-2">The refund is worked out from the amount you actually paid for that period, after any discount, and is sent back the same way you paid, normally within 30 days. Nothing is owed for a period you haven&apos;t paid for yet. Students, volunteers and parents keep their own free accounts and the hours in them whatever a school decides.</p>
+          <Section title="Cancellation and Refunds">
+            <p>A school or organization can cancel its paid account at any time by emailing us at the address below. For a period you&apos;ve paid for and already started, we refund the months not used: what you paid for the period, divided by its number of months, times the months left. The month in which we receive your request counts as used, and your account keeps working until the end of it. A period you paid ahead for that hasn&apos;t started yet is refunded in full.</p>
+            <p className="mt-2">Refunds are worked out from the amount you actually paid, after any discount; one-time fees, such as a sign-up fee, are not refunded once the account is set up. They are sent back the same way you paid, within 30 days. Nothing is owed for a period you haven&apos;t paid for yet. Students, volunteers and parents keep their own free accounts and the hours in them whatever a school decides. The full details are in our{' '}
+              <Link to="/refunds" className="text-brand-700 dark:text-brand-300 hover:underline font-medium">Refund Policy</Link>.
+            </p>
           </Section>
 
           <Section title="Intellectual Property">
