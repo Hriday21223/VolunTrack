@@ -82,7 +82,7 @@ export function PaidClaimLine({ invoice, canClaim = true, onChanged }) {
       {deadline && (
         <p className="text-xs text-amber-600 dark:text-amber-400 flex items-start gap-1" data-testid="claim-deadline">
           <Clock className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
-          <span>{tr('Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.', { date: deadline })}</span>
+          <span>{tr('Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled. Your account is paused only if your current period isn’t paid.', { date: deadline })}</span>
         </p>
       )}
       {state === 'rejected' && (

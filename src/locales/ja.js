@@ -4441,7 +4441,7 @@ export default {
   "Your organization’s account is locked until payment is verified": "お支払いが確認されるまで、組織のアカウントはロックされています",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "お支払いが確認されるまで、組織のダッシュボードとその学校は一時停止しています。何も失われず、確認され次第すべて自動でロック解除されます。",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "下記の情報でお支払いください。その後、請求書の下の「この請求書は支払い済みです」を押し、銀行の確認番号を入力してください。",
-  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "{date} までに確認番号を送ってください。それまでに届かない場合、この請求書は取り消され、アカウントは一時停止されます。",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled. Your account is paused only if your current period isn’t paid.": "{date} までに確認番号を送ってください。それまでに届かない場合、この請求書は取り消されます。現在の期間が未払いの場合にのみ、アカウントは一時停止されます。",
   "Your future payment wasn’t made": "今後の期間のお支払いが行われませんでした",
   "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "14日以内に銀行の確認番号が届かなかったため、前払い請求書 {invoices} は取り消されました。お支払いまでアカウントは一時停止されます。何も失われません。",
   "If you already paid, contact us.": "すでにお支払い済みの場合は、お問い合わせください。",
@@ -4449,4 +4449,5 @@ export default {
   "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "お支払い（{ref}）は銀行で保留中と表示されています。入金が完了するまでアカウントはそのまま使え、完了したらこの請求書を支払い済みにします。",
   "Day you paid": "支払った日",
   "Time you paid": "支払った時刻",
+  "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "お支払いは銀行で保留中です。すべて閲覧できますが、入金が完了するまで変更はできません。",
 }

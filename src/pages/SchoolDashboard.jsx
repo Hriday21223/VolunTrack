@@ -7,6 +7,7 @@ import { HardDrive, Trophy, ArrowLeft, Upload, CheckCircle, XCircle, Clock, File
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
+import PendingLimitedNotice from '@/components/PendingLimitedNotice.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
 import SpotlightTour from '@/components/SpotlightTour.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
@@ -801,6 +802,7 @@ export default function SchoolDashboard() {
       )}
       <div className="max-w-4xl mx-auto space-y-4">
         {isSchoolAdmin && <AnnouncementBanner />}
+        {isSchoolAdmin && user?.schoolLimited && <PendingLimitedNotice />}
         {isSchoolAdmin && <TrialEndingNotice info={schoolInfo} />}
         {/* Asked once after a co-admin joins (#972). */}
         {user?.role === 'school_staff' && user?.caseloadAsked === false && (

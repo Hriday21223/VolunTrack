@@ -10,6 +10,7 @@
 // so paying unlocks at once.
 
 import { query, hasDatabase } from './db.js'
+import { PENDING_LIMITED_MESSAGE } from './schoolActive.js'
 
 // Paths an unpaid organization can't use: everything it manages and every
 // report about its schools' students. Matched by prefix.
@@ -40,12 +41,19 @@ export async function orgLockGuard(req, res, next) {
   if (req.auth?.role !== 'org' || !hasDatabase() || !orgPathLocked(req.originalUrl)) return next()
   try {
     const { rows: [row] } = await query(
-      `SELECT o.payment_status FROM users u JOIN organizations o ON o.id = u.organization_id WHERE u.id = $1`,
+      `SELECT o.payment_status, o.unlocked_for_pending FROM users u JOIN organizations o ON o.id = u.organization_id WHERE u.id = $1`,
       [req.auth.sub],
     )
     // No organization row means the route's own checks answer; a paid one
     // (a trial counts as paid) goes on.
-    if (!row || row.payment_status === 'paid') return next()
+    if (!row) return next()
+    if (row.payment_status === 'paid') {
+      // Pending at the bank (#1323): view-only until the payment clears.
+      if (row.unlocked_for_pending && !['GET', 'HEAD'].includes(req.method)) {
+        return res.status(403).json({ error: PENDING_LIMITED_MESSAGE, pendingLimited: true })
+      }
+      return next()
+    }
     return res.status(403).json({ error: ORG_LOCKED_MESSAGE, paymentRequired: true })
   } catch (e) {
     console.error('orgLockGuard check failed:', e.message)

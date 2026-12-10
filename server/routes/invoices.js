@@ -560,7 +560,7 @@ export async function expirePayAheadClaims({ dryRun = false } = {}) {
     sendEmail({
       to: ent.contact_email,
       subject: `Send your payment confirmation number by ${when}`,
-      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We haven’t received a bank confirmation number for your pay-ahead invoice${list.length === 1 ? '' : 's'} <strong>${escapeHtml(numbers)}</strong> yet.</p><p>Please pay and press <strong>I’ve paid this</strong> under the invoice on your dashboard by <strong>${escapeHtml(when)}</strong>. If we don’t have it by then, ${list.length === 1 ? 'the invoice is' : 'the invoices are'} cancelled and your account is paused until it’s paid.</p>${emailFooterHtml()}`,
+      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We haven’t received a bank confirmation number for your pay-ahead invoice${list.length === 1 ? '' : 's'} <strong>${escapeHtml(numbers)}</strong> yet.</p><p>Please pay and press <strong>I’ve paid this</strong> under the invoice on your dashboard by <strong>${escapeHtml(when)}</strong>. If we don’t have it by then, ${list.length === 1 ? 'the invoice is' : 'the invoices are'} cancelled. Your account is paused only if your current period isn’t paid.</p>${emailFooterHtml()}`,
     }).catch(() => {})
   }
 
@@ -605,27 +605,36 @@ export async function expirePayAheadClaims({ dryRun = false } = {}) {
         [uid('pev'), kind, entityId, v.amount, v.id, `No bank confirmation number within ${CLAIM_DAYS} days`],
       )
     }
-    await query(
-      `UPDATE ${table} SET payment_status = 'unpaid', paid_at = NULL, trial_ends_at = NULL, lock_reason = $2, lock_invoices = $3 WHERE id = $1`,
+    // Only the future payment was missed (#1322): an account whose current
+    // period is paid (marked paid and its payment date not passed) keeps
+    // working; just the invoices are cancelled. Otherwise it's paused.
+    const { rowCount: locked } = await query(
+      `UPDATE ${table} SET payment_status = 'unpaid', paid_at = NULL, trial_ends_at = NULL, lock_reason = $2, lock_invoices = $3
+        WHERE id = $1 AND NOT (payment_status = 'paid' AND (payment_due_date IS NULL OR payment_due_date > (now() AT TIME ZONE 'America/Chicago')::date))`,
       [entityId, LOCK_PAY_AHEAD_MISSED, numbers.join(', ')],
     )
-    await query(
-      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, notes) VALUES ($1, $2, $3, 'status_unpaid', $4)`,
-      [uid('pev'), kind, entityId, `Locked: pay-ahead ${numbers.join(', ')} not paid within ${CLAIM_DAYS} days`],
-    )
+    if (locked) {
+      await query(
+        `INSERT INTO payment_events (id, entity_type, entity_id, event_type, notes) VALUES ($1, $2, $3, 'status_unpaid', $4)`,
+        [uid('pev'), kind, entityId, `Locked: pay-ahead ${numbers.join(', ')} not paid within ${CLAIM_DAYS} days`],
+      )
+      out.locked = (out.locked || 0) + 1
+    }
     out.expiredAccounts++
     out.expiredInvoices += voided.length
     const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${table} WHERE id = $1`, [entityId])
     emailMainAdmin(
-      `Pay-ahead not paid: ${ent?.name || entityId} is locked`,
-      `<p>${escapeHtml(ent?.name || entityId)} (${kind}) didn’t send a bank confirmation number for ${escapeHtml(numbers.join(', '))} within ${CLAIM_DAYS} days. The invoice${numbers.length === 1 ? ' was' : 's were'} cancelled and the account is now unpaid${kind === 'organization' ? ', so its schools are locked too' : ''}.</p>`,
+      `Pay-ahead not paid: ${ent?.name || entityId}${locked ? ' is locked' : ' (invoices cancelled)'}`,
+      `<p>${escapeHtml(ent?.name || entityId)} (${kind}) didn’t send a bank confirmation number for ${escapeHtml(numbers.join(', '))} within ${CLAIM_DAYS} days. The invoice${numbers.length === 1 ? ' was' : 's were'} cancelled${locked ? ` and the account is now unpaid${kind === 'organization' ? ', so its schools are locked too' : ''}` : '. Its current period is paid, so the account keeps working'}.</p>`,
     ).catch(() => {})
     if (!ent?.contact_email) continue
-    if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] cancelled ${numbers.join(', ')}, locked -> ${ent.contact_email} (test address, not emailed)`); continue }
+    if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] cancelled ${numbers.join(', ')}${locked ? ', locked' : ', account still works'} -> ${ent.contact_email} (test address, not emailed)`); continue }
     sendEmail({
       to: ent.contact_email,
-      subject: `Your pay-ahead invoice${numbers.length === 1 ? ' was' : 's were'} cancelled and your account is paused`,
-      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We didn’t receive a bank confirmation number for <strong>${escapeHtml(numbers.join(', '))}</strong> within ${CLAIM_DAYS} days, so ${numbers.length === 1 ? 'it was' : 'they were'} cancelled and the payment for your future period${numbers.length === 1 ? '' : 's'} wasn’t made.</p><p>Your account${kind === 'organization' ? ' and its schools are' : ' is'} paused until it’s paid. Nothing is lost. Sign in to pay, or reply to this email if you already paid.</p>${emailFooterHtml()}`,
+      subject: `Your pay-ahead invoice${numbers.length === 1 ? ' was' : 's were'} cancelled${locked ? ' and your account is paused' : ''}`,
+      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We didn’t receive a bank confirmation number for <strong>${escapeHtml(numbers.join(', '))}</strong> within ${CLAIM_DAYS} days, so ${numbers.length === 1 ? 'it was' : 'they were'} cancelled and the payment for your future period${numbers.length === 1 ? '' : 's'} wasn’t made.</p>${locked
+        ? `<p>Your account${kind === 'organization' ? ' and its schools are' : ' is'} paused until it’s paid. Nothing is lost. Sign in to pay, or reply to this email if you already paid.</p>`
+        : `<p>Your current period is paid, so your account${kind === 'organization' ? ' and its schools keep' : ' keeps'} working. You can pay ahead again any time from your dashboard.</p>`}${emailFooterHtml()}`,
     }).catch(() => {})
   }
   return out
@@ -954,7 +963,7 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
     const entityId = userRows[0]?.[column]
     if (!entityId) return res.json({ invoices: [], entityName: null, accountCode: null })
 
-    const { rows: entityRows } = await query(`SELECT name, account_code, payment_status, pay_together, lock_reason, lock_invoices FROM ${table} WHERE id = $1`, [entityId])
+    const { rows: entityRows } = await query(`SELECT name, account_code, payment_status, pay_together, lock_reason, lock_invoices, unlocked_for_pending FROM ${table} WHERE id = $1`, [entityId])
     const { rows } = await query(
       `SELECT id, invoice_number, amount, subtotal, discount_percent, discount_label, discount_code, referral_id, billing_period, description, due_date, po_number, status, created_at, paid_at, charges, paid_via,
               to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end, pay_ahead,
@@ -975,6 +984,8 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
       // Why it's locked, while it is (#1320).
       lockReason: entityRows[0]?.payment_status !== 'paid' ? entityRows[0]?.lock_reason || null : null,
       lockInvoices: entityRows[0]?.payment_status !== 'paid' ? entityRows[0]?.lock_invoices || null : null,
+      // View-only while a payment is pending at the bank (#1323).
+      limited: Boolean(entityRows[0]?.unlocked_for_pending),
     })
   } catch (error) {
     console.error('list own invoices failed:', error)
@@ -1063,7 +1074,7 @@ function payAheadEmailHtml(entityName, accountCode, created, instructions) {
   const rows = created.map((i) => `<tr><td style="padding:4px 8px">${escapeHtml(i.invoiceNumber)}</td><td style="padding:4px 8px">${escapeHtml(shortDate(i.periodStart))} – ${escapeHtml(shortDate(i.periodEnd))}</td><td style="padding:4px 8px;text-align:right">$${Number(i.amount).toFixed(2)}${i.discountLabel ? `<br><span style="color:#059669;font-size:12px">${escapeHtml(i.discountLabel)}</span>` : ''}</td><td style="padding:4px 8px">Due ${escapeHtml(shortDate(i.dueDate))}</td></tr>`).join('')
   return `<p>Hi ${escapeHtml(entityName)},</p>
 <p>Thank you for paying ahead. Here are your ${created.length} invoice${created.length === 1 ? '' : 's'}, one for each period. Each one is paid on its own; please don't combine them into one payment.</p>
-<p><strong>Please pay and send the bank confirmation number (I’ve paid this, on your dashboard) within ${CLAIM_DAYS} days.</strong> If we don’t have it by then, the invoices are cancelled and your account is paused until it’s paid.</p>
+<p><strong>Please pay and send the bank confirmation number (I’ve paid this, on your dashboard) within ${CLAIM_DAYS} days.</strong> If we don’t have it by then, the invoices are cancelled. Your account is paused only if your current period isn’t paid.</p>
 <table style="border-collapse:collapse;font-size:14px">${rows}</table>
 ${paymentInstructionsHtml(instructions, accountCode)}
 ${emailFooterHtml()}`

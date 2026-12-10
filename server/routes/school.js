@@ -45,6 +45,7 @@ import { displayName } from './portfolio.js'
 import { pruneEmailSignups } from '../emailSignupPrune.js'
 import { canManageTask, refuseTaskAccess, MANAGED_BY_SQL, CLOSED_OUT_SQL, CLOSED_OUT_ERROR, taskClosedOut, COHOST_MAX, COHOST_ROLES, COHOST_GENERIC_REFUSAL } from '../taskCohosts.js'
 import { renewalDueSql } from '../renewalsDue.js'
+import { schoolLimited, PENDING_LIMITED_MESSAGE } from '../schoolActive.js'
 import { readPaidWhen } from '../invoiceClaims.js'
 import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProblem, clubStudentCount, joinWithSeat, CLUB_STUDENT_LIMIT, CLUB_MAX_CO_ADMINS, PLANS } from '../plans.js'
 import { SPOTS_USED_SQL, SIGNUP_SPOTS_SQL, spotsUsed, readGuests, groupTooBigMessage } from '../spots.js'
@@ -146,6 +147,11 @@ async function requirePaidSchool(req, res, next) {
     // organization follows the organization's payment (#962).
     if (!schoolIsActive(schoolRows[0])) {
       return res.status(403).json({ error: schoolInactiveMessage(schoolRows[0]) })
+    }
+    // Pending at the bank (#1323): staff look, but don't change, until it clears.
+    // Students keep logging hours.
+    if (schoolLimited(schoolRows[0]) && !['GET', 'HEAD'].includes(req.method) && ['school', 'school_staff'].includes(req.auth.role)) {
+      return res.status(403).json({ error: PENDING_LIMITED_MESSAGE, pendingLimited: true })
     }
     next()
   } catch (error) {

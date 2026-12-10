@@ -4442,7 +4442,7 @@ export default {
   "Your organization’s account is locked until payment is verified": "La cuenta de tu organización está bloqueada hasta que se verifique el pago",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "El panel de tu organización y sus escuelas están en pausa hasta que se verifique tu pago. No se pierde nada, y todo se desbloquea solo en cuanto se verifique.",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "Paga con los datos de abajo. Luego pulsa “Ya pagué esta” debajo de la factura e ingresa tu número de confirmación del banco.",
-  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "Envía el número de confirmación antes del {date}. Si no lo tenemos para entonces, esta factura se cancela y tu cuenta se pausa.",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled. Your account is paused only if your current period isn’t paid.": "Envía el número de confirmación antes del {date}. Si no lo tenemos para entonces, esta factura se cancela. Tu cuenta solo se pausa si tu período actual no está pagado.",
   "Your future payment wasn’t made": "Tu pago futuro no se realizó",
   "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "Tus facturas por adelantado {invoices} se cancelaron porque no recibimos un número de confirmación del banco en 14 días, así que tu cuenta está en pausa hasta que se pague. No se pierde nada.",
   "If you already paid, contact us.": "Si ya pagaste, contáctanos.",
@@ -4450,4 +4450,5 @@ export default {
   "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "Tu pago ({ref}) aparece como pendiente en el banco. Tu cuenta sigue funcionando mientras se acredita, y marcaremos esta factura como pagada cuando se acredite.",
   "Day you paid": "Día en que pagaste",
   "Time you paid": "Hora en que pagaste",
+  "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "Tu pago está pendiente en el banco. Puedes ver todo, pero los cambios están en pausa hasta que se acredite.",
 }
