@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useQueryParam } from '@/lib/useQueryParam.js'
 import { Link } from 'react-router-dom'
 import { FileText, Download, Printer, FileDown, Filter, Send, School, ShieldCheck, Upload, Share2, Eye } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
@@ -39,9 +40,10 @@ export default function Reports() {
   const [sentCount, setSentCount] = useState(0)
   const [toastMsg, setToastMsg] = useState('')
   const [toastOpen, setToastOpen] = useState(false)
-  const [category, setCategory] = useState('all')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  // The filters live in the address (#1298): /reports?category=…&from=…&to=…
+  const [category, setCategory] = useQueryParam('category', 'all')
+  const [from, setFrom] = useQueryParam('from')
+  const [to, setTo] = useQueryParam('to')
   const [sharing, setSharing] = useState(false)
   // null | 'student' (Preview PDF) | 'school' (what Submit to school sends)
   const [previewing, setPreviewing] = useState(null)

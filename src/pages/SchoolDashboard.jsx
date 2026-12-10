@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom'
 import TabLink from '@/components/TabLink.jsx'
+import { useQueryParam } from '@/lib/useQueryParam.js'
 import { schoolTabsFromPath, schoolPathFor } from '@/lib/dashboardTabs.js'
 import { HardDrive, Trophy, ArrowLeft, Upload, CheckCircle, XCircle, Clock, FileText, Download, Eye, Search, Users, MapPin, Calendar, MessageSquare, Bell, ShieldCheck, Trash2, Receipt, KeyRound, Globe, Palette, Hash, Copy, Check, ClipboardList, GraduationCap, UserCog, History } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
@@ -188,6 +189,8 @@ export default function SchoolDashboard() {
   // A document picked but not sent yet, shown first (#1233).
   const [pendingDoc, setPendingDoc] = useState(null) // { file, type }
   const [selectedPdf, setSelectedPdf] = useState(null)
+  // The open document is in the address too (#1298): ?doc=<id>.
+  const [docParam, setDocParam] = useQueryParam('doc')
   const [rejecting, setRejecting] = useState(null)
   const [addEmail, setAddEmail] = useState('')
   const [adding, setAdding] = useState(false)
@@ -243,7 +246,10 @@ export default function SchoolDashboard() {
   const [caseloadDraft, setCaseloadDraft] = useState({ ranges: [], grades: [] })
   const [caseloadError, setCaseloadError] = useState('')
   // Private adviser notes (#567): which student's are open, and how many each has.
-  const [notesFor, setNotesFor] = useState(null)
+  // In the address (#1298): ?notes=<student id>, so a reload keeps them open.
+  const [notesParam, setNotesParam] = useQueryParam('notes')
+  const notesFor = notesParam || null
+  const setNotesFor = setNotesParam
   // A student's grade, set by the adviser (#581), from the school's own grades.
   const schoolRequirements = useMyRequirements()
   const schoolGradeOptions = schoolRequirements.policy?.goals?.grades?.length ? schoolRequirements.policy.goals.grades : SCHOOL_GRADES
@@ -262,7 +268,9 @@ export default function SchoolDashboard() {
   }
   // Inactive accounts (#1170): hidden from the list until asked for; the
   // school can make one active again.
-  const [showInactive, setShowInactive] = useState(false)
+  const [inactiveParam, setInactiveParam] = useQueryParam('inactive')
+  const showInactive = inactiveParam === '1'
+  const setShowInactive = (fn) => setInactiveParam((typeof fn === 'function' ? fn(showInactive) : fn) ? '1' : '')
   const [reactivating, setReactivating] = useState(null) // student id with the PIN box open
   const reactivated = (st) => {
     setStudents((list) => list.map((x) => (x.id === st.id ? { ...x, inactive: false } : x)))
@@ -564,11 +572,22 @@ export default function SchoolDashboard() {
       // A document in the school's own storage comes back as a short-lived
       // URL instead of base64; older rows still carry fileData (#143 step 6).
       setSelectedPdf(data.pdf)
+      setDocParam(id)
     } catch (e) {
+      setDocParam('')
       setToastMsg(e.message)
       setToast(true)
     }
   }
+
+  // Open the document named in the address once, after a reload or a shared link.
+  const docOpened = useRef(false)
+  useEffect(() => {
+    if (docOpened.current || !docParam) return
+    docOpened.current = true
+    viewPdf(docParam)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, [docParam])
 
   const statusIcon = (status) => {
     if (status === 'approved') return <CheckCircle className="w-4 h-4 text-emerald-400" />
@@ -581,7 +600,7 @@ export default function SchoolDashboard() {
       <AppLayout title={tr('Document preview')} subtitle={selectedPdf.filename}>
         <div className="max-w-4xl mx-auto">
           <Card className="mb-4">
-            <button onClick={() => setSelectedPdf(null)} className="btn-ghost mb-4">
+            <button onClick={() => { setSelectedPdf(null); setDocParam('') }} className="btn-ghost mb-4">
               <ArrowLeft className="w-4 h-4 mr-2" />{' '}{tr('Back')}
             </button>
             <div className="flex items-center gap-2 mb-4">
@@ -1192,7 +1211,7 @@ export default function SchoolDashboard() {
                               {schoolGradeOptions.map((g) => <option key={g} value={g}>{gradeLabel(g)}</option>)}
                             </select>
                             <span className="text-xs text-earth-500 hidden sm:inline">{new Date(s.created_at).toLocaleDateString()}</span>
-                            <button type="button" className="btn-ghost btn-sm" onClick={() => setNotesFor(notesFor === s.id ? null : s.id)} aria-expanded={notesFor === s.id}>
+                            <button type="button" className="btn-ghost btn-sm" onClick={() => setNotesFor(String(notesFor) === String(s.id) ? null : s.id)} aria-expanded={String(notesFor) === String(s.id)}>
                               {tr('Notes')}{noteCounts[s.id] ? ` (${noteCounts[s.id]})` : ''}
                             </button>
                           </div>
@@ -1200,7 +1219,7 @@ export default function SchoolDashboard() {
                         {s.inactive && reactivating === s.id && (
                           <ReactivatePin path={`/school/students/${encodeURIComponent(s.id)}/reactivate`} onDone={() => reactivated(s)} />
                         )}
-                        {notesFor === s.id && (
+                        {String(notesFor) === String(s.id) && (
                           <StudentNotes studentId={s.id} onCount={(n) => setNoteCounts((c) => ({ ...c, [s.id]: n }))} />
                         )}
                       </div>

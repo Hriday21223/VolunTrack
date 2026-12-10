@@ -38,13 +38,32 @@ import { goalCategory, hoursForGoal } from '@/lib/goalProgress.js'
 import { tr } from '@/lib/i18n.js'
 import { roleLabel } from '@/lib/roleLabels.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
+import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
 
-function CollapsibleSection({ icon: Icon, label, defaultOpen = true, children }) {
-  const [open, setOpen] = useState(defaultOpen)
+// Each section has its own ?section= in the address (#1298), so a link or a
+// reload opens it and scrolls to it.
+function CollapsibleSection({ id, icon: Icon, label, defaultOpen = true, children }) {
+  const [section, setSection] = useQueryParam('section')
+  const linked = id && section === id
+  const [open, setOpen] = useState(defaultOpen || linked)
+  // Scroll only when the page opens on this section, not on every click.
+  useEffect(() => {
+    if (!linked) return undefined
+    return scrollToWhenReady(`settings-${id}`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, [])
+  const toggle = () => {
+    const next = !open
+    setOpen(next)
+    if (!id) return
+    if (next) setSection(id)
+    else if (section === id) setSection('')
+  }
   return (
-    <div className="mb-2">
+    <div className="mb-2 scroll-mt-20" id={id ? `settings-${id}` : undefined}>
       <button
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
+        aria-expanded={open}
         className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl bg-white/50 dark:bg-white/[0.03] border border-earth-200/60 dark:border-white/[0.06] hover:bg-earth-50 dark:hover:bg-white/[0.06] transition-colors"
       >
         <Icon className="w-4 h-4 text-brand-600 dark:text-brand-400" />
@@ -862,7 +881,7 @@ export default function Settings() {
             interests are for students (the only role that logs hours); the
             organizer profile is for anyone who runs events. */}
         {(isStudent || showsOrganizerProfile) && (
-        <CollapsibleSection icon={Star} label={isStudent ? tr('Goals & Data') : tr('Your profile')} defaultOpen={true}>
+        <CollapsibleSection id="profile" icon={Star} label={isStudent ? tr('Goals & Data') : tr('Your profile')} defaultOpen={true}>
           {isStudent && (
           <Card>
             <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><Star className="w-4 h-4 text-amber-500" />{' '}{tr('Goals')}</h3>
@@ -936,7 +955,7 @@ export default function Settings() {
         </CollapsibleSection>
         )}
 
-        <CollapsibleSection icon={Lock} label={tr('Account & Security')} defaultOpen={true}>
+        <CollapsibleSection id="security" icon={Lock} label={tr('Account & Security')} defaultOpen={true}>
           <Card>
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-display font-bold text-sm uppercase">
@@ -1361,7 +1380,7 @@ export default function Settings() {
         </CollapsibleSection>
 
         {(canJoinSchool || user?.role === 'school') && (
-        <CollapsibleSection icon={School} label={tr('School')} defaultOpen={true}>
+        <CollapsibleSection id="school" icon={School} label={tr('School')} defaultOpen={true}>
           {canJoinSchool && (
             <Card>
               <div className="flex items-center gap-2 mb-3">
@@ -1576,7 +1595,7 @@ export default function Settings() {
         )}
 
         {user?.role === 'org' && (
-          <CollapsibleSection icon={Building2} label={tr('Organization')} defaultOpen={true}>
+          <CollapsibleSection id="organization" icon={Building2} label={tr('Organization')} defaultOpen={true}>
             <Card>
               <div className="flex items-center gap-2 mb-3">
                 <Building2 className="w-4 h-4 text-brand-600" />
@@ -1605,7 +1624,7 @@ export default function Settings() {
         )}
 
         {(user?.role === 'student' || user?.role === 'parent') && (
-          <CollapsibleSection icon={Users} label={tr('Family')} defaultOpen={false}>
+          <CollapsibleSection id="family" icon={Users} label={tr('Family')} defaultOpen={false}>
             {user?.role === 'student' && (
               <Card>
                 <div className="flex items-center gap-2 mb-3">
@@ -1715,7 +1734,7 @@ export default function Settings() {
           </CollapsibleSection>
         )}
 
-        <CollapsibleSection icon={Bell} label={tr('Reminders & Notifications')} defaultOpen={false}>
+        <CollapsibleSection id="notifications" icon={Bell} label={tr('Reminders & Notifications')} defaultOpen={false}>
           {canOpen(user?.role, '/reminders') && (
             <Card>
               <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><Bell className="w-4 h-4 text-brand-600" />{' '}{tr('Reminders')}</h3>
@@ -1763,7 +1782,7 @@ export default function Settings() {
           )}
         </CollapsibleSection>
 
-        <CollapsibleSection icon={Info} label={tr('About & Account')} defaultOpen={false}>
+        <CollapsibleSection id="about" icon={Info} label={tr('About & Account')} defaultOpen={false}>
           {(user?.role === 'student' || user?.role === 'volunteer') && <BlockedOrganizers />}
           {isNativeApp ? (
             // The app has no website footer, so the links it carried live here.

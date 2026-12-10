@@ -21,6 +21,7 @@ import { tr } from '@/lib/i18n.js'
 
 import CalendarFeedCard from '@/components/CalendarFeedCard.jsx'
 import LeaveFamilyCode from '@/components/LeaveFamilyCode.jsx'
+import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryParam.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // family-link and child-card render in mutually exclusive branches (no
@@ -57,6 +58,8 @@ function dayFromNow(dateStr) {
 export default function ParentDashboard() {
   const [children, setChildren] = useState([])
   const [loading, setLoading] = useState(true)
+  const [linkedChild] = useQueryParam('child')
+  useEffect(() => (loading ? undefined : scrollToWhenReady(linkedChild && `child-${linkedChild}`)), [loading]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when the list first shows
   const [error, setError] = useState(false)
   const [digest, setDigest] = useState(null)
   const [digestBusy, setDigestBusy] = useState(false)
@@ -166,8 +169,8 @@ export default function ParentDashboard() {
       ) : (
         <div className="space-y-5">
           {children.map((child) => (
-            <div key={child.id} className="space-y-3">
-              <ChildCard child={child} />
+            <div key={child.id} id={`child-${child.id}`} className="space-y-3">
+              <ChildCard child={child} owner={linkedChild ? linkedChild === child.id : children.length === 1} highlight={linkedChild === child.id && children.length > 1} />
               <EmergencyContactCard child={child} />
             </div>
           ))}
@@ -224,10 +227,21 @@ export default function ParentDashboard() {
   )
 }
 
-function ChildCard({ child }) {
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const [category, setCategory] = useState('')
+// /family?child=<id>&from=…&to=…&category=… (#1298): the child the address
+// names (or the only one) keeps its filters there, so a reload or a shared
+// link shows the same entries; changing another child's filters moves it there.
+function ChildCard({ child, owner = false, highlight = false }) {
+  const [qFrom] = useQueryParam('from')
+  const [qTo] = useQueryParam('to')
+  const [qCategory] = useQueryParam('category')
+  const setQuery = useSetQuery()
+  const from = owner ? qFrom : ''
+  const to = owner ? qTo : ''
+  const category = owner ? qCategory : ''
+  const keep = (changed) => setQuery({ child: child.id, from, to, category, ...changed })
+  const setFrom = (v) => keep({ from: v })
+  const setTo = (v) => keep({ to: v })
+  const setCategory = (v) => keep({ category: v })
   const [showAll, setShowAll] = useState(false)
   const [exporting, setExporting] = useState(false)
 
@@ -295,7 +309,7 @@ function ChildCard({ child }) {
   const exportCsv = () => exportLogsCSV(filtered)
 
   return (
-    <Card data-tour="child-card">
+    <Card data-tour="child-card" className={highlight ? 'ring-2 ring-brand-500' : ''}>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <h3 className="font-display font-semibold">{child.name}</h3>

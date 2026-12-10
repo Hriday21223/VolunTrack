@@ -18,6 +18,7 @@ import VolunteerBadge from '@/components/VolunteerBadge.jsx'
 import { tr } from '@/lib/i18n.js'
 import { ParentPinEntry } from '@/components/ParentOkDialogs.jsx'
 import { shiftText } from '@/lib/taskShifts.js'
+import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -96,7 +97,11 @@ function SignupRow({ s, onChanged, canRate }) {
   const myShift = Array.isArray(s.shifts) ? s.shifts.find((sh) => sh.id === s.shift_id) : null
   const attendance = !cancelled && s.attendance_status ? ATTENDANCE_META[s.attendance_status] : null
   const isPast = dayOf(s.date) < todayDay()
-  const [showBadge, setShowBadge] = useState(false)
+  // /attendance?task=<id> highlights this sign-up; &badge=<id> opens its badge (#1298).
+  const [linkedTask] = useQueryParam('task')
+  const [badgeFor, setBadgeFor] = useQueryParam('badge')
+  const showBadge = badgeFor === s.id
+  const setShowBadge = (on) => setBadgeFor(on ? s.id : '')
   const [pinOpen, setPinOpen] = useState(false)
   const { user } = useAuth()
   const canInvite = user?.role === 'student' && Boolean(localStorage.getItem('voluntrack:auth_token'))
@@ -105,7 +110,7 @@ function SignupRow({ s, onChanged, canRate }) {
   if (gone) return null
 
   return (
-    <Card padded={false} className="p-4">
+    <Card padded={false} id={`signup-${s.id}`} className={`p-4 ${linkedTask === s.id ? 'ring-2 ring-brand-500' : ''}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="font-medium">{s.title}</p>
@@ -210,6 +215,8 @@ export default function Attendance() {
   }, [])
 
   useEffect(() => { load() }, [load])
+  const [linkedTask] = useQueryParam('task')
+  useEffect(() => (loading ? undefined : scrollToWhenReady(linkedTask && `signup-${linkedTask}`)), [loading, linkedTask])
 
   const today = todayDay()
   // A cancelled task is never upcoming, even when its date is still ahead.

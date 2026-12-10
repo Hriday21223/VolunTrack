@@ -30,6 +30,7 @@ import { uploadTaskPhoto, fetchTaskPhoto } from '@/lib/taskPhoto.js'
 
 import PaperAttendance from '@/components/PaperAttendance.jsx'
 import InvitePastVolunteers from '@/components/InvitePastVolunteers.jsx'
+import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The device's own date, as YYYY-MM-DD: a task is "past" once its day is.
 const localToday = () => {
@@ -99,7 +100,10 @@ export default function MyTasks() {
   const { user } = useAuth()
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
-  const [expanded, setExpanded] = useState(null)
+  // In the address (#1298): /my-tasks?task=<id> opens that task, ?view=stats
+  // the numbers, ?sign=<id> the event whose hours are being signed.
+  const [expanded, setExpandedParam] = useQueryParam('task')
+  const setExpanded = (id) => setExpandedParam(id || '')
   const [logForm, setLogForm] = useState({ volunteerId: '', taskId: '', hours: '', date: '' })
   const [showLogForm, setShowLogForm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -120,8 +124,13 @@ export default function MyTasks() {
   // Sign hours by event (#865): the events with entries to sign, the one
   // picked, and its entries grouped by volunteer (names only, no emails).
   const [eventsToSign, setEventsToSign] = useState([])
-  const [signEventId, setSignEventId] = useState(null)
-  const signEventRef = useRef(null)
+  const [signEventId, setSignEventIdState] = useState(null)
+  const [signParam, setSignParam] = useQueryParam('sign')
+  const signEventRef = useRef(signParam || null)
+  const setSignParamRef = useRef(setSignParam)
+  setSignParamRef.current = setSignParam
+  // Stable, since loadStudents (a useCallback) calls it.
+  const setSignEventId = useCallback((id) => { setSignEventIdState(id); setSignParamRef.current(id || '') }, [])
   const [students, setStudents] = useState([])
   const [studentsLoading, setStudentsLoading] = useState(true)
   // Editing, cancelling and messaging are all per-task panels rather than
@@ -144,7 +153,7 @@ export default function MyTasks() {
   const [reportBusy, setReportBusy] = useState(false)
   const [showReport, setShowReport] = useState(false)
   // 'tasks' (the list) or 'stats' (OrganizerStats + the impact report).
-  const [view, setView] = useState('tasks')
+  const [view, setView] = useQueryParam('view', 'tasks')
 
   const loadReport = useCallback(async (range) => {
     setReportBusy(true)
@@ -371,9 +380,10 @@ export default function MyTasks() {
       setStudents(list)
       return list
     } catch { return [] } finally { setStudentsLoading(false) }
-  }, [])
+  }, [setSignEventId])
 
   useEffect(() => { loadTasks(); loadStudents() }, [loadTasks, loadStudents])
+  useEffect(() => (loading ? undefined : scrollToWhenReady(expanded && `task-${expanded}`)), [loading]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when the list first shows
 
   // The log whose Approve was clicked: approving is a sign-off, so it waits
   // for the organizer's signature. { logId, signature }
@@ -843,7 +853,7 @@ export default function MyTasks() {
             : (t.signups || [])
           const isExpanded = expanded === t.id
           return (
-            <Card key={t.id} padded={false} className="p-4">
+            <Card key={t.id} id={`task-${t.id}`} padded={false} className="p-4">
               <div
                 className="flex items-start justify-between gap-4 cursor-pointer"
                 onClick={() => setExpanded(isExpanded ? null : t.id)}

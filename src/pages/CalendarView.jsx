@@ -10,13 +10,20 @@ import { fmtHours, fmtTime } from '@/utils/date.js'
 import { categoryColor } from '@/lib/categories.js'
 import { addMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, format, isSameMonth, isSameDay, parseISO } from 'date-fns'
 import { tr } from '@/lib/i18n.js'
+import { useQueryParam } from '@/lib/useQueryParam.js'
 
 export default function CalendarView() {
   // The school's lock date (#569): locked entries can't be edited or deleted.
   const requirements = useMyRequirements()
   const { logs, removeLog } = useData()
-  const [cursor, setCursor] = useState(() => new Date())
-  const [selected, setSelected] = useState(null)
+  // The month shown and the day opened live in the address (#1298):
+  // /calendar?month=2026-12&day=2026-12-09
+  const [monthParam, setMonthParam] = useQueryParam('month')
+  const [dayParam, setDayParam] = useQueryParam('day')
+  const cursor = /^\d{4}-\d{2}$/.test(monthParam) ? parseISO(`${monthParam}-01`) : new Date()
+  const setCursor = (fn) => setMonthParam(format(typeof fn === 'function' ? fn(cursor) : fn, 'yyyy-MM'))
+  const selected = /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? parseISO(dayParam) : null
+  const setSelected = (day) => setDayParam(day ? format(day, 'yyyy-MM-dd') : '')
   const [editing, setEditing] = useState(null)
 
   const monthStart = startOfMonth(cursor)
