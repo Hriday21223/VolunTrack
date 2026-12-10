@@ -4442,4 +4442,12 @@ export default {
   "Your organization’s account is locked until payment is verified": "在付款核实之前，你的组织账户处于锁定状态",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "在你的付款核实之前，你的组织面板及其学校都已暂停。不会丢失任何内容，一经核实，一切都会自动解锁。",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "请按下方信息付款。然后在发票下方点击“我已支付这张”，并输入银行确认号码。",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "请在 {date} 之前发送确认号码。如果到时我们还没收到，这张发票将被取消，你的账户将被暂停。",
+  "Your future payment wasn’t made": "你的未来付款没有完成",
+  "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "你的预付发票 {invoices} 已被取消，因为我们在 14 天内没有收到银行确认号码，所以你的账户在付款前处于暂停状态。不会丢失任何内容。",
+  "If you already paid, contact us.": "如果你已经付款，请联系我们。",
+  "{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.": "{org} 没有按时支付预付发票，所以它的学校在付款前处于暂停状态。",
+  "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "你的付款（{ref}）在银行显示为处理中。在到账之前你的账户可以照常使用，到账后我们会将这张发票标记为已付。",
+  "Day you paid": "付款日期",
+  "Time you paid": "付款时间",
 }

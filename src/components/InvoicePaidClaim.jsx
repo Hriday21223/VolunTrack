@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Clock } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { tr } from '@/lib/i18n.js'
+import { todayLocal } from '@/utils/date.js'
 
 // "I've paid" on an invoice (#1312, server/invoiceClaims.js): the customer
 // sends the bank confirmation / reference number, and the invoice waits for
@@ -9,11 +10,11 @@ import { tr } from '@/lib/i18n.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
-async function sendClaim(invoiceIds, reference) {
+async function sendClaim(invoiceIds, reference, paidOn, paidTime) {
   const res = await fetch(`${apiUrl}/invoices/claim`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
-    body: JSON.stringify({ invoiceIds, reference }),
+    body: JSON.stringify({ invoiceIds, reference, paidOn, paidTime }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error || tr('Could not send your confirmation number.'))
@@ -25,21 +26,35 @@ const money = (n) => `$${Number(n).toFixed(2)}`
 
 function ReferenceForm({ invoiceIds, onSent, onCancel, label }) {
   const [reference, setReference] = useState('')
+  // When they paid (#1320): the day (today to start with) and the time.
+  const [paidOn, setPaidOn] = useState(() => todayLocal())
+  const [paidTime, setPaidTime] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const ready = reference.trim() && paidOn && paidTime
   async function submit(e) {
     e.preventDefault()
-    if (!reference.trim() || busy) return
+    if (!ready || busy) return
     setBusy(true); setError('')
-    try { await sendClaim(invoiceIds, reference.trim()); onSent?.() } catch (err) { setError(err.message) } finally { setBusy(false) }
+    try { await sendClaim(invoiceIds, reference.trim(), paidOn, paidTime); onSent?.() } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   const id = `claim-ref-${invoiceIds.join('-')}`
   return (
     <form onSubmit={submit} className="mt-2 space-y-2" data-testid="claim-form">
       <label htmlFor={id} className="block text-xs text-earth-500">{label || tr('Bank confirmation or reference number')}</label>
+      <input id={id} className="input w-full py-1.5 text-sm" value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} autoFocus />
+      <div className="flex flex-wrap gap-2">
+        <label className="flex-1 min-w-[9rem] text-xs text-earth-500">
+          {tr('Day you paid')}
+          <input type="date" className="input w-full py-1.5 text-sm mt-1" value={paidOn} max={todayLocal()} onChange={(e) => setPaidOn(e.target.value)} required data-testid="claim-paid-on" />
+        </label>
+        <label className="flex-1 min-w-[7rem] text-xs text-earth-500">
+          {tr('Time you paid')}
+          <input type="time" className="input w-full py-1.5 text-sm mt-1" value={paidTime} onChange={(e) => setPaidTime(e.target.value)} required data-testid="claim-paid-time" />
+        </label>
+      </div>
       <div className="flex gap-2">
-        <input id={id} className="input flex-1 py-1.5 text-sm" value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} autoFocus />
-        <button type="submit" className="btn-primary btn-sm" disabled={!reference.trim() || busy}>{tr('Send')}</button>
+        <button type="submit" className="btn-primary btn-sm" disabled={!ready || busy}>{tr('Send')}</button>
         {onCancel && <button type="button" className="btn-ghost btn-sm" onClick={onCancel}>{tr('Cancel')}</button>}
       </div>
       {error && <p className="text-xs text-red-500" role="alert">{error}</p>}
@@ -56,12 +71,20 @@ export function PaidClaimLine({ invoice, canClaim = true, onChanged }) {
     return (
       <p className="text-xs text-brand-600 dark:text-brand-400 mt-1 flex items-start gap-1" data-testid="claim-waiting">
         <CheckCircle2 className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
-        <span>{tr('We have your confirmation number ({ref}). We’ll check the payment and mark this invoice paid.', { ref: invoice.claim_ref })}</span>
+        <span>{invoice.payment_pending_at ? tr('Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.', { ref: invoice.claim_ref }) : tr('We have your confirmation number ({ref}). We’ll check the payment and mark this invoice paid.', { ref: invoice.claim_ref })}</span>
       </p>
     )
   }
+  // Pay ahead's time limit (#1320): the server sends when it runs out.
+  const deadline = invoice.claim_deadline ? new Date(invoice.claim_deadline).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : null
   return (
     <div className="mt-1">
+      {deadline && (
+        <p className="text-xs text-amber-600 dark:text-amber-400 flex items-start gap-1" data-testid="claim-deadline">
+          <Clock className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+          <span>{tr('Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.', { date: deadline })}</span>
+        </p>
+      )}
       {state === 'rejected' && (
         <p className="text-xs text-red-500" data-testid="claim-rejected">
           {tr('We couldn’t match your payment with the number {ref}.', { ref: invoice.claim_ref })}{invoice.claim_reject_note ? ` ${invoice.claim_reject_note}` : ''} {tr('Check the number and send it again.')}

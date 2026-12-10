@@ -4441,4 +4441,12 @@ export default {
   "Your organization’s account is locked until payment is verified": "حساب مؤسستك مقفل حتى يتم التحقق من الدفع",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "لوحة مؤسستك ومدارسها متوقفة حتى يتم التحقق من دفعتك. لا يضيع شيء، ويُفتح كل شيء تلقائيًا بمجرد التحقق.",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "ادفع باستخدام التفاصيل أدناه. ثم اضغط “لقد دفعت هذه” تحت الفاتورة وأدخل رقم التأكيد من البنك.",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "أرسل رقم التأكيد قبل {date}. إذا لم يصلنا بحلول ذلك الوقت، تُلغى هذه الفاتورة ويُوقف حسابك مؤقتًا.",
+  "Your future payment wasn’t made": "لم تتم دفعتك المستقبلية",
+  "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "أُلغيت فواتير الدفع المسبق {invoices} لأننا لم نستلم رقم تأكيد من البنك خلال 14 يومًا، لذا حسابك متوقف حتى يتم الدفع. لا يضيع شيء.",
+  "If you already paid, contact us.": "إذا كنت قد دفعت بالفعل، فتواصل معنا.",
+  "{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.": "لم تدفع {org} فواتير الدفع المسبق في الوقت المحدد، لذا مدارسها متوقفة حتى تدفع.",
+  "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "تظهر دفعتك ({ref}) قيد المعالجة في البنك. يظل حسابك يعمل حتى تكتمل، وسنضع علامة مدفوعة على هذه الفاتورة عند اكتمالها.",
+  "Day you paid": "يوم الدفع",
+  "Time you paid": "وقت الدفع",
 }

@@ -45,6 +45,7 @@ import { displayName } from './portfolio.js'
 import { pruneEmailSignups } from '../emailSignupPrune.js'
 import { canManageTask, refuseTaskAccess, MANAGED_BY_SQL, CLOSED_OUT_SQL, CLOSED_OUT_ERROR, taskClosedOut, COHOST_MAX, COHOST_ROLES, COHOST_GENERIC_REFUSAL } from '../taskCohosts.js'
 import { renewalDueSql } from '../renewalsDue.js'
+import { readPaidWhen } from '../invoiceClaims.js'
 import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProblem, clubStudentCount, joinWithSeat, CLUB_STUDENT_LIMIT, CLUB_MAX_CO_ADMINS, PLANS } from '../plans.js'
 import { SPOTS_USED_SQL, SIGNUP_SPOTS_SQL, spotsUsed, readGuests, groupTooBigMessage } from '../spots.js'
 import { readWaiverText, readWaiverAgreement, saveWaiverAgreement, hashWaiverToken, WAIVER_STATUS_SQL } from '../taskWaivers.js'
@@ -8403,6 +8404,10 @@ router.delete('/public-tasks/:id/cohosts/:userId', cohostLimiter, requireDb, req
 router.post('/submit-payment-confirmation', limiter, requireDb, requireAuth('school'), async (req, res) => {
   const reference = String(req.body.reference || '').trim()
   if (!reference || reference.length > 200) return res.status(400).json({ error: 'Bank confirmation number is required.' })
+  // The day and time they paid (#1320), shown to our team beside the number.
+  const { rows: [tz] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`).catch(() => ({ rows: [{}] }))
+  const when = readPaidWhen(req.body, tz?.d)
+  if (when.error) return res.status(400).json({ error: when.error })
 
   try {
     const { rows: userRows } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
@@ -8410,7 +8415,7 @@ router.post('/submit-payment-confirmation', limiter, requireDb, requireAuth('sch
 
     await query(
       `UPDATE schools SET payment_status = 'pending', payment_confirmation_ref = $1, payment_notes = NULL WHERE id = $2`,
-      [reference, userRows[0].school_id],
+      [`${reference} · paid ${when.paidOn} at ${when.paidTime}`, userRows[0].school_id],
     )
     return res.json({ ok: true })
   } catch (error) {
@@ -8764,7 +8769,7 @@ router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), req
     let school
     if (status === 'paid') {
       const { rows } = await query(
-        `UPDATE schools SET payment_status = $1, payment_notes = $2, paid_at = now(), trial_ends_at = NULL, trial_from_club = false, trial_reminder_days = NULL
+        `UPDATE schools SET payment_status = $1, lock_reason = NULL, lock_invoices = NULL, payment_notes = $2, paid_at = now(), trial_ends_at = NULL, trial_from_club = false, trial_reminder_days = NULL
          WHERE id = $3 AND (payment_status IS DISTINCT FROM $1 OR trial_ends_at IS NOT NULL)
          RETURNING contact_email`,
         [status, notes || null, req.params.id],
@@ -8786,7 +8791,7 @@ router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), req
       }
     } else {
       const { rows } = await query(
-        `UPDATE schools SET payment_status = $1, payment_notes = $2::text, paid_at = NULL, trial_ends_at = NULL, trial_from_club = false, trial_reminder_days = NULL
+        `UPDATE schools SET payment_status = $1, lock_reason = NULL, lock_invoices = NULL, payment_notes = $2::text, paid_at = NULL, trial_ends_at = NULL, trial_from_club = false, trial_reminder_days = NULL
          WHERE id = $3 AND (payment_status, COALESCE(payment_notes, '')) IS DISTINCT FROM ($1, COALESCE($2::text, ''))
          RETURNING contact_email`,
         [status, notes || null, req.params.id],

@@ -141,7 +141,7 @@ async function applyFreeMonths(client, type, id, months) {
     return { dueDate: out[0].due }
   }
   const { rows: out } = await client.query(
-    `UPDATE ${table} SET payment_status = 'paid',
+    `UPDATE ${table} SET payment_status = 'paid', lock_reason = NULL, lock_invoices = NULL,
             trial_ends_at = GREATEST(COALESCE(trial_ends_at, now()), now()) + make_interval(months => $2),
             trial_reminder_days = NULL
       WHERE id = $1 RETURNING trial_ends_at`,

@@ -4442,4 +4442,12 @@ export default {
   "Your organization’s account is locked until payment is verified": "Tài khoản của tổ chức bạn bị khóa cho đến khi thanh toán được xác minh",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "Bảng điều khiển của tổ chức bạn và các trường của nó tạm dừng cho đến khi thanh toán được xác minh. Không mất gì cả, và mọi thứ sẽ tự mở khóa ngay khi được xác minh.",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "Hãy thanh toán theo thông tin bên dưới. Sau đó nhấn “Tôi đã thanh toán hóa đơn này” dưới hóa đơn và nhập số xác nhận của ngân hàng.",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "Hãy gửi số xác nhận trước {date}. Nếu đến lúc đó chúng tôi chưa nhận được, hóa đơn này sẽ bị hủy và tài khoản của bạn bị tạm dừng.",
+  "Your future payment wasn’t made": "Khoản thanh toán cho kỳ tới chưa được thực hiện",
+  "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "Các hóa đơn trả trước {invoices} của bạn đã bị hủy vì chúng tôi không nhận được số xác nhận của ngân hàng trong 14 ngày, nên tài khoản của bạn bị tạm dừng cho đến khi thanh toán. Không mất gì cả.",
+  "If you already paid, contact us.": "Nếu bạn đã thanh toán, hãy liên hệ với chúng tôi.",
+  "{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.": "{org} đã không thanh toán các hóa đơn trả trước đúng hạn, nên các trường của tổ chức bị tạm dừng cho đến khi thanh toán.",
+  "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "Khoản thanh toán của bạn ({ref}) đang ở trạng thái chờ xử lý tại ngân hàng. Tài khoản của bạn vẫn hoạt động trong lúc chờ, và chúng tôi sẽ đánh dấu hóa đơn này là đã thanh toán khi tiền về.",
+  "Day you paid": "Ngày bạn thanh toán",
+  "Time you paid": "Giờ bạn thanh toán",
 }

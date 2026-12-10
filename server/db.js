@@ -1772,6 +1772,20 @@ export async function initSchema() {
   } catch {}
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // Pay-ahead time limit (#1320, server/payAheadDeadline.js).
+  // Payment pending at the bank (#1320): the account keeps working meanwhile.
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_pending_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pending_alerted_at TIMESTAMPTZ`) } catch {}
+  // The day and time the customer says they paid (#1320).
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claim_paid_on DATE`) } catch {}
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claim_paid_time TEXT`) } catch {}
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claim_warned_at TIMESTAMPTZ`) } catch {}
+  for (const t of ['schools', 'organizations']) {
+    try { await query(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS lock_reason TEXT`) } catch {}
+    try { await query(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS lock_invoices TEXT`) } catch {}
+    // The invoice whose pending payment unlocked a locked account, if one did.
+    try { await query(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS unlocked_for_pending TEXT`) } catch {}
+  }
   // "I've paid" with a bank confirmation number (#1312), and whether the admin
   // lets an account pay several invoices in one payment.
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS pay_together BOOLEAN NOT NULL DEFAULT false`) } catch {}
@@ -1786,7 +1800,7 @@ export async function initSchema() {
     // The payment history notes each "I've paid" and each one that couldn't be matched.
     await query(`ALTER TABLE payment_events DROP CONSTRAINT IF EXISTS payment_events_event_type_check`)
     await query(`ALTER TABLE payment_events ADD CONSTRAINT payment_events_event_type_check CHECK (event_type IN (
-      'invoice_sent','invoice_paid','invoice_void','invoice_claimed','invoice_claim_rejected',
+      'invoice_sent','invoice_paid','invoice_void','invoice_claimed','invoice_claim_rejected','invoice_pending',
       'status_paid','status_unpaid','status_rejected'))`)
   } catch (e) { console.error('invoice claim columns failed:', e.message) }
   // Bulk email to chosen schools and organizations (#1272): one email each.

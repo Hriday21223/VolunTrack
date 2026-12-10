@@ -2,6 +2,10 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "Pick the day you paid.": "Elige el día en que pagaste.",
+  "Pick the time you paid.": "Elige la hora en que pagaste.",
+  "The day you paid can’t be in the future.": "El día en que pagaste no puede ser en el futuro.",
+  "That day is too long ago. Check the date you paid.": "Ese día es de hace demasiado tiempo. Revisa la fecha en que pagaste.",
   "Your organization has not completed payment yet. Your dashboard unlocks as soon as your payment is verified.": "Tu organización aún no ha completado el pago. Tu panel se desbloquea en cuanto se verifique tu pago.",
   "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack está en mantenimiento en este momento. Inténtalo de nuevo más tarde.",
   "That upgrade code is not right, has expired or was already used.": "Ese código de mejora no es correcto, venció o ya se usó.",

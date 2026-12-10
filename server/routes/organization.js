@@ -301,7 +301,7 @@ router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), req
   }
   try {
     await query(
-      `UPDATE organizations SET payment_status = $1, payment_notes = $2, paid_at = CASE WHEN $1 = 'paid' THEN now() ELSE NULL END, trial_ends_at = NULL WHERE id = $3`,
+      `UPDATE organizations SET payment_status = $1, lock_reason = NULL, lock_invoices = NULL, payment_notes = $2, paid_at = CASE WHEN $1 = 'paid' THEN now() ELSE NULL END, trial_ends_at = NULL WHERE id = $3`,
       [status, notes || null, req.params.id],
     )
     await query(

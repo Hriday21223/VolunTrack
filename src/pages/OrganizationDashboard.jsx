@@ -92,6 +92,9 @@ export default function OrganizationDashboard() {
   // Whether /invoices/mine has answered: until then we don't know if the
   // organization is locked (#1314), so nothing that would be refused loads.
   const [billingChecked, setBillingChecked] = useState(false)
+  // Why it's locked (#1320): 'pay_ahead_missed' and the cancelled invoices.
+  const [lockReason, setLockReason] = useState(null)
+  const [lockInvoices, setLockInvoices] = useState(null)
   const [payTogether, setPayTogether] = useState(false) // #1312
 
   const loadInvoices = useCallback(async () => {
@@ -105,6 +108,8 @@ export default function OrganizationDashboard() {
       if (data.entityName) setOrgName(data.entityName)
       setAccountCode(data.accountCode || null)
       setOrgPaymentStatus(data.paymentStatus || null)
+      setLockReason(data.lockReason || null)
+      setLockInvoices(data.lockInvoices || null)
     } catch {} finally { setBillingChecked(true) }
   }, [])
 
@@ -306,7 +311,12 @@ export default function OrganizationDashboard() {
         <div className="max-w-2xl mx-auto space-y-4">
           <AnnouncementBanner />
           <Card data-testid="org-locked">
-            <h3 className="font-semibold mb-2">{tr('Payment required')}</h3>
+            <h3 className="font-semibold mb-2">{lockReason === 'pay_ahead_missed' ? tr('Your future payment wasn’t made') : tr('Payment required')}</h3>
+            {lockReason === 'pay_ahead_missed' && (
+              <p className="text-sm text-red-500 mb-2" data-testid="lock-reason">
+                {tr('Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.', { invoices: lockInvoices || '' })}{' '}{tr('If you already paid, contact us.')}
+              </p>
+            )}
             <p className="text-sm text-earth-500 dark:text-earth-400">
               {tr('Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.')}
             </p>

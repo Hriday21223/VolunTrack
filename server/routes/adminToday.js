@@ -46,7 +46,8 @@ router.get('/', ...admin, async (req, res) => {
         `SELECT (SELECT COUNT(*)::int FROM schools s WHERE ${renewalDueSql('s', 'school')}) AS schools,
                 (SELECT COUNT(*)::int FROM organizations o WHERE ${renewalDueSql('o', 'organization')}) AS orgs,
                 (SELECT COUNT(*)::int FROM invoices WHERE entity_type = 'school' AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL) AS claims_schools,
-                (SELECT COUNT(*)::int FROM invoices WHERE entity_type = 'organization' AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL) AS claims_orgs`,
+                (SELECT COUNT(*)::int FROM invoices WHERE entity_type = 'organization' AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL) AS claims_orgs,
+                (SELECT COUNT(*)::int FROM invoices WHERE status = 'sent' AND payment_pending_at IS NOT NULL AND claim_rejected_at IS NULL) AS pending_bank`,
       ).then((r) => r.rows[0]) : null,
       has('incidents') ? query(`SELECT COUNT(*)::int AS n FROM incidents WHERE status <> 'resolved'`).then((r) => r.rows[0]) : null,
       query(
@@ -78,6 +79,8 @@ router.get('/', ...admin, async (req, res) => {
       const n = renewals.claims_schools + renewals.claims_orgs
       cards.push({ key: 'claims', label: 'Payments to confirm', value: n, to: renewals.claims_schools || !renewals.claims_orgs ? '/admin/schools?claims=1' : '/admin/organizations?claims=1', detail: n ? 'They say they’ve paid' : null, alert: n > 0 })
     }
+    // Marked pending at the bank (#1320): accounts work meanwhile.
+    if (renewals?.pending_bank) cards.push({ key: 'pendingBank', label: 'Pending at the bank', value: renewals.pending_bank, to: '/admin/organizations?claims=1', detail: 'Accounts work until you decide' })
     if (inc) cards.push({ key: 'incidents', label: 'Open incidents', value: inc.n, to: '/admin/incidents', alert: inc.n > 0 })
     if (isMain && att.approvals) cards.push({ key: 'approvals', label: 'Waiting for your OK', value: att.approvals, to: '/admin/today', alert: true })
     return res.json({

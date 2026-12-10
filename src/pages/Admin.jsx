@@ -1251,6 +1251,21 @@ export default function Admin() {
     } catch (e) { setToastMessage(e.message || 'Could not update the invoice'); setToast(true) } finally { setInvoiceActionId(null) }
   }
 
+  // The payment shows at the bank but is still pending (#1320): the account
+  // works meanwhile, and the main admin is reminded until someone decides.
+  const markPending = async (invoiceId) => {
+    setInvoiceActionId(invoiceId)
+    try {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      const res = await fetch(`${apiUrl}/invoices/admin/${invoiceId}/pending`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Failed')
+      await openHistory(historyModal.entityType, { id: historyModal.entityId, name: historyModal.entityName, account_code: historyModal.accountCode })
+      if (historyModal.entityType === 'school') loadSchools(); else loadOrganizations()
+      setToastMessage(`Marked pending${data.unlocked ? ' and unlocked' : ''}: ${(data.pending || []).join(', ')}. You’ll be reminded until it clears.`); setToast(true)
+    } catch (e) { setToastMessage(e.message || 'Could not update the invoice'); setToast(true) } finally { setInvoiceActionId(null) }
+  }
+
   const resolveInvoice = async (invoiceId, status) => {
     setInvoiceActionId(invoiceId)
     try {
@@ -4121,6 +4136,7 @@ export default function Admin() {
                         {ev.event_type === 'status_rejected' && 'Payment rejected'}
                         {ev.event_type === 'invoice_claimed' && `They say ${ev.invoice_number} is paid`}
                         {ev.event_type === 'invoice_claim_rejected' && `${ev.invoice_number}: payment not matched`}
+                        {ev.event_type === 'invoice_pending' && `${ev.invoice_number}: pending at the bank`}
                       </span>
                       {ev.amount != null && <span className="text-earth-400">${Number(ev.amount).toFixed(2)}</span>}
                     </div>
@@ -4133,7 +4149,8 @@ export default function Admin() {
                     )}
                     {ev.event_type === 'invoice_sent' && ev.invoice_status === 'sent' && ev.claimed_at && (
                       <p className={`text-xs mt-1 ${ev.claim_rejected_at ? 'text-red-400' : 'text-amber-500'}`} data-testid="invoice-claim">
-                        {ev.claim_rejected_at ? 'Not matched' : 'They say it’s paid'} · ref <span className="font-mono">{ev.claim_ref}</span> · {new Date(ev.claimed_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                        {ev.claim_rejected_at ? 'Not matched' : ev.payment_pending_at ? `Pending at the bank since ${new Date(ev.payment_pending_at).toLocaleDateString([], { month: 'short', day: 'numeric' })} · account works meanwhile` : 'They say it’s paid'} · ref <span className="font-mono">{ev.claim_ref}</span> · {new Date(ev.claimed_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                        {ev.claim_paid_on && ` · they paid ${new Date(`${ev.claim_paid_on}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}${ev.claim_paid_time ? ` at ${new Date(`2000-01-01T${ev.claim_paid_time}`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`}
                         {ev.claim_with && ` · paid together with ${ev.claim_with}`}
                         {ev.claim_rejected_at && ev.claim_reject_note && ` · ${ev.claim_reject_note}`}
                       </p>
@@ -4155,6 +4172,11 @@ export default function Admin() {
                             ) : (
                               <button onClick={() => resolveInvoice(ev.invoice_id, 'paid')} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-primary">
                                 Mark paid
+                              </button>
+                            )}
+                            {ev.claimed_at && !ev.claim_rejected_at && !ev.payment_pending_at && (
+                              <button onClick={() => markPending(ev.invoice_id)} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-ghost text-sky-400" data-testid="mark-pending" title="It shows at the bank but hasn't cleared: keep their account working until you decide">
+                                <Clock className="w-3.5 h-3.5 mr-1" /> Pending at bank
                               </button>
                             )}
                             {ev.claimed_at && !ev.claim_rejected_at && (
