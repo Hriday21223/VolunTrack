@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
-import { seenBy, receiptLine, receiptTitle } from '@/lib/chatReceipts.js'
+import { seenBy, receiptLine, receiptTitle, typingText } from '@/lib/chatReceipts.js'
 
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '✅', '👀']
@@ -10,6 +10,10 @@ import { lastSeenText, offText, isOffNow } from '@/lib/adminPresence.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const POLL_MS = 5000
+// While someone in the room is typing, check more often so the dots feel live (#1302).
+const TYPING_POLL_MS = 2000
+const TYPING_PING_MS = 3000
+
 const MAX_BODY = 2000
 const MAX_GROUP_NAME = 60
 
@@ -161,6 +165,10 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const [messages, setMessages] = useState([])
   // Read receipts: when each other person in the room last had it open.
   const [reads, setReads] = useState([])
+  const [typing, setTyping] = useState([]) // names of others typing in this room
+  const typingRef = useRef(false)
+  typingRef.current = typing.length > 0
+  const lastPing = useRef(0)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -206,6 +214,8 @@ export default function AdminChatPanel({ onUnreadChange }) {
     let cancelled = false
     setMessages([])
     setReads([])
+    setTyping([])
+    lastPing.current = 0
     setEditing(null)
     setReplyTo(null)
     setPicker(null)
@@ -216,6 +226,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         if (cancelled) return
         setMessages(d.messages)
         setReads(d.reads || [])
+        setTyping(d.typing || [])
         cursor.current = d.cursor
         setError('')
         markRead(room)
@@ -231,8 +242,11 @@ export default function AdminChatPanel({ onUnreadChange }) {
   // Poll for new, edited and deleted messages and unread counts while visible.
   useEffect(() => {
     loadRooms()
+    let lastFetch = Date.now()
     const tick = async () => {
       if (document.hidden) return
+      if (Date.now() - lastFetch < (typingRef.current ? TYPING_POLL_MS : POLL_MS)) return
+      lastFetch = Date.now()
       const r = roomRef.current
       const after = cursor.current ? `&after=${encodeURIComponent(cursor.current)}` : ''
       try {
@@ -240,6 +254,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         if (roomRef.current !== r) return
         if (d.cursor) cursor.current = d.cursor
         if (d.reads) setReads(d.reads)
+        setTyping(d.typing || [])
         if (d.messages.length) {
           setMessages((prev) => mergeMessages(prev, d.messages))
           markRead(r)
@@ -250,7 +265,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         if (e.gone && roomRef.current === r && r !== 'team') leaveRoom()
       }
     }
-    const id = setInterval(tick, POLL_MS)
+    const id = setInterval(tick, 1000)
     return () => clearInterval(id)
   }, [loadRooms, markRead, leaveRoom])
 
@@ -259,6 +274,19 @@ export default function AdminChatPanel({ onUnreadChange }) {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [lastId])
+
+  // Tell the others I'm typing: a ping every few seconds while there's text,
+  // and a stop when the box is emptied. Sending ends it on the server.
+  useEffect(() => {
+    const hasText = draft.trim().length > 0
+    if (hasText && Date.now() - lastPing.current > TYPING_PING_MS) {
+      lastPing.current = Date.now()
+      call('/typing', { method: 'POST', body: JSON.stringify({ room, typing: true }) }).catch(() => {})
+    } else if (!hasText && lastPing.current) {
+      lastPing.current = 0
+      call('/typing', { method: 'POST', body: JSON.stringify({ room, typing: false }) }).catch(() => {})
+    }
+  }, [draft, room])
 
   async function send(e) {
     e.preventDefault()
@@ -269,6 +297,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
     try {
       const d = await call('/messages', { method: 'POST', body: JSON.stringify({ room, body, replyTo: replyTo?.id || null }) })
       setMessages((prev) => mergeMessages(prev, [d.message]))
+      lastPing.current = 0
       setDraft('')
       setReplyTo(null)
       loadRooms()
@@ -560,6 +589,14 @@ export default function AdminChatPanel({ onUnreadChange }) {
             </div>
           ))}
         </div>
+        {typing.length > 0 && (
+          <div className="px-4 pb-1 flex items-center gap-2 text-xs text-earth-500" data-testid="chat-typing" aria-live="polite">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-earth-100 dark:bg-earth-800 px-2 py-1.5" aria-hidden="true">
+              {[0, 150, 300].map((d) => <span key={d} className="w-1.5 h-1.5 rounded-full bg-earth-400 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
+            </span>
+            <span>{typingText(typing)}</span>
+          </div>
+        )}
         {error && <p className="px-4 pb-1 text-sm text-red-600" role="alert">{error}</p>}
         {replyTo && (
           <div className="mx-3 mt-2 flex items-start gap-2 text-xs rounded-lg bg-earth-100 dark:bg-earth-800 px-2 py-1.5 border-l-2 border-brand-500" data-testid="chat-replying">

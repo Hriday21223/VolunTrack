@@ -167,6 +167,42 @@ async function roomReads(room, me) {
   return rows.map((r) => ({ userId: r.id, name: r.name || r.email, readAt: r.last_read_at || null }))
 }
 
+// Typing indicator (#1302): kept in this server's memory only, never stored.
+// The composer pings POST /typing every few seconds while there's text; a ping
+// lasts TYPING_MS, a send or an emptied box ends it.
+export const TYPING_MS = 6000
+const typingNow = new Map() // room id (the same for everyone in it) → Map(userId → { name, until })
+const nameCache = new Map()
+/** One id per room that's the same for both people in a private chat. */
+export const sharedRoomId = (room, me) => (room.kind === 'dm' ? `dm:${[me, room.peer].sort().join(':')}` : room.key)
+export function setTyping(room, me, name, on) {
+  const id = sharedRoomId(room, me)
+  const people = typingNow.get(id) || new Map()
+  if (on) people.set(me, { name, until: Date.now() + TYPING_MS })
+  else people.delete(me)
+  if (people.size) typingNow.set(id, people)
+  else typingNow.delete(id)
+}
+/** Names of the others typing in this room right now. */
+export function whoIsTyping(room, me, now = Date.now()) {
+  const people = typingNow.get(sharedRoomId(room, me))
+  if (!people) return []
+  const names = []
+  for (const [userId, t] of people) {
+    if (t.until <= now) people.delete(userId)
+    else if (userId !== me) names.push(t.name)
+  }
+  if (!people.size) typingNow.delete(sharedRoomId(room, me))
+  return names
+}
+async function adminName(id) {
+  if (nameCache.has(id)) return nameCache.get(id)
+  const { rows } = await query('SELECT name, email FROM users WHERE id = $1', [id])
+  const name = rows[0]?.name || rows[0]?.email || 'An admin'
+  nameCache.set(id, name)
+  return name
+}
+
 export const QUOTE_CHARS = 140
 
 const shape = (row, me) => ({
@@ -353,7 +389,7 @@ router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, re
       `SELECT MAX(m.updated_at) AS at FROM admin_chat_messages m WHERE ${cursorWhere}`,
       cursorParams,
     )
-    return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, reads: await roomReads(room, me) })
+    return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, reads: await roomReads(room, me), typing: whoIsTyping(room, me) })
   } catch (error) {
     console.error('admin chat messages failed:', error)
     return res.status(500).json({ error: 'Could not load the messages.' })
@@ -387,6 +423,7 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
     await markRead(me, room.key)
     notifyMentions(room, me, id, body).then((mentioned) => notifyChat(room, me, body, mentioned))
     prune()
+    setTyping(room, me, '', false)
     return res.status(201).json({ message: shape(rows[0], me) })
   } catch (error) {
     console.error('admin chat send failed:', error)
@@ -479,6 +516,20 @@ router.post('/messages/:id/restore', limiter, requireDb, requireAuth('admin'), a
   } catch (error) {
     console.error('admin chat restore failed:', error)
     return res.status(500).json({ error: 'Could not undo it.' })
+  }
+})
+
+// POST /api/admin/chat/typing { room, typing } — I'm typing (or stopped) in a room.
+router.post('/typing', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const room = await resolveRoom(req.body?.room, me)
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
+    setTyping(room, me, await adminName(me), req.body?.typing !== false)
+    return res.status(204).end()
+  } catch (error) {
+    console.error('admin chat typing failed:', error)
+    return res.status(500).json({ error: 'Could not update the chat.' })
   }
 })
 

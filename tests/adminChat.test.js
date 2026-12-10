@@ -27,3 +27,17 @@ test('canStillEdit allows edits for 24 hours only', async () => {
   assert.equal(canStillEdit('2026-12-02T12:00:00Z', now), false)
   assert.equal(canStillEdit('2026-12-01T09:00:00Z', now), false)
 })
+
+test('typing indicator: shared per room, others only, expires (#1302)', async () => {
+  const { setTyping, whoIsTyping, sharedRoomId, TYPING_MS } = await import('../server/routes/adminChat.js')
+  const aView = { kind: 'dm', key: 'b', peer: 'b' }
+  const bView = { kind: 'dm', key: 'a', peer: 'a' }
+  assert.equal(sharedRoomId(aView, 'a'), sharedRoomId(bView, 'b'))
+  setTyping(aView, 'a', 'Ana', true)
+  assert.deepEqual(whoIsTyping(bView, 'b'), ['Ana'])
+  assert.deepEqual(whoIsTyping(aView, 'a'), [])
+  assert.deepEqual(whoIsTyping(bView, 'b', Date.now() + TYPING_MS + 1), [])
+  setTyping({ kind: 'team', key: 'team' }, 'a', 'Ana', true)
+  setTyping({ kind: 'team', key: 'team' }, 'a', '', false)
+  assert.deepEqual(whoIsTyping({ kind: 'team', key: 'team' }, 'c'), [])
+})

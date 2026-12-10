@@ -31,3 +31,11 @@ test('receipt line and title', () => {
   assert.equal(receiptLine(sent, [reads[2]], 'group'), 'Not seen yet')
   assert.equal(receiptTitle(sent, reads, 'team'), 'Seen by Ana · Not seen yet: Ben, Cy')
 })
+
+test('typing text', async () => {
+  const { typingText } = await import('../src/lib/chatReceipts.js')
+  assert.equal(typingText([]), '')
+  assert.equal(typingText(['Casey']), 'Casey is typing…')
+  assert.equal(typingText(['Casey', 'Robin']), 'Casey and Robin are typing…')
+  assert.equal(typingText(['A', 'B', 'C', 'D']), 'Several people are typing…')
+})
