@@ -2,6 +2,7 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "Your organization has not completed payment yet. Your dashboard unlocks as soon as your payment is verified.": "Tu organización aún no ha completado el pago. Tu panel se desbloquea en cuanto se verifique tu pago.",
   "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack está en mantenimiento en este momento. Inténtalo de nuevo más tarde.",
   "That upgrade code is not right, has expired or was already used.": "Ese código de mejora no es correcto, venció o ya se usó.",
   "Your school is already on a school plan.": "Tu escuela ya tiene un plan de escuela.",

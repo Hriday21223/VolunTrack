@@ -4438,4 +4438,7 @@ export default {
   "Pick invoices": "請求書を選ぶ",
   "Total: {amount}": "合計：{amount}",
   "Confirmation number for this one payment": "この1回の支払いの確認番号",
+  "Your organization’s account is locked until payment is verified": "お支払いが確認されるまで、組織のアカウントはロックされています",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "お支払いが確認されるまで、組織のダッシュボードとその学校は一時停止しています。何も失われず、確認され次第すべて自動でロック解除されます。",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "下記の情報でお支払いください。その後、請求書の下の「この請求書は支払い済みです」を押し、銀行の確認番号を入力してください。",
 }
