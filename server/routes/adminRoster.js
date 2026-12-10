@@ -119,7 +119,7 @@ export async function sendRosterReminders(now = new Date()) {
       const until = minutesUntil(s.from, clock.time)
       if (until < 0 || until > REMIND_MINUTES || s.away) continue
       if (!(await claim(`shift:${s.id}`, tz))) continue
-      await notify(s.userId, { kind: 'admin_help_shift', title: `Your help desk shift starts at ${clockText(s.from)}`, body: `Until ${clockText(s.to)}. Switch yourself on in the Help desk tab.`, link: '/admin/helpdesk' })
+      await notify(s.userId, { kind: 'admin_help_shift', title: `Your help desk shift starts at ${clockText(s.from)}`, body: `Until ${clockText(s.to)}. Switch yourself on in the Help desk tab.`, link: '/admin/help-desk' })
     }
     // Nobody covers open hours coming up today (away admins don't count).
     if (settings.accepting) {

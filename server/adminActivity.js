@@ -11,7 +11,16 @@ let lastPrune = 0
 const recent = new Map()
 
 // Human words for the routes an admin uses. The first match wins.
-const TAB_NAMES = { inbox: 'Inbox', chat: 'Team chat', helpdesk: 'Help desk', feedback: 'Bugs & requests', reviews: 'Reviews', schools: 'Schools', invites: 'Invites', organizations: 'Organizations', incidents: 'Incidents', reports: 'Reports', settings: 'Settings', users: 'Users', api: 'API', blueprint: 'Blueprint' }
+// Old tab ids stay so older log rows still read well.
+const TAB_NAMES = {
+  inbox: 'Inbox', chat: 'Team chat', helpdesk: 'Help desk', 'help-desk': 'Help desk', feedback: 'Bugs & requests', reviews: 'Reviews',
+  schools: 'Schools', invites: 'Invites', 'signup-codes': 'Invites & codes', organizations: 'Organizations', people: 'People', 'signup-stats': 'Sign-up stats',
+  'join-offer': 'Join offer', referrals: 'Referrals', 'payment-instructions': 'Payment instructions',
+  events: 'Events', 'org-events': 'Org events', 'event-codes': 'Event codes', 'walk-ins': 'Walk-ins',
+  incidents: 'Incidents', 'site-health': 'Site health', reports: 'Reports', settings: 'Settings', users: 'Users',
+  'admin-team': 'Admin team', 'owner-ok': 'Owner’s OK', maintenance: 'Maintenance', email: 'Email', 'office-hours': 'Office hours', 'test-accounts': 'Test accounts',
+  api: 'API', blueprint: 'Blueprint', today: 'Today', tasks: 'Tasks', pay: 'Pay', search: 'Search', calendar: 'Calendar',
+}
 
 const LABELS = [
   [null, /^\/api\/auth\/reauth/, 'Unlocked the screen'],
@@ -121,7 +130,7 @@ const LABELS = [
 ]
 
 export function activityLabel(method, path) {
-  const seen = path.match(/^\/api\/admin\/team\/seen\/([a-z]+)$/)
+  const seen = path.match(/^\/api\/admin\/team\/seen\/([a-z-]+)$/)
   if (seen) return `Opened the ${TAB_NAMES[seen[1]] || seen[1]} tab`
   for (const [m, re, label] of LABELS) if ((!m || m === method) && re.test(path)) return label
   return null

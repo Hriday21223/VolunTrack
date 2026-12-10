@@ -180,7 +180,12 @@ function threadTopic(thread) {
 
 // Short names for the areas an admin can be lent for a while (#1235).
 const AREA_LABELS = { inbox: 'Inbox', reviews: 'Reviews', schools: 'Schools & billing', invites: 'Invites & codes', events: 'Events', incidents: 'Incidents', reports: 'Reports', announcements: 'Announcements', settings: 'Settings', users: 'Users', test_accounts: 'Test accounts', api: 'API', blueprint: 'Blueprint' }
-const ADMIN_TABS = ['today', 'tasks', 'pay', 'search', 'inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'events', 'orgevents', 'organizations', 'incidents', 'reports', 'settings', 'testaccounts', 'users', 'api', 'blueprint']
+// Every tab has its own address (Dec 9: one thing per tab). ADMIN_TAB_GROUPS
+// in src/lib/adminNav.js orders them; the server's TAB_AREA gates them.
+const ADMIN_TABS = ADMIN_TAB_GROUPS.flatMap((g) => g.tabs.map((t) => t.id))
+// Addresses from before the split keep working (emails, notifications, bookmarks).
+const OLD_TABS = { helpdesk: 'help-desk', orgevents: 'org-events', testaccounts: 'test-accounts', invites: 'signup-codes', users: 'people', settings: 'maintenance' }
+const SETTINGS_TABS = ['office-hours', 'join-offer', 'referrals', 'payment-instructions', 'email']
 
 // The backend service's Render dashboard, where the env-var values the Email
 // provider card falls back to are set (Environment tab).
@@ -280,7 +285,7 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
         })}
       </div>
       {current && current.tabs.length > 1 && (
-        <div className="flex gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
+        <div className="flex flex-wrap gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
           {current.tabs.map((t) => {
             const Icon = t.icon
             return (
@@ -336,7 +341,7 @@ export default function Admin() {
   const [copiedIdx, setCopiedIdx] = useState(null)
   const [sendingIds, setSendingIds] = useState(() => new Set())
   const [sendErrors, setSendErrors] = useState({})
-  const tab = ADMIN_TABS.includes(tabParam) ? tabParam : 'today'
+  const tab = ADMIN_TABS.includes(tabParam) ? tabParam : OLD_TABS[tabParam] || 'today'
   // What this admin may use (#911). The main admin and older admins get every
   // tab; the server refuses the rest anyway (adminPermissionGuard).
   const [access, setAccess] = useState(null)
@@ -384,11 +389,11 @@ export default function Admin() {
           const d = r.ok ? await r.json() : null
           if (d && !stop) {
             helpOn.current = Boolean(d.on)
-            if (tab !== 'helpdesk') setHelpWaiting(d.needsReply)
+            if (tab !== 'help-desk') setHelpWaiting(d.needsReply)
             const newest = d.newestWaiting ? Date.parse(d.newestWaiting) : 0
             if (newestWaiting.current !== undefined && newest > newestWaiting.current && d.on && alertsOn()) {
               chime()
-              desktopNotice('Someone is waiting for help', `${d.waiting} in the VolunTrack help line`, () => setTab('helpdesk'))
+              desktopNotice('Someone is waiting for help', `${d.waiting} in the VolunTrack help line`, () => setTab('help-desk'))
             }
             newestWaiting.current = newest
           }
@@ -525,7 +530,7 @@ export default function Admin() {
   const activeIncidentCount = incidents.filter((i) => i.status !== 'resolved').length
   // The side menu shows the same red badges on its groups.
   useEffect(() => {
-    setAdminNav({ badges: { chat: chatUnread, helpdesk: helpWaiting, incidents: activeIncidentCount } })
+    setAdminNav({ badges: { chat: chatUnread, 'help-desk': helpWaiting, incidents: activeIncidentCount } })
   }, [chatUnread, helpWaiting, activeIncidentCount])
 
   const [loadingIncidents, setLoadingIncidents] = useState(false)
@@ -652,7 +657,8 @@ export default function Admin() {
   }, [user?.role])
 
   useEffect(() => {
-    if (!ADMIN_TABS.includes(tabParam)) nav('/admin/today', { replace: true })
+    if (OLD_TABS[tabParam]) nav(`/admin/${OLD_TABS[tabParam]}${window.location.search}`, { replace: true })
+    else if (!ADMIN_TABS.includes(tabParam)) nav('/admin/today', { replace: true })
   }, [tabParam, nav])
 
   const loadSchools = useCallback(async () => {
@@ -1484,12 +1490,12 @@ export default function Admin() {
     // over from the other tab would silently hide every row.
     setCustomerSearch('')
     if (tab === 'schools') loadSchools()
-    else if (tab === 'invites') loadInvites()
+    else if (tab === 'signup-codes') loadInvites()
     else if (tab === 'organizations') loadOrganizations()
-    else if (tab === 'settings') { loadOfficeHours(); loadPaymentInstructions(); loadPromo(); loadEmailSettings() }
+    else if (SETTINGS_TABS.includes(tab)) { loadOfficeHours(); loadPaymentInstructions(); loadPromo(); loadEmailSettings() }
     // The inbox annotates a quoted coupon with whether it is the live one.
     else if (tab === 'inbox') loadPromo()
-    else if (tab === 'users') loadUserStats()
+    else if (tab === 'signup-stats') loadUserStats()
     else if (tab === 'api') loadApiInfo()
     else if (tab === 'blueprint') loadBlueprints()
   }, [tab, loadSchools, loadInvites, loadOrganizations, loadOfficeHours, loadPaymentInstructions, loadPromo, loadEmailSettings, loadUserStats, loadApiInfo, loadBlueprints])
@@ -1812,14 +1818,14 @@ export default function Admin() {
 
   return (
     <AppLayout
-      title={tab === 'today' ? 'Today' : tab === 'tasks' ? 'Tasks' : tab === 'pay' ? 'Pay' : tab === 'search' ? 'Search' : tab === 'inbox' ? 'Contact inbox' : tab === 'chat' ? 'Team chat' : tab === 'calendar' ? 'Calendar' : tab === 'helpdesk' ? 'Help desk' : tab === 'feedback' ? 'Bugs & requests' : tab === 'reviews' ? 'Reviews' : tab === 'incidents' ? 'Incidents' : tab === 'invites' ? 'Invites & registration codes' : tab === 'events' ? 'Events' : tab === 'orgevents' ? 'Org events' : tab === 'organizations' ? 'Organizations' : tab === 'settings' ? 'Site settings' : tab === 'testaccounts' ? 'Test accounts' : tab === 'users' ? 'Users' : tab === 'api' ? 'API' : tab === 'reports' ? 'Reports' : tab === 'blueprint' ? 'Blueprint' : 'Manage schools'}
-      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'tasks' ? 'The team’s to-do list and follow-ups' : tab === 'pay' ? 'Check-ins, hours and pay for co-admins' : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'helpdesk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'invites' ? `${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Event codes and events for schools' : tab === 'orgevents' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'settings' ? 'Contact page content, payments and email' : tab === 'testaccounts' ? 'Try the live site as each kind of account' : tab === 'users' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
+      title={ADMIN_TAB_GROUPS.flatMap((g) => g.tabs).find((t) => t.id === tab)?.heading || ADMIN_TAB_GROUPS.flatMap((g) => g.tabs).find((t) => t.id === tab)?.label || 'Manage schools'}
+      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'tasks' ? 'The team’s to-do list and follow-ups' : tab === 'pay' ? 'Check-ins, hours and pay for co-admins' : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'help-desk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'signup-codes' ? `Registration and upgrade codes · ${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Sessions for school staff' : tab === 'event-codes' ? 'One code per team member for an event' : tab === 'walk-ins' ? 'Walk-in check-ins and codes stuck on a limit' : tab === 'org-events' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'maintenance' ? 'Pause changes across the site' : tab === 'owner-ok' ? 'Which co-admin actions wait for your OK' : tab === 'office-hours' ? 'Shown on the public Contact page' : tab === 'join-offer' ? 'A discount for new schools and organizations' : tab === 'referrals' ? 'Email customers their referral code' : tab === 'payment-instructions' ? 'How schools and organizations pay you' : tab === 'email' ? 'The email provider and its keys' : tab === 'test-accounts' ? 'Try the live site as each kind of account' : tab === 'admin-team' ? 'Admins, what they can use, and what they did' : tab === 'site-health' ? 'Live checks and app errors' : tab === 'people' ? 'Find a user by name, email or account ID' : tab === 'signup-stats' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
         <AdminTabNav
           tab={tab}
           can={can}
-          badges={{ chat: chatUnread, helpdesk: helpWaiting, incidents: activeIncidentCount }}
+          badges={{ chat: chatUnread, 'help-desk': helpWaiting, incidents: activeIncidentCount }}
           onIncidents={loadIncidents}
         />
       }
@@ -2115,7 +2121,7 @@ export default function Admin() {
             ))}
           </div>
         )
-      ) : tab === 'invites' ? (
+      ) : tab === 'signup-codes' ? (
         <div className="space-y-6">
         <RegistrationCodesPanel />
         <UpgradeCodesPanel />
@@ -2191,13 +2197,13 @@ export default function Admin() {
         )}
         </div>
       ) : tab === 'events' ? (
-        // Event codes and events for schools (their own tab since #1185).
-        <div className="space-y-6">
-          <EventCodesPanel />
-          <SchoolEventsPanel />
-          <WalkInsCard />
-        </div>
-      ) : tab === 'orgevents' ? (
+        // Events for schools (their own tab since #1185).
+        <SchoolEventsPanel />
+      ) : tab === 'event-codes' ? (
+        <EventCodesPanel />
+      ) : tab === 'walk-ins' ? (
+        <WalkInsCard />
+      ) : tab === 'org-events' ? (
         // Events for organizations (#1189): the same panel, its own list and slides.
         <SchoolEventsPanel audience="orgs" />
       ) : tab === 'organizations' ? (
@@ -2335,10 +2341,13 @@ export default function Admin() {
             ))}
           </div>
         )
-      ) : tab === 'incidents' ? (
-        <>
+      ) : tab === 'site-health' ? (
+        <div className="space-y-6">
           <LiveChecksCard />
           <AppErrorsCard />
+        </div>
+      ) : tab === 'incidents' ? (
+        <>
           {loadingIncidents ? (
             <Card><p className="text-sm text-earth-400 py-4">Loading…</p></Card>
           ) : incidents.filter((i) => i.status !== 'resolved').length === 0 ? (
@@ -2474,10 +2483,12 @@ export default function Admin() {
             </div>
           </Card>
         </>
-      ) : tab === 'settings' ? (
-        <div className="space-y-6">
+      ) : tab === 'maintenance' ? (
         <MaintenanceSwitchCard />
+      ) : tab === 'owner-ok' ? (
         <OwnerOkSettingsCard />
+      ) : tab === 'office-hours' ? (
+        <div className="space-y-6">
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-brand-600" /> Office hours
@@ -2523,6 +2534,9 @@ export default function Admin() {
             </div>
           )}
         </Card>
+        </div>
+      ) : tab === 'join-offer' ? (
+        <div className="space-y-6">
         <Card>
           <div className="flex items-start justify-between gap-3 mb-3">
             <h3 className="font-display font-semibold text-base flex items-center gap-2">
@@ -2706,6 +2720,9 @@ export default function Admin() {
             </div>
           )}
         </Card>
+        </div>
+      ) : tab === 'referrals' ? (
+        <div className="space-y-6">
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <Gift className="w-4 h-4 text-brand-600" /> Invite existing customers
@@ -2717,7 +2734,7 @@ export default function Admin() {
           </p>
           {!promoDraft.referral || !promoDraft.enabled ? (
             <p className="text-sm text-earth-500 dark:text-earth-400">
-              Turn on a running offer with <strong>Referral</strong> ticked above, then save, to send invites.
+              Turn on a running offer with <strong>Referral</strong> ticked on the <Link to="/admin/join-offer" className="underline">Join offer</Link> tab, then save, to send invites.
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -2730,6 +2747,9 @@ export default function Admin() {
             </div>
           )}
         </Card>
+        </div>
+      ) : tab === 'payment-instructions' ? (
+        <div className="space-y-6">
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-brand-600" /> Payment instructions
@@ -2814,6 +2834,9 @@ export default function Admin() {
             </button>
           </div>
         </Card>
+        </div>
+      ) : tab === 'email' ? (
+        <div className="space-y-6">
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <Mail className="w-4 h-4 text-brand-600" /> Email provider
@@ -2891,10 +2914,16 @@ export default function Admin() {
           )}
         </Card>
         </div>
-      ) : tab === 'users' ? (
+      ) : tab === 'people' ? (
         <div className="space-y-6">
           <FindUserCard />
+        </div>
+      ) : tab === 'admin-team' ? (
+        <div className="space-y-6">
           <AdminTeamCard />
+        </div>
+      ) : tab === 'signup-stats' ? (
+        <div className="space-y-6">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-earth-500 dark:text-earth-400">
               Accounts created on the website or in the apps. Someone using VolunTrack without an account isn’t counted.
@@ -2991,7 +3020,7 @@ export default function Admin() {
             </>
           )}
         </div>
-      ) : tab === 'testaccounts' ? (
+      ) : tab === 'test-accounts' ? (
         <div className="space-y-6">
           <TestAccountsCard />
         </div>
@@ -3128,7 +3157,7 @@ export default function Admin() {
         <AdminChatPanel onUnreadChange={setChatUnread} />
       ) : tab === 'calendar' ? (
         <div className="space-y-4"><AdminCalendarPanel /><HelpDeskRoster /></div>
-      ) : tab === 'helpdesk' ? (
+      ) : tab === 'help-desk' ? (
         <div className="space-y-4"><AdminHelpDeskPanel onCountChange={setHelpWaiting} /><HelpDeskRoster /></div>
       ) : tab === 'feedback' ? (
         <FeedbackPanel />

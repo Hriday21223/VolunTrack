@@ -10,7 +10,7 @@ import { recordAudit, AUDIT } from '../audit.js'
 import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { activityLabel } from '../adminActivity.js'
-import { AREAS, AREA_IDS, TAB_AREA, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin } from '../adminPermissions.js'
+import { AREAS, AREA_IDS, TAB_AREA, EVERY_ADMIN_TABS, MAIN_ADMIN_TABS, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin } from '../adminPermissions.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 // Admin team (#909). The main admin is the account at ADMIN_EMAIL (seeded on
@@ -218,7 +218,7 @@ router.get('/me', limiter, requireDb, requireAuth('admin'), async (req, res) => 
   try {
     const { isMain, permissions, temporary = [] } = await adminAccess(req.auth.sub)
     // Team chat (#1116) and the help desk (#1128) are for every admin, whatever their areas.
-    return res.json({ isMain, permissions, temporary, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), 'today', 'search', 'chat', 'calendar', 'helpdesk', 'pay', 'tasks'] })
+    return res.json({ isMain, permissions, temporary, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), ...EVERY_ADMIN_TABS, ...(isMain ? MAIN_ADMIN_TABS : [])] })
   } catch (error) {
     console.error('admin me failed:', error)
     return res.status(500).json({ error: 'Could not load your access.' })
@@ -316,7 +316,7 @@ router.get('/activity', limiter, requireDb, requireAuth('admin'), requireMainAdm
 
 // POST /api/admin/team/seen/:tab — the admin opened a tab. Does nothing but
 // answer; the activity logger records the path, which names the tab.
-const ADMIN_TAB_IDS = new Set(['today', 'tasks', 'pay', 'search', 'inbox', 'chat', 'calendar', 'helpdesk', 'feedback', 'reviews', 'schools', 'invites', 'organizations', 'incidents', 'reports', 'settings', 'users', 'api', 'blueprint'])
+const ADMIN_TAB_IDS = new Set([...Object.keys(TAB_AREA), ...EVERY_ADMIN_TABS, ...MAIN_ADMIN_TABS])
 router.post('/seen/:tab', limiter, requireAuth('admin'), (req, res) => {
   if (!ADMIN_TAB_IDS.has(req.params.tab)) return res.status(400).json({ error: 'Unknown tab.' })
   return res.status(204).end()

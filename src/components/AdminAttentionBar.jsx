@@ -32,7 +32,7 @@ export default function AdminAttentionBar() {
     d.inbox ? { n: d.inbox, text: `message${d.inbox === 1 ? '' : 's'} waiting for a reply`, to: '/admin/inbox' } : null,
     d.feedback ? { n: d.feedback, text: `bug report${d.feedback === 1 ? '' : 's'} or request${d.feedback === 1 ? '' : 's'} to review`, to: '/admin/feedback' } : null,
     d.approvals ? { n: d.approvals, text: `co-admin request${d.approvals === 1 ? '' : 's'} waiting for your OK`, to: '/admin' } : null,
-    d.helpLine ? { n: d.helpLine, text: `${d.helpLine === 1 ? 'person' : 'people'} in the help line`, to: '/admin/helpdesk' } : null,
+    d.helpLine ? { n: d.helpLine, text: `${d.helpLine === 1 ? 'person' : 'people'} in the help line`, to: '/admin/help-desk' } : null,
   ].filter(Boolean)
   return (
     <div className={`mb-4 rounded-xl border px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm ${items.length ? 'border-amber-500/40 bg-amber-500/10' : 'border-earth-200 dark:border-earth-700'}`} aria-live="polite">

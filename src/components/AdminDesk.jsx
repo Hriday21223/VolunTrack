@@ -160,7 +160,7 @@ export default function AdminDesk() {
           {d.helpChats.map((c) => (
             <li key={c.id} className="px-3 py-1.5 flex gap-2">
               <span className="text-xs text-earth-500 w-20 shrink-0 pt-0.5">Help chat</span>
-              <Link className="flex-1 min-w-0 truncate hover:underline" to="/admin/helpdesk">{c.name}</Link>
+              <Link className="flex-1 min-w-0 truncate hover:underline" to="/admin/help-desk">{c.name}</Link>
               <span className="text-xs text-earth-500">{ago(c.at)}</span>
             </li>
           ))}

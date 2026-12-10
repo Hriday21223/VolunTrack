@@ -61,7 +61,7 @@ export default function ChatPersonPanel({ chatId }) {
               </div>
             ))}
           </dl>
-          <Link to={`/admin/users?user=${encodeURIComponent(p.id)}`} className="text-xs text-brand-600 hover:underline">Open in Find a user</Link>
+          <Link to={`/admin/people?user=${encodeURIComponent(p.id)}`} className="text-xs text-brand-600 hover:underline">Open in Find a user</Link>
           <div className="border-t border-earth-200 dark:border-earth-700 pt-3">
             <AdminUserNotes
               base={`${apiUrl}/help-desk/admin/chats/${encodeURIComponent(chatId)}/person/notes`}

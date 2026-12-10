@@ -37,7 +37,7 @@ const SEARCHES = {
     return rows.map((r) => ({
       kind: 'person', id: r.id, title: r.name || r.email,
       detail: [ROLE[r.role] || r.role, r.email, r.place].filter(Boolean).join(' · '),
-      to: `/admin/users?user=${encodeURIComponent(r.id)}`,
+      to: `/admin/people?user=${encodeURIComponent(r.id)}`,
     }))
   },
   async schools(like) {
@@ -81,7 +81,7 @@ const SEARCHES = {
       ...tasks.rows.map((r) => ({
         kind: 'volunteer_event', id: r.id, title: r.title,
         detail: ['Volunteer event', day(r.date), r.organizer ? `by ${r.organizer}` : null].filter(Boolean).join(' · '),
-        to: `/admin/users?user=${encodeURIComponent(r.created_by)}`,
+        to: `/admin/people?user=${encodeURIComponent(r.created_by)}`,
       })),
     ].slice(0, PER_KIND * 2)
   },

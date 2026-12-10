@@ -157,7 +157,7 @@ export default function ReportsPanel({ canPause = false }) {
         <form onSubmit={(e) => { e.preventDefault(); pause() }} className="rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm space-y-2">
           <label className="label" htmlFor={`pause-${r.id}`}>Pause {r.poster_name}’s whole account? Why?</label>
           <input id={`pause-${r.id}`} required maxLength={500} className="input" value={pausing.reason} onChange={(e) => setPausing((p) => ({ ...p, reason: e.target.value }))} />
-          <p className="text-xs text-earth-600 dark:text-earth-300">They’re signed out everywhere and can’t sign in until an admin un-pauses it (Customers → Users → Find a user). Nothing is deleted. Only admins see the reason.</p>
+          <p className="text-xs text-earth-600 dark:text-earth-300">They’re signed out everywhere and can’t sign in until an admin un-pauses it (Customers → People). Nothing is deleted. Only admins see the reason.</p>
           <div className="flex gap-2">
             <button type="submit" disabled={busy === r.id || !pausing.reason.trim()} className="btn-sm btn-danger">{busy === r.id ? 'Working…' : 'Pause account'}</button>
             <button type="button" onClick={() => setPausing(null)} className="btn-sm btn-ghost">Cancel</button>

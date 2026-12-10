@@ -60,7 +60,7 @@ export default function MaintenanceNotice() {
   if ((!down && planned === null) || hidden) return null
   const isAdmin = user?.role === 'admin'
   const text = planned !== null
-    ? (isAdmin ? 'Maintenance mode is on: only admins can save changes. Turn it off in System → Site settings.' : planned || tr('VolunTrack is down for maintenance right now. Some things may not load or save until it is back. Hours you log stay on this device and are sent once it is back.'))
+    ? (isAdmin ? 'Maintenance mode is on: only admins can save changes. Turn it off in System → Maintenance.' : planned || tr('VolunTrack is down for maintenance right now. Some things may not load or save until it is back. Hours you log stay on this device and are sent once it is back.'))
     : tr('VolunTrack is down for maintenance right now. Some things may not load or save until it is back. Hours you log stay on this device and are sent once it is back.')
   return (
     <div role="status" aria-live="polite" className="fixed top-3 left-1/2 -translate-x-1/2 z-[95] w-[30rem] max-w-[calc(100%-2rem)] rounded-2xl border border-amber-300/40 bg-amber-50 dark:bg-[#2a2213] px-4 py-3 text-sm text-amber-900 dark:text-amber-100 shadow-soft flex items-start gap-3">

@@ -124,7 +124,7 @@ function prune() {
 function tellAdmins(name, first) {
   if (Date.now() - lastAdminEmail < ADMIN_EMAIL_EVERY_MS) return
   lastAdminEmail = Date.now()
-  const link = `${process.env.FRONTEND_URL || ''}/admin/helpdesk`
+  const link = `${process.env.FRONTEND_URL || ''}/admin/help-desk`
   emailMainAdmin(
     'Someone is waiting in the VolunTrack help desk',
     `<p><strong>${escapeHtml(name)}</strong> asked to talk to a person:</p><blockquote>${escapeHtml(first.slice(0, 300))}</blockquote><p><a href="${escapeHtml(link)}">Open the help desk</a></p>`,
@@ -283,7 +283,7 @@ router.post('/chats', startLimiter, requireDb, verifyTurnstile(), async (req, re
     await query(`INSERT INTO help_chat_messages (id, chat_id, sender, body) VALUES ($1, $2, 'visitor', $3)`, [uid('hm'), id, message])
     tellAdmins(name, message)
     query(`SELECT id FROM users WHERE role = 'admin' AND help_desk_on AND admin_away_at IS NULL`).then(({ rows }) => notifyAdmins(rows.map((r) => r.id), {
-      kind: 'admin_help_waiting', title: `${name} is waiting in the help desk`, body: message.slice(0, 200), link: '/admin/helpdesk',
+      kind: 'admin_help_waiting', title: `${name} is waiting in the help desk`, body: message.slice(0, 200), link: '/admin/help-desk',
     })).catch(() => {})
     prune()
     return res.status(201).json({ id, token })
@@ -848,7 +848,7 @@ function attentionEmail(c) {
   const lines = []
   if (c.inbox) lines.push([`${c.inbox} message${c.inbox === 1 ? '' : 's'} waiting for a reply`, '/admin/inbox'])
   if (c.feedback) lines.push([`${c.feedback} bug report${c.feedback === 1 ? '' : 's'} or request${c.feedback === 1 ? '' : 's'} to review`, '/admin/feedback'])
-  if (c.helpLine) lines.push([`${c.helpLine} ${c.helpLine === 1 ? 'person' : 'people'} waiting in the help line`, '/admin/helpdesk'])
+  if (c.helpLine) lines.push([`${c.helpLine} ${c.helpLine === 1 ? 'person' : 'people'} waiting in the help line`, '/admin/help-desk'])
   if (c.approvals) lines.push([`${c.approvals} co-admin request${c.approvals === 1 ? '' : 's'} waiting for your OK`, '/admin'])
   // Tasks (#1267): each one due today or overdue, by name.
   for (const t of c.tasks || []) lines.push([`Task${t.dueOn < c.today ? ' (overdue)' : ' due today'}: ${t.title}`, '/admin/tasks'])
