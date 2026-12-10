@@ -4453,4 +4453,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "لقد ألغيت خطتك، لذا تم قفل حسابك. إذا كان لك استرداد، فهو في الطريق إليك. للبدء من جديد، تواصل معنا.",
   "{org} cancelled its plan, so its schools are paused.": "ألغت {org} خطتها، لذا تم إيقاف مدارسها مؤقتًا.",
   "Plan cancelled": "تم إلغاء الخطة",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "إذا ألغيت خطة شهرية أو سنوية في منتصفها، نرد لك قيمة الأشهر التي لم تستخدمها. يُحسب الشهر الذي تلغي فيه على أنه مستخدم.",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "تُرد بالكامل قيمة الفترات التي دفعتها مقدمًا ولم تبدأ بعد. رسوم التسجيل لا تُرد أبدًا.",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "للإلغاء، نرسل إليك رابطًا بالبريد الإلكتروني للتأكيد. بعد التأكيد يُقفل حسابك ويُعاد المبلغ بالطريقة نفسها التي دفعت بها، عادةً خلال 24–48 ساعة ودائمًا خلال 30 يومًا.",
 }

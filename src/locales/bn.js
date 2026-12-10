@@ -4453,4 +4453,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "আপনি আপনার প্ল্যান বাতিল করেছেন, তাই আপনার অ্যাকাউন্ট লক করা হয়েছে। আপনার রিফান্ড পাওনা থাকলে তা পাঠানো হচ্ছে। আবার শুরু করতে আমাদের সাথে যোগাযোগ করুন।",
   "{org} cancelled its plan, so its schools are paused.": "{org} তাদের প্ল্যান বাতিল করেছে, তাই তাদের স্কুলগুলো বিরতিতে আছে।",
   "Plan cancelled": "প্ল্যান বাতিল হয়েছে",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "আপনি যদি মাসিক বা বার্ষিক প্ল্যান মাঝপথে বাতিল করেন, তাহলে যে মাসগুলো ব্যবহার করেননি তার টাকা আমরা ফেরত দিই। যে মাসে বাতিল করেন সেটি ব্যবহৃত হিসেবে ধরা হয়।",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "আগাম পরিশোধ করা যে সময়কালগুলো এখনও শুরু হয়নি, সেগুলোর পুরো টাকা ফেরত দেওয়া হয়। সাইন-আপ ফি কখনও ফেরত দেওয়া হয় না।",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "বাতিল করতে, আমরা আপনাকে নিশ্চিত করার একটি লিংক ইমেল করি। নিশ্চিত করার পর আপনার অ্যাকাউন্ট লক হয়ে যায় এবং আপনি যেভাবে পরিশোধ করেছিলেন সেভাবেই টাকা ফেরত যায়, সাধারণত ২৪–৪৮ ঘণ্টার মধ্যে এবং সবসময় ৩০ দিনের মধ্যে।",
 }

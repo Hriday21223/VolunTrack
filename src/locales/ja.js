@@ -4453,4 +4453,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "プランを解約されたため、アカウントはロックされています。返金がある場合は手続き中です。再開をご希望の場合はお問い合わせください。",
   "{org} cancelled its plan, so its schools are paused.": "{org} がプランを解約したため、所属する学校は一時停止中です。",
   "Plan cancelled": "プラン解約済み",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "月額または年額プランを途中で解約した場合、使わなかった月の分を返金します。解約した月は使用済みとして扱います。",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "前払いしてまだ始まっていない期間は全額返金します。登録料は返金されません。",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "解約するには、確認用のリンクをメールでお送りします。確認するとアカウントはロックされ、返金はお支払いと同じ方法で、通常 24〜48 時間以内、遅くとも 30 日以内に行われます。",
 }

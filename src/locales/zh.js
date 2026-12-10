@@ -4454,4 +4454,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "你已取消方案，因此你的账户已被锁定。如果你应获得退款，退款正在处理中。如需重新开始，请联系我们。",
   "{org} cancelled its plan, so its schools are paused.": "{org} 已取消其方案，因此其学校已暂停。",
   "Plan cancelled": "方案已取消",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "如果您在月度或年度方案中途取消，我们会退还您未使用月份的费用。取消当月计为已使用。",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "您预付但尚未开始的周期将全额退款。注册费概不退还。",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "取消时，我们会通过电子邮件向您发送确认链接。确认后，您的账户将被锁定，退款将按您的付款方式退回，通常在 24–48 小时内，最迟不超过 30 天。",
 }

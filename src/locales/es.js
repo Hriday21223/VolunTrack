@@ -4454,4 +4454,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Cancelaste tu plan, así que tu cuenta está bloqueada. Si te correspondía un reembolso, ya está en camino. Para volver a empezar, contáctanos.",
   "{org} cancelled its plan, so its schools are paused.": "{org} canceló su plan, así que sus escuelas están en pausa.",
   "Plan cancelled": "Plan cancelado",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "Si cancelas a mitad de un plan mensual o anual, te reembolsamos los meses que no usaste. El mes en que cancelas cuenta como usado.",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "Los periodos que pagaste por adelantado y que aún no han empezado se reembolsan por completo. La cuota de inscripción nunca se reembolsa.",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "Para cancelar, te enviamos un enlace por correo para confirmar. Cuando confirmas, tu cuenta se bloquea y el reembolso vuelve por el mismo medio en que pagaste, normalmente en 24–48 horas y siempre en un plazo de 30 días.",
 }

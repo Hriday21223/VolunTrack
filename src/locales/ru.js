@@ -4453,4 +4453,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Вы отменили тариф, поэтому ваш аккаунт заблокирован. Если вам полагался возврат, он уже в пути. Чтобы начать снова, свяжитесь с нами.",
   "{org} cancelled its plan, so its schools are paused.": "{org} отменила тариф, поэтому её школы приостановлены.",
   "Plan cancelled": "Тариф отменён",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "Если вы отмените месячный или годовой план досрочно, мы вернём деньги за неиспользованные месяцы. Месяц отмены считается использованным.",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "Предоплаченные периоды, которые ещё не начались, возвращаются полностью. Регистрационный сбор не возвращается никогда.",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "Чтобы отменить план, мы отправим вам ссылку для подтверждения. После подтверждения ваш аккаунт блокируется, а деньги возвращаются тем же способом, которым вы платили, обычно за 24–48 часов и всегда в течение 30 дней.",
 }
