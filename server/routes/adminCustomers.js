@@ -8,6 +8,7 @@ import { adminAccess } from '../adminPermissions.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { readBulkEmail, bulkRecipients, fillName } from '../invoiceReminders.js'
+import { buildTimeline, activityPathPattern, TIMELINE_LIMIT } from '../customerTimeline.js'
 import { readNote, readCustomerInfo, CUSTOMER_KINDS, TASK_SELECT, TODAY_SQL, taskJson, STAGE_LABEL } from '../adminTasks.js'
 
 // Notes, follow-ups and stage for schools and organizations (#1266): the
@@ -149,6 +150,66 @@ router.get('/:kind/:id', ...admin, async (req, res) => {
   } catch (error) {
     console.error('customer read failed:', error.message)
     return res.status(500).json({ error: 'Could not load the notes.' })
+  }
+})
+
+// GET /api/admin/customers/:kind/:id/timeline (#1337): everything that
+// happened with this customer in one list, newest first.
+router.get('/:kind/:id/timeline', ...admin, async (req, res) => {
+  try {
+    const c = await customer(req.params.kind, req.params.id)
+    if (!c) return res.status(404).json({ error: 'Not found.' })
+    const kind = req.params.kind
+    const [events, reminders, notes, tasks, activity, coupons, notices] = await Promise.all([
+      query(
+        `SELECT e.id, e.event_type, e.amount, e.notes, e.created_at, i.invoice_number
+           FROM payment_events e LEFT JOIN invoices i ON i.id = e.invoice_id
+          WHERE e.entity_type = $1 AND e.entity_id = $2 ORDER BY e.created_at DESC LIMIT ${TIMELINE_LIMIT}`,
+        [kind, c.id],
+      ),
+      query(
+        `SELECT i.invoice_number, r.stage, r.sent_at, r.sent_to, r.status
+           FROM invoice_reminders r JOIN invoices i ON i.id = r.invoice_id
+          WHERE i.entity_type = $1 AND i.entity_id = $2 ORDER BY r.sent_at DESC LIMIT ${TIMELINE_LIMIT}`,
+        [kind, c.id],
+      ),
+      query(
+        `SELECT n.id, n.body, n.created_at, COALESCE(u.name, 'A former admin') AS author
+           FROM admin_customer_notes n LEFT JOIN users u ON u.id = n.author_id
+          WHERE n.kind = $1 AND n.entity_id = $2 ORDER BY n.created_at DESC LIMIT ${TIMELINE_LIMIT}`,
+        [kind, c.id],
+      ),
+      query(
+        `SELECT t.id, t.title, t.created_at, t.done_at, cu.name AS created_by_name, du.name AS done_by_name, au.name AS assigned_name
+           FROM admin_tasks t LEFT JOIN users cu ON cu.id = t.created_by LEFT JOIN users du ON du.id = t.done_by LEFT JOIN users au ON au.id = t.assigned_to
+          WHERE t.link_kind = $1 AND t.link_id = $2 ORDER BY t.created_at DESC LIMIT ${TIMELINE_LIMIT}`,
+        [kind, c.id],
+      ),
+      query(
+        `SELECT a.id, a.method, a.path, a.status, a.created_at, COALESCE(u.name, 'A former admin') AS admin
+           FROM admin_activity a LEFT JOIN users u ON u.id = a.admin_id
+          WHERE a.method <> 'GET' AND a.path ~ $1 ORDER BY a.created_at DESC LIMIT ${TIMELINE_LIMIT}`,
+        [activityPathPattern(kind, c.id)],
+      ),
+      query(
+        `SELECT id, kind, percent_off, free_months, code_hint, created_at, redeemed_at, status
+           FROM customer_coupons WHERE entity_type = $1 AND entity_id = $2 ORDER BY created_at DESC LIMIT 100`,
+        [kind, c.id],
+      ),
+      query(
+        `SELECT id, message, created_at FROM admin_notifications WHERE ${kind === 'school' ? 'school_id' : 'organization_id'} = $1
+          ORDER BY created_at DESC LIMIT 100`,
+        [c.id],
+      ),
+    ])
+    const items = buildTimeline({
+      events: events.rows, reminders: reminders.rows, notes: notes.rows, tasks: tasks.rows,
+      activity: activity.rows, coupons: coupons.rows, notices: notices.rows,
+    })
+    return res.json({ items, limit: TIMELINE_LIMIT })
+  } catch (error) {
+    console.error('customer timeline failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the timeline.' })
   }
 })
 
