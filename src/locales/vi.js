@@ -4454,4 +4454,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Bạn đã hủy gói của mình nên tài khoản đã bị khóa. Nếu bạn được hoàn tiền, khoản hoàn tiền đang được gửi. Để bắt đầu lại, hãy liên hệ với chúng tôi.",
   "{org} cancelled its plan, so its schools are paused.": "{org} đã hủy gói nên các trường của tổ chức đang bị tạm dừng.",
   "Plan cancelled": "Đã hủy gói",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "Nếu bạn hủy giữa chừng gói theo tháng hoặc theo năm, chúng tôi hoàn lại những tháng bạn chưa dùng. Tháng bạn hủy được tính là đã dùng.",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "Các kỳ bạn trả trước mà chưa bắt đầu sẽ được hoàn lại toàn bộ. Phí đăng ký không bao giờ được hoàn lại.",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "Để hủy, chúng tôi gửi email cho bạn một liên kết để xác nhận. Khi bạn xác nhận, tài khoản của bạn bị khóa và tiền hoàn lại được trả theo cách bạn đã thanh toán, thường trong 24–48 giờ và luôn trong vòng 30 ngày.",
 }

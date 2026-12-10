@@ -12,14 +12,14 @@
 // 2026-11-22: billing (an organization pays for its schools, which can be
 // paused, clubs included; fees and taxes on invoices; coupons), counselor
 // caseloads and proof links. People are asked to agree again.
-export const LEGAL_VERSION = '2026-11-22'
+// 2026-12-10: the refund policy (#1325, /refunds): prorated refunds, pay-ahead
+// periods in full, sign-up fee never, the confirm-by-email cancel flow.
+export const LEGAL_VERSION = '2026-12-10'
 
 export const LEGAL_CHANGES = [
-  "An organization pays for its schools. If it hasn’t paid, its schools, including free clubs, can be paused until it does.",
-  "Invoices can list fees (such as a sign-up fee) and taxes, each on its own line, and show on your dashboard as not paid yet until we record the payment.",
-  "We may give a school or organization a coupon that only it can use, once, before any expiry date.",
-  "A school can limit a co-admin, such as a counselor, to some students by last name or grade; we keep only those ranges.",
-  "Students at a school can add a link to their proof (for example a Google Drive file) that their school opens; anyone with the link can open the file if it’s shared that way.",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.",
 ]
 
 // "The short version" shown above the "I agree" box at sign-up (#689), so the

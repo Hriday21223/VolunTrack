@@ -4453,4 +4453,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Vous avez annulé votre forfait, votre compte est donc verrouillé. Si un remboursement vous était dû, il est en route. Pour recommencer, contactez-nous.",
   "{org} cancelled its plan, so its schools are paused.": "{org} a annulé son forfait, ses écoles sont donc en pause.",
   "Plan cancelled": "Forfait annulé",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "Si vous annulez en cours de forfait mensuel ou annuel, nous remboursons les mois non utilisés. Le mois de l’annulation compte comme utilisé.",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "Les périodes payées d’avance qui n’ont pas encore commencé sont remboursées intégralement. Les frais d’inscription ne sont jamais remboursés.",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "Pour annuler, nous vous envoyons par e-mail un lien de confirmation. Une fois confirmé, votre compte est verrouillé et le remboursement revient par le même moyen de paiement, généralement sous 24 à 48 heures et toujours sous 30 jours.",
 }

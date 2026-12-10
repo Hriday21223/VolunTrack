@@ -4453,4 +4453,7 @@ export default {
   "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "आपने अपना प्लान रद्द कर दिया है, इसलिए आपका खाता लॉक है। अगर आपको रिफ़ंड मिलना था, तो वह भेजा जा रहा है। फिर से शुरू करने के लिए हमसे संपर्क करें।",
   "{org} cancelled its plan, so its schools are paused.": "{org} ने अपना प्लान रद्द कर दिया है, इसलिए उसके स्कूल रोक दिए गए हैं।",
   "Plan cancelled": "प्लान रद्द किया गया",
+  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.": "अगर आप मासिक या वार्षिक प्लान बीच में रद्द करते हैं, तो हम उन महीनों का पैसा लौटाते हैं जिनका आपने उपयोग नहीं किया। जिस महीने आप रद्द करते हैं, वह उपयोग किया हुआ माना जाता है।",
+  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "जिन अवधियों का आपने पहले से भुगतान किया है और जो अभी शुरू नहीं हुई हैं, उनका पूरा पैसा लौटाया जाता है। साइन-अप शुल्क कभी वापस नहीं किया जाता।",
+  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "रद्द करने के लिए, हम आपको पुष्टि करने का लिंक ईमेल करते हैं। पुष्टि करने पर आपका खाता लॉक हो जाता है और रिफ़ंड उसी तरीके से लौटता है जिससे आपने भुगतान किया था, आमतौर पर 24–48 घंटों में और हमेशा 30 दिनों के भीतर।",
 }
