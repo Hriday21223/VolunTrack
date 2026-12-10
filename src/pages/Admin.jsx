@@ -52,6 +52,7 @@ import { adminDownload } from '@/lib/adminDownload.js'
 import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
 import OwnerOkSettingsCard from '@/components/OwnerOkSettingsCard.jsx'
+import PayAheadDiscountCard from '@/components/PayAheadDiscountCard.jsx'
 import OwnerApprovalsCard from '@/components/OwnerApprovalsCard.jsx'
 import { approvalMessage, ownerOkNeeded } from '@/lib/ownerApproval.js'
 
@@ -2475,6 +2476,7 @@ export default function Admin() {
         <div className="space-y-6">
         <MaintenanceSwitchCard />
         <OwnerOkSettingsCard />
+        <PayAheadDiscountCard />
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-brand-600" /> Office hours

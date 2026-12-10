@@ -43,6 +43,7 @@ const LABELS = [
   [null, /^\/api\/organization\/admin\//, 'Worked on organizations'],
   ['POST', /^\/api\/invoices\/admin\/preview$/, 'Previewed an invoice'],
   ['POST', /^\/api\/invoices\/admin$/, 'Sent an invoice'],
+  ['PUT', /^\/api\/invoices\/admin\/pay-ahead-discount$/, 'Changed the pay-ahead discount'],
   [null, /^\/api\/invoices\//, 'Worked on invoices'],
   ['POST', /^\/api\/coupons\/admin\/[^/]+\/void$/, 'Cancelled a coupon'],
   ['POST', /^\/api\/coupons\/admin$/, 'Made a coupon'],
