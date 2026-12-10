@@ -41,3 +41,10 @@ test('typing indicator: shared per room, others only, expires (#1302)', async ()
   setTyping({ kind: 'team', key: 'team' }, 'a', '', false)
   assert.deepEqual(whoIsTyping({ kind: 'team', key: 'team' }, 'c'), [])
 })
+
+test('chat search escapes LIKE wildcards (#1308)', async () => {
+  const { likePattern } = await import('../server/routes/adminChat.js')
+  assert.equal(likePattern('invoice'), '%invoice%')
+  assert.equal(likePattern('50%_off'), '%50\\%\\_off%')
+  assert.equal(likePattern('a\\b'), '%a\\\\b%')
+})

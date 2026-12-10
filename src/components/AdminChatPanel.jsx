@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Users, User, UsersRound, NotebookPen, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
+import { useQueryParam, useSetQuery } from '@/lib/useQueryParam.js'
+import { Users, User, UsersRound, NotebookPen, Search, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
 import { seenBy, receiptLine, receiptTitle, typingText } from '@/lib/chatReceipts.js'
 
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
@@ -158,10 +158,14 @@ function withMentions(text, names) {
 export default function AdminChatPanel({ onUnreadChange }) {
   const [data, setData] = useState(null) // { rooms, admins, isMain }
   // ?room= (from a Team chat notification, #1275) opens that room.
-  const [params] = useSearchParams()
-  const linkedRoom = params.get('room')
-  const [room, setRoom] = useState(() => linkedRoom || 'team')
-  useEffect(() => { if (linkedRoom) setRoom(linkedRoom) }, [linkedRoom])
+  // The open chat is in the address (#1308): ?room=<id>, and &msg=<id> opens
+  // it at that message (a search result or a link someone sent).
+  const [room, setRoom] = useQueryParam('room', 'team')
+  const [msgParam, setMsgParam] = useQueryParam('msg')
+  const setQuery = useSetQuery()
+  const loadedRoom = useRef(null)
+  const [find, setFind] = useState('')
+  const [found, setFound] = useState(null) // null = not searching
   const [messages, setMessages] = useState([])
   // Read receipts: when each other person in the room last had it open.
   const [reads, setReads] = useState([])
@@ -208,11 +212,14 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const leaveRoom = useCallback(() => {
     setRoom('team')
     loadRooms()
-  }, [loadRooms])
+  }, [loadRooms, setRoom])
 
-  // Full load when the room changes.
+  // Full load when the room changes, or around a message when ?msg= is set.
   useEffect(() => {
+    if (!msgParam && loadedRoom.current === room) return undefined
+    loadedRoom.current = room
     let cancelled = false
+    const target = msgParam
     setMessages([])
     setReads([])
     setTyping([])
@@ -222,7 +229,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
     setPicker(null)
     setConfirm(null)
     cursor.current = null
-    call(`/messages?room=${encodeURIComponent(room)}`)
+    call(`/messages?room=${encodeURIComponent(room)}${target ? `&around=${encodeURIComponent(target)}` : ''}`)
       .then((d) => {
         if (cancelled) return
         setMessages(d.messages)
@@ -231,6 +238,10 @@ export default function AdminChatPanel({ onUnreadChange }) {
         cursor.current = d.cursor
         setError('')
         markRead(room)
+        if (target) {
+          setMsgParam('')
+          setTimeout(() => jumpTo(target, false), 150)
+        }
       })
       .catch((e) => {
         if (cancelled) return
@@ -238,7 +249,22 @@ export default function AdminChatPanel({ onUnreadChange }) {
         else setError(e.message)
       })
     return () => { cancelled = true }
-  }, [room, markRead, leaveRoom])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jumpTo and setMsgParam don't change what's loaded
+  }, [room, msgParam, markRead, leaveRoom])
+
+  // Search every chat I can see (#1308), a moment after typing stops.
+  useEffect(() => {
+    const q = find.trim()
+    if (q.length < 2) { setFound(null); return undefined }
+    const id = setTimeout(() => {
+      call(`/search?q=${encodeURIComponent(q)}`).then((d) => setFound(d.results)).catch((e) => setError(e.message))
+    }, 300)
+    return () => clearTimeout(id)
+  }, [find])
+  const openResult = (r) => {
+    if (r.room === room && document.getElementById(`msg-${r.id}`)) jumpTo(r.id)
+    else { loadedRoom.current = null; setQuery({ room: r.room, msg: r.id }) }
+  }
 
   // Poll for new, edited and deleted messages and unread counts while visible.
   useEffect(() => {
@@ -328,10 +354,10 @@ export default function AdminChatPanel({ onUnreadChange }) {
   }
 
   // Clicking a quote jumps to the message it answers, if it's loaded.
-  function jumpTo(id) {
+  function jumpTo(id, smooth = true) {
     const el = document.getElementById(`msg-${id}`)
     if (!el) return
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
     el.classList.add('ring-2', 'ring-amber-400')
     setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1500)
   }
@@ -408,6 +434,28 @@ export default function AdminChatPanel({ onUnreadChange }) {
   return (
     <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
       <Card className="p-2 h-fit">
+        <label className="relative block mb-2" htmlFor="admin-chat-search">
+          <span className="sr-only">Search the chats</span>
+          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-earth-400" aria-hidden="true" />
+          <input id="admin-chat-search" type="search" className="input w-full pl-8 py-1.5 text-sm" placeholder="Search messages"
+            value={find} onChange={(e) => setFind(e.target.value)} />
+        </label>
+        {found && (
+          <div className="mb-2" data-testid="chat-search-results">
+            <p className="px-3 pb-1 text-xs text-earth-500">{found.length ? `${found.length}${found.length >= 30 ? '+' : ''} found` : 'Nothing found.'}</p>
+            <ul className="space-y-1 max-h-96 overflow-y-auto">
+              {found.map((r) => (
+                <li key={r.id}>
+                  <button type="button" onClick={() => openResult(r)} className="w-full text-left rounded-lg px-3 py-2 text-sm hover:bg-earth-100 dark:hover:bg-earth-800">
+                    <span className="block text-xs text-earth-500 truncate">{r.roomName} · {r.senderName} · {timeLabel(r.createdAt)}</span>
+                    <span className="block line-clamp-2">{r.body}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="px-3 text-xs hover:underline" onClick={() => setFind('')}>Clear search</button>
+          </div>
+        )}
         <ul className="space-y-1" aria-label="Chats">
           {rooms.filter((r) => r.kind === 'team').map((r) => (
             <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>

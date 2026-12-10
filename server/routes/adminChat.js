@@ -372,6 +372,31 @@ router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, re
     let where = roomWhere(room, params)
     const after = req.query.after ? new Date(String(req.query.after)) : null
     if (!after) clearChatNotices(me, room.key)
+    // ?around=<message id> (#1308): the messages either side of that one, so a
+    // search result older than the latest page can still be opened.
+    let around = null
+    if (!after && req.query.around) {
+      const ap = [me, String(req.query.around).slice(0, 80)]
+      const aw = roomWhere(room, ap)
+      const { rows: [hit] } = await query(`SELECT m.created_at FROM admin_chat_messages m WHERE m.id = $2 AND m.deleted_at IS NULL AND ${aw}`, ap)
+      around = hit?.created_at || null
+    }
+    if (around) {
+      params.push(around)
+      const t = `$${params.length}`
+      const base = `${where} AND m.deleted_at IS NULL`
+      const { rows } = await query(
+        `SELECT * FROM (
+           (SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE ${base} AND m.created_at <= ${t} ORDER BY m.created_at DESC LIMIT ${PAGE / 2})
+           UNION ALL
+           (SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE ${base} AND m.created_at > ${t} ORDER BY m.created_at ASC LIMIT ${PAGE / 2})
+         ) x ORDER BY created_at ASC`,
+        params,
+      )
+      const cp = [me]
+      const { rows: cursor } = await query(`SELECT MAX(m.updated_at) AS at FROM admin_chat_messages m WHERE ${roomWhere(room, cp)}`, cp)
+      return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, reads: await roomReads(room, me), typing: whoIsTyping(room, me) })
+    }
     if (after && !Number.isNaN(after.getTime())) {
       params.push(after.toISOString())
       where += ` AND m.updated_at > $${params.length}`
@@ -397,6 +422,43 @@ router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, re
   } catch (error) {
     console.error('admin chat messages failed:', error)
     return res.status(500).json({ error: 'Could not load the messages.' })
+  }
+})
+
+// GET /api/admin/chat/search?q= (#1308) — messages in every chat I can see
+// (All admins, my groups, my private chats, Notes to self) whose text has q,
+// newest first, with the room as I see it.
+export const SEARCH_LIMIT = 30
+/** Escape LIKE's wildcards so a search for "50%" means those characters. */
+export const likePattern = (q) => `%${String(q).replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+router.get('/search', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  const q = String(req.query.q || '').trim().slice(0, 100)
+  if (q.length < 2) return res.json({ results: [] })
+  try {
+    const { rows } = await query(
+      `SELECT m.id, m.body, m.created_at, m.sender_id, ${ROOM_SQL} AS room,
+              (SELECT name FROM users WHERE id = m.sender_id) AS sender_name,
+              (SELECT name FROM admin_chat_groups WHERE id = m.group_id) AS group_name,
+              (SELECT COALESCE(name, email) FROM users WHERE id = (CASE WHEN m.sender_id = $1 THEN m.recipient_id ELSE m.sender_id END)) AS peer_name
+         FROM admin_chat_messages m
+        WHERE ${VISIBLE_SQL} AND m.deleted_at IS NULL AND m.body ILIKE $2
+        ORDER BY m.created_at DESC LIMIT ${SEARCH_LIMIT}`,
+      [me, likePattern(q)],
+    )
+    return res.json({
+      results: rows.map((r) => ({
+        id: r.id,
+        room: r.room,
+        roomName: r.room === 'team' ? 'All admins' : r.room === me ? 'Notes to self' : String(r.room).startsWith('g:') ? (r.group_name || 'Group') : (r.peer_name || 'Private chat'),
+        senderName: r.sender_id === me ? 'You' : (r.sender_name || 'A former admin'),
+        body: r.body.slice(0, 300),
+        createdAt: r.created_at,
+      })),
+    })
+  } catch (error) {
+    console.error('admin chat search failed:', error)
+    return res.status(500).json({ error: 'Could not search the chat.' })
   }
 })
 
