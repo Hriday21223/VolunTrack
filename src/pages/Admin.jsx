@@ -1234,6 +1234,23 @@ export default function Admin() {
     } catch (e) { setToastMessage(e.message || 'Could not update the invoice'); setToast(true) } finally { setInvoiceActionId(null) }
   }
 
+  // "Yes, it's paid" (#1318): the payment for their confirmation number was
+  // found. Marks it paid, and every other invoice paid in the same payment.
+  const confirmClaim = async (invoiceId) => {
+    setInvoiceActionId(invoiceId)
+    try {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      const res = await fetch(`${apiUrl}/invoices/admin/${invoiceId}/confirm-claim`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Failed')
+      await openHistory(historyModal.entityType, { id: historyModal.entityId, name: historyModal.entityName, account_code: historyModal.accountCode })
+      if (historyModal.entityType === 'school') loadSchools(); else loadOrganizations()
+      setToastMessage(`Marked paid: ${(data.paid || []).join(', ')}. They’ve been emailed.`); setToast(true)
+    } catch (e) { setToastMessage(e.message || 'Could not update the invoice'); setToast(true) } finally { setInvoiceActionId(null) }
+  }
+
   const resolveInvoice = async (invoiceId, status) => {
     setInvoiceActionId(invoiceId)
     try {
@@ -1538,6 +1555,8 @@ export default function Admin() {
   const matchesCustomerSearch = (entity) => {
     // ?due=month (#1316, from Today's *Renewals due*): only those due by month end.
     if (dueFilter && !entity.renewal_due) return false
+    // ?claims=1 (#1318, from Today's *Payments to confirm*).
+    if (claimsFilter && !(entity.claims_waiting > 0)) return false
     const q = customerSearch.trim().toLowerCase()
     if (!q) return true
     return [entity.name, entity.contact_email, entity.account_code, entity.pin]
@@ -1671,13 +1690,19 @@ export default function Admin() {
   // #1227) fill that tab's search box once, then tidy the address.
   const linkedSearch = searchParams.get('q')
   const dueFilter = searchParams.get('due') === 'month'
-  const clearDueFilter = () => { const n = new URLSearchParams(searchParams); n.delete('due'); setSearchParams(n, { replace: true }) }
-  const dueChip = (kind, list) => dueFilter && (
-    <div className="flex items-center gap-2 text-sm" data-testid="due-filter">
-      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">Renewals due this month: {list.filter((e) => e.renewal_due).length} {list.filter((e) => e.renewal_due).length === 1 ? kind.slice(0, -1) : kind}</span>
-      <button type="button" className="text-xs text-brand-400 hover:underline" onClick={clearDueFilter}>Show all</button>
-    </div>
-  )
+  const claimsFilter = searchParams.get('claims') === '1'
+  const clearDueFilter = () => { const n = new URLSearchParams(searchParams); n.delete('due'); n.delete('claims'); setSearchParams(n, { replace: true }) }
+  const dueChip = (kind, list) => {
+    if (!dueFilter && !claimsFilter) return null
+    const n = list.filter((e) => (!dueFilter || e.renewal_due) && (!claimsFilter || e.claims_waiting > 0)).length
+    const what = claimsFilter ? 'Payments to confirm' : 'Renewals due this month'
+    return (
+      <div className="flex items-center gap-2 text-sm" data-testid="due-filter">
+        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">{what}: {n} {n === 1 ? kind.slice(0, -1) : kind}</span>
+        <button type="button" className="text-xs text-brand-400 hover:underline" onClick={clearDueFilter}>Show all</button>
+      </div>
+    )
+  }
   useEffect(() => {
     if (linkedSearch == null || (tab !== 'schools' && tab !== 'organizations')) return
     setCustomerSearch(linkedSearch)
@@ -2052,8 +2077,8 @@ export default function Admin() {
               />
             </div>
             {dueChip('schools', schools)}
-            {(customerSearch.trim() || dueFilter) && schools.filter(matchesCustomerSearch).length === 0 && (
-              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No schools match “{customerSearch.trim()}”.</> : 'No schools are due this month.'}</p>
+            {(customerSearch.trim() || dueFilter || claimsFilter) && schools.filter(matchesCustomerSearch).length === 0 && (
+              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No schools match “{customerSearch.trim()}”.</> : (claimsFilter ? 'No school is waiting for a payment check.' : 'No schools are due this month.')}</p>
             )}
             <div className="flex items-center justify-end">
               <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('school', schools.filter(matchesCustomerSearch))} data-testid="bulk-pick-all">Pick all {schools.filter(matchesCustomerSearch).length} shown for an email</button>
@@ -2091,6 +2116,11 @@ export default function Admin() {
                         }`}>
                           {s.payment_status === 'paid' ? (s.trial_ends_at ? `Free trial until ${new Date(s.trial_ends_at).toLocaleDateString()}` : 'Paid') : s.payment_status === 'pending' ? 'Pending review' : s.payment_status === 'rejected' ? 'Rejected' : 'Unpaid'}
                         </span>}
+                        {s.claims_waiting > 0 && (
+                          <button type="button" onClick={() => openHistory('school', s)} data-testid="claims-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-500/20 text-amber-400 hover:bg-amber-500/30" title="They sent a bank confirmation number. Open Payment history to check it.">
+                            Says paid ({s.claims_waiting})
+                          </button>
+                        )}
                         {s.plan === 'club' && (
                           <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-brand-500/15 text-brand-300" title="Free club plan: up to 50 students, never payment-locked">Free club</span>
                         )}
@@ -2286,8 +2316,8 @@ export default function Admin() {
               </button>
             </div>
             {dueChip('organizations', organizations)}
-            {(customerSearch.trim() || dueFilter) && organizations.filter(matchesCustomerSearch).length === 0 && (
-              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No organizations match “{customerSearch.trim()}”.</> : 'No organizations are due this month.'}</p>
+            {(customerSearch.trim() || dueFilter || claimsFilter) && organizations.filter(matchesCustomerSearch).length === 0 && (
+              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No organizations match “{customerSearch.trim()}”.</> : (claimsFilter ? 'No organization is waiting for a payment check.' : 'No organizations are due this month.')}</p>
             )}
             <div className="flex items-center justify-end">
               <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('organization', organizations.filter(matchesCustomerSearch))}>Pick all {organizations.filter(matchesCustomerSearch).length} shown for an email</button>
@@ -2328,6 +2358,11 @@ export default function Admin() {
                         }`}>
                           {org.payment_status === 'paid' ? (org.trial_ends_at ? `Free trial until ${new Date(org.trial_ends_at).toLocaleDateString()}` : 'Paid') : 'Unpaid'}
                         </span>
+                        {org.claims_waiting > 0 && (
+                          <button type="button" onClick={() => openHistory('organization', org)} data-testid="claims-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-500/20 text-amber-400 hover:bg-amber-500/30" title="They sent a bank confirmation number. Open Payment history to check it.">
+                            Says paid ({org.claims_waiting})
+                          </button>
+                        )}
                       </div>
                       {org.payment_notes && (
                         <p className="text-xs text-earth-500 mt-0.5">{org.payment_notes}</p>
@@ -4113,9 +4148,15 @@ export default function Admin() {
                         </button>
                         {ev.invoice_status === 'sent' && (
                           <>
-                            <button onClick={() => resolveInvoice(ev.invoice_id, 'paid')} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-primary">
-                              Mark paid
-                            </button>
+                            {ev.claimed_at && !ev.claim_rejected_at ? (
+                              <button onClick={() => confirmClaim(ev.invoice_id)} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-primary" data-testid="confirm-claim" title="You found this payment: mark it paid and email them">
+                                <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {ev.claim_waiting_with > 0 ? `Yes, all ${ev.claim_waiting_with + 1} are paid` : 'Yes, it’s paid'}
+                              </button>
+                            ) : (
+                              <button onClick={() => resolveInvoice(ev.invoice_id, 'paid')} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-primary">
+                                Mark paid
+                              </button>
+                            )}
                             {ev.claimed_at && !ev.claim_rejected_at && (
                               <button onClick={() => rejectClaim(ev.invoice_id)} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-ghost text-amber-500" title="The confirmation number didn't match a payment">
                                 Not matched

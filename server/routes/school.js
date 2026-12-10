@@ -8427,7 +8427,8 @@ router.get('/admin/list', limiter, requireDb, requireAuth('admin'), async (req, 
     const { rows } = await query(
       `SELECT s.id, s.name, s.pin, s.account_code, s.contact_email, s.plan, s.payment_status, s.payment_notes, s.admin_notes, s.paid_at, s.payment_due_date, s.payment_confirmation_ref, s.price_amount, s.price_period, s.created_at, s.trial_ends_at, s.had_trial_at,
         (SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student') AS student_count,
-        ${renewalDueSql('s', 'school')} AS renewal_due
+        ${renewalDueSql('s', 'school')} AS renewal_due,
+        (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'school' AND i.entity_id = s.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting
        FROM schools s ORDER BY s.created_at DESC`,
     )
     return res.json({ schools: rows })
@@ -8447,7 +8448,8 @@ router.get('/admin/organizations', limiter, requireDb, requireAuth('admin'), asy
       `SELECT o.id, o.name, o.account_code, o.contact_email, o.created_at, o.price_amount, o.price_period, o.price_per_school, o.payment_due_date,
         o.admin_notes, o.payment_status, o.payment_notes, o.paid_at, o.trial_ends_at,
         COUNT(s.id)::int AS school_count,
-        ${renewalDueSql('o', 'organization')} AS renewal_due
+        ${renewalDueSql('o', 'organization')} AS renewal_due,
+        (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'organization' AND i.entity_id = o.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting
        FROM organizations o
        LEFT JOIN schools s ON s.organization_id = o.id
        GROUP BY o.id
