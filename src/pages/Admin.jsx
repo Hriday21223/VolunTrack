@@ -465,6 +465,8 @@ export default function Admin() {
   const [noticePreviewError, setNoticePreviewError] = useState('')
   const [historyModal, setHistoryModal] = useState(null) // { entityType, entityId, entityName }
   const [historyEvents, setHistoryEvents] = useState([])
+  // Whether this customer may pay several invoices in one payment (#1312).
+  const [historyPayTogether, setHistoryPayTogether] = useState(false)
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [invoiceActionId, setInvoiceActionId] = useState(null)
   const [customerSearch, setCustomerSearch] = useState('')
@@ -1198,7 +1200,38 @@ export default function Admin() {
       })
       const data = res.ok ? await res.json() : { events: [] }
       setHistoryEvents(data.events || [])
+      setHistoryPayTogether(Boolean(data.payTogether))
     } catch { setHistoryEvents([]) } finally { setLoadingHistory(false) }
+  }
+
+  const togglePayTogether = async () => {
+    if (!historyModal) return
+    const next = !historyPayTogether
+    try {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      const res = await fetch(`${apiUrl}/invoices/admin/${historyModal.entityType}/${historyModal.entityId}/pay-together`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ allowed: next }),
+      })
+      if (!res.ok) throw new Error('Failed')
+      setHistoryPayTogether(next)
+      setToastMessage(next ? 'They can now pay several invoices in one payment' : 'Each invoice needs its own payment now'); setToast(true)
+    } catch { setToastMessage('Could not save that'); setToast(true) }
+  }
+
+  // The customer's confirmation number couldn't be matched to a payment (#1312).
+  const rejectClaim = async (invoiceId) => {
+    const note = prompt('We couldn’t match this payment. What should they check? (sent to them, optional)')
+    if (note === null) return
+    setInvoiceActionId(invoiceId)
+    try {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      const res = await fetch(`${apiUrl}/invoices/admin/${invoiceId}/reject-claim`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ note }),
+      })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed')
+      await openHistory(historyModal.entityType, { id: historyModal.entityId, name: historyModal.entityName, account_code: historyModal.accountCode })
+      setToastMessage('They’ve been told to check the number'); setToast(true)
+    } catch (e) { setToastMessage(e.message || 'Could not update the invoice'); setToast(true) } finally { setInvoiceActionId(null) }
   }
 
   const resolveInvoice = async (invoiceId, status) => {
@@ -4011,7 +4044,13 @@ export default function Admin() {
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setHistoryModal(null)}>
           <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-semibold mb-2 flex items-center gap-2"><History className="w-4 h-4 text-earth-400" /> Payment history</h3>
-            <p className="text-sm text-earth-400 mb-4">{historyModal.entityName}</p>
+            <p className="text-sm text-earth-400 mb-3">{historyModal.entityName}</p>
+            {!loadingHistory && (
+              <label className="flex items-start gap-2 text-sm mb-4 cursor-pointer" data-testid="pay-together-toggle">
+                <input type="checkbox" className="mt-0.5" checked={historyPayTogether} onChange={togglePayTogether} />
+                <span>Can pay several invoices in one payment<span className="block text-xs text-earth-400">Off: each invoice is paid, and confirmed, on its own.</span></span>
+              </label>
+            )}
             {!loadingHistory && sentInvoices.length > 0 && (
               <button type="button" onClick={viewAllInvoices} className="btn-primary w-full mb-3">
                 <Eye className="w-4 h-4 mr-1.5" /> See all {sentInvoices.length} invoice{sentInvoices.length === 1 ? '' : 's'}
@@ -4033,6 +4072,8 @@ export default function Admin() {
                         {ev.event_type === 'status_paid' && 'Marked paid'}
                         {ev.event_type === 'status_unpaid' && 'Marked unpaid'}
                         {ev.event_type === 'status_rejected' && 'Payment rejected'}
+                        {ev.event_type === 'invoice_claimed' && `They say ${ev.invoice_number} is paid`}
+                        {ev.event_type === 'invoice_claim_rejected' && `${ev.invoice_number}: payment not matched`}
                       </span>
                       {ev.amount != null && <span className="text-earth-400">${Number(ev.amount).toFixed(2)}</span>}
                     </div>
@@ -4043,8 +4084,15 @@ export default function Admin() {
                         Reminders: {ev.reminders.map((r) => `${{ before: '3 days before', due: 'due day', after: '7 days late' }[r.stage]} (${new Date(r.sentAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}${r.status === 'logged' ? ', test address' : ''})`).join(' · ')}
                       </p>
                     )}
+                    {ev.event_type === 'invoice_sent' && ev.invoice_status === 'sent' && ev.claimed_at && (
+                      <p className={`text-xs mt-1 ${ev.claim_rejected_at ? 'text-red-400' : 'text-amber-500'}`} data-testid="invoice-claim">
+                        {ev.claim_rejected_at ? 'Not matched' : 'They say it’s paid'} · ref <span className="font-mono">{ev.claim_ref}</span> · {new Date(ev.claimed_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                        {ev.claim_with && ` · paid together with ${ev.claim_with}`}
+                        {ev.claim_rejected_at && ev.claim_reject_note && ` · ${ev.claim_reject_note}`}
+                      </p>
+                    )}
                     {ev.event_type === 'invoice_sent' && (
-                      <div className="flex gap-1 mt-2">
+                      <div className="flex flex-wrap gap-1 mt-2">
                         <button onClick={() => viewInvoicePdf(ev)} className="btn-sm btn-ghost">
                           <Eye className="w-3.5 h-3.5 mr-1" /> View
                         </button>
@@ -4056,6 +4104,11 @@ export default function Admin() {
                             <button onClick={() => resolveInvoice(ev.invoice_id, 'paid')} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-primary">
                               Mark paid
                             </button>
+                            {ev.claimed_at && !ev.claim_rejected_at && (
+                              <button onClick={() => rejectClaim(ev.invoice_id)} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-ghost text-amber-500" title="The confirmation number didn't match a payment">
+                                Not matched
+                              </button>
+                            )}
                             <button onClick={() => { if (confirm('Void this invoice? It cannot be reopened.')) resolveInvoice(ev.invoice_id, 'void') }} disabled={invoiceActionId === ev.invoice_id} className="btn-sm btn-ghost text-red-400">
                               <Ban className="w-3.5 h-3.5 mr-1" /> Void
                             </button>

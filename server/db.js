@@ -1772,6 +1772,23 @@ export async function initSchema() {
   } catch {}
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // "I've paid" with a bank confirmation number (#1312), and whether the admin
+  // lets an account pay several invoices in one payment.
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS pay_together BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS pay_together BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  try {
+    await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claim_ref TEXT`)
+    await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ`)
+    await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claimed_by TEXT`)
+    await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claim_batch TEXT`)
+    await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claim_rejected_at TIMESTAMPTZ`)
+    await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS claim_reject_note TEXT`)
+    // The payment history notes each "I've paid" and each one that couldn't be matched.
+    await query(`ALTER TABLE payment_events DROP CONSTRAINT IF EXISTS payment_events_event_type_check`)
+    await query(`ALTER TABLE payment_events ADD CONSTRAINT payment_events_event_type_check CHECK (event_type IN (
+      'invoice_sent','invoice_paid','invoice_void','invoice_claimed','invoice_claim_rejected',
+      'status_paid','status_unpaid','status_rejected'))`)
+  } catch (e) { console.error('invoice claim columns failed:', e.message) }
   // Bulk email to chosen schools and organizations (#1272): one email each.
   try {
     await query(`
