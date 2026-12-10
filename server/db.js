@@ -3387,6 +3387,18 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS admin_customer_notes_idx ON admin_customer_notes (kind, entity_id, created_at DESC)')
+    // Saved filters for the Schools / Organizations lists, shared by the team (#1339).
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_saved_filters (
+        id         TEXT PRIMARY KEY,
+        kind       TEXT NOT NULL CHECK (kind IN ('school', 'organization')),
+        name       TEXT NOT NULL,
+        filter     JSONB NOT NULL,
+        created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE UNIQUE INDEX IF NOT EXISTS admin_saved_filters_name ON admin_saved_filters (kind, lower(name))')
     // Help desk roster (#1268): weekly shifts in the help desk's time zone;
     // reminders sent (one per shift or gap per day).
     await query(`
