@@ -3,6 +3,7 @@ import {
   Wallet, ListChecks,
   Sun, Search, MessageSquare, MessagesSquare, CalendarClock, LifeBuoy, School, Building2, Users, UserPlus,
   Calendar, Star, Bug, Flag, Wrench, AlertTriangle, Terminal, Compass,
+  FlaskConical,
 } from 'lucide-react'
 
 // The admin tabs in five groups (Dec 8). On a computer the groups are side-menu
@@ -37,6 +38,7 @@ export const ADMIN_TAB_GROUPS = [
   { id: 'system', label: 'System', icon: Wrench, tabs: [
     { id: 'incidents', label: 'Incidents', icon: AlertTriangle, tour: 'admin-incidents' },
     { id: 'settings', label: 'Site settings', icon: Wrench },
+    { id: 'testaccounts', label: 'Test accounts', icon: FlaskConical },
     { id: 'api', label: 'API', icon: Terminal },
     { id: 'blueprint', label: 'Blueprint', icon: Compass },
   ] },
