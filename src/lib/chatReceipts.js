@@ -39,3 +39,10 @@ export function receiptTitle(createdAt, reads, kind) {
   if (notYet.length) parts.push(`Not seen yet: ${notYet.join(', ')}`)
   return parts.join(' · ') || 'Sent'
 }
+
+/** "Casey is typing…", "Casey and Robin are typing…" (#1302). */
+export function typingText(names) {
+  if (!names?.length) return ''
+  if (names.length > 3) return 'Several people are typing…'
+  return `${nameList(names)} ${names.length === 1 ? 'is' : 'are'} typing…`
+}
