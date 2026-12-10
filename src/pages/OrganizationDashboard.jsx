@@ -28,6 +28,7 @@ import { PaidClaimLine, PayTogetherCard } from '@/components/InvoicePaidClaim.js
 import ReferralCard from '@/components/ReferralCard.jsx'
 import OrgRequirements from '@/components/OrgRequirements.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
+import PendingLimitedNotice from '@/components/PendingLimitedNotice.jsx'
 import CompareSchoolsCard from '@/components/CompareSchoolsCard.jsx'
 import { fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
@@ -95,6 +96,7 @@ export default function OrganizationDashboard() {
   // Why it's locked (#1320): 'pay_ahead_missed' and the cancelled invoices.
   const [lockReason, setLockReason] = useState(null)
   const [lockInvoices, setLockInvoices] = useState(null)
+  const [limited, setLimited] = useState(false) // #1323
   const [payTogether, setPayTogether] = useState(false) // #1312
 
   const loadInvoices = useCallback(async () => {
@@ -110,6 +112,7 @@ export default function OrganizationDashboard() {
       setOrgPaymentStatus(data.paymentStatus || null)
       setLockReason(data.lockReason || null)
       setLockInvoices(data.lockInvoices || null)
+      setLimited(Boolean(data.limited))
     } catch {} finally { setBillingChecked(true) }
   }, [])
 
@@ -367,6 +370,7 @@ export default function OrganizationDashboard() {
       }
     >
       <AnnouncementBanner />
+      {limited && <PendingLimitedNotice className="mb-4" />}
       {tab === 'requirements' && <OrgRequirements schools={schools} onSchoolsChange={loadSchools} />}
       {tab === 'requirements' && <div className="mt-6"><OwnStorageCard /></div>}
       {tab === 'announcements' && <OrgAnnouncementsCard />}

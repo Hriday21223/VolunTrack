@@ -156,6 +156,8 @@ export function publicUser(row) {
     schoolLockReason: row.school_payment_status !== 'paid' ? row.school_lock_reason ?? null : null,
     schoolLockInvoices: row.school_payment_status !== 'paid' ? row.school_lock_invoices ?? null : null,
     schoolOrgLockReason: row.school_org_payment_status !== 'paid' ? row.school_org_lock_reason ?? null : null,
+    // View-only while a payment is pending at the bank (#1323).
+    schoolLimited: Boolean(row.school_org_name ? row.school_org_unlocked_for_pending : row.school_unlocked_for_pending),
     // The school's own logo and colour, shown in the app's side menu (#930).
     schoolName: row.school_name ?? null,
     schoolLogoUrl: row.school_logo_url ?? null,
@@ -201,7 +203,8 @@ export const USER_WITH_SCHOOL_SELECT = `
          -- A school in an organization is paid for by it (#962).
          so.name AS school_org_name, so.payment_status AS school_org_payment_status,
          -- Why it's locked (#1320): the school's own, or its organization's.
-         s.lock_reason AS school_lock_reason, s.lock_invoices AS school_lock_invoices, so.lock_reason AS school_org_lock_reason
+         s.lock_reason AS school_lock_reason, s.lock_invoices AS school_lock_invoices, so.lock_reason AS school_org_lock_reason,
+         s.unlocked_for_pending AS school_unlocked_for_pending, so.unlocked_for_pending AS school_org_unlocked_for_pending
   FROM users u LEFT JOIN schools s ON s.id = u.school_id
                LEFT JOIN organizations so ON so.id = s.organization_id
 `

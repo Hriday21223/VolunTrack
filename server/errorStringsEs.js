@@ -2,6 +2,7 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "Tu pago está pendiente en el banco. Puedes ver todo, pero los cambios están en pausa hasta que se acredite.",
   "Pick the day you paid.": "Elige el día en que pagaste.",
   "Pick the time you paid.": "Elige la hora en que pagaste.",
   "The day you paid can’t be in the future.": "El día en que pagaste no puede ser en el futuro.",

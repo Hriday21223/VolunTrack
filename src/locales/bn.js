@@ -4441,7 +4441,7 @@ export default {
   "Your organization’s account is locked until payment is verified": "পেমেন্ট যাচাই না হওয়া পর্যন্ত আপনার সংস্থার অ্যাকাউন্ট লক থাকবে",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "আপনার পেমেন্ট যাচাই না হওয়া পর্যন্ত আপনার সংস্থার ড্যাশবোর্ড ও এর স্কুলগুলো বন্ধ থাকবে। কিছুই হারায় না, এবং যাচাই হলেই সব নিজে থেকে খুলে যায়।",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "নিচের তথ্য দিয়ে পেমেন্ট করুন। তারপর ইনভয়েসের নিচে “আমি এটি পরিশোধ করেছি” চাপুন এবং আপনার ব্যাংকের নিশ্চিতকরণ নম্বর লিখুন।",
-  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "{date}-এর মধ্যে নিশ্চিতকরণ নম্বর পাঠান। তখনও না পেলে এই ইনভয়েস বাতিল হবে এবং আপনার অ্যাকাউন্ট বন্ধ থাকবে।",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled. Your account is paused only if your current period isn’t paid.": "{date}-এর মধ্যে নিশ্চিতকরণ নম্বর পাঠান। তখনও না পেলে এই ইনভয়েস বাতিল হবে। আপনার বর্তমান মেয়াদের পেমেন্ট না হলে তবেই আপনার অ্যাকাউন্ট বন্ধ হবে।",
   "Your future payment wasn’t made": "আপনার ভবিষ্যৎ পেমেন্ট করা হয়নি",
   "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "আপনার অগ্রিম ইনভয়েস {invoices} বাতিল হয়েছে কারণ আমরা ১৪ দিনের মধ্যে ব্যাংকের নিশ্চিতকরণ নম্বর পাইনি, তাই পেমেন্ট না হওয়া পর্যন্ত আপনার অ্যাকাউন্ট বন্ধ থাকবে। কিছুই হারায় না।",
   "If you already paid, contact us.": "আপনি যদি আগেই পেমেন্ট করে থাকেন, আমাদের সাথে যোগাযোগ করুন।",
@@ -4449,4 +4449,5 @@ export default {
   "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "আপনার পেমেন্ট ({ref}) ব্যাংকে অপেক্ষমাণ দেখাচ্ছে। এটি সম্পন্ন হওয়া পর্যন্ত আপনার অ্যাকাউন্ট চালু থাকবে, এবং সম্পন্ন হলে আমরা এই ইনভয়েসটি পরিশোধিত হিসেবে চিহ্নিত করব।",
   "Day you paid": "যেদিন পেমেন্ট করেছেন",
   "Time you paid": "যে সময়ে পেমেন্ট করেছেন",
+  "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "আপনার পেমেন্ট ব্যাংকে অপেক্ষমাণ। আপনি সব দেখতে পারবেন, তবে এটি সম্পন্ন না হওয়া পর্যন্ত পরিবর্তন বন্ধ থাকবে।",
 }
