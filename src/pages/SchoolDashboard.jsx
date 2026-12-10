@@ -46,7 +46,7 @@ import CouponCard from '@/components/CouponCard.jsx'
 import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
 import { PaidClaimLine, PayTogetherCard } from '@/components/InvoicePaidClaim.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
-import { fmtDate } from '@/utils/date.js'
+import { fmtDate, todayLocal } from '@/utils/date.js'
 import InviteClassCard from '@/components/InviteClassCard.jsx'
 import RosterSyncCard from '@/components/RosterSyncCard.jsx'
 import HoursReviewPanel from '@/components/HoursReviewPanel.jsx'
@@ -239,6 +239,9 @@ export default function SchoolDashboard() {
   const [codeCopied, setCodeCopied] = useState(false)
   const [adminNotifs, setAdminNotifs] = useState([])
   const [confirmRef, setConfirmRef] = useState('')
+  // When they paid (#1320).
+  const [confirmPaidOn, setConfirmPaidOn] = useState(() => todayLocal())
+  const [confirmPaidTime, setConfirmPaidTime] = useState('')
   const [confirmBusy, setConfirmBusy] = useState(false)
   const [staff, setStaff] = useState([])
   const [handoverStaffId, setHandoverStaffId] = useState(null)
@@ -450,14 +453,14 @@ export default function SchoolDashboard() {
 
   const handleSubmitConfirmation = async (e) => {
     e.preventDefault()
-    if (!confirmRef.trim()) return
+    if (!confirmRef.trim() || !confirmPaidOn || !confirmPaidTime) return
     setConfirmBusy(true)
     try {
       const token = localStorage.getItem('voluntrack:auth_token')
       const res = await fetch(`${apiUrl}/school/submit-payment-confirmation`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ reference: confirmRef.trim() }),
+        body: JSON.stringify({ reference: confirmRef.trim(), paidOn: confirmPaidOn, paidTime: confirmPaidTime }),
       })
       if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Failed to submit') }
       setToastMsg(tr('Confirmation submitted — please allow 3–5 business days for verification. We\'ll email you once approved.'))
@@ -662,6 +665,9 @@ export default function SchoolDashboard() {
             <p className="text-sm text-earth-500 dark:text-earth-400">
               {tr('Your school is part of {org}, which pays for its schools. Until its payment is verified, student uploads and school management are paused. Nothing is lost, and everything unlocks by itself as soon as it pays.', { org: user?.schoolOrgName || tr('your organization') })}
             </p>
+            {user?.schoolOrgLockReason === 'pay_ahead_missed' && (
+              <p className="text-sm text-red-500 mt-2" data-testid="lock-reason">{tr('{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.', { org: user?.schoolOrgName || tr('Your organization') })}</p>
+            )}
             <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">{tr('If you think this is a mistake, contact the person who runs {org}.', { org: user?.schoolOrgName || tr('your organization') })}</p>
           </Card>
         </div>
@@ -693,6 +699,11 @@ export default function SchoolDashboard() {
             {paymentStatus === 'rejected' && (
               <p className="text-sm text-red-500 mb-3">{schoolInfo?.paymentNotes || tr('Your confirmation could not be verified.')}{' '}{tr('Please double-check the number and resubmit.')}</p>
             )}
+            {paymentStatus === 'unpaid' && user?.schoolLockReason === 'pay_ahead_missed' && (
+              <p className="text-sm text-red-500 mb-3" data-testid="lock-reason">
+                {tr('Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.', { invoices: user?.schoolLockInvoices || '' })}{' '}{tr('If you already paid, contact us.')}
+              </p>
+            )}
             {paymentStatus === 'unpaid' && (
               <p className="text-sm text-earth-500 mb-3">{tr('Please complete payment using the details below, then enter the bank confirmation number.')}</p>
             )}
@@ -708,7 +719,17 @@ export default function SchoolDashboard() {
                   onChange={(e) => setConfirmRef(e.target.value)}
                   className="input"
                 />
-                <button type="submit" className="btn-primary w-full" disabled={confirmBusy || !confirmRef.trim()}>
+                <div className="flex flex-wrap gap-2">
+                  <label className="flex-1 min-w-[9rem] text-sm text-earth-500">
+                    {tr('Day you paid')}
+                    <input type="date" className="input mt-1" value={confirmPaidOn} max={todayLocal()} onChange={(e) => setConfirmPaidOn(e.target.value)} required />
+                  </label>
+                  <label className="flex-1 min-w-[7rem] text-sm text-earth-500">
+                    {tr('Time you paid')}
+                    <input type="time" className="input mt-1" value={confirmPaidTime} onChange={(e) => setConfirmPaidTime(e.target.value)} required />
+                  </label>
+                </div>
+                <button type="submit" className="btn-primary w-full" disabled={confirmBusy || !confirmRef.trim() || !confirmPaidOn || !confirmPaidTime}>
                   {confirmBusy ? tr('Submitting…') : tr('Submit confirmation')}
                 </button>
               </form>

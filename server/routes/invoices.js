@@ -17,6 +17,7 @@ import { requireOwnerOk } from '../approvals.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { reminderStage, reminderSubject, reminderIntro } from '../invoiceReminders.js'
 import { payAheadPlan, readPayAheadDiscount, shortDate, MAX_OPEN_AHEAD } from '../payAhead.js'
+import { CLAIM_DAYS, WARN_DAYS, NEEDS_CLAIM_SQL, DEADLINE_SQL, LOCK_PAY_AHEAD_MISSED, PENDING_ALERT_DAYS } from '../payAheadDeadline.js'
 import { requireMainAdmin } from './adminTeam.js'
 import { readClaim, readRejectNote } from '../invoiceClaims.js'
 
@@ -426,7 +427,7 @@ router.get('/admin/:entityType/:entityId/history', limiter, requireDb, requireAu
       `SELECT e.id, e.event_type, e.amount, e.notes, e.created_at,
               i.id AS invoice_id, i.invoice_number, i.status AS invoice_status, i.due_date, i.description, i.billing_period,
               i.subtotal, i.discount_percent, i.discount_label, i.discount_code, i.referral_id, i.po_number, i.charges, i.paid_at,
-              i.claim_ref, i.claimed_at, i.claim_batch, i.claim_rejected_at, i.claim_reject_note,
+              i.claim_ref, i.claimed_at, i.claim_batch, i.claim_rejected_at, i.claim_reject_note, i.payment_pending_at, to_char(i.claim_paid_on, 'YYYY-MM-DD') AS claim_paid_on, i.claim_paid_time,
               (SELECT string_agg(o.invoice_number, ', ' ORDER BY o.invoice_number) FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id) AS claim_with,
               (SELECT COUNT(*)::int FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id AND o.status = 'sent' AND o.claimed_at IS NOT NULL AND o.claim_rejected_at IS NULL) AS claim_waiting_with
        FROM payment_events e
@@ -513,11 +514,129 @@ export async function sendInvoiceReminders({ dryRun = false } = {}) {
   return out
 }
 
+const longDate = (d) => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Chicago' })
+const isTestAddress = (email) => /@test\.com$/i.test(String(email || ''))
+
+/**
+ * The pay-ahead time limit (#1320, server/payAheadDeadline.js). WARN_DAYS
+ * before the end, one email per account lists what still needs a confirmation
+ * number (claimed per invoice in claim_warned_at). When the time is up, those
+ * invoices are voided, the account is marked unpaid with lock_reason so its
+ * dashboard says why (an organization's schools lock with it), the contact is
+ * emailed and the main admin is told. @test.com is logged. Counts only.
+ */
+export async function expirePayAheadClaims({ dryRun = false } = {}) {
+  const out = { warned: 0, expiredAccounts: 0, expiredInvoices: 0 }
+  // 1) Warnings.
+  const { rows: warn } = await query(
+    `SELECT i.id, i.invoice_number, i.entity_type, i.entity_id, ${DEADLINE_SQL} AS deadline
+       FROM invoices i
+      WHERE ${NEEDS_CLAIM_SQL} AND ${DEADLINE_SQL} > now() AND ${DEADLINE_SQL} <= now() + interval '${WARN_DAYS} days'
+        AND (i.claim_warned_at IS NULL OR i.claim_warned_at < COALESCE(i.claim_rejected_at, i.created_at))`,
+  )
+  const groups = (rows) => {
+    const m = new Map()
+    for (const r of rows) {
+      const k = `${r.entity_type}:${r.entity_id}`
+      if (!m.has(k)) m.set(k, [])
+      m.get(k).push(r)
+    }
+    return [...m.values()]
+  }
+  for (const list of groups(warn)) {
+    if (dryRun) { out.warned += list.length; continue }
+    const { rows: claimed } = await query(
+      `UPDATE invoices SET claim_warned_at = now() WHERE id = ANY($1) AND (claim_warned_at IS NULL OR claim_warned_at < COALESCE(claim_rejected_at, created_at)) RETURNING id`,
+      [list.map((r) => r.id)],
+    )
+    if (!claimed.length) continue
+    out.warned += claimed.length
+    const first = list[0]
+    const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${ENTITY_TABLES[first.entity_type]} WHERE id = $1`, [first.entity_id])
+    if (!ent?.contact_email) continue
+    const numbers = list.map((r) => r.invoice_number).join(', ')
+    const when = longDate(list.reduce((a, r) => (new Date(r.deadline) < new Date(a) ? r.deadline : a), list[0].deadline))
+    if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] warning ${numbers} (by ${when}) -> ${ent.contact_email} (test address, not emailed)`); continue }
+    sendEmail({
+      to: ent.contact_email,
+      subject: `Send your payment confirmation number by ${when}`,
+      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We haven’t received a bank confirmation number for your pay-ahead invoice${list.length === 1 ? '' : 's'} <strong>${escapeHtml(numbers)}</strong> yet.</p><p>Please pay and press <strong>I’ve paid this</strong> under the invoice on your dashboard by <strong>${escapeHtml(when)}</strong>. If we don’t have it by then, ${list.length === 1 ? 'the invoice is' : 'the invoices are'} cancelled and your account is paused until it’s paid.</p>${emailFooterHtml()}`,
+    }).catch(() => {})
+  }
+
+  // Pending at the bank (#1320): remind the main admin every PENDING_ALERT_DAYS.
+  const { rows: pending } = await query(
+    `SELECT i.id, i.invoice_number, i.payment_pending_at, e.name
+       FROM invoices i
+       JOIN (SELECT 'school' AS kind, id, name FROM schools UNION ALL SELECT 'organization', id, name FROM organizations) e
+         ON e.kind = i.entity_type AND e.id = i.entity_id
+      WHERE i.status = 'sent' AND i.payment_pending_at IS NOT NULL AND i.claim_rejected_at IS NULL
+        AND COALESCE(i.pending_alerted_at, i.payment_pending_at) <= now() - interval '${PENDING_ALERT_DAYS} days'
+      ORDER BY i.payment_pending_at`,
+  )
+  out.pendingReminders = pending.length
+  if (pending.length && !dryRun) {
+    await query(`UPDATE invoices SET pending_alerted_at = now() WHERE id = ANY($1)`, [pending.map((r) => r.id)])
+    emailMainAdmin(
+      `Still pending at the bank: ${pending.length} payment${pending.length === 1 ? '' : 's'}`,
+      `<p>These payments were marked pending and their accounts are working meanwhile. Check the bank, then press <strong>Yes, it’s paid</strong> or <strong>Not matched</strong> in Payment history:</p><ul>${pending.map((r) => `<li>${escapeHtml(r.name || '')} · ${escapeHtml(r.invoice_number)} · pending since ${escapeHtml(longDate(r.payment_pending_at))}</li>`).join('')}</ul>`,
+    ).catch(() => {})
+  }
+
+  // 2) Time's up.
+  const { rows: due } = await query(
+    `SELECT i.id, i.invoice_number, i.entity_type, i.entity_id FROM invoices i WHERE ${NEEDS_CLAIM_SQL} AND ${DEADLINE_SQL} <= now() ORDER BY i.invoice_number`,
+  )
+  for (const list of groups(due)) {
+    if (dryRun) { out.expiredAccounts++; out.expiredInvoices += list.length; continue }
+    const { entity_type: kind, entity_id: entityId } = list[0]
+    const table = ENTITY_TABLES[kind]
+    const { rows: voided } = await query(
+      `UPDATE invoices i SET status = 'void' WHERE i.id = ANY($1) AND ${NEEDS_CLAIM_SQL} AND ${DEADLINE_SQL} <= now() RETURNING i.id, i.invoice_number, i.amount`,
+      [list.map((r) => r.id)],
+    )
+    if (!voided.length) continue
+    const numbers = voided.map((r) => r.invoice_number)
+    for (const v of voided) {
+      // A coupon spent on it goes back to waiting (#966), as with any void.
+      await query(`UPDATE customer_coupons SET applied_invoice_id = NULL WHERE applied_invoice_id = $1`, [v.id])
+      await query(
+        `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_void', $4, $5, $6)`,
+        [uid('pev'), kind, entityId, v.amount, v.id, `No bank confirmation number within ${CLAIM_DAYS} days`],
+      )
+    }
+    await query(
+      `UPDATE ${table} SET payment_status = 'unpaid', paid_at = NULL, trial_ends_at = NULL, lock_reason = $2, lock_invoices = $3 WHERE id = $1`,
+      [entityId, LOCK_PAY_AHEAD_MISSED, numbers.join(', ')],
+    )
+    await query(
+      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, notes) VALUES ($1, $2, $3, 'status_unpaid', $4)`,
+      [uid('pev'), kind, entityId, `Locked: pay-ahead ${numbers.join(', ')} not paid within ${CLAIM_DAYS} days`],
+    )
+    out.expiredAccounts++
+    out.expiredInvoices += voided.length
+    const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${table} WHERE id = $1`, [entityId])
+    emailMainAdmin(
+      `Pay-ahead not paid: ${ent?.name || entityId} is locked`,
+      `<p>${escapeHtml(ent?.name || entityId)} (${kind}) didn’t send a bank confirmation number for ${escapeHtml(numbers.join(', '))} within ${CLAIM_DAYS} days. The invoice${numbers.length === 1 ? ' was' : 's were'} cancelled and the account is now unpaid${kind === 'organization' ? ', so its schools are locked too' : ''}.</p>`,
+    ).catch(() => {})
+    if (!ent?.contact_email) continue
+    if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] cancelled ${numbers.join(', ')}, locked -> ${ent.contact_email} (test address, not emailed)`); continue }
+    sendEmail({
+      to: ent.contact_email,
+      subject: `Your pay-ahead invoice${numbers.length === 1 ? ' was' : 's were'} cancelled and your account is paused`,
+      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We didn’t receive a bank confirmation number for <strong>${escapeHtml(numbers.join(', '))}</strong> within ${CLAIM_DAYS} days, so ${numbers.length === 1 ? 'it was' : 'they were'} cancelled and the payment for your future period${numbers.length === 1 ? '' : 's'} wasn’t made.</p><p>Your account${kind === 'organization' ? ' and its schools are' : ' is'} paused until it’s paid. Nothing is lost. Sign in to pay, or reply to this email if you already paid.</p>${emailFooterHtml()}`,
+    }).catch(() => {})
+  }
+  return out
+}
+
 // POST /api/invoices/internal/reminders { dryRun? } (x-cron-key), daily from
 // .github/workflows/invoice-reminders.yml. Answers counts only.
 router.post('/internal/reminders', cronLimiter(), requireCronKey, requireDb, async (req, res) => {
   try {
-    return res.json({ ok: true, dryRun: req.body?.dryRun === true, ...(await sendInvoiceReminders({ dryRun: req.body?.dryRun === true })) })
+    const dryRun = req.body?.dryRun === true
+    return res.json({ ok: true, dryRun, ...(await sendInvoiceReminders({ dryRun })), payAhead: await expirePayAheadClaims({ dryRun }) })
   } catch (error) {
     console.error('invoice reminders failed:', error)
     return res.status(500).json({ error: 'Could not send invoice reminders.' })
@@ -527,7 +646,10 @@ router.post('/internal/reminders', cronLimiter(), requireCronKey, requireDb, asy
 /** Every hour after listen too, so a sleeping server catches up when it wakes. */
 export function startInvoiceReminders() {
   if (!hasDatabase()) return
-  const run = () => sendInvoiceReminders().catch((e) => console.error('invoice reminders failed:', e.message))
+  const run = () => {
+    sendInvoiceReminders().catch((e) => console.error('invoice reminders failed:', e.message))
+    expirePayAheadClaims().catch((e) => console.error('pay-ahead time limit failed:', e.message))
+  }
   setTimeout(run, 60 * 1000)
   setInterval(run, 60 * 60 * 1000).unref?.()
 }
@@ -553,12 +675,12 @@ export async function markInvoicePaid(invoiceId, { via = 'manual', cardSessionId
   )
   if (invoice.entity_type === 'school') {
     await query(
-      `UPDATE schools SET payment_status = 'paid', paid_at = now(), trial_ends_at = NULL, trial_from_club = false, trial_reminder_days = NULL WHERE id = $1`,
+      `UPDATE schools SET payment_status = 'paid', paid_at = now(), trial_ends_at = NULL, trial_from_club = false, trial_reminder_days = NULL, lock_reason = NULL, lock_invoices = NULL, unlocked_for_pending = NULL WHERE id = $1`,
       [invoice.entity_id],
     )
   } else if (invoice.entity_type === 'organization') {
     // An organization's schools unlock with it (#962).
-    await query(`UPDATE organizations SET payment_status = 'paid', paid_at = now(), trial_ends_at = NULL WHERE id = $1`, [invoice.entity_id])
+    await query(`UPDATE organizations SET payment_status = 'paid', paid_at = now(), trial_ends_at = NULL, lock_reason = NULL, lock_invoices = NULL, unlocked_for_pending = NULL WHERE id = $1`, [invoice.entity_id])
   }
   // A paid period (#1273) moves the next payment date past it, never back.
   if (invoice.period_end && ENTITY_TABLES[invoice.entity_type]) {
@@ -619,7 +741,8 @@ router.post('/claim', limiter, requireDb, requireAuth('school', 'org'), async (r
     const { rows: [me] } = await query(`SELECT ${column} AS entity_id FROM users WHERE id = $1`, [req.auth.sub])
     if (!me?.entity_id) return res.status(404).json({ error: 'Invoice not found.' })
     const { rows: [ent] } = await query(`SELECT name, pay_together FROM ${ENTITY_TABLES[entityType]} WHERE id = $1`, [me.entity_id])
-    const claim = readClaim(req.body, { payTogether: Boolean(ent?.pay_together) })
+    const { rows: [tz] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`)
+    const claim = readClaim(req.body, { payTogether: Boolean(ent?.pay_together), today: tz.d })
     if (claim.error) return res.status(claim.status || 400).json({ error: claim.error })
     const { rows } = await query(
       `SELECT id, invoice_number, amount, status, claimed_at, claim_rejected_at FROM invoices
@@ -631,22 +754,23 @@ router.post('/claim', limiter, requireDb, requireAuth('school', 'org'), async (r
     if (rows.some((r) => r.claimed_at && !r.claim_rejected_at)) return res.status(409).json({ error: 'We already have your confirmation number for that invoice. We’ll check it soon.' })
     const batch = claim.ids.length > 1 ? uid('paid') : null
     const { rowCount } = await query(
-      `UPDATE invoices SET claim_ref = $1, claimed_at = now(), claimed_by = $2, claim_batch = $3, claim_rejected_at = NULL, claim_reject_note = NULL
+      `UPDATE invoices SET claim_ref = $1, claimed_at = now(), claimed_by = $2, claim_batch = $3, claim_rejected_at = NULL, claim_reject_note = NULL,
+              claim_paid_on = $5, claim_paid_time = $6, payment_pending_at = NULL
         WHERE id = ANY($4::text[]) AND status = 'sent' AND (claimed_at IS NULL OR claim_rejected_at IS NOT NULL)`,
-      [claim.reference, req.auth.sub, batch, claim.ids],
+      [claim.reference, req.auth.sub, batch, claim.ids, claim.paidOn, claim.paidTime],
     )
     if (rowCount !== claim.ids.length) return res.status(409).json({ error: 'That invoice changed. Reload and try again.' })
     for (const r of rows) {
       await query(
         `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_claimed', $4, $5, $6)`,
-        [uid('pev'), entityType, me.entity_id, r.amount, r.id, `Customer says paid · ref ${claim.reference}`.slice(0, 300)],
+        [uid('pev'), entityType, me.entity_id, r.amount, r.id, `Customer says paid ${claim.paidOn} at ${claim.paidTime} · ref ${claim.reference}`.slice(0, 300)],
       )
     }
     const total = rows.reduce((n, r) => n + Number(r.amount), 0)
     const list = rows.map((r) => escapeHtml(r.invoice_number)).join(', ')
     emailMainAdmin(
       `${ent?.name || 'A customer'} says they paid ${rows.length === 1 ? `invoice ${rows[0].invoice_number}` : `${rows.length} invoices`}`,
-      `<p>${escapeHtml(ent?.name || 'A customer')} says they paid ${list} ($${total.toFixed(2)}${rows.length > 1 ? ' in one payment' : ''}).</p><p>Bank confirmation / reference: <strong>${escapeHtml(claim.reference)}</strong></p><p>Match it with the deposit, then mark ${rows.length === 1 ? 'it' : 'them'} paid in Admin → ${entityType === 'organization' ? 'Organizations' : 'Schools'} → Payment history.</p>`,
+      `<p>${escapeHtml(ent?.name || 'A customer')} says they paid ${list} ($${total.toFixed(2)}${rows.length > 1 ? ' in one payment' : ''}).</p><p>Bank confirmation / reference: <strong>${escapeHtml(claim.reference)}</strong><br>They say they paid on <strong>${escapeHtml(claim.paidOn)} at ${escapeHtml(claim.paidTime)}</strong> (their time).</p><p>Match it with the deposit, then mark ${rows.length === 1 ? 'it' : 'them'} paid in Admin → ${entityType === 'organization' ? 'Organizations' : 'Schools'} → Payment history.</p>`,
     )
     return res.json({ ok: true, count: rows.length })
   } catch (error) {
@@ -663,12 +787,23 @@ router.post('/admin/:id/reject-claim', limiter, requireDb, requireAuth('admin'),
   if (r.error) return res.status(400).json({ error: r.error })
   try {
     const { rows: [inv] } = await query(
-      `UPDATE invoices SET claim_rejected_at = now(), claim_reject_note = $2
+      `UPDATE invoices SET claim_rejected_at = now(), claim_reject_note = $2, payment_pending_at = NULL
         WHERE id = $1 AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL
         RETURNING id, invoice_number, entity_type, entity_id, claim_ref, amount`,
       [req.params.id, r.note || null],
     )
     if (!inv) return res.status(409).json({ error: 'That invoice has no confirmation number waiting.' })
+    // A pending payment that had unlocked a locked account (#1320) didn't arrive: lock it again.
+    const { rowCount: relocked } = await query(
+      `UPDATE ${ENTITY_TABLES[inv.entity_type]} SET payment_status = 'unpaid', paid_at = NULL, unlocked_for_pending = NULL WHERE id = $1 AND unlocked_for_pending = $2`,
+      [inv.entity_id, inv.id],
+    )
+    if (relocked) {
+      await query(
+        `INSERT INTO payment_events (id, entity_type, entity_id, event_type, notes) VALUES ($1, $2, $3, 'status_unpaid', $4)`,
+        [uid('pev'), inv.entity_type, inv.entity_id, `Locked again: the pending payment for ${inv.invoice_number} didn’t arrive`],
+      )
+    }
     await query(
       `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_claim_rejected', $4, $5, $6)`,
       [uid('pev'), inv.entity_type, inv.entity_id, inv.amount, inv.id, (r.note || 'Payment not found').slice(0, 300)],
@@ -689,6 +824,59 @@ router.post('/admin/:id/reject-claim', limiter, requireDb, requireAuth('admin'),
     return res.json({ ok: true })
   } catch (error) {
     console.error('reject invoice claim failed:', error)
+    return res.status(500).json({ error: 'Could not update the invoice.' })
+  }
+})
+
+// POST /api/invoices/admin/:id/pending — the payment shows on our bank report
+// but is still pending (#1320). The invoice stays unpaid, but the account works
+// meanwhile: a locked one is unlocked (unlocked_for_pending remembers which
+// invoice did it, so *Not matched* locks it again). The main admin is reminded
+// every PENDING_ALERT_DAYS until someone presses Yes or Not matched, and the
+// customer is told (logged for @test.com). Every waiting invoice of one
+// combined payment (claim_batch) is marked together.
+router.post('/admin/:id/pending', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows: [inv] } = await query(
+      `SELECT id, claim_batch FROM invoices WHERE id = $1 AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL`,
+      [req.params.id],
+    )
+    if (!inv) return res.status(409).json({ error: 'That invoice has no confirmation number waiting.' })
+    const { rows: marked } = await query(
+      `UPDATE invoices SET payment_pending_at = now(), pending_alerted_at = now()
+        WHERE ${inv.claim_batch ? 'claim_batch = $1' : 'id = $1'} AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL AND payment_pending_at IS NULL
+        RETURNING id, invoice_number, entity_type, entity_id, amount, claim_ref`,
+      [inv.claim_batch || inv.id],
+    )
+    if (!marked.length) return res.status(409).json({ error: 'That payment is already marked pending.' })
+    const { entity_type: kind, entity_id: entityId } = marked[0]
+    const table = ENTITY_TABLES[kind]
+    for (const m of marked) {
+      await query(
+        `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_pending', $4, $5, $6)`,
+        [uid('pev'), kind, entityId, m.amount, m.id, `Pending at the bank · ref ${m.claim_ref || ''}`.trim()],
+      )
+    }
+    const { rowCount: unlocked } = await query(
+      `UPDATE ${table} SET payment_status = 'paid', paid_at = now(), unlocked_for_pending = $2 WHERE id = $1 AND payment_status <> 'paid'`,
+      [entityId, marked[0].id],
+    )
+    const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${table} WHERE id = $1`, [entityId])
+    const numbers = marked.map((m) => m.invoice_number).join(', ')
+    if (ent?.contact_email) {
+      if (isTestAddress(ent.contact_email)) {
+        console.log(`[invoice claim] pending ${numbers} -> ${ent.contact_email} (test address, not emailed)`)
+      } else {
+        sendEmail({
+          to: ent.contact_email,
+          subject: `Your payment for ${numbers} is pending at the bank`,
+          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We can see your payment (confirmation number <strong>${escapeHtml(marked[0].claim_ref || '')}</strong>) for <strong>${escapeHtml(numbers)}</strong>, but our bank still shows it as pending.</p><p>Your account keeps working while it clears. We’ll email you again once it’s received.</p>${emailFooterHtml()}`,
+        }).catch(() => {})
+      }
+    }
+    return res.json({ ok: true, pending: marked.map((m) => m.invoice_number), unlocked: unlocked > 0 })
+  } catch (error) {
+    console.error('mark payment pending failed:', error)
     return res.status(500).json({ error: 'Could not update the invoice.' })
   }
 })
@@ -766,13 +954,14 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
     const entityId = userRows[0]?.[column]
     if (!entityId) return res.json({ invoices: [], entityName: null, accountCode: null })
 
-    const { rows: entityRows } = await query(`SELECT name, account_code, payment_status, pay_together FROM ${table} WHERE id = $1`, [entityId])
+    const { rows: entityRows } = await query(`SELECT name, account_code, payment_status, pay_together, lock_reason, lock_invoices FROM ${table} WHERE id = $1`, [entityId])
     const { rows } = await query(
       `SELECT id, invoice_number, amount, subtotal, discount_percent, discount_label, discount_code, referral_id, billing_period, description, due_date, po_number, status, created_at, paid_at, charges, paid_via,
               to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end, pay_ahead,
               (pay_ahead AND status = 'sent' AND period_start > (now() AT TIME ZONE 'America/Chicago')::date) AS cancellable,
-              claim_ref, claimed_at, claim_batch, claim_rejected_at, claim_reject_note
-       FROM invoices WHERE entity_type = $1 AND entity_id = $2 ORDER BY created_at DESC LIMIT 50`,
+              claim_ref, claimed_at, claim_batch, claim_rejected_at, claim_reject_note, payment_pending_at, to_char(claim_paid_on, 'YYYY-MM-DD') AS claim_paid_on, claim_paid_time,
+              CASE WHEN ${NEEDS_CLAIM_SQL} THEN ${DEADLINE_SQL} END AS claim_deadline
+       FROM invoices i WHERE entity_type = $1 AND entity_id = $2 ORDER BY created_at DESC LIMIT 50`,
       [entityType, entityId],
     )
     return res.json({
@@ -783,6 +972,9 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
       paymentStatus: entityRows[0]?.payment_status || null,
       // Whether the admin lets this account pay several invoices at once (#1312).
       payTogether: Boolean(entityRows[0]?.pay_together),
+      // Why it's locked, while it is (#1320).
+      lockReason: entityRows[0]?.payment_status !== 'paid' ? entityRows[0]?.lock_reason || null : null,
+      lockInvoices: entityRows[0]?.payment_status !== 'paid' ? entityRows[0]?.lock_invoices || null : null,
     })
   } catch (error) {
     console.error('list own invoices failed:', error)
@@ -871,6 +1063,7 @@ function payAheadEmailHtml(entityName, accountCode, created, instructions) {
   const rows = created.map((i) => `<tr><td style="padding:4px 8px">${escapeHtml(i.invoiceNumber)}</td><td style="padding:4px 8px">${escapeHtml(shortDate(i.periodStart))} – ${escapeHtml(shortDate(i.periodEnd))}</td><td style="padding:4px 8px;text-align:right">$${Number(i.amount).toFixed(2)}${i.discountLabel ? `<br><span style="color:#059669;font-size:12px">${escapeHtml(i.discountLabel)}</span>` : ''}</td><td style="padding:4px 8px">Due ${escapeHtml(shortDate(i.dueDate))}</td></tr>`).join('')
   return `<p>Hi ${escapeHtml(entityName)},</p>
 <p>Thank you for paying ahead. Here are your ${created.length} invoice${created.length === 1 ? '' : 's'}, one for each period. Each one is paid on its own; please don't combine them into one payment.</p>
+<p><strong>Please pay and send the bank confirmation number (I’ve paid this, on your dashboard) within ${CLAIM_DAYS} days.</strong> If we don’t have it by then, the invoices are cancelled and your account is paused until it’s paid.</p>
 <table style="border-collapse:collapse;font-size:14px">${rows}</table>
 ${paymentInstructionsHtml(instructions, accountCode)}
 ${emailFooterHtml()}`

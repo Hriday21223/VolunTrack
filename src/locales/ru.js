@@ -4441,4 +4441,12 @@ export default {
   "Your organization’s account is locked until payment is verified": "Аккаунт вашей организации заблокирован, пока оплата не будет подтверждена",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "Панель вашей организации и её школы приостановлены, пока ваша оплата не будет подтверждена. Ничего не теряется, и всё разблокируется само, как только оплата подтвердится.",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "Оплатите по реквизитам ниже. Затем нажмите «Я оплатил этот счёт» под счётом и введите номер подтверждения банка.",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "Отправьте номер подтверждения до {date}. Если к этому сроку мы его не получим, счёт будет отменён, а аккаунт приостановлен.",
+  "Your future payment wasn’t made": "Ваш будущий платёж не был сделан",
+  "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "Ваши счета на предоплату {invoices} отменены, потому что мы не получили номер подтверждения банка в течение 14 дней, поэтому аккаунт приостановлен до оплаты. Ничего не теряется.",
+  "If you already paid, contact us.": "Если вы уже оплатили, свяжитесь с нами.",
+  "{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.": "{org} не оплатила счета на предоплату вовремя, поэтому её школы приостановлены до оплаты.",
+  "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "Ваш платёж ({ref}) в банке пока в обработке. Аккаунт продолжает работать, пока платёж проходит, и мы отметим счёт оплаченным, как только он поступит.",
+  "Day you paid": "День оплаты",
+  "Time you paid": "Время оплаты",
 }

@@ -4441,4 +4441,12 @@ export default {
   "Your organization’s account is locked until payment is verified": "भुगतान सत्यापित होने तक आपके संगठन का खाता लॉक है",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "आपका भुगतान सत्यापित होने तक आपके संगठन का डैशबोर्ड और उसके स्कूल रुके हुए हैं। कुछ भी खोता नहीं है, और सत्यापित होते ही सब कुछ अपने आप खुल जाता है।",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "नीचे दिए विवरण से भुगतान करें। फिर इनवॉइस के नीचे “मैंने इसका भुगतान कर दिया है” दबाएँ और अपना बैंक पुष्टि नंबर डालें।",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "{date} तक पुष्टि नंबर भेजें। अगर तब तक हमें नहीं मिला, तो यह इनवॉइस रद्द हो जाएगा और आपका खाता रोक दिया जाएगा।",
+  "Your future payment wasn’t made": "आपका आगे का भुगतान नहीं हुआ",
+  "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "आपके अग्रिम इनवॉइस {invoices} रद्द कर दिए गए क्योंकि हमें 14 दिनों में बैंक पुष्टि नंबर नहीं मिला, इसलिए भुगतान होने तक आपका खाता रुका हुआ है। कुछ भी खोता नहीं है।",
+  "If you already paid, contact us.": "अगर आप भुगतान कर चुके हैं, तो हमसे संपर्क करें।",
+  "{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.": "{org} ने अपने अग्रिम इनवॉइस का समय पर भुगतान नहीं किया, इसलिए भुगतान होने तक उसके स्कूल रुके हुए हैं।",
+  "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "आपका भुगतान ({ref}) बैंक में लंबित दिख रहा है। इसके पूरा होने तक आपका खाता चलता रहेगा, और पूरा होते ही हम इस इनवॉइस को भुगतान किया हुआ चिह्नित कर देंगे।",
+  "Day you paid": "भुगतान का दिन",
+  "Time you paid": "भुगतान का समय",
 }

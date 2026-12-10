@@ -4441,4 +4441,12 @@ export default {
   "Your organization’s account is locked until payment is verified": "A conta da sua organização está bloqueada até o pagamento ser verificado",
   "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "O painel da sua organização e as escolas dela estão pausados até seu pagamento ser verificado. Nada se perde, e tudo é desbloqueado sozinho assim que for verificado.",
   "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "Pague usando os dados abaixo. Depois toque em “Já paguei esta” embaixo da fatura e digite o número de confirmação do banco.",
+  "Send the confirmation number by {date}. If we don’t have it by then, this invoice is cancelled and your account is paused.": "Envie o número de confirmação até {date}. Se não o tivermos até lá, esta fatura será cancelada e sua conta, pausada.",
+  "Your future payment wasn’t made": "Seu pagamento futuro não foi feito",
+  "Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.": "Suas faturas antecipadas {invoices} foram canceladas porque não recebemos um número de confirmação do banco em 14 dias, então sua conta está pausada até o pagamento. Nada se perde.",
+  "If you already paid, contact us.": "Se você já pagou, fale conosco.",
+  "{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.": "{org} não pagou suas faturas antecipadas a tempo, então as escolas dela estão pausadas até o pagamento.",
+  "Your payment ({ref}) shows as pending at the bank. Your account keeps working while it clears, and we’ll mark this invoice paid once it does.": "Seu pagamento ({ref}) aparece como pendente no banco. Sua conta continua funcionando enquanto ele é compensado, e marcaremos esta fatura como paga quando for.",
+  "Day you paid": "Dia em que você pagou",
+  "Time you paid": "Hora em que você pagou",
 }
