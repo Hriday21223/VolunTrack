@@ -87,7 +87,7 @@ export const TASK_SELECT = `SELECT t.id, t.title, t.notes, t.assigned_to, a.name
 export function linkPath(kind, id) {
   if (kind === 'school') return `/admin/schools?crm=${encodeURIComponent(id)}`
   if (kind === 'organization') return `/admin/organizations?crm=${encodeURIComponent(id)}`
-  if (kind === 'person') return `/admin/users?user=${encodeURIComponent(id)}`
+  if (kind === 'person') return `/admin/people?user=${encodeURIComponent(id)}`
   if (kind === 'thread') return `/admin/inbox?thread=${encodeURIComponent(id)}`
   return null
 }

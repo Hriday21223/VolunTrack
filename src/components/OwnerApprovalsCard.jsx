@@ -83,7 +83,7 @@ export default function OwnerApprovalsCard() {
       <p className="text-xs text-earth-500 dark:text-earth-400 mb-3">
         {data.isMain
           ? 'These only happen once you approve them. Approving does it right away, as you.'
-          : 'These happen once the main admin approves them. Which actions wait is listed in System → Site settings.'}
+          : 'These happen once the main admin approves them. Which actions wait is listed in System → Owner’s OK.'}
       </p>
       <ul className="space-y-2">
         {shown.map((a) => {

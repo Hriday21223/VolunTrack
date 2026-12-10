@@ -84,7 +84,7 @@ export default function FindUserCard() {
     } catch (err) { setError(err.message) } finally { setBusy(null) }
   }
 
-  // /admin/users?user=<id> (a link from the Help desk, or a refresh) opens that
+  // /admin/people?user=<id> (a link from the Help desk, or a refresh) opens that
   // account; Back to search (or the browser's Back) takes it away again.
   const linked = params.get('user')
   useEffect(() => {

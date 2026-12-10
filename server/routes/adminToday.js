@@ -53,12 +53,12 @@ router.get('/', ...admin, async (req, res) => {
     ])
     const cards = []
     if (users) {
-      cards.push({ key: 'signups', label: 'Sign-ups today', value: users.signups_today, to: '/admin/users' })
-      cards.push({ key: 'hours', label: 'Hours logged this week', value: Math.round(users.hours_week * 100) / 100, to: '/admin/users' })
+      cards.push({ key: 'signups', label: 'Sign-ups today', value: users.signups_today, to: '/admin/signup-stats' })
+      cards.push({ key: 'hours', label: 'Hours logged this week', value: Math.round(users.hours_week * 100) / 100, to: '/admin/signup-stats' })
     }
     if (att.inbox != null) cards.push({ key: 'inbox', label: 'Inbox waiting for a reply', value: att.inbox, to: '/admin/inbox', alert: att.inbox > 0 })
     if (att.feedback != null) cards.push({ key: 'feedback', label: 'Bugs & requests to review', value: att.feedback, to: '/admin/feedback', alert: att.feedback > 0 })
-    cards.push({ key: 'helpLine', label: 'Waiting in the help line', value: att.helpLine, to: '/admin/helpdesk', alert: att.helpLine > 0 })
+    cards.push({ key: 'helpLine', label: 'Waiting in the help line', value: att.helpLine, to: '/admin/help-desk', alert: att.helpLine > 0 })
     if (money) cards.push({ key: 'unpaid', label: 'Unpaid invoices', value: money.n, to: '/admin/schools', detail: money.n ? `$${money.total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${money.overdue ? ` · ${money.overdue} past due` : ''}` : null, alert: money.overdue > 0 })
     if (inc) cards.push({ key: 'incidents', label: 'Open incidents', value: inc.n, to: '/admin/incidents', alert: inc.n > 0 })
     if (isMain && att.approvals) cards.push({ key: 'approvals', label: 'Waiting for your OK', value: att.approvals, to: '/admin/today', alert: true })

@@ -87,9 +87,9 @@ export function weeklySummaryEmail(s, site = process.env.FRONTEND_URL || 'https:
   const link = (path, text) => `<a href="${escapeHtml(site + path)}">${escapeHtml(text)}</a>`
   const roles = s.signups.byRole.map((r) => (ROLE_NAMES[r.role] ? plural(r.n, ...ROLE_NAMES[r.role]) : `${r.n} ${r.role}`)).join(', ')
   const rows = [
-    ['New sign-ups', s.signups.total ? `${s.signups.total} (${roles})` : 'None', link('/admin/users', 'Users')],
+    ['New sign-ups', s.signups.total ? `${s.signups.total} (${roles})` : 'None', link('/admin/signup-stats', 'Sign-up stats')],
     ['Hours logged', `${s.hours.hours} hours in ${plural(s.hours.entries, 'entry', 'entries')} by ${plural(s.hours.people, 'person', 'people')}`, ''],
-    ['Help desk chats', `${s.chats.started} started; ${s.chats.still_open} still open${s.chats.waiting ? `, ${s.chats.waiting} waiting for someone` : ''}`, link('/admin/helpdesk', 'Help desk')],
+    ['Help desk chats', `${s.chats.started} started; ${s.chats.still_open} still open${s.chats.waiting ? `, ${s.chats.waiting} waiting for someone` : ''}`, link('/admin/help-desk', 'Help desk')],
     ['App errors', s.errors.groups ? `${plural(s.errors.groups, 'kind')} seen (${s.errors.newGroups} new)` : 'None', link('/admin/incidents', 'Incidents')],
     ['Unpaid invoices', s.unpaid.count ? `${s.unpaid.count} for ${money(s.unpaid.total)}${s.unpaid.overdue ? ` (${s.unpaid.overdue} past due)` : ''}` : 'None', link('/admin/schools', 'Schools')],
   ]
@@ -108,7 +108,7 @@ export function weeklySummaryEmail(s, site = process.env.FRONTEND_URL || 'https:
   const teamHtml = team.length ? `<h3 style="font-size:15px;margin:20px 0 6px">Your team</h3>
 <table style="border-collapse:collapse;font-size:14px">${team.map(([k, v]) =>
     `<tr><td style="${cell};font-weight:600">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td></tr>`).join('')}</table>
-<p style="color:#666;font-size:13px">${link('/admin/users', 'What admins did')} has every step.</p>` : ''
+<p style="color:#666;font-size:13px">${link('/admin/admin-team', 'What admins did')} has every step.</p>` : ''
   // This month's goals (#1270), when the main admin has set some.
   const goalsHtml = (s.goals || []).length ? `<h3 style="font-size:15px;margin:20px 0 6px">This month's goals</h3>
 <table style="border-collapse:collapse;font-size:14px">${s.goals.map((g) =>

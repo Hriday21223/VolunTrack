@@ -611,7 +611,7 @@ function AdminHandbook() {
 
       {/* Admin-only, so plain English like the admin dashboard (#915). */}
       <Section title="Admin team and permissions">
-        <p>Customers → Users → <strong>Admin team</strong> is shown only to the main admin (the account at the server’s admin email). Invite someone by name and email, and tick what they can use: Inbox, Reviews, Schools &amp; billing, Invites &amp; codes, Incidents, Reports, Announcements, Settings, Users, test accounts, API and Blueprint. They choose their own password from the emailed link (it works once, for 7 days) and must set up two-step sign-in the first time they sign in.</p>
+        <p>System → <strong>Admin team</strong> is shown only to the main admin (the account at the server’s admin email). Invite someone by name and email, and tick what they can use: Inbox, Reviews, Schools &amp; billing, Invites &amp; codes, Incidents, Reports, Announcements, Settings, Users, test accounts, API and Blueprint. They choose their own password from the emailed link (it works once, for 7 days) and must set up two-step sign-in the first time they sign in.</p>
         <p className="mt-2">Change anyone’s access with the tick boxes at any time; the server refuses anything they don’t have, even by typing an address. <strong>Remove</strong> signs them out everywhere at once. The main admin always has everything and can’t be removed. <strong>What admins did</strong> lists every tab each admin opened and every change they made, for a year, and you get an email when someone joins, is removed, or keeps trying areas they can’t use.</p>
       </Section>
 
@@ -624,7 +624,7 @@ function AdminHandbook() {
       </Section>
 
       <Section title="Sign in as a test account">
-        <p>Customers → Users → <strong>Sign in as a test account</strong> opens one of the five live test accounts (student, Task Maker, parent, school adviser, organization) for 2 hours, behind two-step sign-in and your own 6-digit PIN. It never opens a real person’s account. While you’re in one, any sign-out button takes you back to admin.</p>
+        <p>System → Test accounts → <strong>Sign in as a test account</strong> opens one of the five live test accounts (student, Task Maker, parent, school adviser, organization) for 2 hours, behind two-step sign-in and your own 6-digit PIN. It never opens a real person’s account. While you’re in one, any sign-out button takes you back to admin.</p>
       </Section>
     </div>
   )

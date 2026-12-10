@@ -34,7 +34,7 @@ export async function backToAdmin({ pin, adoptSession }) {
     }
     localStorage.removeItem(ADMIN_RETURN_KEY)
     adoptSession({ token: d.token, user: d.user })
-    window.location.assign('/admin/users')
+    window.location.assign('/admin/test-accounts')
     return null
   } catch {
     return { error: 'Could not reach the server. Try again.' }

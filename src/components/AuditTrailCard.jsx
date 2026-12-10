@@ -85,7 +85,7 @@ export default function AuditTrailCard({ userId }) {
               <span className={e.outcome === 'denied' ? 'text-red-400' : ''}>
                 {auditLabel(e.action)}{e.outcome === 'denied' ? ' (refused)' : ''}
                 {e.subjectUserId && (
-                  <> · <Link className="text-brand-500 hover:underline" to={`/admin/users?user=${encodeURIComponent(e.subjectUserId)}`}>{e.subjectName || 'this person'}</Link></>
+                  <> · <Link className="text-brand-500 hover:underline" to={`/admin/people?user=${encodeURIComponent(e.subjectUserId)}`}>{e.subjectName || 'this person'}</Link></>
                 )}
                 {!e.subjectUserId && e.meta?.rows != null && <span className="text-earth-500"> · {e.meta.rows} rows</span>}
               </span>
