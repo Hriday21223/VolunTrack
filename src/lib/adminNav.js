@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import {
-  Wallet, ListChecks,
+  Wallet, ListChecks, Banknote,
   Sun, Search, MessageSquare, MessagesSquare, CalendarClock, LifeBuoy, School, Building2, Users, UserPlus,
   Calendar, Star, Bug, Flag, Wrench, AlertTriangle, Terminal, Compass,
   FlaskConical, BarChart3, Tag, Gift, CreditCard, Ticket, DoorOpen, Activity, ShieldCheck, BadgeCheck, Construction, Mail, Clock,
@@ -23,6 +23,7 @@ export const ADMIN_TAB_GROUPS = [
   { id: 'customers', label: 'Customers', icon: School, tabs: [
     { id: 'schools', label: 'Schools', icon: School, tour: 'admin-schools', heading: 'Manage schools' },
     { id: 'organizations', label: 'Organizations', icon: Building2 },
+    { id: 'money', label: 'Money', icon: Banknote },
     { id: 'people', label: 'People', icon: Users, heading: 'Find a user' },
     { id: 'signup-stats', label: 'Sign-up stats', icon: BarChart3 },
     { id: 'signup-codes', label: 'Invites & codes', icon: UserPlus, tour: 'admin-invites', heading: 'Invites & registration codes' },

@@ -24,6 +24,7 @@ import { readStatement, matchStatement } from '../statementMatch.js'
 import { refundPlan, readCancelOn, lineText, REFUND_LINK_DAYS, REFUND_NOTE_MAX } from '../refundPlan.js'
 import { paidInvoicesPdf, refundStatementPdf } from '../refundPdf.js'
 import crypto from 'crypto'
+import { moneyByMonth, owed, expectedRenewals } from '../moneySummary.js'
 
 const router = express.Router()
 
@@ -350,6 +351,47 @@ router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res)
     })
   } catch (error) {
     return invoiceFailed(res, error, 'create invoice')
+  }
+})
+
+// GET /api/invoices/admin/money (#1333) — the main admin's Money page: money
+// in (less refunds sent) by Chicago month, what's owed, and renewals expected
+// in the next 3 months. Test accounts (@test.com contacts) are left out.
+router.get('/admin/money', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (_req, res) => {
+  try {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })
+    const REAL = (alias) => `NOT EXISTS (SELECT 1 FROM schools xs WHERE ${alias}.entity_type = 'school' AND xs.id = ${alias}.entity_id AND xs.contact_email ILIKE '%@test.com')
+      AND NOT EXISTS (SELECT 1 FROM organizations xo WHERE ${alias}.entity_type = 'organization' AND xo.id = ${alias}.entity_id AND xo.contact_email ILIKE '%@test.com')`
+    const [{ rows: paid }, { rows: refunds }, { rows: open }, { rows: accounts }] = await Promise.all([
+      query(`SELECT to_char(i.paid_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS day, i.amount
+             FROM invoices i WHERE i.status = 'paid' AND i.paid_at >= now() - interval '13 months' AND ${REAL('i')}`),
+      query(`SELECT to_char(r.refunded_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS day, r.amount
+             FROM refund_requests r WHERE r.status = 'refunded' AND r.refunded_at >= now() - interval '13 months' AND ${REAL('r')}`),
+      query(`SELECT i.amount, to_char(i.due_date, 'YYYY-MM-DD') AS due_date FROM invoices i WHERE i.status = 'sent' AND ${REAL('i')}`),
+      query(`SELECT 'school' AS kind, s.id, s.name, to_char(s.payment_due_date, 'YYYY-MM-DD') AS due, s.price_amount, s.price_period,
+                    false AS per_school, 0 AS schools,
+                    EXISTS (SELECT 1 FROM invoices i WHERE i.entity_type = 'school' AND i.entity_id = s.id AND i.status = 'sent') AS invoiced
+             FROM schools s
+             WHERE s.payment_status = 'paid' AND s.payment_due_date IS NOT NULL AND s.plan IS DISTINCT FROM 'club'
+               AND s.organization_id IS NULL AND s.trial_ends_at IS NULL AND COALESCE(s.contact_email, '') NOT ILIKE '%@test.com'
+             UNION ALL
+             SELECT 'organization', o.id, o.name, to_char(o.payment_due_date, 'YYYY-MM-DD'), o.price_amount, o.price_period,
+                    COALESCE(o.price_per_school, false), (SELECT COUNT(*)::int FROM schools s WHERE s.organization_id = o.id),
+                    EXISTS (SELECT 1 FROM invoices i WHERE i.entity_type = 'organization' AND i.entity_id = o.id AND i.status = 'sent')
+             FROM organizations o
+             WHERE o.payment_status = 'paid' AND o.payment_due_date IS NOT NULL AND o.trial_ends_at IS NULL
+               AND COALESCE(o.contact_email, '') NOT ILIKE '%@test.com'`),
+    ])
+    return res.json({
+      today,
+      ...moneyByMonth(paid, refunds, today),
+      owed: owed(open, today),
+      renewals: expectedRenewals(accounts, today),
+      refundsToSend: (await query(`SELECT COUNT(*)::int AS n, COALESCE(SUM(amount), 0) AS total FROM refund_requests r WHERE r.status = 'confirmed' AND ${REAL('r')}`)).rows[0],
+    })
+  } catch (error) {
+    console.error('money page failed:', error)
+    return res.status(500).json({ error: 'Could not load the money page.' })
   }
 })
 
