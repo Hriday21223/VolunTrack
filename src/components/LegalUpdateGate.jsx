@@ -19,7 +19,7 @@ export default function LegalUpdateGate() {
   let token = null
   try { token = localStorage.getItem('voluntrack:auth_token') } catch { /* private mode */ }
   if (!user || !token || user.legalVersion === LEGAL_VERSION) return null
-  if (pathname === '/terms' || pathname === '/privacy') return null
+  if (pathname === '/terms' || pathname === '/privacy' || pathname === '/refunds') return null
   const firstTime = !user.legalVersion
   const isSchool = ['school', 'school_staff', 'org'].includes(user.role)
   const points = firstTime ? legalSummaryFor(user?.role) : LEGAL_CHANGES

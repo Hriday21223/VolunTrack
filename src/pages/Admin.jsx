@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import RefundCalculator from '@/components/RefundCalculator.jsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare, LifeBuoy, CalendarClock } from 'lucide-react'
 import CouponsDialog from '@/components/CouponsDialog.jsx'
@@ -4163,6 +4164,7 @@ export default function Admin() {
                         <button onClick={() => downloadInvoicePdf(ev)} className="btn-sm btn-ghost">
                           <Download className="w-3.5 h-3.5 mr-1" /> PDF
                         </button>
+                        {ev.invoice_status === 'paid' && ev.billing_period !== 'one_time' && <RefundCalculator invoice={ev} />}
                         {ev.invoice_status === 'sent' && (
                           <>
                             {ev.claimed_at && !ev.claim_rejected_at ? (

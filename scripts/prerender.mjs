@@ -45,6 +45,7 @@ const ROUTES = [
   '/status/incidents',
   '/status/system',
   '/terms',
+  '/refunds',
   '/privacy',
   // Search-facing guides (src/lib/guides.js): they only rank if crawlers get
   // the article as HTML.
