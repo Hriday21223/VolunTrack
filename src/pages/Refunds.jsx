@@ -40,7 +40,7 @@ export default function Refunds() {
           </Section>
 
           <Section title="How to cancel">
-            <p>The main account of a school or organization can cancel at any time by emailing {mail} from the account&apos;s contact email. Tell us the account&apos;s name or account ID. We reply to confirm the date we received the request; that date is used for the refund.</p>
+            <p>The main account of a school or organization can cancel at any time by emailing {mail} from the account&apos;s contact email. Tell us the account&apos;s name or account ID. We then email the account&apos;s contact the refund worked out under this policy and a link to confirm the cancellation; the date we received your request is used for the refund. Nothing changes until you confirm. Once you confirm, your account is locked, any unpaid invoices are cancelled, and we email you a copy of every invoice you&apos;ve paid and your refund statement.</p>
           </Section>
 
           <Section title="Cancelling part way through a period you paid for">
@@ -56,7 +56,7 @@ export default function Refunds() {
           </Section>
 
           <Section title="How and when you get it">
-            <p>Refunds go back the same way you paid: to the bank account a transfer came from, or to the card used. We send them within 30 days of confirming the cancellation. Your bank or card company may take a few extra days to show it.</p>
+            <p>Refunds go back the same way you paid: to the bank account a transfer came from, or to the card used. Please allow 24–48 hours after you confirm the cancellation for us to send it, and in every case we send it within 30 days. Your bank or card company may take a few extra days to show it.</p>
           </Section>
 
           <Section title="Mistakes and double payments">

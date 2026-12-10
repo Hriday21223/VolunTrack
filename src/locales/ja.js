@@ -4450,4 +4450,7 @@ export default {
   "Day you paid": "支払った日",
   "Time you paid": "支払った時刻",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "お支払いは銀行で保留中です。すべて閲覧できますが、入金が完了するまで変更はできません。",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "プランを解約されたため、アカウントはロックされています。返金がある場合は手続き中です。再開をご希望の場合はお問い合わせください。",
+  "{org} cancelled its plan, so its schools are paused.": "{org} がプランを解約したため、所属する学校は一時停止中です。",
+  "Plan cancelled": "プラン解約済み",
 }

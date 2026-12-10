@@ -4450,4 +4450,7 @@ export default {
   "Day you paid": "Dia em que você pagou",
   "Time you paid": "Hora em que você pagou",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "Seu pagamento está pendente no banco. Você pode ver tudo, mas as alterações ficam pausadas até ele ser compensado.",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Você cancelou seu plano, então sua conta está bloqueada. Se você tinha direito a reembolso, ele está a caminho. Para recomeçar, fale conosco.",
+  "{org} cancelled its plan, so its schools are paused.": "{org} cancelou o plano, então suas escolas estão pausadas.",
+  "Plan cancelled": "Plano cancelado",
 }

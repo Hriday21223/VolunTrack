@@ -4450,4 +4450,7 @@ export default {
   "Day you paid": "যেদিন পেমেন্ট করেছেন",
   "Time you paid": "যে সময়ে পেমেন্ট করেছেন",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "আপনার পেমেন্ট ব্যাংকে অপেক্ষমাণ। আপনি সব দেখতে পারবেন, তবে এটি সম্পন্ন না হওয়া পর্যন্ত পরিবর্তন বন্ধ থাকবে।",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "আপনি আপনার প্ল্যান বাতিল করেছেন, তাই আপনার অ্যাকাউন্ট লক করা হয়েছে। আপনার রিফান্ড পাওনা থাকলে তা পাঠানো হচ্ছে। আবার শুরু করতে আমাদের সাথে যোগাযোগ করুন।",
+  "{org} cancelled its plan, so its schools are paused.": "{org} তাদের প্ল্যান বাতিল করেছে, তাই তাদের স্কুলগুলো বিরতিতে আছে।",
+  "Plan cancelled": "প্ল্যান বাতিল হয়েছে",
 }

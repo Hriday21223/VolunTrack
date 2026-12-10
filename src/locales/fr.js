@@ -4450,4 +4450,7 @@ export default {
   "Day you paid": "Jour du paiement",
   "Time you paid": "Heure du paiement",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "Votre paiement est en attente à la banque. Vous pouvez tout consulter, mais les modifications sont en pause jusqu’à son encaissement.",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Vous avez annulé votre forfait, votre compte est donc verrouillé. Si un remboursement vous était dû, il est en route. Pour recommencer, contactez-nous.",
+  "{org} cancelled its plan, so its schools are paused.": "{org} a annulé son forfait, ses écoles sont donc en pause.",
+  "Plan cancelled": "Forfait annulé",
 }

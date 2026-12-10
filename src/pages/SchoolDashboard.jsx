@@ -666,6 +666,9 @@ export default function SchoolDashboard() {
             <p className="text-sm text-earth-500 dark:text-earth-400">
               {tr('Your school is part of {org}, which pays for its schools. Until its payment is verified, student uploads and school management are paused. Nothing is lost, and everything unlocks by itself as soon as it pays.', { org: user?.schoolOrgName || tr('your organization') })}
             </p>
+            {user?.schoolOrgLockReason === 'cancelled' && (
+              <p className="text-sm text-red-500 mt-2" data-testid="lock-reason">{tr('{org} cancelled its plan, so its schools are paused.', { org: user?.schoolOrgName || tr('Your organization') })}</p>
+            )}
             {user?.schoolOrgLockReason === 'pay_ahead_missed' && (
               <p className="text-sm text-red-500 mt-2" data-testid="lock-reason">{tr('{org} didn’t pay its pay-ahead invoices in time, so its schools are paused until it pays.', { org: user?.schoolOrgName || tr('Your organization') })}</p>
             )}
@@ -699,6 +702,9 @@ export default function SchoolDashboard() {
             )}
             {paymentStatus === 'rejected' && (
               <p className="text-sm text-red-500 mb-3">{schoolInfo?.paymentNotes || tr('Your confirmation could not be verified.')}{' '}{tr('Please double-check the number and resubmit.')}</p>
+            )}
+            {paymentStatus === 'unpaid' && user?.schoolLockReason === 'cancelled' && (
+              <p className="text-sm text-red-500 mb-3" data-testid="lock-reason">{tr('You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.')}</p>
             )}
             {paymentStatus === 'unpaid' && user?.schoolLockReason === 'pay_ahead_missed' && (
               <p className="text-sm text-red-500 mb-3" data-testid="lock-reason">
