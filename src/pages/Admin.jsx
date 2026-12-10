@@ -1578,6 +1578,8 @@ export default function Admin() {
     if (dueFilter && !entity.renewal_due) return false
     // ?claims=1 (#1318, from Today's *Payments to confirm*).
     if (claimsFilter && !(entity.claims_waiting > 0)) return false
+    // ?risk=1 (#1335, from Today's *Customers at risk*).
+    if (riskFilter && !entity.at_risk) return false
     const q = customerSearch.trim().toLowerCase()
     if (!q) return true
     return [entity.name, entity.contact_email, entity.account_code, entity.pin]
@@ -1712,11 +1714,12 @@ export default function Admin() {
   const linkedSearch = searchParams.get('q')
   const dueFilter = searchParams.get('due') === 'month'
   const claimsFilter = searchParams.get('claims') === '1'
-  const clearDueFilter = () => { const n = new URLSearchParams(searchParams); n.delete('due'); n.delete('claims'); setSearchParams(n, { replace: true }) }
+  const riskFilter = searchParams.get('risk') === '1'
+  const clearDueFilter = () => { const n = new URLSearchParams(searchParams); n.delete('due'); n.delete('claims'); n.delete('risk'); setSearchParams(n, { replace: true }) }
   const dueChip = (kind, list) => {
-    if (!dueFilter && !claimsFilter) return null
-    const n = list.filter((e) => (!dueFilter || e.renewal_due) && (!claimsFilter || e.claims_waiting > 0)).length
-    const what = claimsFilter ? 'Payments to confirm' : 'Renewals due this month'
+    if (!dueFilter && !claimsFilter && !riskFilter) return null
+    const n = list.filter((e) => (!dueFilter || e.renewal_due) && (!claimsFilter || e.claims_waiting > 0) && (!riskFilter || e.at_risk)).length
+    const what = riskFilter ? 'At risk (quiet 30+ days)' : claimsFilter ? 'Payments to confirm' : 'Renewals due this month'
     return (
       <div className="flex items-center gap-2 text-sm" data-testid="due-filter">
         <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">{what}: {n} {n === 1 ? kind.slice(0, -1) : kind}</span>
@@ -2138,6 +2141,11 @@ export default function Admin() {
                         }`}>
                           {s.payment_status === 'paid' ? (s.trial_ends_at ? `Free trial until ${new Date(s.trial_ends_at).toLocaleDateString()}` : 'Paid') : s.payment_status === 'pending' ? 'Pending review' : s.payment_status === 'rejected' ? 'Rejected' : 'Unpaid'}
                         </span>}
+                        {s.at_risk && (
+                          <button type="button" onClick={() => setCrmFor({ kind: 'school', id: s.id })} data-testid="risk-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-500/15 text-red-400 hover:bg-red-500/25" title={`No hours, sign-ins or new students for 30 days${s.last_active_at ? ` (last active ${new Date(s.last_active_at).toLocaleDateString()})` : ''}. Open their notes.`}>
+                            At risk
+                          </button>
+                        )}
                         {s.claims_waiting > 0 && (
                           <button type="button" onClick={() => openHistory('school', s)} data-testid="claims-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-500/20 text-amber-400 hover:bg-amber-500/30" title="They sent a bank confirmation number. Open Payment history to check it.">
                             Says paid ({s.claims_waiting})
@@ -2380,6 +2388,11 @@ export default function Admin() {
                         }`}>
                           {org.payment_status === 'paid' ? (org.trial_ends_at ? `Free trial until ${new Date(org.trial_ends_at).toLocaleDateString()}` : 'Paid') : 'Unpaid'}
                         </span>
+                        {org.at_risk && (
+                          <button type="button" onClick={() => setCrmFor({ kind: 'organization', id: org.id })} data-testid="risk-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-500/15 text-red-400 hover:bg-red-500/25" title={`No hours, sign-ins or new students for 30 days${org.last_active_at ? ` (last active ${new Date(org.last_active_at).toLocaleDateString()})` : ''}. Open their notes.`}>
+                            At risk
+                          </button>
+                        )}
                         {org.claims_waiting > 0 && (
                           <button type="button" onClick={() => openHistory('organization', org)} data-testid="claims-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-500/20 text-amber-400 hover:bg-amber-500/30" title="They sent a bank confirmation number. Open Payment history to check it.">
                             Says paid ({org.claims_waiting})

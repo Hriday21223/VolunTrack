@@ -7,6 +7,7 @@ import { adminAccess } from '../adminPermissions.js'
 import { attentionFor } from './helpDesk.js'
 import { requireMainAdmin } from './adminTeam.js'
 import { renewalDueSql } from '../renewalsDue.js'
+import { atRiskSql, lastActiveSql, QUIET_DAYS } from '../atRisk.js'
 import { chicagoMonth, goalsForMonth, readGoalTargets, saveGoals } from '../adminGoals.js'
 
 // Admin → Today (#1265): the first page of the admin panel, one row of numbers
@@ -29,7 +30,7 @@ router.get('/', ...admin, async (req, res) => {
   try {
     const { permissions, isMain } = await adminAccess(me)
     const has = (a) => permissions.includes(a)
-    const [att, users, money, renewals, inc, meetings, goals] = await Promise.all([
+    const [att, users, money, renewals, inc, meetings, goals, atRisk] = await Promise.all([
       attentionFor(me),
       has('users') ? query(
         `SELECT (SELECT COUNT(*)::int FROM users u WHERE (u.created_at AT TIME ZONE 'America/Chicago')::date = ${TODAY} AND ${REAL_USER}) AS signups_today,
@@ -59,6 +60,13 @@ router.get('/', ...admin, async (req, res) => {
         [me],
       ).then((r) => r.rows),
       goalsForMonth(),
+      // Paying customers gone quiet for 30 days (#1335).
+      has('schools') ? query(
+        `SELECT 'school' AS kind, s.id, s.name, ${lastActiveSql('s', 'school')} AS last_active_at FROM schools s WHERE ${atRiskSql('s', 'school')}
+         UNION ALL
+         SELECT 'organization', o.id, o.name, ${lastActiveSql('o', 'organization')} FROM organizations o WHERE ${atRiskSql('o', 'organization')}
+         ORDER BY last_active_at ASC NULLS FIRST LIMIT 50`,
+      ).then((r) => r.rows) : null,
     ])
     const cards = []
     if (users) {
@@ -81,12 +89,18 @@ router.get('/', ...admin, async (req, res) => {
     }
     // Marked pending at the bank (#1320): accounts work meanwhile.
     if (renewals?.pending_bank) cards.push({ key: 'pendingBank', label: 'Pending at the bank', value: renewals.pending_bank, to: '/admin/organizations?claims=1', detail: 'Accounts work until you decide' })
+    if (atRisk) {
+      const schoolsN = atRisk.filter((r) => r.kind === 'school').length
+      cards.push({ key: 'atRisk', label: 'Customers at risk', value: atRisk.length, to: schoolsN || !atRisk.length ? '/admin/schools?risk=1' : '/admin/organizations?risk=1', detail: atRisk.length ? `Quiet for ${QUIET_DAYS}+ days` : null, alert: atRisk.length > 0 })
+    }
     if (inc) cards.push({ key: 'incidents', label: 'Open incidents', value: inc.n, to: '/admin/incidents', alert: inc.n > 0 })
     if (isMain && att.approvals) cards.push({ key: 'approvals', label: 'Waiting for your OK', value: att.approvals, to: '/admin/today', alert: true })
     return res.json({
       cards,
       meetings: meetings.map((m) => ({ id: m.id, title: m.title, kind: m.kind, withName: m.with_name, startsAt: m.starts_at, endsAt: m.ends_at, link: m.link, mine: m.mine })),
       goals,
+      atRisk: atRisk ? atRisk.map((r) => ({ kind: r.kind, id: r.id, name: r.name, lastActiveAt: r.last_active_at })) : null,
+      quietDays: QUIET_DAYS,
       isMain: isMain === true,
     })
   } catch (error) {
