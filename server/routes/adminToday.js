@@ -44,7 +44,9 @@ router.get('/', ...admin, async (req, res) => {
       // Renewals due by the end of this month (#1316).
       has('schools') ? query(
         `SELECT (SELECT COUNT(*)::int FROM schools s WHERE ${renewalDueSql('s', 'school')}) AS schools,
-                (SELECT COUNT(*)::int FROM organizations o WHERE ${renewalDueSql('o', 'organization')}) AS orgs`,
+                (SELECT COUNT(*)::int FROM organizations o WHERE ${renewalDueSql('o', 'organization')}) AS orgs,
+                (SELECT COUNT(*)::int FROM invoices WHERE entity_type = 'school' AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL) AS claims_schools,
+                (SELECT COUNT(*)::int FROM invoices WHERE entity_type = 'organization' AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL) AS claims_orgs`,
       ).then((r) => r.rows[0]) : null,
       has('incidents') ? query(`SELECT COUNT(*)::int AS n FROM incidents WHERE status <> 'resolved'`).then((r) => r.rows[0]) : null,
       query(
@@ -70,6 +72,11 @@ router.get('/', ...admin, async (req, res) => {
       const n = renewals.schools + renewals.orgs
       const parts = [renewals.schools && `${renewals.schools} school${renewals.schools === 1 ? '' : 's'}`, renewals.orgs && `${renewals.orgs} organization${renewals.orgs === 1 ? '' : 's'}`].filter(Boolean)
       cards.push({ key: 'renewals', label: 'Renewals due this month', value: n, to: renewals.schools || !renewals.orgs ? '/admin/schools?due=month' : '/admin/organizations?due=month', detail: n ? parts.join(' · ') : null, alert: n > 0 })
+    }
+    // Customers who said they paid (#1318), waiting for "Yes, it's paid".
+    if (renewals) {
+      const n = renewals.claims_schools + renewals.claims_orgs
+      cards.push({ key: 'claims', label: 'Payments to confirm', value: n, to: renewals.claims_schools || !renewals.claims_orgs ? '/admin/schools?claims=1' : '/admin/organizations?claims=1', detail: n ? 'They say they’ve paid' : null, alert: n > 0 })
     }
     if (inc) cards.push({ key: 'incidents', label: 'Open incidents', value: inc.n, to: '/admin/incidents', alert: inc.n > 0 })
     if (isMain && att.approvals) cards.push({ key: 'approvals', label: 'Waiting for your OK', value: att.approvals, to: '/admin/today', alert: true })

@@ -427,7 +427,8 @@ router.get('/admin/:entityType/:entityId/history', limiter, requireDb, requireAu
               i.id AS invoice_id, i.invoice_number, i.status AS invoice_status, i.due_date, i.description, i.billing_period,
               i.subtotal, i.discount_percent, i.discount_label, i.discount_code, i.referral_id, i.po_number, i.charges, i.paid_at,
               i.claim_ref, i.claimed_at, i.claim_batch, i.claim_rejected_at, i.claim_reject_note,
-              (SELECT string_agg(o.invoice_number, ', ' ORDER BY o.invoice_number) FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id) AS claim_with
+              (SELECT string_agg(o.invoice_number, ', ' ORDER BY o.invoice_number) FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id) AS claim_with,
+              (SELECT COUNT(*)::int FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id AND o.status = 'sent' AND o.claimed_at IS NOT NULL AND o.claim_rejected_at IS NULL) AS claim_waiting_with
        FROM payment_events e
        LEFT JOIN invoices i ON i.id = e.invoice_id
        WHERE e.entity_type = $1 AND e.entity_id = $2
@@ -688,6 +689,54 @@ router.post('/admin/:id/reject-claim', limiter, requireDb, requireAuth('admin'),
     return res.json({ ok: true })
   } catch (error) {
     console.error('reject invoice claim failed:', error)
+    return res.status(500).json({ error: 'Could not update the invoice.' })
+  }
+})
+
+// POST /api/invoices/admin/:id/confirm-claim — "Yes, it's paid": the admin
+// found the payment for the confirmation number the customer sent. Marks the
+// invoice paid (markInvoicePaid, the same as Mark paid, so it unlocks the
+// account and moves a pay-ahead period's due date) and, when it was one
+// payment for several (claim_batch), every other waiting invoice in it too.
+// The contact gets one email listing them (logged for @test.com).
+router.post('/admin/:id/confirm-claim', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows: [inv] } = await query(
+      `SELECT id, claim_batch FROM invoices WHERE id = $1 AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL`,
+      [req.params.id],
+    )
+    if (!inv) return res.status(409).json({ error: 'That invoice has no confirmation number waiting.' })
+    const ids = inv.claim_batch
+      ? (await query(
+          `SELECT id FROM invoices WHERE claim_batch = $1 AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL ORDER BY invoice_number`,
+          [inv.claim_batch],
+        )).rows.map((r) => r.id)
+      : [inv.id]
+    const paid = []
+    for (const id of ids) {
+      const done = await markInvoicePaid(id)
+      if (done) paid.push(done)
+    }
+    if (paid.length === 0) return res.status(409).json({ error: 'This invoice has already been resolved.' })
+    const first = paid[0]
+    const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${ENTITY_TABLES[first.entity_type]} WHERE id = $1`, [first.entity_id])
+    if (ent?.contact_email) {
+      const numbers = paid.map((i) => i.invoice_number)
+      const subject = numbers.length === 1 ? `Payment received for invoice ${numbers[0]}` : `Payment received for ${numbers.length} invoices`
+      if (/@test\.com$/i.test(ent.contact_email)) {
+        console.log(`[invoice claim] confirmed ${numbers.join(', ')} -> ${ent.contact_email} (test address, not emailed)`)
+      } else {
+        const total = paid.reduce((sum, i) => sum + Number(i.amount || 0), 0)
+        sendEmail({
+          to: ent.contact_email,
+          subject,
+          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We found your payment (confirmation number <strong>${escapeHtml(first.claim_ref || '')}</strong>) and marked ${numbers.length === 1 ? 'invoice' : 'these invoices'} <strong>${numbers.map(escapeHtml).join(', ')}</strong> paid${numbers.length > 1 ? ` ($${total.toFixed(2)} in all)` : ''}. Thank you!</p><p>The paid copy is on your dashboard.</p>${emailFooterHtml()}`,
+        }).catch(() => {})
+      }
+    }
+    return res.json({ ok: true, paid: paid.map((i) => i.invoice_number) })
+  } catch (error) {
+    console.error('confirm invoice claim failed:', error)
     return res.status(500).json({ error: 'Could not update the invoice.' })
   }
 })
