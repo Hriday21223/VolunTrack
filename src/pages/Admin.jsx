@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import BankStatementMatcher from '@/components/BankStatementMatcher.jsx'
 import RefundCalculator from '@/components/RefundCalculator.jsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare, LifeBuoy, CalendarClock } from 'lucide-react'
@@ -2070,6 +2071,7 @@ export default function Admin() {
                 <Download className="w-3.5 h-3.5 mr-1" /> Invoices CSV
               </button>
               <PayAheadDiscountButton />
+              <BankStatementMatcher onPaid={() => { loadSchools(); loadOrganizations() }} />
               <button onClick={() => { setNotifySchoolId(null); setShowNotifyModal(true) }} className="btn-sm btn-ghost">
                 <Bell className="w-3.5 h-3.5 mr-1" /> Notify all schools
               </button>
