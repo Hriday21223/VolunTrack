@@ -142,6 +142,31 @@ function roomWhere(room, params) {
   return `m.group_id IS NULL AND ((m.sender_id = $1 AND m.recipient_id = $${p}) OR (m.sender_id = $${p} AND m.recipient_id = $1))`
 }
 
+// Read receipts: when each other person in the room last had it open (their
+// admin_chat_reads row, keyed by the room as they see it — in a private chat
+// that's my id). A message of mine is seen by whoever read at or after it.
+async function roomReads(room, me) {
+  let rows
+  if (room.kind === 'dm') {
+    ({ rows } = await query(
+      `SELECT u.id, u.name, u.email, r.last_read_at FROM users u
+         LEFT JOIN admin_chat_reads r ON r.user_id = u.id AND r.room = $2
+        WHERE u.id = $1`, [room.peer, me]))
+  } else if (room.kind === 'group') {
+    ({ rows } = await query(
+      `SELECT u.id, u.name, u.email, r.last_read_at FROM admin_chat_group_members gm
+         JOIN users u ON u.id = gm.user_id
+         LEFT JOIN admin_chat_reads r ON r.user_id = u.id AND r.room = $2
+        WHERE gm.group_id = $1 AND u.id <> $3 ORDER BY u.name`, [room.groupId, room.key, me]))
+  } else {
+    ({ rows } = await query(
+      `SELECT u.id, u.name, u.email, r.last_read_at FROM users u
+         LEFT JOIN admin_chat_reads r ON r.user_id = u.id AND r.room = 'team'
+        WHERE u.role = 'admin' AND u.id <> $1 ORDER BY u.name`, [me]))
+  }
+  return rows.map((r) => ({ userId: r.id, name: r.name || r.email, readAt: r.last_read_at || null }))
+}
+
 export const QUOTE_CHARS = 140
 
 const shape = (row, me) => ({
@@ -328,7 +353,7 @@ router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, re
       `SELECT MAX(m.updated_at) AS at FROM admin_chat_messages m WHERE ${cursorWhere}`,
       cursorParams,
     )
-    return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null })
+    return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, reads: await roomReads(room, me) })
   } catch (error) {
     console.error('admin chat messages failed:', error)
     return res.status(500).json({ error: 'Could not load the messages.' })

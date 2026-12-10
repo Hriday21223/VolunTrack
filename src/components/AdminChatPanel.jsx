@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check, Reply, Smile } from 'lucide-react'
+import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
+import { seenBy, receiptLine, receiptTitle } from '@/lib/chatReceipts.js'
 
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '✅', '👀']
@@ -158,6 +159,8 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const [room, setRoom] = useState(() => linkedRoom || 'team')
   useEffect(() => { if (linkedRoom) setRoom(linkedRoom) }, [linkedRoom])
   const [messages, setMessages] = useState([])
+  // Read receipts: when each other person in the room last had it open.
+  const [reads, setReads] = useState([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -202,6 +205,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
   useEffect(() => {
     let cancelled = false
     setMessages([])
+    setReads([])
     setEditing(null)
     setReplyTo(null)
     setPicker(null)
@@ -211,6 +215,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
       .then((d) => {
         if (cancelled) return
         setMessages(d.messages)
+        setReads(d.reads || [])
         cursor.current = d.cursor
         setError('')
         markRead(room)
@@ -234,6 +239,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         const d = await call(`/messages?room=${encodeURIComponent(r)}${after}`)
         if (roomRef.current !== r) return
         if (d.cursor) cursor.current = d.cursor
+        if (d.reads) setReads(d.reads)
         if (d.messages.length) {
           setMessages((prev) => mergeMessages(prev, d.messages))
           markRead(r)
@@ -358,6 +364,8 @@ export default function AdminChatPanel({ onUnreadChange }) {
       ? `Members: ${(current.members || []).join(', ')}`
       : dmPresence ? `${lastSeenText(dmPresence)} · Only the two of you see this chat.` : 'Only the two of you see this chat.'
   const people = data?.people || []
+  const roomKind = current?.kind || (room === 'team' ? 'team' : 'dm')
+  const lastMineId = [...messages].reverse().find((m) => m.mine && !m.deleted)?.id
   const roleOf = Object.fromEntries(people.map((p) => [p.id, p.role]))
   const mentionNames = (data?.admins || []).map((a) => a.name).concat(people.map((p) => p.name))
   // Who @ could name in this room: everyone in All admins and groups, the other person in a private chat.
@@ -453,7 +461,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3" aria-live="polite">
           {messages.length === 0 && <p className="text-sm text-earth-500 text-center mt-8">No messages yet. Say hi.</p>}
           {messages.map((m) => (
-            <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
+            <div key={m.id} className={`flex flex-col ${m.mine ? 'items-end' : 'items-start'}`}>
               <div id={`msg-${m.id}`} data-testid="chat-message" className={`max-w-[80%] rounded-2xl px-3 py-2 transition-shadow ${m.mine ? 'bg-brand-600 text-white' : 'bg-earth-100 dark:bg-earth-800'}`}>
                 {!m.mine && <div className="text-xs font-semibold mb-0.5">{m.senderName}{roleOf[m.senderId] && <span className="font-normal opacity-70" data-testid="sender-role"> · {roleOf[m.senderId]}</span>}</div>}
                 {m.replyTo && (
@@ -507,6 +515,17 @@ export default function AdminChatPanel({ onUnreadChange }) {
                 )}
                 <div className={`flex items-center gap-2 mt-1 text-[0.6875rem] ${m.mine ? 'text-white/75' : 'text-earth-500'}`}>
                   <span>{timeLabel(m.createdAt)}{m.edited ? ' · edited' : ''}</span>
+                  {m.mine && !m.deleted && reads.length > 0 && (() => {
+                    const { seen, all } = seenBy(m.createdAt, reads)
+                    const title = receiptTitle(m.createdAt, reads, roomKind)
+                    const Tick = seen.length ? CheckCheck : Check
+                    return (
+                      <span title={title} aria-label={title} data-testid="chat-receipt" data-seen={all ? 'all' : seen.length ? 'some' : 'none'}
+                        className={all ? 'text-sky-200' : ''}>
+                        <Tick className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
+                    )
+                  })()}
                   {editing?.id !== m.id && (
                     <>
                       <button type="button" onClick={() => { setReplyTo({ id: m.id, senderName: m.mine ? 'You' : m.senderName, body: m.body }); document.getElementById('admin-chat-input')?.focus() }}
@@ -533,6 +552,11 @@ export default function AdminChatPanel({ onUnreadChange }) {
                   )}
                 </div>
               </div>
+              {m.id === lastMineId && reads.length > 0 && (
+                <p className="text-[0.6875rem] text-earth-500 mt-0.5 mr-1" data-testid="chat-receipt-line" title={receiptTitle(m.createdAt, reads, roomKind)}>
+                  {receiptLine(m.createdAt, reads, roomKind)}
+                </p>
+              )}
             </div>
           ))}
         </div>
