@@ -14,13 +14,59 @@
 // caseloads and proof links. People are asked to agree again.
 // 2026-12-10: the refund policy (#1325, /refunds): prorated refunds, pay-ahead
 // periods in full, sign-up fee never, the confirm-by-email cancel flow.
-export const LEGAL_VERSION = '2026-12-10'
+// Since 2026-12-10 (#1343) each kind of account has its own full Terms and
+// Privacy (the pages filtered with ?for=) and its own version: bump only the
+// accounts a change applies to, and give them their own LEGAL_CHANGES_FOR.
+// LEGAL_VERSION is the newest of them, for admins and unknown roles.
+export const LEGAL_AUDIENCES = ['student', 'parent', 'organizer', 'school', 'org']
 
-export const LEGAL_CHANGES = [
+export const LEGAL_VERSIONS = {
+  student: '2026-12-10',
+  parent: '2026-12-10',
+  organizer: '2026-12-10',
+  school: '2026-12-10',
+  org: '2026-12-10',
+}
+
+export const LEGAL_VERSION = Object.values(LEGAL_VERSIONS).sort().pop()
+
+/** Which version of the pages a role reads ('volunteer' is a Volunteer Task Maker). */
+export function legalAudienceFor(role) {
+  if (role === 'student') return 'student'
+  if (role === 'parent') return 'parent'
+  if (role === 'volunteer') return 'organizer'
+  if (role === 'school' || role === 'school_staff') return 'school'
+  if (role === 'org') return 'org'
+  return null
+}
+
+export function legalVersionFor(role) {
+  const a = legalAudienceFor(role)
+  return a ? LEGAL_VERSIONS[a] : LEGAL_VERSION
+}
+
+const OWN_VERSION = "The Terms of Service and Privacy Policy now open at the version for your kind of account, with only the parts that apply to you. The full text for everyone is one tap away."
+const REFUND_CHANGES = [
   "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.",
   "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.",
   "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.",
 ]
+
+export const LEGAL_CHANGES_FOR = {
+  student: [OWN_VERSION],
+  parent: [OWN_VERSION],
+  organizer: [OWN_VERSION],
+  school: [...REFUND_CHANGES, OWN_VERSION],
+  org: [...REFUND_CHANGES, OWN_VERSION],
+}
+
+// Everything that changed in the newest version, for admins and unknown roles.
+export const LEGAL_CHANGES = [...REFUND_CHANGES, OWN_VERSION]
+
+export function legalChangesFor(role) {
+  const a = legalAudienceFor(role)
+  return a ? LEGAL_CHANGES_FOR[a] : LEGAL_CHANGES
+}
 
 // "The short version" shown above the "I agree" box at sign-up (#689), so the
 // key points are read without opening the full pages. Keep each true to the

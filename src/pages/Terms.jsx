@@ -1,4 +1,7 @@
 import { useEffect } from 'react'
+import { LegalAudienceContext, useLegalAudience } from '@/lib/legalAudience.js'
+import { AudiencePicker, P, ForWho } from '@/components/LegalAudience.jsx'
+import { LEGAL_VERSIONS } from '@/lib/legal.js'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import Card from '@/components/Card.jsx'
@@ -15,19 +18,22 @@ export default function Terms() {
   })
 
   useEffect(() => { window.scrollTo(0, 0) }, [])
+  const [audience, setAudience] = useLegalAudience()
 
   return (
     <div className="min-h-screen page-shell">
       <PublicHeader>
-        <Link to="/privacy" className="btn-ghost hidden sm:inline-flex">Privacy</Link>
+        <Link to={`/privacy${audience === 'all' ? '' : `?for=${audience}`}`} className="btn-ghost hidden sm:inline-flex">Privacy</Link>
         <Link to="/login" className="btn-ghost"><ArrowLeft className="w-4 h-4" /> Back to sign in</Link>
       </PublicHeader>
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 pb-20">
         <h1 className="text-3xl md:text-4xl font-bold text-center">Terms of Service</h1>
-        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: December 10, 2026</p>
+        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: {lastUpdated(audience)}</p>
+        <AudiencePicker audience={audience} setAudience={setAudience} page="Terms of Service" />
 
-        <Card className="mt-10 space-y-6 text-sm text-earth-700 dark:text-earth-200">
+        <LegalAudienceContext.Provider value={audience}>
+        <Card className="mt-8 space-y-6 text-sm text-earth-700 dark:text-earth-200">
           <Section title="Acceptance of Terms">
             <p>By creating an account or using VolunTrack, you agree to these Terms of Service and our{' '}
               <Link to="/privacy" className="text-brand-700 dark:text-brand-300 hover:underline font-medium">Privacy Policy</Link>. If you do not agree, please do not use the app.
@@ -46,20 +52,20 @@ export default function Terms() {
             <p>Volunteer hours, activities, and proof you submit must be truthful and your own. Schools and organizations reviewing submitted hours rely on this accuracy for verification decisions. A signature on an entry must be drawn by the person it belongs to: never sign for a supervisor, task organizer, or anyone else. Supervisors and organizers who sign are confirming that the work happened as described. The same goes for a parent who confirms a child&apos;s hours and a partner organization that signs off hours from a link: confirm only what you know happened. Checking in or out for someone else, or sharing a check-in or check-out PIN, is not allowed. Submitting false or misleading logs, or signatures, may result in account suspension.</p>
           </Section>
 
-          <Section title="School and Organization Accounts">
+          <Section title="School and Organization Accounts" who="S P C O">
             <p>Schools and organizations may access student-submitted logs, proof uploads, and hour totals for the purpose of review and verification. Parents may link to a student account, in read-only form, with the student's consent via a link code.</p>
-            <p className="mt-2">A school may limit what each of its co-admins can see, for example to the students a counselor looks after, by last name or grade. A co-admin may narrow their own view the same way, but never widen it.</p>
-            <p className="mt-2">A school or organization may set its own rules for how its students log hours — for example, required fields, signatures or its own forms, or allowed sign-in methods — and may connect its own file storage, in which case files uploaded there are held and governed by that school. A student can move to another school; their record transfers only once the receiving school accepts.</p>
-            <p className="mt-2">An organization may send a partner on its partner list a link to confirm students&apos; hours logged at that partner. It must send links only to the partner&apos;s real contact, and the partner may use the link only to confirm or send back those hours. A school may limit a co-admin to the students in the clubs they advise.</p>
+            <P who="S C">A school may limit what each of its co-admins can see, for example to the students a counselor looks after, by last name or grade. A co-admin may narrow their own view the same way, but never widen it.</P>
+            <P who="S C O">A school or organization may set its own rules for how its students log hours — for example, required fields, signatures or its own forms, or allowed sign-in methods — and may connect its own file storage, in which case files uploaded there are held and governed by that school. A student can move to another school; their record transfers only once the receiving school accepts.</P>
+            <P who="S O">An organization may send a partner on its partner list a link to confirm students&apos; hours logged at that partner. It must send links only to the partner&apos;s real contact, and the partner may use the link only to confirm or send back those hours. A school may limit a co-admin to the students in the clubs they advise.</P>
           </Section>
 
-          <Section title="Fees and Payment">
+          <Section title="Fees and Payment" who="C O">
             <p>Student, volunteer, and parent accounts are free. A free club, for one club or class with an adviser, one co-adviser and up to 50 students, is also free and is never billed. Whole-school and organization accounts are paid: we send an invoice by email showing the amount, the billing period, and the due date, along with how to pay, and the same invoice is on the account&apos;s dashboard, marked as not paid yet until we record the payment. An invoice may list fees, such as a sign-up fee, and taxes where they apply, each on its own line.</p>
             <p className="mt-2">Until a paid school&apos;s payment is verified, its students&apos; submissions and its management tools may be paused. An organization pays for the schools that belong to it, which may be priced per school. Until the organization&apos;s payment is verified, every school in it, including a free club, may be paused the same way. A free club that doesn&apos;t belong to an organization is never paused for payment.</p>
             <p className="mt-2">We may offer discounts, such as a promotional code, a referral credit for recommending VolunTrack to another school, or a coupon we give to a particular school or organization. An offer applies only on the terms stated when it is made, may be limited in number or time, and cannot be combined with another offer on the same invoice, transferred, or exchanged for cash. A coupon made for one account works only for that account, once, and before any expiry date it carries. The price and any discount on an invoice are fixed once that invoice is sent. Questions about an invoice go to the contact email address below.</p>
           </Section>
 
-          <Section title="Cancellation and Refunds">
+          <Section title="Cancellation and Refunds" who="C O">
             <p>A school or organization can cancel its paid account at any time by emailing us at the address below. For a period you&apos;ve paid for and already started, we refund the months not used: what you paid for the period, divided by its number of months, times the months left. The month in which we receive your request counts as used, and your account keeps working until the end of it. A period you paid ahead for that hasn&apos;t started yet is refunded in full.</p>
             <p className="mt-2">Refunds are worked out from the amount you actually paid, after any discount. The sign-up fee, and any other one-time fee, is not refundable. They are sent back the same way you paid, normally within 24–48 hours of your confirming the cancellation and always within 30 days. Nothing is owed for a period you haven&apos;t paid for yet. Students, volunteers and parents keep their own free accounts and the hours in them whatever a school decides. The full details are in our{' '}
               <Link to="/refunds" className="text-brand-700 dark:text-brand-300 hover:underline font-medium">Refund Policy</Link>.
@@ -75,12 +81,12 @@ export default function Terms() {
             <p className="mt-2">Volunteer tasks are seen by students, many of them minors. A task must be a real volunteer opportunity, described honestly, and safe and appropriate for young people. Anyone can report a task or block its organizer; we review reports within 24 hours and may remove a task or stop an organizer from posting.</p>
           </Section>
 
-          <Section title="Posting Volunteer Tasks">
+          <Section title="Posting Volunteer Tasks" who="V C O">
             <p>If you post a task, you are its organizer and are responsible for it: the task must happen as described, and the details you give must be accurate and kept up to date — including the date, place or whether it&apos;s online, any minimum age, wheelchair access and accessibility notes, whether guests may come, the meeting point and the day-of contact. Volunteers and their parents rely on these to decide whether to take part. VolunTrack does not organize, supervise or inspect tasks; keeping volunteers safe on the day is the organizer&apos;s job.</p>
             <p className="mt-2">You may add up to three co-hosts. Add only people you trust to help run the task: they can see its volunteers&apos; names, contact details and attendance and can sign off hours, and you remain responsible for the task. Check-in and check-out PINs and codes are for volunteers who are actually there: show or say them only at the event, and sign hours from check-outs only when you believe they&apos;re right. A day-of contact must be someone who has agreed to be listed. A cover photo must be one you have the right to use, and must not show volunteers — especially children — in a way that identifies them without their permission. Answers to questions, messages and thank-you notes you send must be appropriate for young people.</p>
           </Section>
 
-          <Section title="Taking Part in Volunteer Tasks">
+          <Section title="Taking Part in Volunteer Tasks" who="S V">
             <p>When you sign up for a task, give truthful answers: if it has a minimum age, confirm only if you meet it. If you bring guests, you are responsible for them — they must meet the task&apos;s age requirement and follow the organizer&apos;s instructions, and their hours are not recorded in VolunTrack. If you can&apos;t make it, cancel or tell the organizer through the app so your spot can go to someone else. Ratings and questions must be honest and respectful, and invite only people you know. Taking part in a task is your own decision (or, for a minor, your parent or guardian&apos;s), made with the information the organizer provides.</p>
           </Section>
 
@@ -115,6 +121,7 @@ export default function Terms() {
             </p>
           </Section>
         </Card>
+        </LegalAudienceContext.Provider>
       </main>
 
       <Footer />
@@ -122,11 +129,19 @@ export default function Terms() {
   )
 }
 
-function Section({ title, children }) {
+function Section({ title, who, children }) {
   return (
-    <div>
-      <h2 className="font-display font-semibold text-base mb-1.5">{title}</h2>
-      {children}
-    </div>
+    <ForWho who={who}>
+      <div>
+        <h2 className="font-display font-semibold text-base mb-1.5">{title}</h2>
+        {children}
+      </div>
+    </ForWho>
   )
+}
+
+// Each kind of account has its own version date (#1343); the full text shows the newest.
+function lastUpdated(audience) {
+  const v = audience === 'all' ? Object.values(LEGAL_VERSIONS).sort().pop() : LEGAL_VERSIONS[audience]
+  return new Date(`${v}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
 }

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ScrollText } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { tr } from '@/lib/i18n.js'
-import { LEGAL_VERSION, LEGAL_CHANGES, legalSummaryFor } from '@/lib/legal.js'
+import { legalVersionFor, legalChangesFor, legalSummaryFor, legalAudienceFor } from '@/lib/legal.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -18,11 +18,13 @@ export default function LegalUpdateGate() {
   const [error, setError] = useState('')
   let token = null
   try { token = localStorage.getItem('voluntrack:auth_token') } catch { /* private mode */ }
-  if (!user || !token || user.legalVersion === LEGAL_VERSION) return null
+  const version = legalVersionFor(user?.role)
+  if (!user || !token || user.legalVersion === version) return null
   if (pathname === '/terms' || pathname === '/privacy' || pathname === '/refunds') return null
   const firstTime = !user.legalVersion
   const isSchool = ['school', 'school_staff', 'org'].includes(user.role)
-  const points = firstTime ? legalSummaryFor(user?.role) : LEGAL_CHANGES
+  const points = firstTime ? legalSummaryFor(user?.role) : legalChangesFor(user?.role)
+  const forQs = legalAudienceFor(user?.role) ? `?for=${legalAudienceFor(user?.role)}` : ''
 
   const accept = async () => {
     setBusy(true)
@@ -31,7 +33,7 @@ export default function LegalUpdateGate() {
       const res = await fetch(`${apiUrl}/auth/me/legal`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ version: LEGAL_VERSION }),
+        body: JSON.stringify({ version }),
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || tr('Could not save that. Please try again.'))
@@ -56,9 +58,9 @@ export default function LegalUpdateGate() {
         </ul>
         <p className="mt-3 text-sm">
           {tr('Read the full')}{' '}
-          <Link to="/terms" target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Terms of Service')}</Link>
+          <Link to={`/terms${forQs}`} target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Terms of Service')}</Link>
           {' '}{tr('and')}{' '}
-          <Link to="/privacy" target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Privacy Policy')}</Link>.
+          <Link to={`/privacy${forQs}`} target="_blank" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Privacy Policy')}</Link>.
         </p>
         <label className="mt-4 flex items-start gap-2 text-sm cursor-pointer">
           <input type="checkbox" className="mt-0.5 w-4 h-4" checked={agree} onChange={(e) => setAgree(e.target.checked)} />

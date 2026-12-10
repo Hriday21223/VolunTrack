@@ -28,7 +28,7 @@ import { claimCode, releaseCode, markCodeUser, CODE_REQUIRED_MESSAGE, CODE_REJEC
 import { startTrial, trialDaysOfRegistrationCode } from '../trials.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse } from '../eventCodes.js'
 
-import { LEGAL_VERSION } from '../legal.js'
+import { legalVersionFor } from '../legal.js'
 import { noteSignIn } from '../signInAlerts.js'
 import { requireOwnerOk } from '../approvals.js'
 const router = express.Router()
@@ -103,7 +103,7 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
       `INSERT INTO users (id, role, name, email, password_hash, organization_id, signup_platform, legal_version, legal_accepted_at)
        VALUES ($1, 'org', $2, $3, $4, $5, $6, $7, now())
        RETURNING *`,
-      [userId, name, email, hash, orgId, signupPlatform(req), LEGAL_VERSION],
+      [userId, name, email, hash, orgId, signupPlatform(req), legalVersionFor('org')],
     )
     await markCodeUser(claimedCodeId, userId)
     await startTrial('organization', orgId, await trialDaysOfRegistrationCode(claimedCodeId))

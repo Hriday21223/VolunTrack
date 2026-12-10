@@ -66,7 +66,7 @@ function taskMinStay(v) {
 import { clubScope, inScope, OUT_OF_SCOPE, readGrades } from '../clubScope.js'
 import { readRanges } from '../nameRange.js'
 import { normalizePolicy } from '../requirements.js'
-import { LEGAL_VERSION } from '../legal.js'
+import { legalVersionFor } from '../legal.js'
 import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode, SIGNUP_CODE_TTL_MINUTES } from '../signupCodes.js'
 import { publicFetch } from '../publicHost.js'
 import { noteSignIn } from '../signInAlerts.js'
@@ -316,7 +316,7 @@ async function registerSchool(req, res, { club }) {
       `INSERT INTO users (id, role, name, email, password_hash, school_id, signup_platform, legal_version, legal_accepted_at)
        VALUES ($1, 'school', $2, $3, $4, $5, $6, $7, now())
        RETURNING *`,
-      [userId, name, email, hash, schoolId, signupPlatform(req), LEGAL_VERSION],
+      [userId, name, email, hash, schoolId, signupPlatform(req), legalVersionFor('school')],
     )
     await markCodeUser(claimedCodeId, userId)
     await startTrial('school', schoolId, await trialDaysOfRegistrationCode(claimedCodeId))
