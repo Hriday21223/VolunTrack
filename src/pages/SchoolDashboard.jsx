@@ -44,6 +44,7 @@ import PaymentDetails from '@/components/PaymentDetails.jsx'
 import { schoolLock } from '@/lib/schoolLock.js'
 import CouponCard from '@/components/CouponCard.jsx'
 import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
+import { PaidClaimLine, PayTogetherCard } from '@/components/InvoicePaidClaim.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
 import { fmtDate } from '@/utils/date.js'
 import InviteClassCard from '@/components/InviteClassCard.jsx'
@@ -287,12 +288,13 @@ export default function SchoolDashboard() {
   const [addingStaff, setAddingStaff] = useState(false)
   const [staffErr, setStaffErr] = useState('')
   const [invoices, setInvoices] = useState([])
+  const [payTogether, setPayTogether] = useState(false) // #1312
   // Coming back to the tab re-reads the invoices, so one VolunTrack has marked
   // paid in the meantime shows Paid (#970).
   const reloadInvoices = useCallback(async () => {
     try {
       const res = await fetch(`${apiUrl}/invoices/mine`, { headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` } })
-      if (res.ok) setInvoices((await res.json()).invoices || [])
+      if (res.ok) { const d = await res.json(); setInvoices(d.invoices || []); setPayTogether(Boolean(d.payTogether)) }
     } catch { /* offline: keep what's shown */ }
   }, [])
   useEffect(() => {
@@ -421,6 +423,7 @@ export default function SchoolDashboard() {
         if (invoiceRes.ok) {
           const data = await invoiceRes.json()
           setInvoices(data.invoices || [])
+          setPayTogether(Boolean(data.payTogether))
           setAccountCode(data.accountCode || null)
         }
         const transferRes = await fetch(`${apiUrl}/school/transfers`, { headers })
@@ -860,6 +863,7 @@ export default function SchoolDashboard() {
             <PaymentDetails accountCode={accountCode} />
           </Card>
         )}
+        {billingTab && <PayTogetherCard invoices={invoices} allowed={payTogether} canClaim={user?.role === 'school'} onChanged={reloadInvoices} />}
         {billingTab && invoices.length > 0 && (
           <Card>
             <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Receipt className="w-4 h-4 text-brand-600" />{' '}{tr('Invoices')}</h3>
@@ -879,6 +883,7 @@ export default function SchoolDashboard() {
                       <p className="text-xs text-brand-600 dark:text-brand-400 mt-0.5">{inv.discount_label}</p>
                     )}
                     <PayAheadLine invoice={inv} canCancel={user?.role === 'school'} onChanged={reloadInvoices} />
+                    <PaidClaimLine invoice={inv} canClaim={user?.role === 'school'} onChanged={reloadInvoices} />
                     <p className="text-xs text-earth-500 mt-0.5">
                       {inv.due_date ? tr('Due {date}', { date: fmtDate(String(inv.due_date).slice(0, 10)) }) : new Date(inv.created_at).toLocaleDateString()}
                       {inv.po_number && ` · ${poLabel(inv.po_number)}`}

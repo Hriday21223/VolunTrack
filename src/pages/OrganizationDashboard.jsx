@@ -24,6 +24,7 @@ import PdfPreview from '@/components/PdfPreview.jsx'
 import PaymentDetails from '@/components/PaymentDetails.jsx'
 import CouponCard from '@/components/CouponCard.jsx'
 import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
+import { PaidClaimLine, PayTogetherCard } from '@/components/InvoicePaidClaim.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
 import OrgRequirements from '@/components/OrgRequirements.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
@@ -88,6 +89,7 @@ export default function OrganizationDashboard() {
   const [accountCode, setAccountCode] = useState(null)
   // 'paid' or 'unpaid': its schools are locked until it pays (#962).
   const [orgPaymentStatus, setOrgPaymentStatus] = useState(null)
+  const [payTogether, setPayTogether] = useState(false) // #1312
 
   const loadInvoices = useCallback(async () => {
     try {
@@ -96,6 +98,7 @@ export default function OrganizationDashboard() {
       if (!res.ok) return
       const data = await res.json()
       setInvoices(data.invoices || [])
+      setPayTogether(Boolean(data.payTogether))
       if (data.entityName) setOrgName(data.entityName)
       setAccountCode(data.accountCode || null)
       setOrgPaymentStatus(data.paymentStatus || null)
@@ -239,6 +242,7 @@ export default function OrganizationDashboard() {
           <PaymentDetails accountCode={accountCode} />
         </Card>
       )}
+      {tab === 'schools' && <PayTogetherCard invoices={invoices} allowed={payTogether} onChanged={loadInvoices} className="mb-4" />}
       {tab === 'schools' && invoices.length > 0 && (
         <Card className="mb-4">
           <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Receipt className="w-4 h-4 text-brand-600" />{' '}{tr('Invoices')}</h3>
@@ -258,6 +262,7 @@ export default function OrganizationDashboard() {
                     <p className="text-xs text-brand-600 dark:text-brand-400 mt-0.5">{inv.discount_label}</p>
                   )}
                   <PayAheadLine invoice={inv} onChanged={loadInvoices} />
+                  <PaidClaimLine invoice={inv} onChanged={loadInvoices} />
                   <p className="text-xs text-earth-500 mt-0.5">
                     {inv.due_date ? tr('Due {date}', { date: fmtDate(String(inv.due_date).slice(0, 10)) }) : new Date(inv.created_at).toLocaleDateString()}
                     {inv.po_number && ` · ${poLabel(inv.po_number)}`}

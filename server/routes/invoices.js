@@ -18,6 +18,7 @@ import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { reminderStage, reminderSubject, reminderIntro } from '../invoiceReminders.js'
 import { payAheadPlan, readPayAheadDiscount, shortDate, MAX_OPEN_AHEAD } from '../payAhead.js'
 import { requireMainAdmin } from './adminTeam.js'
+import { readClaim, readRejectNote } from '../invoiceClaims.js'
 
 const router = express.Router()
 
@@ -424,7 +425,9 @@ router.get('/admin/:entityType/:entityId/history', limiter, requireDb, requireAu
     const { rows } = await query(
       `SELECT e.id, e.event_type, e.amount, e.notes, e.created_at,
               i.id AS invoice_id, i.invoice_number, i.status AS invoice_status, i.due_date, i.description, i.billing_period,
-              i.subtotal, i.discount_percent, i.discount_label, i.discount_code, i.referral_id, i.po_number, i.charges, i.paid_at
+              i.subtotal, i.discount_percent, i.discount_label, i.discount_code, i.referral_id, i.po_number, i.charges, i.paid_at,
+              i.claim_ref, i.claimed_at, i.claim_batch, i.claim_rejected_at, i.claim_reject_note,
+              (SELECT string_agg(o.invoice_number, ', ' ORDER BY o.invoice_number) FROM invoices o WHERE o.claim_batch = i.claim_batch AND o.id <> i.id) AS claim_with
        FROM payment_events e
        LEFT JOIN invoices i ON i.id = e.invoice_id
        WHERE e.entity_type = $1 AND e.entity_id = $2
@@ -437,10 +440,10 @@ router.get('/admin/:entityType/:entityId/history', limiter, requireDb, requireAu
     const { rows: rem } = ids.length
       ? await query(`SELECT invoice_id, stage, sent_at, sent_to, status FROM invoice_reminders WHERE invoice_id = ANY($1::text[]) ORDER BY sent_at`, [ids])
       : { rows: [] }
-    const { rows: [ent] } = await query(`SELECT invoice_reminders_off FROM ${ENTITY_TABLES[entityType]} WHERE id = $1`, [entityId])
+    const { rows: [ent] } = await query(`SELECT invoice_reminders_off, pay_together FROM ${ENTITY_TABLES[entityType]} WHERE id = $1`, [entityId])
     const by = {}
     for (const r of rem) (by[r.invoice_id] ||= []).push({ stage: r.stage, sentAt: r.sent_at, to: r.sent_to, status: r.status })
-    return res.json({ events: rows.map((r) => ({ ...r, reminders: r.invoice_id ? by[r.invoice_id] || [] : [] })), remindersOff: Boolean(ent?.invoice_reminders_off) })
+    return res.json({ events: rows.map((r) => ({ ...r, reminders: r.invoice_id ? by[r.invoice_id] || [] : [] })), remindersOff: Boolean(ent?.invoice_reminders_off), payTogether: Boolean(ent?.pay_together) })
   } catch (error) {
     console.error('invoice history failed:', error)
     return res.status(500).json({ error: 'Could not fetch payment history.' })
@@ -602,6 +605,108 @@ router.patch('/admin/:id', limiter, requireDb, requireAuth('admin'), requireOwne
   }
 })
 
+// ---- "I've paid" (#1312, server/invoiceClaims.js) ----
+
+// POST /api/invoices/claim { invoiceIds, reference } — the school's main
+// account or the organization says it paid, with the bank confirmation number.
+// Several invoices at once only when the admin turned pay_together on. The
+// invoice stays unpaid until an admin matches the payment and marks it paid.
+router.post('/claim', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+  try {
+    const entityType = req.auth.role === 'org' ? 'organization' : 'school'
+    const column = entityType === 'organization' ? 'organization_id' : 'school_id'
+    const { rows: [me] } = await query(`SELECT ${column} AS entity_id FROM users WHERE id = $1`, [req.auth.sub])
+    if (!me?.entity_id) return res.status(404).json({ error: 'Invoice not found.' })
+    const { rows: [ent] } = await query(`SELECT name, pay_together FROM ${ENTITY_TABLES[entityType]} WHERE id = $1`, [me.entity_id])
+    const claim = readClaim(req.body, { payTogether: Boolean(ent?.pay_together) })
+    if (claim.error) return res.status(claim.status || 400).json({ error: claim.error })
+    const { rows } = await query(
+      `SELECT id, invoice_number, amount, status, claimed_at, claim_rejected_at FROM invoices
+        WHERE id = ANY($1::text[]) AND entity_type = $2 AND entity_id = $3`,
+      [claim.ids, entityType, me.entity_id],
+    )
+    if (rows.length !== claim.ids.length) return res.status(404).json({ error: 'Invoice not found.' })
+    if (rows.some((r) => r.status !== 'sent')) return res.status(409).json({ error: 'That invoice is already paid or cancelled.' })
+    if (rows.some((r) => r.claimed_at && !r.claim_rejected_at)) return res.status(409).json({ error: 'We already have your confirmation number for that invoice. We’ll check it soon.' })
+    const batch = claim.ids.length > 1 ? uid('paid') : null
+    const { rowCount } = await query(
+      `UPDATE invoices SET claim_ref = $1, claimed_at = now(), claimed_by = $2, claim_batch = $3, claim_rejected_at = NULL, claim_reject_note = NULL
+        WHERE id = ANY($4::text[]) AND status = 'sent' AND (claimed_at IS NULL OR claim_rejected_at IS NOT NULL)`,
+      [claim.reference, req.auth.sub, batch, claim.ids],
+    )
+    if (rowCount !== claim.ids.length) return res.status(409).json({ error: 'That invoice changed. Reload and try again.' })
+    for (const r of rows) {
+      await query(
+        `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_claimed', $4, $5, $6)`,
+        [uid('pev'), entityType, me.entity_id, r.amount, r.id, `Customer says paid · ref ${claim.reference}`.slice(0, 300)],
+      )
+    }
+    const total = rows.reduce((n, r) => n + Number(r.amount), 0)
+    const list = rows.map((r) => escapeHtml(r.invoice_number)).join(', ')
+    emailMainAdmin(
+      `${ent?.name || 'A customer'} says they paid ${rows.length === 1 ? `invoice ${rows[0].invoice_number}` : `${rows.length} invoices`}`,
+      `<p>${escapeHtml(ent?.name || 'A customer')} says they paid ${list} ($${total.toFixed(2)}${rows.length > 1 ? ' in one payment' : ''}).</p><p>Bank confirmation / reference: <strong>${escapeHtml(claim.reference)}</strong></p><p>Match it with the deposit, then mark ${rows.length === 1 ? 'it' : 'them'} paid in Admin → ${entityType === 'organization' ? 'Organizations' : 'Schools'} → Payment history.</p>`,
+    )
+    return res.json({ ok: true, count: rows.length })
+  } catch (error) {
+    console.error('invoice claim failed:', error)
+    return res.status(500).json({ error: 'Could not send your confirmation number.' })
+  }
+})
+
+// POST /api/invoices/admin/:id/reject-claim { note } — the payment couldn't be
+// matched: the customer sees the note and can send the number again. Emails
+// the account's contact (logged for @test.com).
+router.post('/admin/:id/reject-claim', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const r = readRejectNote(req.body?.note)
+  if (r.error) return res.status(400).json({ error: r.error })
+  try {
+    const { rows: [inv] } = await query(
+      `UPDATE invoices SET claim_rejected_at = now(), claim_reject_note = $2
+        WHERE id = $1 AND status = 'sent' AND claimed_at IS NOT NULL AND claim_rejected_at IS NULL
+        RETURNING id, invoice_number, entity_type, entity_id, claim_ref, amount`,
+      [req.params.id, r.note || null],
+    )
+    if (!inv) return res.status(409).json({ error: 'That invoice has no confirmation number waiting.' })
+    await query(
+      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_claim_rejected', $4, $5, $6)`,
+      [uid('pev'), inv.entity_type, inv.entity_id, inv.amount, inv.id, (r.note || 'Payment not found').slice(0, 300)],
+    )
+    const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${ENTITY_TABLES[inv.entity_type]} WHERE id = $1`, [inv.entity_id])
+    if (ent?.contact_email) {
+      const subject = `We couldn't match your payment for invoice ${inv.invoice_number}`
+      if (/@test\.com$/i.test(ent.contact_email)) {
+        console.log(`[invoice claim] not matched ${inv.invoice_number} -> ${ent.contact_email} (test address, not emailed)`)
+      } else {
+        sendEmail({
+          to: ent.contact_email,
+          subject,
+          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We couldn't find your payment for invoice <strong>${escapeHtml(inv.invoice_number)}</strong> with the confirmation number <strong>${escapeHtml(inv.claim_ref || '')}</strong>.</p>${r.note ? `<p>${escapeHtml(r.note)}</p>` : ''}<p>Please check the number and send it again from your dashboard, or reply to this email.</p>${emailFooterHtml()}`,
+        }).catch(() => {})
+      }
+    }
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('reject invoice claim failed:', error)
+    return res.status(500).json({ error: 'Could not update the invoice.' })
+  }
+})
+
+// PUT /api/invoices/admin/:entityType/:entityId/pay-together { allowed } —
+// whether this school or organization may pay several invoices in one payment.
+router.put('/admin/:entityType/:entityId/pay-together', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const table = ENTITY_TABLES[req.params.entityType]
+  if (!table) return res.status(400).json({ error: 'Invalid entity type.' })
+  try {
+    const { rowCount } = await query(`UPDATE ${table} SET pay_together = $1 WHERE id = $2`, [req.body?.allowed === true, req.params.entityId])
+    if (!rowCount) return res.status(404).json({ error: 'Not found.' })
+    return res.json({ payTogether: req.body?.allowed === true })
+  } catch (error) {
+    console.error('pay together update failed:', error)
+    return res.status(500).json({ error: 'Could not save that.' })
+  }
+})
+
 // A school or organization's own invoice list (self-view).
 router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'org'), async (req, res) => {
   try {
@@ -612,11 +717,12 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
     const entityId = userRows[0]?.[column]
     if (!entityId) return res.json({ invoices: [], entityName: null, accountCode: null })
 
-    const { rows: entityRows } = await query(`SELECT name, account_code, payment_status FROM ${table} WHERE id = $1`, [entityId])
+    const { rows: entityRows } = await query(`SELECT name, account_code, payment_status, pay_together FROM ${table} WHERE id = $1`, [entityId])
     const { rows } = await query(
       `SELECT id, invoice_number, amount, subtotal, discount_percent, discount_label, discount_code, referral_id, billing_period, description, due_date, po_number, status, created_at, paid_at, charges, paid_via,
               to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end, pay_ahead,
-              (pay_ahead AND status = 'sent' AND period_start > (now() AT TIME ZONE 'America/Chicago')::date) AS cancellable
+              (pay_ahead AND status = 'sent' AND period_start > (now() AT TIME ZONE 'America/Chicago')::date) AS cancellable,
+              claim_ref, claimed_at, claim_batch, claim_rejected_at, claim_reject_note
        FROM invoices WHERE entity_type = $1 AND entity_id = $2 ORDER BY created_at DESC LIMIT 50`,
       [entityType, entityId],
     )
@@ -626,6 +732,8 @@ router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'o
       accountCode: entityRows[0]?.account_code || null,
       // An organization's schools are locked until it has paid (#962).
       paymentStatus: entityRows[0]?.payment_status || null,
+      // Whether the admin lets this account pay several invoices at once (#1312).
+      payTogether: Boolean(entityRows[0]?.pay_together),
     })
   } catch (error) {
     console.error('list own invoices failed:', error)
