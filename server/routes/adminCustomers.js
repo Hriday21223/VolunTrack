@@ -9,6 +9,7 @@ import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { readBulkEmail, bulkRecipients, fillName } from '../invoiceReminders.js'
 import { buildTimeline, activityPathPattern, TIMELINE_LIMIT } from '../customerTimeline.js'
+import { readFilter, isEmptyFilter, MAX_FILTER_NAME, MAX_SAVED_FILTERS } from '../../src/lib/customerFilters.js'
 import { readNote, readCustomerInfo, CUSTOMER_KINDS, TASK_SELECT, TODAY_SQL, taskJson, STAGE_LABEL } from '../adminTasks.js'
 
 // Notes, follow-ups and stage for schools and organizations (#1266): the
@@ -115,6 +116,63 @@ router.get('/summary', ...admin, async (_req, res) => {
   } catch (error) {
     console.error('customer summary failed:', error.message)
     return res.status(500).json({ error: 'Could not load the notes.' })
+  }
+})
+
+// ---- Saved filters (#1339) ----
+// Shared by the whole team: anyone with the schools area sees and uses them;
+// whoever saved one or the main admin deletes it.
+router.get('/filters', ...admin, async (_req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT f.id, f.kind, f.name, f.filter, f.created_by, u.name AS created_by_name, f.created_at
+         FROM admin_saved_filters f LEFT JOIN users u ON u.id = f.created_by ORDER BY lower(f.name)`,
+    )
+    return res.json({
+      filters: rows.map((r) => ({ id: r.id, kind: r.kind, name: r.name, filter: readFilter(r.filter), createdBy: r.created_by, createdByName: r.created_by_name, createdAt: r.created_at })),
+    })
+  } catch (error) {
+    console.error('saved filters failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the saved filters.' })
+  }
+})
+
+router.post('/filters', ...admin, async (req, res) => {
+  const kind = String(req.body?.kind || '')
+  if (!CUSTOMER_KINDS.includes(kind)) return res.status(400).json({ error: 'Pick schools or organizations.' })
+  const name = String(req.body?.name || '').trim().replace(/\s+/g, ' ')
+  if (!name) return res.status(400).json({ error: 'Give the filter a name.' })
+  if (name.length > MAX_FILTER_NAME) return res.status(400).json({ error: `Keep the name under ${MAX_FILTER_NAME} characters.` })
+  const filter = readFilter(req.body?.filter || {})
+  if (isEmptyFilter(filter)) return res.status(400).json({ error: 'Pick at least one filter to save.' })
+  try {
+    const { rows: [c] } = await query('SELECT COUNT(*)::int AS n FROM admin_saved_filters')
+    if (c.n >= MAX_SAVED_FILTERS) return res.status(409).json({ error: `The team can keep up to ${MAX_SAVED_FILTERS} saved filters. Delete one first.` })
+    const id = uid('flt')
+    const { rowCount } = await query(
+      `INSERT INTO admin_saved_filters (id, kind, name, filter, created_by) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (kind, lower(name)) DO NOTHING`,
+      [id, kind, name, JSON.stringify(filter), req.auth.sub],
+    )
+    if (!rowCount) return res.status(409).json({ error: 'There is already a saved filter with that name.' })
+    return res.status(201).json({ filter: { id, kind, name, filter, createdBy: req.auth.sub } })
+  } catch (error) {
+    console.error('save filter failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the filter.' })
+  }
+})
+
+router.delete('/filters/:filterId', ...admin, async (req, res) => {
+  try {
+    const { rows: [f] } = await query('SELECT created_by FROM admin_saved_filters WHERE id = $1', [String(req.params.filterId)])
+    if (!f) return res.status(404).json({ error: 'That filter is gone.' })
+    const { isMain } = await adminAccess(req.auth.sub)
+    if (!isMain && f.created_by !== req.auth.sub) return res.status(403).json({ error: 'Only whoever saved it or the main admin can delete it.' })
+    await query('DELETE FROM admin_saved_filters WHERE id = $1', [String(req.params.filterId)])
+    return res.status(204).end()
+  } catch (error) {
+    console.error('delete filter failed:', error.message)
+    return res.status(500).json({ error: 'Could not delete the filter.' })
   }
 })
 

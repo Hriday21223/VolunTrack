@@ -47,6 +47,9 @@ import AdminTodayPanel from '@/components/AdminTodayPanel.jsx'
 import AdminPayPanel from '@/components/AdminPayPanel.jsx'
 import AdminTasksPanel from '@/components/AdminTasksPanel.jsx'
 import { CrmBadge, CrmButton, CrmDialog } from '@/components/CustomerCrm.jsx'
+import CustomerFilterBar from '@/components/CustomerFilterBar.jsx'
+import { useCustomerFilter } from '@/lib/adminCrm.js'
+import { matchesFilter } from '@/lib/customerFilters.js'
 import BulkEmailDialog, { BulkEmailBar } from '@/components/BulkEmailDialog.jsx'
 import { ADMIN_TAB_GROUPS, groupBadge, setAdminNav } from '@/lib/adminNav.js'
 import SavedReplies from '@/components/SavedReplies.jsx'
@@ -1572,19 +1575,12 @@ export default function Admin() {
   }, [tab, loadSchools, loadInvites, loadOrganizations, loadOfficeHours, loadPaymentInstructions, loadPromo, loadEmailSettings, loadUserStats, loadApiInfo, loadBlueprints])
 
   // One box filters both customer lists — name, contact email, or the account
-  // ID an admin has just read off an incoming bank transfer.
-  const matchesCustomerSearch = (entity) => {
-    // ?due=month (#1316, from Today's *Renewals due*): only those due by month end.
-    if (dueFilter && !entity.renewal_due) return false
-    // ?claims=1 (#1318, from Today's *Payments to confirm*).
-    if (claimsFilter && !(entity.claims_waiting > 0)) return false
-    // ?risk=1 (#1335, from Today's *Customers at risk*).
-    if (riskFilter && !entity.at_risk) return false
-    const q = customerSearch.trim().toLowerCase()
-    if (!q) return true
-    return [entity.name, entity.contact_email, entity.account_code, entity.pin]
-      .some((field) => String(field || '').toLowerCase().includes(q))
-  }
+  // ID an admin has just read off an incoming bank transfer — plus the filters
+  // in the address (#1339: ?pay=&stage=, and ?due=month #1316, ?claims=1
+  // #1318, ?risk=1 #1335 from Today's cards), which the team can save.
+  const { filter: customerFilter, stageOf, active: customerFilterOn } = useCustomerFilter(customerSearch)
+  const matchesSchool = (entity) => matchesFilter(entity, customerFilter, stageOf('school', entity.id))
+  const matchesOrg = (entity) => matchesFilter(entity, customerFilter, stageOf('organization', entity.id))
 
   const saveOfficeHours = async () => {
     if (!officeHoursDraft.days.trim() || !officeHoursDraft.hours.trim()) return
@@ -1712,21 +1708,6 @@ export default function Admin() {
   // /admin/schools?q=… and /admin/organizations?q=… (from the admin search,
   // #1227) fill that tab's search box once, then tidy the address.
   const linkedSearch = searchParams.get('q')
-  const dueFilter = searchParams.get('due') === 'month'
-  const claimsFilter = searchParams.get('claims') === '1'
-  const riskFilter = searchParams.get('risk') === '1'
-  const clearDueFilter = () => { const n = new URLSearchParams(searchParams); n.delete('due'); n.delete('claims'); n.delete('risk'); setSearchParams(n, { replace: true }) }
-  const dueChip = (kind, list) => {
-    if (!dueFilter && !claimsFilter && !riskFilter) return null
-    const n = list.filter((e) => (!dueFilter || e.renewal_due) && (!claimsFilter || e.claims_waiting > 0) && (!riskFilter || e.at_risk)).length
-    const what = riskFilter ? 'At risk (quiet 30+ days)' : claimsFilter ? 'Payments to confirm' : 'Renewals due this month'
-    return (
-      <div className="flex items-center gap-2 text-sm" data-testid="due-filter">
-        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">{what}: {n} {n === 1 ? kind.slice(0, -1) : kind}</span>
-        <button type="button" className="text-xs text-brand-400 hover:underline" onClick={clearDueFilter}>Show all</button>
-      </div>
-    )
-  }
   useEffect(() => {
     if (linkedSearch == null || (tab !== 'schools' && tab !== 'organizations')) return
     setCustomerSearch(linkedSearch)
@@ -2101,15 +2082,15 @@ export default function Admin() {
                 onChange={(e) => setCustomerSearch(e.target.value)}
               />
             </div>
-            {dueChip('schools', schools)}
-            {(customerSearch.trim() || dueFilter || claimsFilter) && schools.filter(matchesCustomerSearch).length === 0 && (
-              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No schools match “{customerSearch.trim()}”.</> : (claimsFilter ? 'No school is waiting for a payment check.' : 'No schools are due this month.')}</p>
+            <CustomerFilterBar kind="school" search={customerSearch} setSearch={setCustomerSearch} shown={schools.filter(matchesSchool).length} total={schools.length} isMain={!!access?.isMain} userId={user?.id} />
+            {customerFilterOn && schools.filter(matchesSchool).length === 0 && (
+              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() && Object.keys(customerFilter).length === 1 ? <>No schools match “{customerSearch.trim()}”.</> : 'No schools match this filter.'}</p>
             )}
             <div className="flex items-center justify-end">
-              <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('school', schools.filter(matchesCustomerSearch))} data-testid="bulk-pick-all">Pick all {schools.filter(matchesCustomerSearch).length} shown for an email</button>
+              <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('school', schools.filter(matchesSchool))} data-testid="bulk-pick-all">Pick all {schools.filter(matchesSchool).length} shown for an email</button>
             </div>
             <BulkEmailBar picked={bulkPicked} onOpen={() => setBulkOpen(true)} onClear={() => setBulkPicked([])} />
-            {schools.filter(matchesCustomerSearch).map((s) => (
+            {schools.filter(matchesSchool).map((s) => (
               <Card key={s.id} padded={false} className="p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -2345,15 +2326,15 @@ export default function Admin() {
                 <Megaphone className="w-3.5 h-3.5 mr-1" /> Announcement
               </button>
             </div>
-            {dueChip('organizations', organizations)}
-            {(customerSearch.trim() || dueFilter || claimsFilter) && organizations.filter(matchesCustomerSearch).length === 0 && (
-              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() ? <>No organizations match “{customerSearch.trim()}”.</> : (claimsFilter ? 'No organization is waiting for a payment check.' : 'No organizations are due this month.')}</p>
+            <CustomerFilterBar kind="organization" search={customerSearch} setSearch={setCustomerSearch} shown={organizations.filter(matchesOrg).length} total={organizations.length} isMain={!!access?.isMain} userId={user?.id} />
+            {customerFilterOn && organizations.filter(matchesOrg).length === 0 && (
+              <p className="text-sm text-earth-500 text-center py-8">{customerSearch.trim() && Object.keys(customerFilter).length === 1 ? <>No organizations match “{customerSearch.trim()}”.</> : 'No organizations match this filter.'}</p>
             )}
             <div className="flex items-center justify-end">
-              <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('organization', organizations.filter(matchesCustomerSearch))}>Pick all {organizations.filter(matchesCustomerSearch).length} shown for an email</button>
+              <button type="button" className="text-xs text-brand-400 hover:underline" onClick={() => pickAll('organization', organizations.filter(matchesOrg))}>Pick all {organizations.filter(matchesOrg).length} shown for an email</button>
             </div>
             <BulkEmailBar picked={bulkPicked} onOpen={() => setBulkOpen(true)} onClear={() => setBulkPicked([])} />
-            {organizations.filter(matchesCustomerSearch).map((org) => (
+            {organizations.filter(matchesOrg).map((org) => (
               <Card key={org.id} padded={false} className="p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">

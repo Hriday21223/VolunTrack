@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { readFilter, isEmptyFilter } from '@/lib/customerFilters.js'
 
 // Stage, last contact and follow-ups for every school and organization
 // (#1266), shared by the cards in Admin → Schools and Organizations. One
@@ -43,3 +45,16 @@ export async function taskCall(path, opts = {}) {
 
 export const KIND_LABEL = { school: 'School', organization: 'Organization', person: 'Person', thread: 'Inbox' }
 export const dueState = (t, today) => (t.doneAt || !t.dueOn ? null : t.dueOn < today ? 'overdue' : t.dueOn === today ? 'today' : null)
+
+/** The cards' CRM state without loading it (the cards' badges load it), for the list filter (#1339). */
+export function useCrmSnapshot() {
+  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => state)
+}
+
+/** The customer-list filter now in force (#1339): the address plus the search box. */
+export function useCustomerFilter(search) {
+  const [params] = useSearchParams()
+  const crm = useCrmSnapshot()
+  const f = readFilter({ ...Object.fromEntries(params), q: search })
+  return { filter: f, stageOf: (kind, id) => crm[kind]?.[id]?.stage || null, active: !isEmptyFilter(f) }
+}
