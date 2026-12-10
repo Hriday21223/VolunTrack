@@ -4438,4 +4438,7 @@ export default {
   "Pick invoices": "Выбрать счета",
   "Total: {amount}": "Итого: {amount}",
   "Confirmation number for this one payment": "Номер подтверждения этого платежа",
+  "Your organization’s account is locked until payment is verified": "Аккаунт вашей организации заблокирован, пока оплата не будет подтверждена",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "Панель вашей организации и её школы приостановлены, пока ваша оплата не будет подтверждена. Ничего не теряется, и всё разблокируется само, как только оплата подтвердится.",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "Оплатите по реквизитам ниже. Затем нажмите «Я оплатил этот счёт» под счётом и введите номер подтверждения банка.",
 }

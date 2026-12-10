@@ -4438,4 +4438,7 @@ export default {
   "Pick invoices": "ইনভয়েস বেছে নিন",
   "Total: {amount}": "মোট: {amount}",
   "Confirmation number for this one payment": "এই একটি পেমেন্টের নিশ্চিতকরণ নম্বর",
+  "Your organization’s account is locked until payment is verified": "পেমেন্ট যাচাই না হওয়া পর্যন্ত আপনার সংস্থার অ্যাকাউন্ট লক থাকবে",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "আপনার পেমেন্ট যাচাই না হওয়া পর্যন্ত আপনার সংস্থার ড্যাশবোর্ড ও এর স্কুলগুলো বন্ধ থাকবে। কিছুই হারায় না, এবং যাচাই হলেই সব নিজে থেকে খুলে যায়।",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "নিচের তথ্য দিয়ে পেমেন্ট করুন। তারপর ইনভয়েসের নিচে “আমি এটি পরিশোধ করেছি” চাপুন এবং আপনার ব্যাংকের নিশ্চিতকরণ নম্বর লিখুন।",
 }

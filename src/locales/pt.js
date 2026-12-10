@@ -4438,4 +4438,7 @@ export default {
   "Pick invoices": "Escolher faturas",
   "Total: {amount}": "Total: {amount}",
   "Confirmation number for this one payment": "Número de confirmação deste pagamento",
+  "Your organization’s account is locked until payment is verified": "A conta da sua organização está bloqueada até o pagamento ser verificado",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "O painel da sua organização e as escolas dela estão pausados até seu pagamento ser verificado. Nada se perde, e tudo é desbloqueado sozinho assim que for verificado.",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "Pague usando os dados abaixo. Depois toque em “Já paguei esta” embaixo da fatura e digite o número de confirmação do banco.",
 }
