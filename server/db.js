@@ -1801,8 +1801,37 @@ export async function initSchema() {
     await query(`ALTER TABLE payment_events DROP CONSTRAINT IF EXISTS payment_events_event_type_check`)
     await query(`ALTER TABLE payment_events ADD CONSTRAINT payment_events_event_type_check CHECK (event_type IN (
       'invoice_sent','invoice_paid','invoice_void','invoice_claimed','invoice_claim_rejected','invoice_pending',
+      'refund_started','refund_confirmed','refund_sent','refund_withdrawn',
       'status_paid','status_unpaid','status_rejected'))`)
   } catch (e) { console.error('invoice claim columns failed:', e.message) }
+  // Cancelling a plan with a refund (#1331): the admin starts it, the
+  // customer confirms from an emailed link (only its sha256 is kept), and the
+  // admin marks it sent. `lines` freezes how the refund was worked out.
+  try {
+    await query(`CREATE SEQUENCE IF NOT EXISTS refund_number_seq`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS refund_requests (
+        id              TEXT PRIMARY KEY,
+        refund_number   TEXT NOT NULL UNIQUE,
+        entity_type     TEXT NOT NULL CHECK (entity_type IN ('school','organization')),
+        entity_id       TEXT NOT NULL,
+        cancel_on       DATE NOT NULL,
+        amount          NUMERIC(10,2) NOT NULL,
+        lines           JSONB NOT NULL DEFAULT '[]',
+        status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','refunded','withdrawn')),
+        token_hash      TEXT,
+        created_by      TEXT,
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expires_at      TIMESTAMPTZ NOT NULL,
+        confirmed_at    TIMESTAMPTZ,
+        refunded_at     TIMESTAMPTZ,
+        refund_note     TEXT,
+        withdrawn_at    TIMESTAMPTZ
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS refund_requests_entity ON refund_requests (entity_type, entity_id, created_at DESC)`)
+    await query(`CREATE UNIQUE INDEX IF NOT EXISTS refund_requests_token ON refund_requests (token_hash) WHERE token_hash IS NOT NULL`)
+  } catch (e) { console.error('refund_requests failed:', e.message) }
   // Bulk email to chosen schools and organizations (#1272): one email each.
   try {
     await query(`

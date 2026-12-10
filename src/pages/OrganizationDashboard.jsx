@@ -314,7 +314,10 @@ export default function OrganizationDashboard() {
         <div className="max-w-2xl mx-auto space-y-4">
           <AnnouncementBanner />
           <Card data-testid="org-locked">
-            <h3 className="font-semibold mb-2">{lockReason === 'pay_ahead_missed' ? tr('Your future payment wasn’t made') : tr('Payment required')}</h3>
+            <h3 className="font-semibold mb-2">{lockReason === 'pay_ahead_missed' ? tr('Your future payment wasn’t made') : lockReason === 'cancelled' ? tr('Plan cancelled') : tr('Payment required')}</h3>
+            {lockReason === 'cancelled' && (
+              <p className="text-sm text-red-500 mb-2" data-testid="lock-reason">{tr('You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.')}</p>
+            )}
             {lockReason === 'pay_ahead_missed' && (
               <p className="text-sm text-red-500 mb-2" data-testid="lock-reason">
                 {tr('Your pay-ahead invoices {invoices} were cancelled because we didn’t get a bank confirmation number within 14 days, so your account is paused until it’s paid. Nothing is lost.', { invoices: lockInvoices || '' })}{' '}{tr('If you already paid, contact us.')}

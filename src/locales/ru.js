@@ -4450,4 +4450,7 @@ export default {
   "Day you paid": "День оплаты",
   "Time you paid": "Время оплаты",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "Ваш платёж в банке ещё в обработке. Вы можете всё просматривать, но изменения приостановлены, пока он не поступит.",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Вы отменили тариф, поэтому ваш аккаунт заблокирован. Если вам полагался возврат, он уже в пути. Чтобы начать снова, свяжитесь с нами.",
+  "{org} cancelled its plan, so its schools are paused.": "{org} отменила тариф, поэтому её школы приостановлены.",
+  "Plan cancelled": "Тариф отменён",
 }

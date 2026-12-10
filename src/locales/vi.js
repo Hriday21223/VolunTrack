@@ -4451,4 +4451,7 @@ export default {
   "Day you paid": "Ngày bạn thanh toán",
   "Time you paid": "Giờ bạn thanh toán",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "Khoản thanh toán của bạn đang chờ xử lý tại ngân hàng. Bạn có thể xem mọi thứ, nhưng việc thay đổi tạm dừng cho đến khi tiền về.",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "Bạn đã hủy gói của mình nên tài khoản đã bị khóa. Nếu bạn được hoàn tiền, khoản hoàn tiền đang được gửi. Để bắt đầu lại, hãy liên hệ với chúng tôi.",
+  "{org} cancelled its plan, so its schools are paused.": "{org} đã hủy gói nên các trường của tổ chức đang bị tạm dừng.",
+  "Plan cancelled": "Đã hủy gói",
 }

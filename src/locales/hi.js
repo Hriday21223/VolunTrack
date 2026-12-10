@@ -4450,4 +4450,7 @@ export default {
   "Day you paid": "भुगतान का दिन",
   "Time you paid": "भुगतान का समय",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "आपका भुगतान बैंक में लंबित है। आप सब कुछ देख सकते हैं, लेकिन इसके पूरा होने तक बदलाव रुके हुए हैं।",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "आपने अपना प्लान रद्द कर दिया है, इसलिए आपका खाता लॉक है। अगर आपको रिफ़ंड मिलना था, तो वह भेजा जा रहा है। फिर से शुरू करने के लिए हमसे संपर्क करें।",
+  "{org} cancelled its plan, so its schools are paused.": "{org} ने अपना प्लान रद्द कर दिया है, इसलिए उसके स्कूल रोक दिए गए हैं।",
+  "Plan cancelled": "प्लान रद्द किया गया",
 }

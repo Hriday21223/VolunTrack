@@ -4451,4 +4451,7 @@ export default {
   "Day you paid": "付款日期",
   "Time you paid": "付款时间",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "你的付款在银行处理中。你可以查看所有内容，但在到账之前不能进行更改。",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "你已取消方案，因此你的账户已被锁定。如果你应获得退款，退款正在处理中。如需重新开始，请联系我们。",
+  "{org} cancelled its plan, so its schools are paused.": "{org} 已取消其方案，因此其学校已暂停。",
+  "Plan cancelled": "方案已取消",
 }

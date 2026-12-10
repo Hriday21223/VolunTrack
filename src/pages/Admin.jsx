@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react'
+import CancelPlanPanel from '@/components/CancelPlanPanel.jsx'
 import BankStatementMatcher from '@/components/BankStatementMatcher.jsx'
 import RefundCalculator from '@/components/RefundCalculator.jsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -469,6 +470,7 @@ export default function Admin() {
   const [historyEvents, setHistoryEvents] = useState([])
   // Whether this customer may pay several invoices in one payment (#1312).
   const [historyPayTogether, setHistoryPayTogether] = useState(false)
+  const [historyRefunds, setHistoryRefunds] = useState([])
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [invoiceActionId, setInvoiceActionId] = useState(null)
   const [customerSearch, setCustomerSearch] = useState('')
@@ -1203,7 +1205,8 @@ export default function Admin() {
       const data = res.ok ? await res.json() : { events: [] }
       setHistoryEvents(data.events || [])
       setHistoryPayTogether(Boolean(data.payTogether))
-    } catch { setHistoryEvents([]) } finally { setLoadingHistory(false) }
+      setHistoryRefunds(data.refunds || [])
+    } catch { setHistoryEvents([]); setHistoryRefunds([]) } finally { setLoadingHistory(false) }
   }
 
   const togglePayTogether = async () => {
@@ -4116,6 +4119,19 @@ export default function Admin() {
                 <span>Can pay several invoices in one payment<span className="block text-xs text-earth-400">Off: each invoice is paid, and confirmed, on its own.</span></span>
               </label>
             )}
+            {!loadingHistory && (
+              <CancelPlanPanel
+                key={historyModal.entityId}
+                entityType={historyModal.entityType}
+                entityId={historyModal.entityId}
+                refunds={historyRefunds}
+                onChange={(msg) => {
+                  openHistory(historyModal.entityType, { id: historyModal.entityId, name: historyModal.entityName, account_code: historyModal.accountCode })
+                  if (historyModal.entityType === 'school') loadSchools(); else loadOrganizations()
+                  setToastMessage(msg); setToast(true)
+                }}
+              />
+            )}
             {!loadingHistory && sentInvoices.length > 0 && (
               <button type="button" onClick={viewAllInvoices} className="btn-primary w-full mb-3">
                 <Eye className="w-4 h-4 mr-1.5" /> See all {sentInvoices.length} invoice{sentInvoices.length === 1 ? '' : 's'}
@@ -4140,6 +4156,10 @@ export default function Admin() {
                         {ev.event_type === 'invoice_claimed' && `They say ${ev.invoice_number} is paid`}
                         {ev.event_type === 'invoice_claim_rejected' && `${ev.invoice_number}: payment not matched`}
                         {ev.event_type === 'invoice_pending' && `${ev.invoice_number}: pending at the bank`}
+                        {ev.event_type === 'refund_started' && 'Cancellation started'}
+                        {ev.event_type === 'refund_confirmed' && 'They confirmed cancelling'}
+                        {ev.event_type === 'refund_sent' && 'Refund sent'}
+                        {ev.event_type === 'refund_withdrawn' && 'Cancellation withdrawn'}
                       </span>
                       {ev.amount != null && <span className="text-earth-400">${Number(ev.amount).toFixed(2)}</span>}
                     </div>

@@ -4,7 +4,7 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
-import { sendEmail, emailFooterHtml, paymentInstructionsHtml } from '../email.js'
+import { sendEmail, emailFooterHtml, paymentInstructionsHtml, emailApiBase } from '../email.js'
 import { getPaymentInstructions, getPromoOffer, countPromoRedemptions } from './settings.js'
 import { promoAppliesTo, applyPromoAmount, promoLabel, promoRemaining, readCharges, invoiceCharges } from '../promo.js'
 import { markReferralEarned, earnedCredits } from './referral.js'
@@ -21,6 +21,9 @@ import { CLAIM_DAYS, WARN_DAYS, NEEDS_CLAIM_SQL, DEADLINE_SQL, LOCK_PAY_AHEAD_MI
 import { requireMainAdmin } from './adminTeam.js'
 import { readClaim, readRejectNote } from '../invoiceClaims.js'
 import { readStatement, matchStatement } from '../statementMatch.js'
+import { refundPlan, readCancelOn, lineText, REFUND_LINK_DAYS, REFUND_NOTE_MAX } from '../refundPlan.js'
+import { paidInvoicesPdf, refundStatementPdf } from '../refundPdf.js'
+import crypto from 'crypto'
 
 const router = express.Router()
 
@@ -447,7 +450,12 @@ router.get('/admin/:entityType/:entityId/history', limiter, requireDb, requireAu
     const { rows: [ent] } = await query(`SELECT invoice_reminders_off, pay_together FROM ${ENTITY_TABLES[entityType]} WHERE id = $1`, [entityId])
     const by = {}
     for (const r of rem) (by[r.invoice_id] ||= []).push({ stage: r.stage, sentAt: r.sent_at, to: r.sent_to, status: r.status })
-    return res.json({ events: rows.map((r) => ({ ...r, reminders: r.invoice_id ? by[r.invoice_id] || [] : [] })), remindersOff: Boolean(ent?.invoice_reminders_off), payTogether: Boolean(ent?.pay_together) })
+    const { rows: refunds } = await query(
+      `SELECT id, refund_number, to_char(cancel_on, 'YYYY-MM-DD') AS cancel_on, amount, lines, status, created_at, expires_at, confirmed_at, refunded_at, refund_note
+       FROM refund_requests WHERE entity_type = $1 AND entity_id = $2 ORDER BY created_at DESC LIMIT 20`,
+      [entityType, entityId],
+    )
+    return res.json({ events: rows.map((r) => ({ ...r, reminders: r.invoice_id ? by[r.invoice_id] || [] : [] })), remindersOff: Boolean(ent?.invoice_reminders_off), payTogether: Boolean(ent?.pay_together), refunds })
   } catch (error) {
     console.error('invoice history failed:', error)
     return res.status(500).json({ error: 'Could not fetch payment history.' })
@@ -1322,5 +1330,250 @@ export async function handleStripeWebhook(req, res) {
     return res.status(500).json({ error: 'Could not record the payment.' })
   }
 }
+
+// ── Cancelling a plan with a refund (#1331) ─────────────────────────────────
+// The admin starts it from Payment history; the customer's contact gets an
+// email with the refund worked out under /refunds and a link to confirm.
+// Confirming locks the account, voids its unpaid invoices and emails a PDF of
+// every invoice paid so far and the refund statement. The admin then sends
+// the money (outside the app) and marks it sent.
+
+const refundLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false })
+const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex')
+const chicagoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })
+const dollars = (n) => `$${Number(n || 0).toFixed(2)}`
+const longDay = (d) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? `${d}T12:00:00Z` : d)
+  .toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Chicago' })
+
+async function refundAccount(entityType, entityId) {
+  const table = ENTITY_TABLES[entityType]
+  if (!table) return null
+  const { rows: [ent] } = await query(`SELECT id, name, contact_email, account_code, payment_status FROM ${table} WHERE id = $1`, [entityId])
+  return ent || null
+}
+
+async function paidInvoicesOf(entityType, entityId) {
+  const { rows } = await query(
+    `SELECT id, invoice_number, amount, subtotal, discount_label, description, billing_period, charges, created_at, paid_at,
+            to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end
+     FROM invoices WHERE entity_type = $1 AND entity_id = $2 AND status = 'paid' ORDER BY created_at`,
+    [entityType, entityId],
+  )
+  return rows
+}
+
+function refundLinesHtml(lines, total) {
+  if (!lines.length) return '<p>Nothing you paid is due back under our refund policy (the sign-up fee and periods already used aren’t refunded).</p>'
+  return `<ul>${lines.map((l) => `<li>${escapeHtml(lineText(l))}</li>`).join('')}</ul><p><strong>Refund: ${dollars(total)}</strong>, sent back the same way you paid.</p>`
+}
+
+// GET /api/invoices/admin/:entityType/:entityId/refund-plan?cancelOn=YYYY-MM-DD
+router.get('/admin/:entityType/:entityId/refund-plan', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const { entityType, entityId } = req.params
+  const cancelOn = readCancelOn(req.query.cancelOn || chicagoToday(), chicagoToday())
+  if (!cancelOn) return res.status(400).json({ error: 'Pick the day they asked to cancel (within a year of today).' })
+  try {
+    const ent = await refundAccount(entityType, entityId)
+    if (!ent) return res.status(404).json({ error: 'Account not found.' })
+    const plan = refundPlan(await paidInvoicesOf(entityType, entityId), cancelOn)
+    return res.json({ cancelOn, ...plan, lineTexts: plan.lines.map(lineText), contactEmail: ent.contact_email || null })
+  } catch (error) {
+    console.error('refund plan failed:', error)
+    return res.status(500).json({ error: 'Could not work out the refund.' })
+  }
+})
+
+// POST /api/invoices/admin/:entityType/:entityId/cancel { cancelOn }
+router.post('/admin/:entityType/:entityId/cancel', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const { entityType, entityId } = req.params
+  const cancelOn = readCancelOn(req.body?.cancelOn, chicagoToday())
+  if (!cancelOn) return res.status(400).json({ error: 'Pick the day they asked to cancel (within a year of today).' })
+  try {
+    const ent = await refundAccount(entityType, entityId)
+    if (!ent) return res.status(404).json({ error: 'Account not found.' })
+    if (!ent.contact_email) return res.status(400).json({ error: 'This account has no contact email to send the confirmation to.' })
+    const plan = refundPlan(await paidInvoicesOf(entityType, entityId), cancelOn)
+    const token = crypto.randomBytes(32).toString('hex')
+    // One open cancellation per account: a new one replaces a waiting one.
+    await query(
+      `UPDATE refund_requests SET status = 'withdrawn', withdrawn_at = now(), token_hash = NULL
+       WHERE entity_type = $1 AND entity_id = $2 AND status = 'pending'`,
+      [entityType, entityId],
+    )
+    const { rows: [{ n }] } = await query(`SELECT nextval('refund_number_seq') AS n`)
+    const refundNumber = `REF-${String(n).padStart(6, '0')}`
+    const id = uid('rfd')
+    await query(
+      `INSERT INTO refund_requests (id, refund_number, entity_type, entity_id, cancel_on, amount, lines, token_hash, created_by, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + ($10 || ' days')::interval)`,
+      [id, refundNumber, entityType, entityId, cancelOn, plan.total, JSON.stringify(plan.lines), sha256(token), req.auth.sub, String(REFUND_LINK_DAYS)],
+    )
+    await query(
+      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, notes) VALUES ($1, $2, $3, 'refund_started', $4, $5)`,
+      [uid('pev'), entityType, entityId, plan.total, `${refundNumber}: asked them to confirm cancelling (asked on ${cancelOn})`],
+    )
+    const link = `${emailApiBase()}/api/invoices/refund/${token}`
+    const html = `<p>Hi ${escapeHtml(ent.name || 'there')},</p>
+<p>We heard that you’d like to cancel your VolunTrack plan. We’re sorry to see you go.</p>
+<p>Here is your refund under our <a href="${escapeHtml(process.env.FRONTEND_URL || emailApiBase())}/refunds">refund policy</a>, counted from ${escapeHtml(longDay(cancelOn))} (the month you asked in counts as used; a paid period that hasn’t started comes back in full; the sign-up fee isn’t refundable):</p>
+${refundLinesHtml(plan.lines, plan.total)}
+<p>To confirm the cancellation${plan.total > 0 ? ' and the refund' : ''}, press:</p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2f855a;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Confirm my cancellation</a></p>
+<p>Once you confirm, your account is locked and you’ll get a copy of every invoice you’ve paid and your refund statement. The link works for ${REFUND_LINK_DAYS} days. If you didn’t ask to cancel, just ignore this email and nothing changes.</p>
+${emailFooterHtml()}`
+    if (/@test\.com$/i.test(ent.contact_email)) {
+      console.log(`[refund] ${refundNumber} confirm link for ${ent.contact_email} (test address, not emailed): ${link}`)
+    } else {
+      sendEmail({ to: ent.contact_email, subject: 'We heard you’d like to cancel your VolunTrack plan', html }).catch((e) => console.error('refund start email failed:', e.message))
+    }
+    return res.status(201).json({ ok: true, id, refundNumber, total: plan.total, sentTo: ent.contact_email })
+  } catch (error) {
+    console.error('start cancellation failed:', error)
+    return res.status(500).json({ error: 'Could not start the cancellation.' })
+  }
+})
+
+// POST /api/invoices/admin/refunds/:id/sent { note } — the money went back.
+router.post('/admin/refunds/:id/sent', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const note = String(req.body?.note || '').trim().slice(0, REFUND_NOTE_MAX) || null
+  try {
+    const { rows: [r] } = await query(
+      `UPDATE refund_requests SET status = 'refunded', refunded_at = now(), refund_note = $2 WHERE id = $1 AND status = 'confirmed' RETURNING *`,
+      [req.params.id, note],
+    )
+    if (!r) return res.status(409).json({ error: 'Only a confirmed cancellation can be marked refunded.' })
+    await query(
+      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, notes) VALUES ($1, $2, $3, 'refund_sent', $4, $5)`,
+      [uid('pev'), r.entity_type, r.entity_id, r.amount, `${r.refund_number}: refund sent${note ? ` · ${note}` : ''}`],
+    )
+    const ent = await refundAccount(r.entity_type, r.entity_id)
+    if (ent?.contact_email && Number(r.amount) > 0) {
+      if (/@test\.com$/i.test(ent.contact_email)) console.log(`[refund] ${r.refund_number} sent -> ${ent.contact_email} (test address, not emailed)`)
+      else {
+        sendEmail({
+          to: ent.contact_email,
+          subject: `Your VolunTrack refund ${r.refund_number} has been sent`,
+          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We’ve sent your refund of <strong>${dollars(r.amount)}</strong> (${escapeHtml(r.refund_number)}) back the same way you paid. Your bank may take a few days to show it.</p><p>Thank you for using VolunTrack.</p>${emailFooterHtml()}`,
+        }).catch(() => {})
+      }
+    }
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('mark refund sent failed:', error)
+    return res.status(500).json({ error: 'Could not update the refund.' })
+  }
+})
+
+// POST /api/invoices/admin/refunds/:id/withdraw — before they confirm.
+router.post('/admin/refunds/:id/withdraw', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows: [r] } = await query(
+      `UPDATE refund_requests SET status = 'withdrawn', withdrawn_at = now(), token_hash = NULL WHERE id = $1 AND status = 'pending' RETURNING *`,
+      [req.params.id],
+    )
+    if (!r) return res.status(409).json({ error: 'Only a cancellation they haven’t confirmed can be withdrawn.' })
+    await query(
+      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, notes) VALUES ($1, $2, $3, 'refund_withdrawn', $4)`,
+      [uid('pev'), r.entity_type, r.entity_id, `${r.refund_number}: cancellation withdrawn, the link no longer works`],
+    )
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('withdraw refund failed:', error)
+    return res.status(500).json({ error: 'Could not update the refund.' })
+  }
+})
+
+const REFUND_PAGE_STYLE = 'font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:48px auto;padding:0 20px;line-height:1.5;color:#1f2937'
+const refundPage = (body) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>VolunTrack</title><body style="${REFUND_PAGE_STYLE}"><h2>VolunTrack</h2>${body}</body></html>`
+const DEAD_LINK = '<p>This link has expired, was already used, or was withdrawn. If you still want to cancel, reply to our email or write to volunteertrackinfo@gmail.com.</p>'
+
+async function liveRefund(token) {
+  if (!/^[a-f0-9]{64}$/.test(String(token || ''))) return null
+  const { rows: [r] } = await query(
+    `SELECT * FROM refund_requests WHERE token_hash = $1 AND status = 'pending' AND expires_at > now()`,
+    [sha256(token)],
+  )
+  return r || null
+}
+
+// GET /api/invoices/refund/:token — shows what confirming does. Only the POST
+// changes anything, so a mail scanner opening the link can't cancel a plan.
+router.get('/refund/:token', refundLimiter, requireDb, async (req, res) => {
+  try {
+    const r = await liveRefund(req.params.token)
+    if (!r) return res.status(404).type('html').send(refundPage(DEAD_LINK))
+    const ent = await refundAccount(r.entity_type, r.entity_id)
+    return res.type('html').send(refundPage(`<p><strong>Cancel the VolunTrack plan for ${escapeHtml(ent?.name || 'your account')}?</strong></p>
+${refundLinesHtml(r.lines || [], r.amount)}
+<p>Your account will be locked as soon as you confirm. Students, volunteers and parents keep their own free accounts and hours.</p>
+<form method="post" action="/api/invoices/refund/${escapeHtml(req.params.token)}"><button type="submit" style="font-size:1rem;padding:0.6rem 1.1rem;background:#b91c1c;color:#fff;border:0;border-radius:8px;cursor:pointer">Yes, cancel my plan</button></form>
+<p style="color:#6b7280;font-size:0.9rem">Changed your mind? Just close this page.</p>`))
+  } catch (error) {
+    console.error('refund page failed:', error)
+    return res.status(500).type('html').send(refundPage('<p>Something went wrong. Please try again in a minute.</p>'))
+  }
+})
+
+// POST /api/invoices/refund/:token — the customer confirms.
+router.post('/refund/:token', refundLimiter, requireDb, async (req, res) => {
+  try {
+    if (!/^[a-f0-9]{64}$/.test(String(req.params.token || ''))) return res.status(404).type('html').send(refundPage(DEAD_LINK))
+    const { rows: [r] } = await query(
+      `UPDATE refund_requests SET status = 'confirmed', confirmed_at = now(), token_hash = NULL
+       WHERE token_hash = $1 AND status = 'pending' AND expires_at > now() RETURNING *`,
+      [sha256(req.params.token)],
+    )
+    if (!r) return res.status(404).type('html').send(refundPage(DEAD_LINK))
+    const table = ENTITY_TABLES[r.entity_type]
+    await query(
+      `UPDATE ${table} SET payment_status = 'unpaid', paid_at = NULL, payment_due_date = NULL, trial_ends_at = NULL,
+              lock_reason = 'cancelled', lock_invoices = NULL, unlocked_for_pending = NULL WHERE id = $1`,
+      [r.entity_id],
+    )
+    const { rows: voided } = await query(
+      `UPDATE invoices SET status = 'void' WHERE entity_type = $1 AND entity_id = $2 AND status = 'sent' RETURNING id, invoice_number, amount`,
+      [r.entity_type, r.entity_id],
+    )
+    for (const v of voided) {
+      await query(
+        `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_void', $4, $5, $6)`,
+        [uid('pev'), r.entity_type, r.entity_id, v.amount, v.id, `Plan cancelled (${r.refund_number})`],
+      )
+    }
+    await query(
+      `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, notes) VALUES ($1, $2, $3, 'refund_confirmed', $4, $5)`,
+      [uid('pev'), r.entity_type, r.entity_id, r.amount, `${r.refund_number}: they confirmed cancelling · account locked${voided.length ? ` · voided ${voided.map((v) => v.invoice_number).join(', ')}` : ''}`],
+    )
+    const ent = await refundAccount(r.entity_type, r.entity_id)
+    const paid = await paidInvoicesOf(r.entity_type, r.entity_id)
+    const attachments = [
+      { name: `voluntrack-refund-${r.refund_number}.pdf`, content: refundStatementPdf({ refundNumber: r.refund_number, entityName: ent?.name, accountCode: ent?.account_code, cancelOn: r.cancel_on, confirmedAt: r.confirmed_at, lines: r.lines || [], total: r.amount }) },
+    ]
+    if (paid.length) attachments.unshift({ name: 'voluntrack-paid-invoices.pdf', content: paidInvoicesPdf({ entityName: ent?.name, accountCode: ent?.account_code, invoices: paid }) })
+    const amount = Number(r.amount)
+    if (ent?.contact_email) {
+      const html = `<p>Hi ${escapeHtml(ent.name || 'there')},</p>
+<p>Your VolunTrack plan is cancelled and your account is now locked.</p>
+${amount > 0 ? `<p>Your refund of <strong>${dollars(amount)}</strong> (${escapeHtml(r.refund_number)}) goes back the same way you paid. <strong>Please wait 24–48 hours for your refund</strong>; your bank may take a few more days to show it.</p>` : '<p>Nothing is due back under our refund policy.</p>'}
+<p>Attached: ${paid.length ? `a copy of every invoice you’ve paid (${paid.length}) and ` : ''}your refund statement.</p>
+<p>Thank you for using VolunTrack. If you’d like to come back, just reply to this email.</p>
+${emailFooterHtml()}`
+      if (/@test\.com$/i.test(ent.contact_email)) {
+        console.log(`[refund] ${r.refund_number} confirmed -> ${ent.contact_email} (test address, not emailed; ${attachments.map((a) => a.name).join(', ')})`)
+      } else {
+        sendEmail({ to: ent.contact_email, subject: `Your VolunTrack plan is cancelled${amount > 0 ? ` — refund ${dollars(amount)} on its way` : ''}`, html, attachments })
+          .catch((e) => console.error('refund confirm email failed:', e.message))
+      }
+    }
+    emailMainAdmin(
+      `${ent?.name || 'A customer'} confirmed cancelling${amount > 0 ? ` — send refund ${dollars(amount)}` : ''}`,
+      `<p><strong>${escapeHtml(ent?.name || '')}</strong> confirmed cancelling their plan (${escapeHtml(r.refund_number)}). Their account is locked.</p>${amount > 0 ? `<p>Send <strong>${dollars(amount)}</strong> back the same way they paid within 24–48 hours, then press <em>Refund sent</em> in Payment history.</p>` : ''}`,
+    ).catch(() => {})
+    return res.type('html').send(refundPage(`<p><strong>Your plan is cancelled.</strong></p>${amount > 0 ? `<p>Your refund of ${dollars(amount)} goes back the same way you paid. Please wait 24–48 hours for it to be sent.</p>` : ''}<p>We’ve emailed you a copy of every invoice you’ve paid and your refund statement. Your account is now locked.</p>`))
+  } catch (error) {
+    console.error('confirm cancellation failed:', error)
+    return res.status(500).type('html').send(refundPage('<p>Something went wrong. Please try again in a minute.</p>'))
+  }
+})
 
 export default router

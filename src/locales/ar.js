@@ -4450,4 +4450,7 @@ export default {
   "Day you paid": "يوم الدفع",
   "Time you paid": "وقت الدفع",
   "Your payment is pending at the bank. You can see everything, but changes are paused until it clears.": "دفعتك قيد المعالجة في البنك. يمكنك رؤية كل شيء، لكن التغييرات متوقفة حتى تكتمل.",
+  "You cancelled your plan, so your account is locked. If you were owed a refund, it’s on its way. To start again, contact us.": "لقد ألغيت خطتك، لذا تم قفل حسابك. إذا كان لك استرداد، فهو في الطريق إليك. للبدء من جديد، تواصل معنا.",
+  "{org} cancelled its plan, so its schools are paused.": "ألغت {org} خطتها، لذا تم إيقاف مدارسها مؤقتًا.",
+  "Plan cancelled": "تم إلغاء الخطة",
 }
