@@ -355,13 +355,9 @@ export default function AdminChatPanel({ onUnreadChange }) {
 
   async function deleteChat() {
     try {
-      const d = await call(`/rooms/${encodeURIComponent(room)}`, { method: 'DELETE' })
+      await call(`/rooms/${encodeURIComponent(room)}`, { method: 'DELETE' })
       setConfirm(null)
-      if (room.startsWith('g:')) leaveRoom()
-      else {
-        setMessages([]); loadRooms()
-        if (d.undo) setUndo({ text: 'Chat deleted.', until: Date.now() + (d.undoSeconds || 30) * 1000, path: `/rooms/${encodeURIComponent(room)}/restore`, body: { undo: d.undo } })
-      }
+      leaveRoom()
     } catch (err) { setError(err.message) }
   }
 
@@ -402,11 +398,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const atMatch = /(^|\s)@([\p{L}\p{N}]*)$/u.exec(draft)
   const suggestions = atMatch ? mentionable.filter((a) => a.name.toLowerCase().startsWith(atMatch[2].toLowerCase())).slice(0, 5) : []
   const pickMention = (a) => { setDraft(draft.replace(/@([\p{L}\p{N}]*)$/u, `@${a.name} `)); document.getElementById('admin-chat-input')?.focus() }
-  const deleteWarning = current?.kind === 'group'
-    ? 'Delete this group and all its messages for everyone in it?'
-    : current?.kind === 'team'
-      ? 'Delete every message in All admins, for every admin?'
-      : `Delete every message in this chat, for you and ${current?.name || 'them'}?`
+  const deleteWarning = 'Delete this group and all its messages for everyone in it?'
 
   return (
     <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
@@ -465,15 +457,15 @@ export default function AdminChatPanel({ onUnreadChange }) {
               <LogOut className="w-3.5 h-3.5 mr-1" /> Leave group
             </button>
           )}
-          {current?.canDelete && (
+          {current?.kind === 'group' && current?.canDelete && (
             <button type="button" className="btn-ghost btn-sm text-red-600" onClick={() => setConfirm('delete')}>
-              <Trash2 className="w-3.5 h-3.5 mr-1" /> {current.kind === 'group' ? 'Delete group' : 'Delete chat'}
+              <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete group
             </button>
           )}
         </div>
         {confirm && (
           <div className="px-4 py-3 bg-red-50 dark:bg-red-900/20 border-b border-red-200 dark:border-red-900/40 flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Are you sure?">
-            <p className="text-sm flex-1">{confirm === 'leave' ? 'Leave this group? You won\'t see its messages any more.' : `${deleteWarning} ${current?.kind === 'group' ? 'This can\'t be undone.' : 'You can undo it for 30 seconds.'}`}</p>
+            <p className="text-sm flex-1">{confirm === 'leave' ? 'Leave this group? You won\'t see its messages any more.' : `${deleteWarning} This can't be undone.`}</p>
             <button type="button" className="btn-sm bg-red-600 text-white rounded-lg px-3 py-1.5" onClick={confirm === 'leave' ? leaveGroup : deleteChat}>
               {confirm === 'leave' ? 'Leave' : 'Delete'}
             </button>

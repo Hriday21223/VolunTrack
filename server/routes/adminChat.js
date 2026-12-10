@@ -318,9 +318,9 @@ router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) 
     const lastBy = Object.fromEntries(last.map((l) => [l.room, { body: l.body.slice(0, 120), createdAt: l.created_at, mine: l.sender_id === me }]))
     const withCounts = (r) => ({ ...r, unread: unreadBy[r.id] || 0, last: lastBy[r.id] || null })
     const rooms = [
-      withCounts({ id: 'team', kind: 'team', name: 'All admins', canDelete: access.isMain }),
+      withCounts({ id: 'team', kind: 'team', name: 'All admins', canDelete: false }),
       ...groups.map((g) => withCounts({ id: `g:${g.id}`, kind: 'group', name: g.name, members: g.members.map((n) => n || 'Admin'), mine: g.created_by === me, canDelete: g.created_by === me })),
-      ...admins.map((a) => withCounts({ id: a.id, kind: 'dm', name: a.name || a.email, email: a.email, canDelete: true, presence: presenceBy[a.id] || null })),
+      ...admins.map((a) => withCounts({ id: a.id, kind: 'dm', name: a.name || a.email, email: a.email, canDelete: false, presence: presenceBy[a.id] || null })),
     ]
     return res.json({
       rooms,
@@ -547,59 +547,23 @@ router.post('/read', limiter, requireDb, requireAuth('admin'), async (req, res) 
   }
 })
 
-// DELETE /api/admin/chat/rooms/:room — delete a whole chat, for everyone in it.
-// A private chat: either person. A group: whoever made it (the group goes
-// too). All admins: the main admin only.
+// DELETE /api/admin/chat/rooms/:room — delete a group, by whoever made it
+// (its messages go with it). Private chats and All admins can't be deleted
+// (#1304): the team keeps its chat history. A sender can still delete one
+// message of their own.
 router.delete('/rooms/:room', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   const me = req.auth.sub
   try {
     const room = await resolveRoom(req.params.room, me)
     if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
-    if (room.kind === 'group') {
-      if (room.createdBy !== me) return res.status(403).json({ error: 'Only the admin who made this group can delete it. You can leave it instead.' })
-      await query('DELETE FROM admin_chat_groups WHERE id = $1', [room.groupId])
-      await query('DELETE FROM admin_chat_reads WHERE room = $1', [room.key])
-      return res.status(204).end()
-    }
-    if (room.kind === 'team' && !(await adminAccess(me)).isMain) {
-      return res.status(403).json({ error: 'Only the main admin can delete the All admins chat.' })
-    }
-    forgetUndone()
-    const batch = uid('undo')
-    const params = [me, batch]
-    const where = roomWhere(room, params)
-    await query(
-      `UPDATE admin_chat_messages m SET deleted_body = m.body, deleted_batch = $2, deleted_by = $1, body = '', deleted_at = now(), updated_at = now()
-        WHERE ${where} AND m.deleted_at IS NULL`,
-      params,
-    )
-    return res.json({ undo: batch, undoSeconds: UNDO_SECONDS })
+    if (room.kind !== 'group') return res.status(403).json({ error: 'Chats can’t be deleted. You can delete a message you sent.' })
+    if (room.createdBy !== me) return res.status(403).json({ error: 'Only the admin who made this group can delete it. You can leave it instead.' })
+    await query('DELETE FROM admin_chat_groups WHERE id = $1', [room.groupId])
+    await query('DELETE FROM admin_chat_reads WHERE room = $1', [room.key])
+    return res.status(204).end()
   } catch (error) {
     console.error('admin chat room delete failed:', error)
-    return res.status(500).json({ error: 'Could not delete the chat.' })
-  }
-})
-
-// POST /api/admin/chat/rooms/:room/restore { undo } — Undo "Delete chat"
-// within UNDO_SECONDS, by the admin who deleted it.
-router.post('/rooms/:room/restore', limiter, requireDb, requireAuth('admin'), async (req, res) => {
-  const me = req.auth.sub
-  try {
-    const room = await resolveRoom(req.params.room, me)
-    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
-    const params = [me, String(req.body?.undo || ''), UNDO_SECONDS + 5]
-    const where = roomWhere(room, params)
-    const { rowCount } = await query(
-      `UPDATE admin_chat_messages m SET body = m.deleted_body, deleted_body = NULL, deleted_batch = NULL, deleted_by = NULL, deleted_at = NULL, updated_at = now()
-        WHERE ${where} AND m.deleted_batch = $2 AND m.deleted_by = $1 AND m.deleted_body IS NOT NULL
-          AND m.deleted_at > now() - make_interval(secs => $3)`,
-      params,
-    )
-    if (!rowCount) return res.status(409).json({ error: 'It’s too late to undo that.' })
-    return res.json({ restored: rowCount })
-  } catch (error) {
-    console.error('admin chat room restore failed:', error)
-    return res.status(500).json({ error: 'Could not undo it.' })
+    return res.status(500).json({ error: 'Could not delete the group.' })
   }
 })
 
