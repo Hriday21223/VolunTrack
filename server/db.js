@@ -3421,6 +3421,11 @@ export async function initSchema() {
     await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_body TEXT')
     await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_batch TEXT')
     await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS deleted_by TEXT')
+    // Team chat pins (#1309) and pictures (#1310).
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS pinned_by TEXT')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS image_data BYTEA')
+    await query('ALTER TABLE admin_chat_messages ADD COLUMN IF NOT EXISTS image_type TEXT')
     // Admin calendar (#1249, server/adminMeetings.js): meetings admins book;
     // nobody can be in two at once (checked under a lock when saving).
     await query(`

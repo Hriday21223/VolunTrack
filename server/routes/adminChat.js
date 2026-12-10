@@ -11,6 +11,7 @@ const isMainEmail = (email) => {
 }
 import { notifyChat, clearChatNotices, notifyMentions } from '../adminNotify.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
+import { parseImage } from './helpDesk.js'
 
 // Admin team chat (#1116, #1120). Every admin (the main admin and invited
 // ones, whatever their areas) can use it. Rooms:
@@ -205,6 +206,29 @@ async function adminName(id) {
   return name
 }
 
+export const MAX_PINS = 10
+
+// The pinned messages in a room (#1309), newest pin first, whatever page is loaded.
+async function roomPins(room, me) {
+  const params = [me]
+  const where = roomWhere(room, params)
+  const { rows } = await query(
+    `SELECT m.id, m.body, m.image_type IS NOT NULL AS has_image, (SELECT name FROM users WHERE id = m.sender_id) AS sender_name,
+            (SELECT name FROM users WHERE id = m.pinned_by) AS pinned_by_name
+       FROM admin_chat_messages m
+      WHERE ${where} AND m.pinned_at IS NOT NULL AND m.deleted_at IS NULL
+      ORDER BY m.pinned_at DESC LIMIT ${MAX_PINS}`,
+    params,
+  )
+  return rows.map((r) => ({ id: r.id, body: r.body.slice(0, 140), image: r.has_image, senderName: r.sender_name || 'A former admin', pinnedBy: r.pinned_by_name || 'An admin' }))
+}
+
+// What comes with every messages answer: receipts, typing and pins.
+async function roomExtras(room, me) {
+  const [reads, pins] = await Promise.all([roomReads(room, me), roomPins(room, me)])
+  return { reads, typing: whoIsTyping(room, me), pins }
+}
+
 export const QUOTE_CHARS = 140
 
 const shape = (row, me) => ({
@@ -227,6 +251,11 @@ const shape = (row, me) => ({
     deleted: Boolean(row.reply.deleted),
   } : { id: row.reply_to, senderName: '', body: '', deleted: true }) : null,
   reactions: row.deleted_at ? [] : groupReactions(row.reactions, me),
+  // A picture (#1310), read through GET /messages/:id/image.
+  image: Boolean(row.has_image) && !row.deleted_at,
+  // Pinned to the top of the chat (#1309).
+  pinned: Boolean(row.pinned_at) && !row.deleted_at,
+  pinnedBy: row.pinned_at && !row.deleted_at ? (row.pinned_by_name || 'An admin') : null,
 })
 
 // Emoji reactions (#1241): a short fixed set, one of each per admin.
@@ -246,6 +275,7 @@ export function groupReactions(list, me) {
 }
 
 const SELECT_MSG = `m.id, m.sender_id, m.body, m.created_at, m.updated_at, m.edited_at, m.deleted_at, m.reply_to,
+  m.image_type IS NOT NULL AS has_image, m.pinned_at, (SELECT name FROM users WHERE id = m.pinned_by) AS pinned_by_name,
   (SELECT name FROM users WHERE id = m.sender_id) AS sender_name,
   (SELECT json_build_object('senderName', (SELECT name FROM users WHERE id = q.sender_id), 'body', left(q.body, ${QUOTE_CHARS}), 'deleted', q.deleted_at IS NOT NULL)
      FROM admin_chat_messages q WHERE q.id = m.reply_to) AS reply,
@@ -306,8 +336,8 @@ router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) 
         [me],
       ),
       query(
-        `SELECT DISTINCT ON (room) room, body, created_at, sender_id FROM (
-           SELECT ${ROOM_SQL} AS room, m.body, m.created_at, m.sender_id
+        `SELECT DISTINCT ON (room) room, body, created_at, sender_id, has_image FROM (
+           SELECT ${ROOM_SQL} AS room, m.body, m.created_at, m.sender_id, m.image_type IS NOT NULL AS has_image
              FROM admin_chat_messages m
             WHERE ${VISIBLE_SQL} AND m.deleted_at IS NULL
          ) x ORDER BY room, created_at DESC`,
@@ -318,7 +348,7 @@ router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) 
     ])
     const presenceBy = Object.fromEntries(people.map((p) => [p.id, p]))
     const unreadBy = Object.fromEntries(unread.map((u) => [u.room, u.n]))
-    const lastBy = Object.fromEntries(last.map((l) => [l.room, { body: l.body.slice(0, 120), createdAt: l.created_at, mine: l.sender_id === me }]))
+    const lastBy = Object.fromEntries(last.map((l) => [l.room, { body: (l.body || (l.has_image ? '📷 Picture' : '')).slice(0, 120), createdAt: l.created_at, mine: l.sender_id === me }]))
     const withCounts = (r) => ({ ...r, unread: unreadBy[r.id] || 0, last: lastBy[r.id] || null })
     const rooms = [
       withCounts({ id: 'team', kind: 'team', name: 'All admins', canDelete: false }),
@@ -395,7 +425,7 @@ router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, re
       )
       const cp = [me]
       const { rows: cursor } = await query(`SELECT MAX(m.updated_at) AS at FROM admin_chat_messages m WHERE ${roomWhere(room, cp)}`, cp)
-      return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, reads: await roomReads(room, me), typing: whoIsTyping(room, me) })
+      return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, ...(await roomExtras(room, me)) })
     }
     if (after && !Number.isNaN(after.getTime())) {
       params.push(after.toISOString())
@@ -418,7 +448,7 @@ router.get('/messages', limiter, requireDb, requireAuth('admin'), async (req, re
       `SELECT MAX(m.updated_at) AS at FROM admin_chat_messages m WHERE ${cursorWhere}`,
       cursorParams,
     )
-    return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, reads: await roomReads(room, me), typing: whoIsTyping(room, me) })
+    return res.json({ room: room.key, messages: rows.map((r) => shape(r, me)), cursor: cursor[0]?.at || null, ...(await roomExtras(room, me)) })
   } catch (error) {
     console.error('admin chat messages failed:', error)
     return res.status(500).json({ error: 'Could not load the messages.' })
@@ -468,8 +498,10 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
   try {
     const room = await resolveRoom(req.body?.room, me)
     if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
-    const body = cleanBody(req.body?.body)
-    if (!body) return res.status(400).json({ error: `Write a message of up to ${MAX_BODY} characters.` })
+    const image = req.body?.image ? parseImage(req.body.image) : null
+    if (req.body?.image && !image) return res.status(400).json({ error: 'That picture can’t be sent. Use a JPEG, PNG or WebP under 700 KB.' })
+    const body = image && !String(req.body?.body ?? '').trim() ? '' : cleanBody(req.body?.body)
+    if (body === null) return res.status(400).json({ error: `Write a message of up to ${MAX_BODY} characters.` })
     // A reply (#1241) must answer a message still in this same chat.
     let replyTo = null
     if (req.body?.replyTo) {
@@ -481,19 +513,70 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
     }
     const id = uid('chat')
     await query(
-      'INSERT INTO admin_chat_messages (id, sender_id, recipient_id, group_id, body, reply_to) VALUES ($1, $2, $3, $4, $5, $6)',
-      [id, me, room.kind === 'dm' || room.kind === 'self' ? room.peer : null, room.kind === 'group' ? room.groupId : null, body, replyTo],
+      'INSERT INTO admin_chat_messages (id, sender_id, recipient_id, group_id, body, reply_to, image_data, image_type) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [id, me, room.kind === 'dm' || room.kind === 'self' ? room.peer : null, room.kind === 'group' ? room.groupId : null, body, replyTo, image?.buf || null, image?.type || null],
     )
     const { rows } = await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [id])
     // Sending counts as reading everything up to now in that room.
     await markRead(me, room.key)
-    if (room.kind !== 'self') notifyMentions(room, me, id, body).then((mentioned) => notifyChat(room, me, body, mentioned))
+    if (room.kind !== 'self') notifyMentions(room, me, id, body).then((mentioned) => notifyChat(room, me, body || '📷 Picture', mentioned))
     prune()
     setTyping(room, me, '', false)
     return res.status(201).json({ message: shape(rows[0], me) })
   } catch (error) {
     console.error('admin chat send failed:', error)
     return res.status(500).json({ error: 'Could not send the message.' })
+  }
+})
+
+// GET /api/admin/chat/messages/:id/image (#1310) — a picture in a chat I can
+// see, sent as itself to a signed-in fetch, never a public URL.
+router.get('/messages/:id/image', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const { rows } = await query(
+      `SELECT m.image_data, m.image_type FROM admin_chat_messages m
+        WHERE m.id = $2 AND m.image_type IS NOT NULL AND m.deleted_at IS NULL AND ${VISIBLE_SQL}`,
+      [me, String(req.params.id).slice(0, 80)],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Picture not found.' })
+    res.set({ 'Content-Type': rows[0].image_type, 'Cache-Control': 'private, max-age=3600', 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' })
+    return res.send(rows[0].image_data)
+  } catch (error) {
+    console.error('admin chat image failed:', error)
+    return res.status(500).json({ error: 'Could not load the picture.' })
+  }
+})
+
+// POST /api/admin/chat/messages/:id/pin { pinned } (#1309) — anyone in the chat
+// pins or unpins a message; at most MAX_PINS per chat.
+router.post('/messages/:id/pin', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const me = req.auth.sub
+  const pinned = req.body?.pinned !== false
+  try {
+    const { rows: [msg] } = await query(
+      `SELECT m.id, m.pinned_at, ${ROOM_SQL} AS room FROM admin_chat_messages m
+        WHERE m.id = $2 AND m.deleted_at IS NULL AND ${VISIBLE_SQL}`,
+      [me, String(req.params.id).slice(0, 80)],
+    )
+    if (!msg) return res.status(404).json({ error: 'That message is gone.' })
+    const room = await resolveRoom(msg.room, me)
+    if (!room) return res.status(404).json({ error: 'That chat is gone.', gone: true })
+    if (pinned && !msg.pinned_at) {
+      const params = [me]
+      const where = roomWhere(room, params)
+      const { rows: [{ n }] } = await query(`SELECT COUNT(*)::int AS n FROM admin_chat_messages m WHERE ${where} AND m.pinned_at IS NOT NULL AND m.deleted_at IS NULL`, params)
+      if (n >= MAX_PINS) return res.status(409).json({ error: `A chat can have up to ${MAX_PINS} pinned messages. Unpin one first.` })
+    }
+    await query(
+      `UPDATE admin_chat_messages SET pinned_at = ${pinned ? 'COALESCE(pinned_at, now())' : 'NULL'}, pinned_by = ${pinned ? 'COALESCE(pinned_by, $2)' : 'NULL'}, updated_at = now() WHERE id = $1${pinned ? '' : ' AND $2::text IS NOT NULL'}`,
+      [msg.id, me],
+    )
+    const { rows } = await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [msg.id])
+    return res.json({ message: shape(rows[0], me), pins: await roomPins(room, me) })
+  } catch (error) {
+    console.error('admin chat pin failed:', error)
+    return res.status(500).json({ error: 'Could not pin the message.' })
   }
 })
 
