@@ -52,7 +52,7 @@ import { adminDownload } from '@/lib/adminDownload.js'
 import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
 import OwnerOkSettingsCard from '@/components/OwnerOkSettingsCard.jsx'
-import PayAheadDiscountCard from '@/components/PayAheadDiscountCard.jsx'
+import PayAheadDiscountButton from '@/components/PayAheadDiscountButton.jsx'
 import OwnerApprovalsCard from '@/components/OwnerApprovalsCard.jsx'
 import { approvalMessage, ownerOkNeeded } from '@/lib/ownerApproval.js'
 
@@ -1973,6 +1973,7 @@ export default function Admin() {
               <button onClick={() => adminDownload('/invoices/admin/export', 'voluntrack-invoices.csv').catch((e) => window.alert(e.message))} className="btn-sm btn-ghost">
                 <Download className="w-3.5 h-3.5 mr-1" /> Invoices CSV
               </button>
+              <PayAheadDiscountButton />
               <button onClick={() => { setNotifySchoolId(null); setShowNotifyModal(true) }} className="btn-sm btn-ghost">
                 <Bell className="w-3.5 h-3.5 mr-1" /> Notify all schools
               </button>
@@ -2223,6 +2224,7 @@ export default function Admin() {
               <button onClick={() => setShowSentNotices(true)} className="btn-sm btn-ghost shrink-0">
                 <History className="w-3.5 h-3.5 mr-1" /> Sent notices
               </button>
+              <PayAheadDiscountButton className="shrink-0" />
               <button onClick={() => setAnnounceAudience('orgs')} className="btn-sm btn-ghost shrink-0">
                 <Megaphone className="w-3.5 h-3.5 mr-1" /> Announcement
               </button>
@@ -2476,7 +2478,6 @@ export default function Admin() {
         <div className="space-y-6">
         <MaintenanceSwitchCard />
         <OwnerOkSettingsCard />
-        <PayAheadDiscountCard />
         <Card>
           <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-brand-600" /> Office hours
