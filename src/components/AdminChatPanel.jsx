@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Users, User, UsersRound, NotebookPen, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
+import { useQueryParam, useSetQuery } from '@/lib/useQueryParam.js'
+import { Users, User, UsersRound, NotebookPen, Search, Pin, PinOff, ImagePlus, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
 import { seenBy, receiptLine, receiptTitle, typingText } from '@/lib/chatReceipts.js'
 
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '✅', '👀']
 import Card from '@/components/Card.jsx'
+import ChatImage from '@/components/ChatImage.jsx'
+import { shrinkImage } from '@/lib/helpChat.js'
 import { lastSeenText, offText, isOffNow } from '@/lib/adminPresence.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -55,6 +57,16 @@ function mergeMessages(prev, changed) {
 const ROOM_ICON = { team: Users, group: UsersRound, dm: User, self: NotebookPen }
 
 // A dot on the person icon: green = online, grey = not (#1247).
+// A picture in Team chat (#1310), fetched with the admin's sign-in.
+function TeamImage({ id, onLoad }) {
+  const load = useCallback(async () => {
+    const r = await fetch(`${apiUrl}/admin/chat/messages/${encodeURIComponent(id)}/image`, { headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` } })
+    if (!r.ok) throw new Error('Picture not found')
+    return URL.createObjectURL(await r.blob())
+  }, [id])
+  return <ChatImage load={load} alt="Picture" className="mb-1" onLoad={onLoad} />
+}
+
 function PresenceDot({ p, className = '' }) {
   if (!p) return null
   return (
@@ -158,14 +170,23 @@ function withMentions(text, names) {
 export default function AdminChatPanel({ onUnreadChange }) {
   const [data, setData] = useState(null) // { rooms, admins, isMain }
   // ?room= (from a Team chat notification, #1275) opens that room.
-  const [params] = useSearchParams()
-  const linkedRoom = params.get('room')
-  const [room, setRoom] = useState(() => linkedRoom || 'team')
-  useEffect(() => { if (linkedRoom) setRoom(linkedRoom) }, [linkedRoom])
+  // The open chat is in the address (#1308): ?room=<id>, and &msg=<id> opens
+  // it at that message (a search result or a link someone sent).
+  const [room, setRoom] = useQueryParam('room', 'team')
+  const [msgParam, setMsgParam] = useQueryParam('msg')
+  const setQuery = useSetQuery()
+  const loadedRoom = useRef(null)
+  const loadSeq = useRef(0)
+  const [find, setFind] = useState('')
+  const [found, setFound] = useState(null) // null = not searching
   const [messages, setMessages] = useState([])
   // Read receipts: when each other person in the room last had it open.
   const [reads, setReads] = useState([])
   const [typing, setTyping] = useState([]) // names of others typing in this room
+  const [pins, setPins] = useState([]) // pinned messages in this room (#1309)
+  const [showPins, setShowPins] = useState(false)
+  const [picture, setPicture] = useState(null) // a data: URL waiting to be sent (#1310)
+  const fileRef = useRef(null)
   const typingRef = useRef(false)
   typingRef.current = typing.length > 0
   const lastPing = useRef(0)
@@ -208,37 +229,65 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const leaveRoom = useCallback(() => {
     setRoom('team')
     loadRooms()
-  }, [loadRooms])
+  }, [loadRooms, setRoom])
 
-  // Full load when the room changes.
+  // Full load when the room changes, or around a message when ?msg= is set.
   useEffect(() => {
-    let cancelled = false
+    if (!msgParam && loadedRoom.current === room) return undefined
+    loadedRoom.current = room
+    // Only the newest load counts. (Not an effect cleanup: the effect also
+    // re-runs when its callbacks change, which mustn't throw a load away.)
+    const seq = ++loadSeq.current
+    const stale = () => seq !== loadSeq.current
+    const target = msgParam
     setMessages([])
     setReads([])
     setTyping([])
+    setPins([])
+    setPicture(null)
     lastPing.current = 0
     setEditing(null)
     setReplyTo(null)
     setPicker(null)
     setConfirm(null)
     cursor.current = null
-    call(`/messages?room=${encodeURIComponent(room)}`)
+    call(`/messages?room=${encodeURIComponent(room)}${target ? `&around=${encodeURIComponent(target)}` : ''}`)
       .then((d) => {
-        if (cancelled) return
+        if (stale()) return
         setMessages(d.messages)
         setReads(d.reads || [])
         setTyping(d.typing || [])
+        setPins(d.pins || [])
         cursor.current = d.cursor
         setError('')
         markRead(room)
+        if (target) {
+          setMsgParam('')
+          setTimeout(() => jumpTo(target, false), 150)
+        }
       })
       .catch((e) => {
-        if (cancelled) return
+        if (stale()) return
         if (e.gone && room !== 'team') leaveRoom()
         else setError(e.message)
       })
-    return () => { cancelled = true }
-  }, [room, markRead, leaveRoom])
+    return undefined
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jumpTo and setMsgParam don't change what's loaded
+  }, [room, msgParam, markRead, leaveRoom])
+
+  // Search every chat I can see (#1308), a moment after typing stops.
+  useEffect(() => {
+    const q = find.trim()
+    if (q.length < 2) { setFound(null); return undefined }
+    const id = setTimeout(() => {
+      call(`/search?q=${encodeURIComponent(q)}`).then((d) => setFound(d.results)).catch((e) => setError(e.message))
+    }, 300)
+    return () => clearTimeout(id)
+  }, [find])
+  const openResult = (r) => {
+    if (r.room === room && document.getElementById(`msg-${r.id}`)) jumpTo(r.id)
+    else { loadedRoom.current = null; setQuery({ room: r.room, msg: r.id }) }
+  }
 
   // Poll for new, edited and deleted messages and unread counts while visible.
   useEffect(() => {
@@ -256,6 +305,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         if (d.cursor) cursor.current = d.cursor
         if (d.reads) setReads(d.reads)
         setTyping(d.typing || [])
+        if (d.pins) setPins(d.pins)
         if (d.messages.length) {
           setMessages((prev) => mergeMessages(prev, d.messages))
           markRead(r)
@@ -293,13 +343,14 @@ export default function AdminChatPanel({ onUnreadChange }) {
   async function send(e) {
     e.preventDefault()
     const body = draft.trim()
-    if (!body || sending) return
+    if ((!body && !picture) || sending) return
     setSending(true)
     setError('')
     try {
-      const d = await call('/messages', { method: 'POST', body: JSON.stringify({ room, body, replyTo: replyTo?.id || null }) })
+      const d = await call('/messages', { method: 'POST', body: JSON.stringify({ room, body, replyTo: replyTo?.id || null, image: picture || undefined }) })
       setMessages((prev) => mergeMessages(prev, [d.message]))
       lastPing.current = 0
+      setPicture(null)
       setDraft('')
       setReplyTo(null)
       loadRooms()
@@ -307,6 +358,27 @@ export default function AdminChatPanel({ onUnreadChange }) {
       if (err.gone) leaveRoom()
       setError(err.message)
     } finally { setSending(false) }
+  }
+
+  // A picture arriving makes the list taller: stay at the bottom if we were there.
+  function pictureLoaded() {
+    const el = listRef.current
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 400) el.scrollTop = el.scrollHeight
+  }
+
+  async function pickPicture(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try { setPicture(await shrinkImage(file)) } catch { setError('Could not add that picture. Try another one.') }
+  }
+
+  async function togglePin(m) {
+    try {
+      const d = await call(`/messages/${encodeURIComponent(m.id)}/pin`, { method: 'POST', body: JSON.stringify({ pinned: !m.pinned }) })
+      setMessages((prev) => mergeMessages(prev, [d.message]))
+      setPins(d.pins || [])
+    } catch (err) { setError(err.message) }
   }
 
   async function saveEdit() {
@@ -328,10 +400,10 @@ export default function AdminChatPanel({ onUnreadChange }) {
   }
 
   // Clicking a quote jumps to the message it answers, if it's loaded.
-  function jumpTo(id) {
+  function jumpTo(id, smooth = true) {
     const el = document.getElementById(`msg-${id}`)
     if (!el) return
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
     el.classList.add('ring-2', 'ring-amber-400')
     setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1500)
   }
@@ -408,6 +480,28 @@ export default function AdminChatPanel({ onUnreadChange }) {
   return (
     <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
       <Card className="p-2 h-fit">
+        <label className="relative block mb-2" htmlFor="admin-chat-search">
+          <span className="sr-only">Search the chats</span>
+          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-earth-400" aria-hidden="true" />
+          <input id="admin-chat-search" type="search" className="input w-full pl-8 py-1.5 text-sm" placeholder="Search messages"
+            value={find} onChange={(e) => setFind(e.target.value)} />
+        </label>
+        {found && (
+          <div className="mb-2" data-testid="chat-search-results">
+            <p className="px-3 pb-1 text-xs text-earth-500">{found.length ? `${found.length}${found.length >= 30 ? '+' : ''} found` : 'Nothing found.'}</p>
+            <ul className="space-y-1 max-h-96 overflow-y-auto">
+              {found.map((r) => (
+                <li key={r.id}>
+                  <button type="button" onClick={() => openResult(r)} className="w-full text-left rounded-lg px-3 py-2 text-sm hover:bg-earth-100 dark:hover:bg-earth-800">
+                    <span className="block text-xs text-earth-500 truncate">{r.roomName} · {r.senderName} · {timeLabel(r.createdAt)}</span>
+                    <span className="block line-clamp-2">{r.body}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="px-3 text-xs hover:underline" onClick={() => setFind('')}>Clear search</button>
+          </div>
+        )}
         <ul className="space-y-1" aria-label="Chats">
           {rooms.filter((r) => r.kind === 'team').map((r) => (
             <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>
@@ -485,6 +579,26 @@ export default function AdminChatPanel({ onUnreadChange }) {
             <button type="button" className="text-earth-500 hover:text-earth-700" aria-label="Dismiss" onClick={() => setUndo(null)}><X className="w-4 h-4" /></button>
           </div>
         )}
+        {pins.length > 0 && (
+          <div className="px-4 py-2 border-b border-earth-200 dark:border-earth-700 text-sm" data-testid="chat-pins">
+            <button type="button" className="flex items-center gap-1.5 text-xs font-semibold text-earth-600 dark:text-earth-300 w-full text-left" onClick={() => setShowPins((v) => !v)} aria-expanded={showPins}>
+              <Pin className="w-3.5 h-3.5" aria-hidden="true" /> {pins.length} pinned
+              {!showPins && <span className="font-normal truncate text-earth-500">· {pins[0].body || '📷 Picture'}</span>}
+            </button>
+            {showPins && (
+              <ul className="mt-1 space-y-1">
+                {pins.map((pn) => (
+                  <li key={pn.id}>
+                    <button type="button" className="w-full text-left rounded-lg px-2 py-1 hover:bg-earth-100 dark:hover:bg-earth-800" onClick={() => openResult({ room, id: pn.id })}>
+                      <span className="block truncate">{pn.body || '📷 Picture'}</span>
+                      <span className="block text-[0.6875rem] text-earth-500">{pn.senderName} · pinned by {pn.pinnedBy}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3" aria-live="polite">
           {messages.length === 0 && <p className="text-sm text-earth-500 text-center mt-8">No messages yet. Say hi.</p>}
           {messages.map((m) => (
@@ -520,8 +634,12 @@ export default function AdminChatPanel({ onUnreadChange }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="text-sm whitespace-pre-wrap break-words">{withMentions(m.body, mentionNames)}</div>
+                  <>
+                    {m.image && <TeamImage id={m.id} onLoad={pictureLoaded} />}
+                    {m.body && <div className="text-sm whitespace-pre-wrap break-words">{withMentions(m.body, mentionNames)}</div>}
+                  </>
                 )}
+                {m.pinned && <div className={`text-[0.6875rem] mt-0.5 flex items-center gap-1 ${m.mine ? 'text-white/75' : 'text-earth-500'}`} data-testid="chat-pinned"><Pin className="w-3 h-3" aria-hidden="true" /> Pinned by {m.pinnedBy}</div>}
                 {m.reactions?.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1" data-testid="chat-reactions">
                     {m.reactions.map((r) => (
@@ -561,6 +679,9 @@ export default function AdminChatPanel({ onUnreadChange }) {
                       </button>
                       <button type="button" onClick={() => setPicker(picker === m.id ? null : m.id)} className="opacity-70 hover:opacity-100" aria-label="Add a reaction" aria-expanded={picker === m.id} title="React">
                         <Smile className="w-3 h-3" />
+                      </button>
+                      <button type="button" onClick={() => togglePin(m)} className="opacity-70 hover:opacity-100" aria-label={m.pinned ? 'Unpin this message' : 'Pin this message'} title={m.pinned ? 'Unpin' : 'Pin'}>
+                        {m.pinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
                       </button>
                     </>
                   )}
@@ -611,7 +732,15 @@ export default function AdminChatPanel({ onUnreadChange }) {
             ))}
           </div>
         )}
+        {picture && (
+          <div className="mx-3 mt-2 flex items-start gap-2" data-testid="chat-picture-preview">
+            <img src={picture} alt="Picture to send" className="max-h-24 rounded-lg" />
+            <button type="button" onClick={() => setPicture(null)} aria-label="Remove the picture" className="text-earth-500 hover:text-earth-800 dark:hover:text-earth-200"><X className="w-4 h-4" /></button>
+          </div>
+        )}
         <form onSubmit={send} className="flex gap-2 p-3 border-t border-earth-200 dark:border-earth-700">
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="hidden" onChange={pickPicture} data-testid="chat-picture-input" />
+          <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost px-2" aria-label="Add a picture" title="Add a picture" disabled={sending}><ImagePlus className="w-5 h-5" /></button>
           <label htmlFor="admin-chat-input" className="sr-only">Message</label>
           <textarea
             id="admin-chat-input"
@@ -626,7 +755,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
             placeholder={room === 'team' ? 'Message all admins (type @ to mention someone)' : current?.kind === 'self' ? 'Write a note to yourself' : `Message ${current?.name || ''}`}
             className="input flex-1 resize-none"
           />
-          <button type="submit" className="btn-primary" disabled={!draft.trim() || sending} aria-label="Send">
+          <button type="submit" className="btn-primary" disabled={(!draft.trim() && !picture) || sending} aria-label="Send">
             <Send className="w-4 h-4" />
           </button>
         </form>
