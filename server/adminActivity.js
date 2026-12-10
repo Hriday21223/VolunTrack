@@ -15,7 +15,7 @@ const recent = new Map()
 const TAB_NAMES = {
   inbox: 'Inbox', chat: 'Team chat', helpdesk: 'Help desk', 'help-desk': 'Help desk', feedback: 'Bugs & requests', reviews: 'Reviews',
   schools: 'Schools', invites: 'Invites', 'signup-codes': 'Invites & codes', organizations: 'Organizations', people: 'People', 'signup-stats': 'Sign-up stats',
-  'join-offer': 'Join offer', referrals: 'Referrals', 'payment-instructions': 'Payment instructions',
+  'join-offer': 'Join offer', money: 'Money', referrals: 'Referrals', 'payment-instructions': 'Payment instructions',
   events: 'Events', 'org-events': 'Org events', 'event-codes': 'Event codes', 'walk-ins': 'Walk-ins',
   incidents: 'Incidents', 'site-health': 'Site health', reports: 'Reports', settings: 'Settings', users: 'Users',
   'admin-team': 'Admin team', 'owner-ok': 'Owner’s OK', maintenance: 'Maintenance', email: 'Email', 'office-hours': 'Office hours', 'test-accounts': 'Test accounts',

@@ -62,7 +62,7 @@ export const TAB_AREA = {
 }
 // Tabs every admin gets whatever their areas, and the main admin's own.
 export const EVERY_ADMIN_TABS = ['today', 'search', 'chat', 'calendar', 'help-desk', 'pay', 'tasks']
-export const MAIN_ADMIN_TABS = ['admin-team']
+export const MAIN_ADMIN_TABS = ['admin-team', 'money']
 
 // Path (after /api) → area. First match wins; more specific rules first.
 const RULES = [
