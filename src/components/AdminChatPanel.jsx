@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Users, User, UsersRound, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
+import { Users, User, UsersRound, NotebookPen, Send, Trash2, Pencil, Plus, LogOut, X, Check, CheckCheck, Reply, Smile } from 'lucide-react'
 import { seenBy, receiptLine, receiptTitle, typingText } from '@/lib/chatReceipts.js'
 
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
@@ -52,7 +52,7 @@ function mergeMessages(prev, changed) {
   return [...byId.values()].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
 }
 
-const ROOM_ICON = { team: Users, group: UsersRound, dm: User }
+const ROOM_ICON = { team: Users, group: UsersRound, dm: User, self: NotebookPen }
 
 // A dot on the person icon: green = online, grey = not (#1247).
 function PresenceDot({ p, className = '' }) {
@@ -169,6 +169,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const typingRef = useRef(false)
   typingRef.current = typing.length > 0
   const lastPing = useRef(0)
+  const selfId = data?.rooms?.find((r) => r.kind === 'self')?.id
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -278,6 +279,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
   // Tell the others I'm typing: a ping every few seconds while there's text,
   // and a stop when the box is emptied. Sending ends it on the server.
   useEffect(() => {
+    if (selfId && room === selfId) return // nobody else is in Notes to self
     const hasText = draft.trim().length > 0
     if (hasText && Date.now() - lastPing.current > TYPING_PING_MS) {
       lastPing.current = Date.now()
@@ -286,7 +288,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
       lastPing.current = 0
       call('/typing', { method: 'POST', body: JSON.stringify({ room, typing: false }) }).catch(() => {})
     }
-  }, [draft, room])
+  }, [draft, room, selfId])
 
   async function send(e) {
     e.preventDefault()
@@ -382,12 +384,15 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const current = rooms.find((r) => r.id === room)
   const groups = rooms.filter((r) => r.kind === 'group')
   const dms = rooms.filter((r) => r.kind === 'dm')
+  const selfRoom = rooms.find((r) => r.kind === 'self')
   const dmPresence = current?.kind === 'dm' ? current.presence : null
   const subtitle = room === 'team'
     ? 'Every admin sees this chat.'
-    : current?.kind === 'group'
-      ? `Members: ${(current.members || []).join(', ')}`
-      : dmPresence ? `${lastSeenText(dmPresence)} · Only the two of you see this chat.` : 'Only the two of you see this chat.'
+    : current?.kind === 'self'
+      ? 'Only you see this. Keep notes, links and drafts here.'
+      : current?.kind === 'group'
+        ? `Members: ${(current.members || []).join(', ')}`
+        : dmPresence ? `${lastSeenText(dmPresence)} · Only the two of you see this chat.` : 'Only the two of you see this chat.'
   const people = data?.people || []
   const roomKind = current?.kind || (room === 'team' ? 'team' : 'dm')
   const lastMineId = [...messages].reverse().find((m) => m.mine && !m.deleted)?.id
@@ -427,6 +432,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         </ul>
         <h3 className="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-earth-500">Private</h3>
         <ul className="space-y-1" aria-label="Private chats">
+          {selfRoom && <li><RoomButton r={selfRoom} active={room === selfRoom.id} onPick={setRoom} /></li>}
           {dms.map((r) => <li key={r.id}><RoomButton r={r} active={room === r.id} onPick={setRoom} /></li>)}
         </ul>
         {data && dms.length === 0 && (
@@ -617,7 +623,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
               if (e.key === 'Escape' && replyTo) setReplyTo(null)
             }}
             rows={1}
-            placeholder={room === 'team' ? 'Message all admins (type @ to mention someone)' : `Message ${current?.name || ''}`}
+            placeholder={room === 'team' ? 'Message all admins (type @ to mention someone)' : current?.kind === 'self' ? 'Write a note to yourself' : `Message ${current?.name || ''}`}
             className="input flex-1 resize-none"
           />
           <button type="submit" className="btn-primary" disabled={!draft.trim() || sending} aria-label="Send">

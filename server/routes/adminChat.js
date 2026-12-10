@@ -108,7 +108,7 @@ const ROOM_SQL = `CASE WHEN m.group_id IS NOT NULL THEN 'g:' || m.group_id
 const VISIBLE_SQL = `((m.group_id IS NULL AND (m.recipient_id IS NULL OR m.recipient_id = $1 OR m.sender_id = $1))
    OR (m.group_id IS NOT NULL AND EXISTS (SELECT 1 FROM admin_chat_group_members gm WHERE gm.group_id = m.group_id AND gm.user_id = $1)))`
 
-// { kind: 'team' } | { kind: 'dm', peer } | { kind: 'group', groupId, createdBy }
+// { kind: 'team' } | { kind: 'dm', peer } | { kind: 'self', peer: me } | { kind: 'group', groupId, createdBy }
 // for a room the admin may use, else null.
 export async function resolveRoom(room, me) {
   const r = String(room || '')
@@ -124,7 +124,8 @@ export async function resolveRoom(room, me) {
     )
     return rows[0] ? { kind: 'group', key: r, groupId, createdBy: rows[0].created_by } : null
   }
-  if (r === me) return null
+  // Notes to self (#1306): the room id is my own id; messages go from me to me.
+  if (r === me) return { kind: 'self', key: me, peer: me }
   const { rows } = await query('SELECT id FROM users WHERE id = $1 AND role = $2', [r, 'admin'])
   return rows[0] ? { kind: 'dm', key: r, peer: r } : null
 }
@@ -147,6 +148,7 @@ function roomWhere(room, params) {
 // that's my id). A message of mine is seen by whoever read at or after it.
 async function roomReads(room, me) {
   let rows
+  if (room.kind === 'self') return []
   if (room.kind === 'dm') {
     ({ rows } = await query(
       `SELECT u.id, u.name, u.email, r.last_read_at FROM users u
@@ -267,11 +269,12 @@ function forgetUndone() {
           WHERE deleted_body IS NOT NULL AND deleted_at < now() - interval '1 minute'`).catch(() => {})
 }
 
+// Notes to self (sender = recipient) are kept until their writer deletes them.
 function prune() {
   if (Date.now() - lastPrune < 24 * 60 * 60 * 1000) return
   lastPrune = Date.now()
   query(`DELETE FROM admin_chat_messages
-          WHERE created_at < now() - make_interval(days => $1)
+          WHERE (created_at < now() - make_interval(days => $1) AND recipient_id IS DISTINCT FROM sender_id)
              OR deleted_at < now() - interval '2 days'`, [KEEP_DAYS]).catch(() => {})
 }
 
@@ -319,6 +322,7 @@ router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) 
     const withCounts = (r) => ({ ...r, unread: unreadBy[r.id] || 0, last: lastBy[r.id] || null })
     const rooms = [
       withCounts({ id: 'team', kind: 'team', name: 'All admins', canDelete: false }),
+      withCounts({ id: me, kind: 'self', name: 'Notes to self', canDelete: false }),
       ...groups.map((g) => withCounts({ id: `g:${g.id}`, kind: 'group', name: g.name, members: g.members.map((n) => n || 'Admin'), mine: g.created_by === me, canDelete: g.created_by === me })),
       ...admins.map((a) => withCounts({ id: a.id, kind: 'dm', name: a.name || a.email, email: a.email, canDelete: false, presence: presenceBy[a.id] || null })),
     ]
@@ -416,12 +420,12 @@ router.post('/messages', sendLimiter, requireDb, requireAuth('admin'), async (re
     const id = uid('chat')
     await query(
       'INSERT INTO admin_chat_messages (id, sender_id, recipient_id, group_id, body, reply_to) VALUES ($1, $2, $3, $4, $5, $6)',
-      [id, me, room.kind === 'dm' ? room.peer : null, room.kind === 'group' ? room.groupId : null, body, replyTo],
+      [id, me, room.kind === 'dm' || room.kind === 'self' ? room.peer : null, room.kind === 'group' ? room.groupId : null, body, replyTo],
     )
     const { rows } = await query(`SELECT ${SELECT_MSG} FROM admin_chat_messages m WHERE m.id = $1`, [id])
     // Sending counts as reading everything up to now in that room.
     await markRead(me, room.key)
-    notifyMentions(room, me, id, body).then((mentioned) => notifyChat(room, me, body, mentioned))
+    if (room.kind !== 'self') notifyMentions(room, me, id, body).then((mentioned) => notifyChat(room, me, body, mentioned))
     prune()
     setTyping(room, me, '', false)
     return res.status(201).json({ message: shape(rows[0], me) })
