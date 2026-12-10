@@ -20,6 +20,7 @@ import { payAheadPlan, readPayAheadDiscount, shortDate, MAX_OPEN_AHEAD } from '.
 import { CLAIM_DAYS, WARN_DAYS, NEEDS_CLAIM_SQL, DEADLINE_SQL, LOCK_PAY_AHEAD_MISSED, PENDING_ALERT_DAYS } from '../payAheadDeadline.js'
 import { requireMainAdmin } from './adminTeam.js'
 import { readClaim, readRejectNote } from '../invoiceClaims.js'
+import { readStatement, matchStatement } from '../statementMatch.js'
 
 const router = express.Router()
 
@@ -936,6 +937,38 @@ router.post('/admin/:id/confirm-claim', limiter, requireDb, requireAuth('admin')
   } catch (error) {
     console.error('confirm invoice claim failed:', error)
     return res.status(500).json({ error: 'Could not update the invoice.' })
+  }
+})
+
+// POST /api/invoices/admin/match-statement { csv } (#1327): the admin
+// uploads a bank statement; its money-in lines are paired with open invoices
+// by confirmation number, invoice number, account ID and amount. Read only:
+// each match is confirmed with Yes, it's paid / Mark paid as usual.
+router.post('/admin/match-statement', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const statement = readStatement(req.body?.csv)
+  if (!statement.ok) return res.status(400).json({ error: statement.error })
+  try {
+    const { rows } = await query(
+      `SELECT i.id, i.invoice_number, i.amount, i.claim_ref, i.claim_batch, i.entity_type, i.entity_id,
+              (i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claimed,
+              (SELECT SUM(o.amount) FROM invoices o WHERE i.claim_batch IS NOT NULL AND o.claim_batch = i.claim_batch AND o.status = 'sent') AS batch_total,
+              COALESCE(s.name, o.name) AS entity_name, COALESCE(s.account_code, o.account_code) AS account_code
+       FROM invoices i
+       LEFT JOIN schools s ON i.entity_type = 'school' AND s.id = i.entity_id
+       LEFT JOIN organizations o ON i.entity_type = 'organization' AND o.id = i.entity_id
+       WHERE i.status = 'sent'`,
+    )
+    const { matches, unmatched } = matchStatement(statement.lines, rows)
+    return res.json({
+      lines: statement.lines.length,
+      openInvoices: rows.length,
+      matches,
+      unmatched: unmatched.slice(0, 100),
+      unmatchedCount: unmatched.length,
+    })
+  } catch (error) {
+    console.error('match statement failed:', error)
+    return res.status(500).json({ error: 'Could not read the statement.' })
   }
 })
 
