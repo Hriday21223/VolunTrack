@@ -61,7 +61,7 @@ export default function Terms() {
 
           <Section title="Cancellation and Refunds">
             <p>A school or organization can cancel its paid account at any time by emailing us at the address below. For a period you&apos;ve paid for and already started, we refund the months not used: what you paid for the period, divided by its number of months, times the months left. The month in which we receive your request counts as used, and your account keeps working until the end of it. A period you paid ahead for that hasn&apos;t started yet is refunded in full.</p>
-            <p className="mt-2">Refunds are worked out from the amount you actually paid, after any discount; one-time fees, such as a sign-up fee, are not refunded once the account is set up. They are sent back the same way you paid, within 30 days. Nothing is owed for a period you haven&apos;t paid for yet. Students, volunteers and parents keep their own free accounts and the hours in them whatever a school decides. The full details are in our{' '}
+            <p className="mt-2">Refunds are worked out from the amount you actually paid, after any discount. The sign-up fee, and any other one-time fee, is not refundable. They are sent back the same way you paid, within 30 days. Nothing is owed for a period you haven&apos;t paid for yet. Students, volunteers and parents keep their own free accounts and the hours in them whatever a school decides. The full details are in our{' '}
               <Link to="/refunds" className="text-brand-700 dark:text-brand-300 hover:underline font-medium">Refund Policy</Link>.
             </p>
           </Section>

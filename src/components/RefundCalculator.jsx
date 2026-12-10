@@ -51,7 +51,7 @@ export default function RefundCalculator({ invoice }) {
         <p className="text-amber-500">{q.reason}</p>
       ) : (
         <div className="space-y-1" data-testid="refund-calc-result">
-          {q.fees > 0 && <p className="text-earth-400">Fees kept (with their tax): {money(q.fees)} · counted: {money(q.base)}</p>}
+          {q.fees > 0 && <p className="text-earth-400">Sign-up and other fees, not refundable (with their tax): {money(q.fees)} · counted: {money(q.base)}</p>}
           {q.notStarted ? (
             <p>This period hadn&apos;t started yet, so it all comes back.</p>
           ) : (
