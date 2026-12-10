@@ -89,6 +89,9 @@ export default function OrganizationDashboard() {
   const [accountCode, setAccountCode] = useState(null)
   // 'paid' or 'unpaid': its schools are locked until it pays (#962).
   const [orgPaymentStatus, setOrgPaymentStatus] = useState(null)
+  // Whether /invoices/mine has answered: until then we don't know if the
+  // organization is locked (#1314), so nothing that would be refused loads.
+  const [billingChecked, setBillingChecked] = useState(false)
   const [payTogether, setPayTogether] = useState(false) // #1312
 
   const loadInvoices = useCallback(async () => {
@@ -102,7 +105,7 @@ export default function OrganizationDashboard() {
       if (data.entityName) setOrgName(data.entityName)
       setAccountCode(data.accountCode || null)
       setOrgPaymentStatus(data.paymentStatus || null)
-    } catch {}
+    } catch {} finally { setBillingChecked(true) }
   }, [])
 
   const loadSchools = useCallback(async () => {
@@ -139,9 +142,14 @@ export default function OrganizationDashboard() {
 
   useEffect(() => {
     if (!user) return
-    loadSchools()
     loadInvoices()
-  }, [user, loadSchools, loadInvoices])
+  }, [user, loadInvoices])
+  // Schools load once we know the organization isn't locked (#1314): the
+  // server refuses them until it pays.
+  const locked = Boolean(orgPaymentStatus) && orgPaymentStatus !== 'paid'
+  useEffect(() => {
+    if (user && billingChecked && !locked) loadSchools()
+  }, [user, billingChecked, locked, loadSchools])
 
   // Coming back to the tab re-reads the invoices, so one VolunTrack has marked
   // paid in the meantime shows Paid (#970).
@@ -168,6 +176,150 @@ export default function OrganizationDashboard() {
       setToastMessage(data.emailSent === false ? 'Invite created, but the email failed to send — check email settings' : 'Invite sent')
       setToast(true)
     } catch (e) { setToastMessage(e.message || 'Failed to send invite'); setToast(true) } finally { setSendingInvite(false) }
+  }
+
+  const preview = previewInvoice && (
+    <PdfPreview
+      title={`Invoice ${previewInvoice.invoice_number}`}
+      filename={`${previewInvoice.invoice_number}.pdf`}
+      getBlob={(opts) => generateInvoicePDF({
+        ...opts,
+        invoiceNumber: previewInvoice.invoice_number,
+        poNumber: previewInvoice.po_number,
+        entityName: orgName,
+        accountCode,
+        amount: previewInvoice.amount,
+        subtotal: previewInvoice.subtotal,
+        discountLabel: previewInvoice.discount_label,
+        billingPeriod: previewInvoice.billing_period,
+        description: previewInvoice.description,
+        dueDate: previewInvoice.due_date,
+        createdAt: previewInvoice.created_at,
+        charges: previewInvoice.charges || null,
+        status: previewInvoice.status,
+        paidAt: previewInvoice.paid_at || null,
+        returnBlob: true,
+      })}
+      onClose={() => setPreviewInvoice(null)}
+    />
+  )
+
+  const billing = (
+    <>
+        {/* Tucked away until a new organization has schools or an invoice: a coupon is rare. */}
+        {(locked || schools.length > 0 || invoices.length > 0) && <CouponCard className="mb-4" onRedeemed={loadInvoices} compact />}
+        <PayAheadCard className="mb-4" onCreated={loadInvoices} />
+        {/* How to pay while an invoice is open (#952), or while the organization is locked (#962, #1314). */}
+        {accountCode && (locked || invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void')) && (
+          <Card className="mb-4">
+            <PaymentDetails accountCode={accountCode} />
+          </Card>
+        )}
+        <PayTogetherCard invoices={invoices} allowed={payTogether} onChanged={loadInvoices} className="mb-4" />
+        {invoices.length > 0 && (
+          <Card className="mb-4">
+            <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Receipt className="w-4 h-4 text-brand-600" />{' '}{tr('Invoices')}</h3>
+            <CardPaymentReturn onPaid={loadInvoices} />
+            <div className="space-y-2">
+              {invoices.map((inv) => (
+                <div key={inv.id} className="flex items-center justify-between gap-3 text-sm p-3 rounded-xl bg-earth-500/5">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {inv.invoice_number}{' '}
+                      {inv.discount_label && Number(inv.subtotal) > Number(inv.amount) && (
+                        <span className="text-earth-400 font-normal line-through mr-1">${Number(inv.subtotal).toFixed(2)}</span>
+                      )}
+                      <span className="text-earth-500 font-normal">${Number(inv.amount).toFixed(2)}</span>
+                    </p>
+                    {inv.discount_label && (
+                      <p className="text-xs text-brand-600 dark:text-brand-400 mt-0.5">{inv.discount_label}</p>
+                    )}
+                    <PayAheadLine invoice={inv} onChanged={loadInvoices} />
+                    <PaidClaimLine invoice={inv} onChanged={loadInvoices} />
+                    <p className="text-xs text-earth-500 mt-0.5">
+                      {inv.due_date ? tr('Due {date}', { date: fmtDate(String(inv.due_date).slice(0, 10)) }) : new Date(inv.created_at).toLocaleDateString()}
+                      {inv.po_number && ` · ${poLabel(inv.po_number)}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                      inv.status === 'paid'
+                        ? 'bg-emerald-500/20 text-emerald-600'
+                        : inv.status === 'void'
+                        ? 'bg-earth-500/20 text-earth-500'
+                        : 'bg-amber-500/20 text-amber-600'
+                    }`}>
+                      {inv.status === 'paid' ? (inv.paid_via === 'card' ? tr('Paid by card') : tr('Paid')) : inv.status === 'void' ? tr('Void') : tr('Not paid yet')}
+                    </span>
+                    <PayByCardButton invoice={inv} />
+                    <button
+                      onClick={() => setPreviewInvoice(inv)}
+                      className="p-1.5 text-earth-400 hover:text-earth-300"
+                      title={tr('Preview invoice')}
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => generateInvoicePDF({
+                        invoiceNumber: inv.invoice_number,
+                        poNumber: inv.po_number,
+                        entityName: orgName,
+                        accountCode,
+                        amount: inv.amount,
+                        subtotal: inv.subtotal,
+                        discountLabel: inv.discount_label,
+                        billingPeriod: inv.billing_period,
+                        description: inv.description,
+                        dueDate: inv.due_date,
+                        createdAt: inv.created_at,
+                        charges: inv.charges || null,
+                        status: inv.status,
+                        paidAt: inv.paid_at || null,
+                      })}
+                      className="p-1.5 text-earth-400 hover:text-earth-300"
+                      title={tr('Download PDF')}
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <CardPaymentNote invoices={invoices} />
+          </Card>
+        )}
+    </>
+  )
+
+  // An organization that hasn't paid sees only how to pay (#1314), like a
+  // school on the school plan; the server refuses the rest (orgLockGuard).
+  if (!billingChecked) {
+    return (
+      <AppLayout title={tr('Your schools')}>
+        <Card><p className="text-center text-earth-400 py-8">{tr('Loading…')}</p></Card>
+      </AppLayout>
+    )
+  }
+  if (locked) {
+    return (
+      <AppLayout title={tr('Payment Required')} subtitle={tr('Your organization’s account is locked until payment is verified')}>
+        <div className="max-w-2xl mx-auto space-y-4">
+          <AnnouncementBanner />
+          <Card data-testid="org-locked">
+            <h3 className="font-semibold mb-2">{tr('Payment required')}</h3>
+            <p className="text-sm text-earth-500 dark:text-earth-400">
+              {tr('Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.')}
+            </p>
+            <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">
+              {tr('Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.')}
+            </p>
+          </Card>
+          {billing}
+        </div>
+        <Toast open={toast} onClose={() => setToast(false)}>{toastMessage}</Toast>
+        {preview}
+      </AppLayout>
+    )
   }
 
   return (
@@ -226,95 +378,8 @@ export default function OrganizationDashboard() {
       {tab === 'schools' && !loadingSchools && (
         <SpotlightTour storageKey="voluntrack:tour-seen:org" steps={ORG_TOUR_STEPS} />
       )}
-      {tab === 'schools' && orgPaymentStatus && orgPaymentStatus !== 'paid' && schools.length > 0 && (
-        <div role="status" className="mb-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm">
-          <p className="font-semibold text-amber-700 dark:text-amber-300">{tr('Your schools are locked until we receive your payment')}</p>
-          <p className="text-earth-600 dark:text-earth-300 mt-1">{tr('Your organization pays for its schools. Until your payment is verified, their advisers can’t manage students and students can’t send uploads. They unlock by themselves once it is. How to pay is below.')}</p>
-        </div>
-      )}
       {tab === 'schools' && <ReferralCard className="mb-4" />}
-      {/* Tucked away until a new organization has schools or an invoice: a coupon is rare. */}
-      {tab === 'schools' && (schools.length > 0 || invoices.length > 0) && <CouponCard className="mb-4" onRedeemed={loadInvoices} compact />}
-      {tab === 'schools' && <PayAheadCard className="mb-4" onCreated={loadInvoices} />}
-      {/* How to pay while an invoice is open (#952), or while its schools are locked (#962). */}
-      {tab === 'schools' && accountCode && (invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void') || (orgPaymentStatus && orgPaymentStatus !== 'paid' && schools.length > 0)) && (
-        <Card className="mb-4">
-          <PaymentDetails accountCode={accountCode} />
-        </Card>
-      )}
-      {tab === 'schools' && <PayTogetherCard invoices={invoices} allowed={payTogether} onChanged={loadInvoices} className="mb-4" />}
-      {tab === 'schools' && invoices.length > 0 && (
-        <Card className="mb-4">
-          <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Receipt className="w-4 h-4 text-brand-600" />{' '}{tr('Invoices')}</h3>
-          <CardPaymentReturn onPaid={loadInvoices} />
-          <div className="space-y-2">
-            {invoices.map((inv) => (
-              <div key={inv.id} className="flex items-center justify-between gap-3 text-sm p-3 rounded-xl bg-earth-500/5">
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {inv.invoice_number}{' '}
-                    {inv.discount_label && Number(inv.subtotal) > Number(inv.amount) && (
-                      <span className="text-earth-400 font-normal line-through mr-1">${Number(inv.subtotal).toFixed(2)}</span>
-                    )}
-                    <span className="text-earth-500 font-normal">${Number(inv.amount).toFixed(2)}</span>
-                  </p>
-                  {inv.discount_label && (
-                    <p className="text-xs text-brand-600 dark:text-brand-400 mt-0.5">{inv.discount_label}</p>
-                  )}
-                  <PayAheadLine invoice={inv} onChanged={loadInvoices} />
-                  <PaidClaimLine invoice={inv} onChanged={loadInvoices} />
-                  <p className="text-xs text-earth-500 mt-0.5">
-                    {inv.due_date ? tr('Due {date}', { date: fmtDate(String(inv.due_date).slice(0, 10)) }) : new Date(inv.created_at).toLocaleDateString()}
-                    {inv.po_number && ` · ${poLabel(inv.po_number)}`}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                    inv.status === 'paid'
-                      ? 'bg-emerald-500/20 text-emerald-600'
-                      : inv.status === 'void'
-                      ? 'bg-earth-500/20 text-earth-500'
-                      : 'bg-amber-500/20 text-amber-600'
-                  }`}>
-                    {inv.status === 'paid' ? (inv.paid_via === 'card' ? tr('Paid by card') : tr('Paid')) : inv.status === 'void' ? tr('Void') : tr('Not paid yet')}
-                  </span>
-                  <PayByCardButton invoice={inv} />
-                  <button
-                    onClick={() => setPreviewInvoice(inv)}
-                    className="p-1.5 text-earth-400 hover:text-earth-300"
-                    title={tr('Preview invoice')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => generateInvoicePDF({
-                      invoiceNumber: inv.invoice_number,
-                      poNumber: inv.po_number,
-                      entityName: orgName,
-                      accountCode,
-                      amount: inv.amount,
-                      subtotal: inv.subtotal,
-                      discountLabel: inv.discount_label,
-                      billingPeriod: inv.billing_period,
-                      description: inv.description,
-                      dueDate: inv.due_date,
-                      createdAt: inv.created_at,
-                      charges: inv.charges || null,
-                      status: inv.status,
-                      paidAt: inv.paid_at || null,
-                    })}
-                    className="p-1.5 text-earth-400 hover:text-earth-300"
-                    title={tr('Download PDF')}
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-          <CardPaymentNote invoices={invoices} />
-        </Card>
-      )}
+      {tab === 'schools' && billing}
       {/* This used to be a plain schools/else ternary, so every tab added
           since — Hours, and now Requirements — rendered the invites list
           underneath it. Name the tab it belongs to instead. */}
@@ -485,31 +550,7 @@ export default function OrganizationDashboard() {
 
       <Toast open={toast} onClose={() => setToast(false)}>{toastMessage}</Toast>
 
-      {previewInvoice && (
-        <PdfPreview
-          title={`Invoice ${previewInvoice.invoice_number}`}
-          filename={`${previewInvoice.invoice_number}.pdf`}
-          getBlob={(opts) => generateInvoicePDF({
-            ...opts,
-            invoiceNumber: previewInvoice.invoice_number,
-            poNumber: previewInvoice.po_number,
-            entityName: orgName,
-            accountCode,
-            amount: previewInvoice.amount,
-            subtotal: previewInvoice.subtotal,
-            discountLabel: previewInvoice.discount_label,
-            billingPeriod: previewInvoice.billing_period,
-            description: previewInvoice.description,
-            dueDate: previewInvoice.due_date,
-            createdAt: previewInvoice.created_at,
-            charges: previewInvoice.charges || null,
-            status: previewInvoice.status,
-            paidAt: previewInvoice.paid_at || null,
-            returnBlob: true,
-          })}
-          onClose={() => setPreviewInvoice(null)}
-        />
-      )}
+      {preview}
     </AppLayout>
   )
 }

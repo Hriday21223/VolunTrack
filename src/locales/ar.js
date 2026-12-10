@@ -4438,4 +4438,7 @@ export default {
   "Pick invoices": "اختيار الفواتير",
   "Total: {amount}": "الإجمالي: {amount}",
   "Confirmation number for this one payment": "رقم التأكيد لهذه الدفعة الواحدة",
+  "Your organization’s account is locked until payment is verified": "حساب مؤسستك مقفل حتى يتم التحقق من الدفع",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "لوحة مؤسستك ومدارسها متوقفة حتى يتم التحقق من دفعتك. لا يضيع شيء، ويُفتح كل شيء تلقائيًا بمجرد التحقق.",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "ادفع باستخدام التفاصيل أدناه. ثم اضغط “لقد دفعت هذه” تحت الفاتورة وأدخل رقم التأكيد من البنك.",
 }

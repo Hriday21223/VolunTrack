@@ -31,6 +31,7 @@ import adminRosterRoutes, { startRosterReminders } from './server/routes/adminRo
 import adminCustomersRoutes from './server/routes/adminCustomers.js'
 import adminApprovalsRoutes from './server/routes/adminApprovals.js'
 import { maintenanceGuard } from './server/maintenance.js'
+import { orgLockGuard } from './server/orgLock.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
 import schoolChatRoutes from './server/routes/schoolChat.js'
@@ -222,6 +223,8 @@ app.use(authenticate)
 // Maintenance switch from the admin panel (#1164): after authenticate so
 // admins can keep working while it's on.
 app.use(maintenanceGuard)
+// An unpaid organization can only pay and reach us (#1314).
+app.use(orgLockGuard)
 // What every admin does, for the main admin's activity log (#909).
 app.use(adminActivityLogger)
 // Which parts of the admin panel each admin may use (#911).

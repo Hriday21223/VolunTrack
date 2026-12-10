@@ -4439,4 +4439,7 @@ export default {
   "Pick invoices": "Chọn hóa đơn",
   "Total: {amount}": "Tổng: {amount}",
   "Confirmation number for this one payment": "Số xác nhận cho lần thanh toán này",
+  "Your organization’s account is locked until payment is verified": "Tài khoản của tổ chức bạn bị khóa cho đến khi thanh toán được xác minh",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "Bảng điều khiển của tổ chức bạn và các trường của nó tạm dừng cho đến khi thanh toán được xác minh. Không mất gì cả, và mọi thứ sẽ tự mở khóa ngay khi được xác minh.",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "Hãy thanh toán theo thông tin bên dưới. Sau đó nhấn “Tôi đã thanh toán hóa đơn này” dưới hóa đơn và nhập số xác nhận của ngân hàng.",
 }

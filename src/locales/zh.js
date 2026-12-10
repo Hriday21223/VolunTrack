@@ -4439,4 +4439,7 @@ export default {
   "Pick invoices": "选择发票",
   "Total: {amount}": "合计：{amount}",
   "Confirmation number for this one payment": "这笔付款的确认号码",
+  "Your organization’s account is locked until payment is verified": "在付款核实之前，你的组织账户处于锁定状态",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "在你的付款核实之前，你的组织面板及其学校都已暂停。不会丢失任何内容，一经核实，一切都会自动解锁。",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "请按下方信息付款。然后在发票下方点击“我已支付这张”，并输入银行确认号码。",
 }

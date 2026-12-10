@@ -4438,4 +4438,7 @@ export default {
   "Pick invoices": "इनवॉइस चुनें",
   "Total: {amount}": "कुल: {amount}",
   "Confirmation number for this one payment": "इस एक भुगतान का पुष्टि नंबर",
+  "Your organization’s account is locked until payment is verified": "भुगतान सत्यापित होने तक आपके संगठन का खाता लॉक है",
+  "Your organization’s dashboard and its schools are paused until your payment is verified. Nothing is lost, and everything unlocks by itself as soon as it is.": "आपका भुगतान सत्यापित होने तक आपके संगठन का डैशबोर्ड और उसके स्कूल रुके हुए हैं। कुछ भी खोता नहीं है, और सत्यापित होते ही सब कुछ अपने आप खुल जाता है।",
+  "Pay using the details below. Then press “I’ve paid this” under the invoice and enter your bank confirmation number.": "नीचे दिए विवरण से भुगतान करें। फिर इनवॉइस के नीचे “मैंने इसका भुगतान कर दिया है” दबाएँ और अपना बैंक पुष्टि नंबर डालें।",
 }
