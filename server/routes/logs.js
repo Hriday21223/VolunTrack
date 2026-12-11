@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
-import { isValidDateString, logDateRangeError, logTextError, MAX_HOURS_PER_ENTRY } from '../validate.js'
+import { isValidDateString, logDateRangeError, localToday, logTextError, MAX_HOURS_PER_ENTRY } from '../validate.js'
 import { cleanProofLink } from '../proofLink.js'
 import { uid } from '../ids.js'
 import { keyBelongsTo } from '../storage/s3.js'
@@ -172,7 +172,7 @@ router.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
     return res.status(400).json({ error: 'date, activity, and positive hours are required.' })
   }
   if (!isValidDateString(date)) return res.status(400).json({ error: 'Enter the date as YYYY-MM-DD.' })
-  if (logDateRangeError(date)) return res.status(400).json({ error: logDateRangeError(date) })
+  { const bad = logDateRangeError(date, localToday(req)); if (bad) return res.status(400).json({ error: bad }) }
   if (hoursNum > MAX_HOURS_PER_ENTRY) {
     return res.status(400).json({ error: `One entry can be at most ${MAX_HOURS_PER_ENTRY} hours.` })
   }
@@ -325,7 +325,7 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
     if (date != null && date !== '' && !isValidDateString(date)) {
       return res.status(400).json({ error: 'Enter the date as YYYY-MM-DD.' })
     }
-    if (date && logDateRangeError(date)) return res.status(400).json({ error: logDateRangeError(date) })
+    if (date) { const bad = logDateRangeError(date, localToday(req)); if (bad) return res.status(400).json({ error: bad }) }
     const textError = logTextError(req.body)
     if (textError) return res.status(400).json({ error: textError })
     // A proof link (#955) is replaced only when sent; sent empty, it's removed.

@@ -18,7 +18,7 @@ import { createHandoverInvite, confirmPassword, sendHandoverError } from '../han
 import { signupPlatform } from '../platform.js'
 import { saveRoster, rosterEntry, rosterGrade, applyRosterGrade } from '../roster.js'
 import { hashPassword, verifyPassword, signToken, requireAuth, authenticate, signKioskDeviceToken, verifyKioskDeviceToken } from '../auth.js'
-import { isWeakPassword, WEAK_PASSWORD_MESSAGE, isValidDateString, MAX_HOURS_PER_ENTRY } from '../validate.js'
+import { isWeakPassword, WEAK_PASSWORD_MESSAGE, isValidDateString, localToday, MAX_HOURS_PER_ENTRY } from '../validate.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail, hasEmail, emailApiBase, sendHoursSignedEmail, sendServiceCertificateEmail } from '../email.js'
 import { getPaymentInstructions } from './settings.js'
@@ -1120,7 +1120,7 @@ router.post('/import-hours', limiter, requireDb, requireAuth('school', 'school_s
       [school.school_id, emails],
     )
     const byEmail = new Map(studs.map((u) => [u.email, u.id]))
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localToday(req)
     const seen = new Set()
     const results = rows.map((r, i) => {
       const email = String(r?.email || '').trim().toLowerCase()
@@ -1202,7 +1202,7 @@ router.post('/group-hours', limiter, requireDb, requireAuth('school', 'school_st
   const notes = String(req.body?.notes || '').trim().slice(0, 500)
   if (ids.length === 0) return res.status(400).json({ error: 'Pick at least one student.' })
   if (ids.length > GROUP_HOURS_MAX) return res.status(400).json({ error: `Up to ${GROUP_HOURS_MAX} students at a time.` })
-  if (!isValidDateString(date) || date > new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Enter a date that isn’t in the future.' })
+  if (!isValidDateString(date) || date > localToday(req)) return res.status(400).json({ error: 'Enter a date that isn’t in the future.' })
   if (!activity || activity.length > 200) return res.status(400).json({ error: 'Say what the students did (up to 200 characters).' })
   if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS_PER_ENTRY) return res.status(400).json({ error: `Hours must be more than 0 and at most ${MAX_HOURS_PER_ENTRY}.` })
   try {
@@ -7164,8 +7164,8 @@ function dayString(value) {
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`
 }
 
-function organizerLogDateError(day) {
-  return String(day) > new Date().toISOString().slice(0, 10)
+function organizerLogDateError(day, today) {
+  return String(day) > today
     ? 'These hours are for a day that hasn\'t happened yet. Log them on or after the day of the task.'
     : null
 }
@@ -7848,7 +7848,7 @@ router.post('/public-tasks/:id/log-hours', limiter, requireDb, requireAuth(), as
     if (signupRows[0].attendance_status === 'absent') return res.status(400).json({ error: 'Cannot log hours for a volunteer marked absent.' })
 
     const day = dayString(date || taskRows[0].date)
-    const dateError = organizerLogDateError(day)
+    const dateError = organizerLogDateError(day, localToday(req))
     if (dateError) return res.status(400).json({ error: dateError })
     if (await alreadyLogged(req.params.id, volunteerId, day)) {
       return res.status(409).json({ error: 'This volunteer already has hours logged for this task on that day.' })
@@ -7905,7 +7905,7 @@ router.post('/public-tasks/:id/log-hours-batch', limiter, requireDb, requireAuth
     )
     const approvedIds = new Set(approvedRows.map((r) => r.user_id))
     const day = dayString(date || taskRows[0].date)
-    const dateError = organizerLogDateError(day)
+    const dateError = organizerLogDateError(day, localToday(req))
     if (dateError) return res.status(400).json({ error: dateError })
 
     let logged = 0
