@@ -4500,4 +4500,6 @@ export default {
   "Many schools": "複数の学校",
   "Shared rules": "共通のルール",
   "Free": "無料",
+  "Let students log hours for future dates": "生徒が未来の日付で時間を記録できるようにする",
+  "Off: only today or earlier. On: students can log planned volunteering ahead of time, up to a year.": "オフ：今日以前のみ。オン：予定しているボランティアを最大1年先まで前もって記録できます。",
 }

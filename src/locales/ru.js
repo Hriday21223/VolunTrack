@@ -4500,4 +4500,6 @@ export default {
   "Many schools": "Много школ",
   "Shared rules": "Общие правила",
   "Free": "Бесплатно",
+  "Let students log hours for future dates": "Разрешить ученикам записывать часы на будущие даты",
+  "Off: only today or earlier. On: students can log planned volunteering ahead of time, up to a year.": "Выкл.: только сегодня или раньше. Вкл.: ученики могут заранее записывать запланированное волонтёрство, до года вперёд.",
 }

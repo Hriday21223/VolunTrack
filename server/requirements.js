@@ -38,6 +38,11 @@ export const DEFAULT_LOG_RULES = {
   // by the student (#569), so reports a school already ran stay final.
   lockedBefore: null,
   allowFutureDates: true,
+  // Hours dated after today (#1366). Off: the server refuses them for
+  // everyone (logDateRangeError); a school turns this on to let its students
+  // log planned volunteering ahead, up to FUTURE_HOURS_MAX_DAYS. Its own
+  // field, because allowFutureDates has always defaulted to true.
+  allowFutureHours: false,
   allowedCategories: [],
   // Places whose hours count without a second look (#591). Empty = any place.
   // An entry elsewhere isn't refused: it's flagged for the adviser to check.
@@ -61,6 +66,9 @@ export const DEFAULT_LOG_RULES = {
 }
 
 export const PROOF_LINK_SHARING = ['anyone', 'school']
+
+// How far ahead a school that allows future hours (#1366) accepts them.
+export const FUTURE_HOURS_MAX_DAYS = 365
 
 export const DEFAULT_GOALS = {
   totalHours: null,
@@ -206,6 +214,7 @@ function normalizeLogRules(input) {
     maxBackdateDays: posInt(raw.maxBackdateDays, { max: 3650 }),
     lockedBefore: isoDate(raw.lockedBefore),
     allowFutureDates: bool(raw.allowFutureDates, true),
+    allowFutureHours: bool(raw.allowFutureHours, false),
     allowedCategories: categories,
     approvedPlaces: Array.isArray(raw.approvedPlaces)
       ? uniqueBy(raw.approvedPlaces.map((p) => text(p, 120)).filter(Boolean), placeKey).slice(0, MAX_APPROVED_PLACES)

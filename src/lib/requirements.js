@@ -106,6 +106,7 @@ export function describePolicy(policy) {
     const [y, m, d] = String(rules.lockedBefore).split('-').map(Number)
     out.push(`Only hours from ${new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })} on`)
   }
+  if (rules.allowFutureHours) out.push('Hours can be logged ahead for future dates')
   if (rules.allowedCategories?.length) out.push(`Only these categories: ${rules.allowedCategories.join(', ')}`)
   const needs = signatureNeeds(policy)
   if (needs.supervisorSignature && needs.studentSignature) out.push('Signed by you and your supervisor')

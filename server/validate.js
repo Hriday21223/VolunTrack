@@ -28,9 +28,11 @@ export function localToday(req, now = Date.now()) {
 
 // Hours are logged after the volunteering, so a log's date is the person's
 // today or earlier. Typos like 1901 are refused too.
-export function logDateRangeError(value, today = utcDay(Date.now())) {
+// A school can allow future dates (#1366): then up to futureDays ahead.
+export function logDateRangeError(value, today = utcDay(Date.now()), { futureDays = 0 } = {}) {
   if (value < '1990-01-01') return 'That date is too far in the past.'
-  if (value > today) return "You can't log hours for a future date."
+  const latest = futureDays > 0 ? utcDay(Date.parse(`${today}T12:00:00Z`) + futureDays * DAY_MS) : today
+  if (value > latest) return futureDays > 0 ? 'That date is too far in the future.' : "You can't log hours for a future date."
   return null
 }
 

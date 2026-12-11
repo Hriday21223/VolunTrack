@@ -4501,4 +4501,6 @@ export default {
   "Many schools": "多所学校",
   "Shared rules": "共享规则",
   "Free": "免费",
+  "Let students log hours for future dates": "允许学生记录未来日期的时数",
+  "Off: only today or earlier. On: students can log planned volunteering ahead of time, up to a year.": "关闭：只能记录今天或更早。开启：学生可以提前记录计划中的志愿服务，最多一年。",
 }

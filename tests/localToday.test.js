@@ -32,3 +32,10 @@ test('no header, a bad one, or one more than a day off falls back to UTC', () =>
 test('typos far in the past are still refused', () => {
   assert.match(logDateRangeError('1901-05-01', '2026-12-10'), /too far/)
 })
+
+test('a school that allows future hours (#1366) accepts up to a year ahead', () => {
+  assert.equal(logDateRangeError('2027-03-01', '2026-12-10', { futureDays: 365 }), null)
+  assert.equal(logDateRangeError('2027-12-10', '2026-12-10', { futureDays: 365 }), null)
+  assert.match(logDateRangeError('2027-12-11', '2026-12-10', { futureDays: 365 }), /too far in the future/)
+  assert.match(logDateRangeError('2026-12-11', '2026-12-10'), /future date/)
+})
