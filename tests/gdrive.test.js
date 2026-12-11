@@ -136,3 +136,15 @@ test('view links are signed, scoped and short-lived', async () => {
   assert.equal(t.key, 'students/u/proof.png')
   assert.ok(t.exp - t.iat <= 300)
 })
+
+test('reconnecting the same Google account keeps the new grant (#1350)', () => {
+  const old = { provider: 'gdrive', access_key_id: 'School@Example.org', secret_encrypted: 'x' }
+  assert.equal(g.shouldRevokeOldToken(old, 'school@example.org'), false)
+  assert.equal(g.shouldRevokeOldToken(old, ' SCHOOL@example.org '), false)
+  assert.equal(g.shouldRevokeOldToken(old, 'other@example.org'), true)
+  assert.equal(g.shouldRevokeOldToken(old, ''), false)
+  assert.equal(g.shouldRevokeOldToken({ ...old, access_key_id: '' }, 'other@example.org'), false)
+  assert.equal(g.shouldRevokeOldToken({ ...old, provider: 's3' }, 'other@example.org'), false)
+  assert.equal(g.shouldRevokeOldToken({ ...old, secret_encrypted: null }, 'other@example.org'), false)
+  assert.equal(g.shouldRevokeOldToken(undefined, 'other@example.org'), false)
+})

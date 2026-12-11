@@ -9,7 +9,7 @@ import { encryptSecret, decryptSecret, hasEncryptionKey } from '../secrets.js'
 import { uid } from '../ids.js'
 import { checkRoundTrip, checkCors, trimSlashes, presign, withPrefix } from '../storage/s3.js'
 import { mintUpload, mintDownload, roundTrip, isSharepoint, isGdrive, isExternal } from '../storage/adapter.js'
-import { gdriveConfigured, gdriveAuthUrl, exchangeCode, createRootFolder, revokeToken, forgetToken, gdriveOpen } from '../storage/gdrive.js'
+import { gdriveConfigured, gdriveAuthUrl, exchangeCode, createRootFolder, revokeToken, shouldRevokeOldToken, forgetToken, gdriveOpen } from '../storage/gdrive.js'
 import { sharepointConfigured, sharepointClientId, parseSiteUrl, validTenantId } from '../storage/graph.js'
 import jwt from 'jsonwebtoken'
 import { recordAudit, AUDIT } from '../audit.js'
@@ -408,7 +408,7 @@ router.get('/google/callback', limiter, async (req, res) => {
     const rootId = await createRootFolder(accessToken)
     const column = st.owner.column === 'organization_id' ? 'organization_id' : 'school_id'
     const other = column === 'school_id' ? 'organization_id' : 'school_id'
-    const { rows: existing } = await query(`SELECT id, provider, secret_encrypted FROM tenant_storage WHERE ${column} = $1`, [st.owner.id])
+    const { rows: existing } = await query(`SELECT id, provider, access_key_id, secret_encrypted FROM tenant_storage WHERE ${column} = $1`, [st.owner.id])
     const { rows } = await query(
       `INSERT INTO tenant_storage
          (id, ${column}, ${other}, provider, bucket, region, endpoint, prefix, access_key_id, secret_encrypted, status)
@@ -421,8 +421,9 @@ router.get('/google/callback', limiter, async (req, res) => {
       [existing[0]?.id || uid('tsto'), st.owner.id, rootId, email, encryptSecret(refreshToken)],
     )
     forgetToken(rows[0].id)
-    // Replacing an older Google connection: let go of its token.
-    if (existing[0]?.provider === 'gdrive' && existing[0].secret_encrypted) {
+    // Replacing a connection to a different Google account: let go of its
+    // token. Never for the same account, or Google ends the new grant too.
+    if (shouldRevokeOldToken(existing[0], email)) {
       try { revokeToken(decryptSecret(existing[0].secret_encrypted)) } catch { /* unreadable: nothing to revoke */ }
     }
     req.auth = { sub: st.by, role: st.role }
