@@ -3,6 +3,14 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-10',
+    date: '2026-12-10',
+    items: [
+      { text: "Keep proof files in your school’s SharePoint without making your own Microsoft app. Open Your own file storage, choose Microsoft SharePoint and press Approve in Microsoft, signed in as your Microsoft 365 admin.", for: ["school", "org"] },
+      { text: "Keep proof files in your own Google Drive. Open Your own file storage, choose Google Drive and sign in with your school or organization’s Google account.", for: ["school", "org"] },
+    ],
+  },
+  {
     id: '2026-12-08',
     date: '2026-12-08',
     items: [

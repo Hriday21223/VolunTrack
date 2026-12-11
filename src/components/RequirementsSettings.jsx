@@ -250,6 +250,50 @@ function NumberBox({ label, value, onChange, placeholder = 'No limit', step = '0
   )
 }
 
+// How students share a proof link (#1354). Instructions only: a link doesn't
+// say who owns the file, so nothing is refused because of these.
+function ProofLinkEditor({ value, onChange }) {
+  const school = value.proofLinkSharing === 'school'
+  return (
+    <div className="rounded-xl border border-earth-200 dark:border-white/10 p-3 space-y-3">
+      <div>
+        <p className="label mb-0">{tr('Proof links')}</p>
+        <p className="text-xs text-earth-400">{tr('What students are told when they paste a link to their proof instead of uploading a file.')}</p>
+      </div>
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm mb-1">{tr('Who must be able to open the link')}</legend>
+        <label className="flex items-start gap-2 text-sm cursor-pointer">
+          <input type="radio" name="proofLinkSharing" className="mt-1" checked={!school} onChange={() => onChange({ proofLinkSharing: 'anyone' })} />
+          <span>{tr('Anyone with the link')}</span>
+        </label>
+        <label className="flex items-start gap-2 text-sm cursor-pointer">
+          <input type="radio" name="proofLinkSharing" className="mt-1" checked={school} onChange={() => onChange({ proofLinkSharing: 'school' })} />
+          <span>{tr('Only people at our school')}</span>
+        </label>
+      </fieldset>
+      {school && (
+        <div>
+          <label htmlFor="proofLinkGroup" className="label">{tr('Your school’s name in the Share menu')}</label>
+          <input id="proofLinkGroup" className="input" maxLength={80} value={value.proofLinkGroup || ''} placeholder={tr('e.g. Lincoln School District')}
+            onChange={(e) => onChange({ proofLinkGroup: e.target.value })} />
+          <p className="text-xs text-earth-400 mt-1">{tr('Advisers open these links signed in to their school account, including in Hours to check.')}</p>
+        </div>
+      )}
+      <div>
+        <label htmlFor="proofLinkDomain" className="label">{tr('Files must be in a school account at (optional)')}</label>
+        <input id="proofLinkDomain" className="input" maxLength={253} value={value.proofLinkDomain || ''} placeholder="yourschool.org"
+          onChange={(e) => onChange({ proofLinkDomain: e.target.value.trim().replace(/^@/, '') || null })} />
+      </div>
+      <div>
+        <label htmlFor="proofLinkNote" className="label">{tr('Extra note for students (optional)')}</label>
+        <textarea id="proofLinkNote" className="input" rows={2} maxLength={300} value={value.proofLinkNote || ''}
+          onChange={(e) => onChange({ proofLinkNote: e.target.value })} />
+        <p className="text-xs text-earth-400 mt-1">{tr('Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.')}</p>
+      </div>
+    </div>
+  )
+}
+
 function LogRulesEditor({ value, onChange }) {
   const toggleCategory = (cat) => {
     const current = value.allowedCategories || []
@@ -277,6 +321,7 @@ function LogRulesEditor({ value, onChange }) {
         </div>
       </div>
       <ApprovedPlacesEditor value={value.approvedPlaces || []} onChange={(approvedPlaces) => onChange({ approvedPlaces })} />
+      <ProofLinkEditor value={value} onChange={onChange} />
       {/* Auto-approve rules (#706). */}
       <div className="rounded-xl border border-earth-200 dark:border-white/10 p-3 space-y-2">
         <p className="label mb-0">{tr('Approve automatically')}</p>
