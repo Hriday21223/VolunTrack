@@ -3,6 +3,13 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-10',
+    date: '2026-12-10',
+    items: [
+      { text: "Keep proof files in your own Google Drive. Open Your own file storage, choose Google Drive and sign in with your school or organization’s Google account.", for: ["school", "org"] },
+    ],
+  },
+  {
     id: '2026-12-08',
     date: '2026-12-08',
     items: [

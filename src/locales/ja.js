@@ -4457,4 +4457,5 @@ export default {
   "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "前払いしてまだ始まっていない期間は全額返金します。登録料は返金されません。",
   "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "解約するには、確認用のリンクをメールでお送りします。確認するとアカウントはロックされ、返金はお支払いと同じ方法で、通常 24〜48 時間以内、遅くとも 30 日以内に行われます。",
   "The Terms of Service and Privacy Policy now open at the version for your kind of account, with only the parts that apply to you. The full text for everyone is one tap away.": "利用規約とプライバシーポリシーは、あなたのアカウントの種類に合わせた版で開くようになりました。あなたに関係する部分だけが表示されます。全員向けの全文もワンタップで読めます。",
+  "Keep proof files in your own Google Drive. Open Your own file storage, choose Google Drive and sign in with your school or organization’s Google account.": "証明ファイルを自分たちの Google ドライブに保存できるようになりました。「独自のファイルストレージ」を開き、Google Drive を選んで、学校または団体の Google アカウントでログインしてください。",
 }
