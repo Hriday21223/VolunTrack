@@ -80,6 +80,21 @@ export async function exchangeCode(code, redirectUri) {
   return { refreshToken: d.refresh_token, accessToken: d.access_token, email: emailFromIdToken(d.id_token) }
 }
 
+/**
+ * Whether reconnecting should revoke the old connection's token. Google's
+ * revoke ends the whole grant for that account and our app, so revoking the
+ * old token of the SAME Google account would cut off the new connection too
+ * (#1350). Only a switch to a different account (or an unknown one) lets go
+ * of the old token.
+ */
+export function shouldRevokeOldToken(old, newEmail) {
+  if (!old || old.provider !== 'gdrive' || !old.secret_encrypted) return false
+  const before = String(old.access_key_id || '').trim().toLowerCase()
+  const after = String(newEmail || '').trim().toLowerCase()
+  if (!before || !after) return false
+  return before !== after
+}
+
 export async function revokeToken(refreshToken) {
   await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(refreshToken)}`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {})
 }
