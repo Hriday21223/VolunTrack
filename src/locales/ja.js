@@ -4473,4 +4473,13 @@ export default {
   "Files must be in a school account at (optional)": "ファイルを置く学校アカウントのドメイン（任意）",
   "Extra note for students (optional)": "生徒への追加メモ（任意）",
   "Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.": "生徒は「時間を記録」のリンク欄の下でこれを見ます。VolunTrack はリンク先ファイルの持ち主を確認できないため、これはお知らせで、チェックではありません。",
+  "Hours from past events": "過去のイベントの時間",
+  "Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.": "いつのボランティアでも数える学校もあれば、今年度や最近数週間の分だけを数える学校もあります。生徒は「時間を記録」ページでこのルールを確認できます。",
+  "Any past date": "過去のどの日付でも",
+  "Only from a date on": "指定した日以降のみ",
+  "Start of this school year": "今年度の始まり",
+  "Only within a number of days of the activity": "活動から一定の日数以内のみ",
+  "Number of days": "日数",
+  "days after the activity": "日（活動後）",
+  "Entries dated before {date} are also locked.": "{date} より前の記録もロックされています。",
 }

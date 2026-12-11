@@ -21,6 +21,8 @@ import {
   gradeKey, gradeLabel, SCHOOL_GRADES, gradeOptionLabel,
 } from '@/lib/requirements.js'
 import { tr } from '@/lib/i18n.js'
+import { pastHoursMode, schoolYearStart } from '@/lib/pastHours.js'
+import { fmtDate } from '@/utils/date.js'
 
 const SECTION_LABELS = {
   logRules: tr('Hour-entry rules'),
@@ -250,6 +252,56 @@ function NumberBox({ label, value, onChange, placeholder = 'No limit', step = '0
   )
 }
 
+// Hours from past events (#1362): one choice over how far back an entry may
+// be dated (src/lib/pastHours.js). A school that set both rules earlier
+// keeps both: the lock shows as a line under the days, with Remove.
+function PastHoursEditor({ value, onChange }) {
+  const mode = pastHoursMode(value)
+  const pick = (next) => {
+    if (next === 'any') onChange({ maxBackdateDays: null, lockedBefore: null })
+    else if (next === 'since') onChange({ maxBackdateDays: null, lockedBefore: value.lockedBefore || schoolYearStart() })
+    else onChange({ lockedBefore: null, maxBackdateDays: value.maxBackdateDays ?? 30 })
+  }
+  const option = (id, label) => (
+    <label className="flex items-center gap-2 text-sm cursor-pointer">
+      <input type="radio" name="pastHours" checked={mode === id} onChange={() => pick(id)} />
+      {label}
+    </label>
+  )
+  return (
+    <div className="rounded-xl border border-earth-200 dark:border-white/10 p-3 space-y-2">
+      <p className="label mb-0">{tr('Hours from past events')}</p>
+      <p className="text-xs text-earth-400">{tr('Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.')}</p>
+      {option('any', tr('Any past date'))}
+      {option('since', tr('Only from a date on'))}
+      {mode === 'since' && (
+        <div className="ml-6 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <input aria-label={tr('Only from a date on')} className="input !w-48 max-w-full" type="date" value={value.lockedBefore || ''} onChange={(e) => onChange({ lockedBefore: e.target.value || null })} />
+            <button type="button" className="btn-ghost text-sm" onClick={() => onChange({ lockedBefore: schoolYearStart() })}>{tr('Start of this school year')}</button>
+          </div>
+          <p className="text-xs text-earth-400">{tr('Students can’t add, edit or delete entries dated before this, e.g. once a semester’s report is done. You can still add hours for them.')}</p>
+        </div>
+      )}
+      {option('within', tr('Only within a number of days of the activity'))}
+      {mode === 'within' && (
+        <div className="ml-6 space-y-1">
+          <div className="flex items-center gap-2">
+            <input aria-label={tr('Number of days')} className="input !w-24" type="number" min="1" step="1" value={value.maxBackdateDays ?? ''} onChange={(e) => onChange({ maxBackdateDays: e.target.value === '' ? null : Number(e.target.value) })} />
+            <span className="text-sm">{tr('days after the activity')}</span>
+          </div>
+          {value.lockedBefore && (
+            <p className="text-xs text-earth-400">
+              {tr('Entries dated before {date} are also locked.', { date: fmtDate(value.lockedBefore) })}{' '}
+              <button type="button" className="underline" onClick={() => onChange({ lockedBefore: null })}>{tr('Remove')}</button>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // How students share a proof link (#1354). Instructions only: a link doesn't
 // say who owns the file, so nothing is refused because of these.
 function ProofLinkEditor({ value, onChange }) {
@@ -312,14 +364,9 @@ function LogRulesEditor({ value, onChange }) {
         <NumberBox label={tr('Minimum hours per entry')} value={value.minHoursPerEntry} onChange={(v) => onChange({ minHoursPerEntry: v })} placeholder={tr('No minimum')} />
         <NumberBox label={tr('Maximum hours per entry')} value={value.maxHoursPerEntry} onChange={(v) => onChange({ maxHoursPerEntry: v })} />
         <NumberBox label={tr('Maximum hours on one day')} value={value.maxHoursPerDay} onChange={(v) => onChange({ maxHoursPerDay: v })} />
-        <NumberBox label={tr('Log within N days of the activity')} value={value.maxBackdateDays} onChange={(v) => onChange({ maxBackdateDays: v })} step="1" placeholder={tr('Any time after')} />
         <NumberBox label={tr('Minimum description length')} value={value.notesMinLength || null} onChange={(v) => onChange({ notesMinLength: v || 0 })} step="1" placeholder={tr('No minimum')} />
-        <div>
-          <label className="label">{tr('Lock entries before')}</label>
-          <input aria-label={tr('Lock entries before')} className="input" type="date" value={value.lockedBefore || ''} onChange={(e) => onChange({ lockedBefore: e.target.value || null })} />
-          <p className="text-xs text-earth-400 mt-1">{tr('Students can’t add, edit or delete entries dated before this, e.g. once a semester’s report is done. You can still add hours for them.')}</p>
-        </div>
       </div>
+      <PastHoursEditor value={value} onChange={onChange} />
       <ApprovedPlacesEditor value={value.approvedPlaces || []} onChange={(approvedPlaces) => onChange({ approvedPlaces })} />
       <ProofLinkEditor value={value} onChange={onChange} />
       {/* Auto-approve rules (#706). */}

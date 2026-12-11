@@ -4473,4 +4473,13 @@ export default {
   "Files must be in a school account at (optional)": "फ़ाइलें इस स्कूल खाते में होनी चाहिए (वैकल्पिक)",
   "Extra note for students (optional)": "छात्रों के लिए अतिरिक्त नोट (वैकल्पिक)",
   "Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.": "छात्र इसे घंटे दर्ज करें पेज पर लिंक बॉक्स के नीचे देखते हैं। VolunTrack नहीं देख सकता कि लिंक की गई फ़ाइल किसकी है, इसलिए यह सिर्फ़ याद दिलाना है, जाँच नहीं।",
+  "Hours from past events": "पिछले कार्यक्रमों के घंटे",
+  "Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.": "कुछ स्कूल किसी भी समय की स्वयंसेवा गिनते हैं; कुछ केवल इस स्कूल वर्ष या पिछले कुछ हफ़्तों की। छात्र यह नियम घंटे दर्ज करें पेज पर देखते हैं।",
+  "Any past date": "कोई भी पिछली तारीख",
+  "Only from a date on": "केवल एक तारीख से आगे",
+  "Start of this school year": "इस स्कूल वर्ष की शुरुआत",
+  "Only within a number of days of the activity": "केवल गतिविधि के कुछ दिनों के भीतर",
+  "Number of days": "दिनों की संख्या",
+  "days after the activity": "दिन गतिविधि के बाद",
+  "Entries dated before {date} are also locked.": "{date} से पहले की प्रविष्टियाँ भी लॉक हैं।",
 }

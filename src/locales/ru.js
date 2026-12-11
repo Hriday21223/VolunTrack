@@ -4473,4 +4473,13 @@ export default {
   "Files must be in a school account at (optional)": "Файлы должны быть в школьном аккаунте на (необязательно)",
   "Extra note for students (optional)": "Дополнительная заметка для учеников (необязательно)",
   "Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.": "Ученики видят её под полем ссылки на странице «Записать часы». VolunTrack не видит, кому принадлежит файл по ссылке, поэтому это напоминание, а не проверка.",
+  "Hours from past events": "Часы за прошедшие мероприятия",
+  "Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.": "Одни школы засчитывают волонтёрство за любое время, другие — только за этот учебный год или последние несколько недель. Ученики видят это правило на странице «Записать часы».",
+  "Any past date": "Любая прошедшая дата",
+  "Only from a date on": "Только начиная с даты",
+  "Start of this school year": "Начало этого учебного года",
+  "Only within a number of days of the activity": "Только в течение нескольких дней после мероприятия",
+  "Number of days": "Количество дней",
+  "days after the activity": "дн. после мероприятия",
+  "Entries dated before {date} are also locked.": "Записи до {date} тоже заблокированы.",
 }

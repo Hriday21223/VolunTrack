@@ -4474,4 +4474,13 @@ export default {
   "Files must be in a school account at (optional)": "Los archivos deben estar en una cuenta escolar de (opcional)",
   "Extra note for students (optional)": "Nota adicional para los estudiantes (opcional)",
   "Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.": "Los estudiantes la ven debajo del cuadro del enlace en Registrar horas. VolunTrack no puede ver quién es el dueño de un archivo enlazado, así que es un recordatorio, no una comprobación.",
+  "Hours from past events": "Horas de eventos pasados",
+  "Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.": "Algunas escuelas cuentan el voluntariado de cualquier fecha; otras, solo de este año escolar o de las últimas semanas. Los estudiantes ven esta regla en Registrar horas.",
+  "Any past date": "Cualquier fecha pasada",
+  "Only from a date on": "Solo a partir de una fecha",
+  "Start of this school year": "Inicio de este año escolar",
+  "Only within a number of days of the activity": "Solo dentro de cierto número de días después de la actividad",
+  "Number of days": "Número de días",
+  "days after the activity": "días después de la actividad",
+  "Entries dated before {date} are also locked.": "Los registros anteriores al {date} también están bloqueados.",
 }

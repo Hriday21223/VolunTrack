@@ -4474,4 +4474,13 @@ export default {
   "Files must be in a school account at (optional)": "Tệp phải nằm trong tài khoản trường thuộc (không bắt buộc)",
   "Extra note for students (optional)": "Ghi chú thêm cho học sinh (không bắt buộc)",
   "Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.": "Học sinh thấy ghi chú này dưới ô liên kết ở trang Ghi giờ. VolunTrack không biết ai sở hữu tệp được liên kết, nên đây là lời nhắc, không phải bước kiểm tra.",
+  "Hours from past events": "Giờ từ các sự kiện đã qua",
+  "Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.": "Một số trường tính giờ tình nguyện từ bất kỳ lúc nào; trường khác chỉ tính từ năm học này hoặc vài tuần gần đây. Học sinh thấy quy định này ở trang Ghi giờ.",
+  "Any past date": "Bất kỳ ngày nào đã qua",
+  "Only from a date on": "Chỉ từ một ngày trở đi",
+  "Start of this school year": "Đầu năm học này",
+  "Only within a number of days of the activity": "Chỉ trong một số ngày sau hoạt động",
+  "Number of days": "Số ngày",
+  "days after the activity": "ngày sau hoạt động",
+  "Entries dated before {date} are also locked.": "Các mục trước ngày {date} cũng bị khóa.",
 }
