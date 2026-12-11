@@ -4458,4 +4458,5 @@ export default {
   "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.": "您预付但尚未开始的周期将全额退款。注册费概不退还。",
   "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.": "取消时，我们会通过电子邮件向您发送确认链接。确认后，您的账户将被锁定，退款将按您的付款方式退回，通常在 24–48 小时内，最迟不超过 30 天。",
   "The Terms of Service and Privacy Policy now open at the version for your kind of account, with only the parts that apply to you. The full text for everyone is one tap away.": "服务条款和隐私政策现在会以适合您账户类型的版本打开，只显示适用于您的部分。面向所有人的完整文本只需点一下即可查看。",
+  "Keep proof files in your own Google Drive. Open Your own file storage, choose Google Drive and sign in with your school or organization’s Google account.": "现在可以把证明文件保存在你们自己的 Google 云端硬盘中。打开“你自己的文件存储”，选择 Google Drive，然后用学校或组织的 Google 账号登录。",
 }
