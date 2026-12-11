@@ -4473,4 +4473,13 @@ export default {
   "Files must be in a school account at (optional)": "يجب أن تكون الملفات في حساب مدرسي على (اختياري)",
   "Extra note for students (optional)": "ملاحظة إضافية للطلاب (اختياري)",
   "Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.": "يرى الطلاب هذه الملاحظة تحت مربع الرابط في صفحة «سجّل الساعات». لا يستطيع VolunTrack معرفة مالك الملف المرتبط، لذا فهي تذكير وليست فحصًا.",
+  "Hours from past events": "ساعات من فعاليات سابقة",
+  "Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.": "بعض المدارس تحتسب التطوع من أي وقت، وبعضها من هذا العام الدراسي فقط أو من الأسابيع القليلة الماضية. يرى الطلاب هذه القاعدة في صفحة تسجيل الساعات.",
+  "Any past date": "أي تاريخ سابق",
+  "Only from a date on": "فقط ابتداءً من تاريخ معيّن",
+  "Start of this school year": "بداية هذا العام الدراسي",
+  "Only within a number of days of the activity": "فقط خلال عدد معيّن من الأيام بعد النشاط",
+  "Number of days": "عدد الأيام",
+  "days after the activity": "يومًا بعد النشاط",
+  "Entries dated before {date} are also locked.": "الإدخالات المؤرخة قبل {date} مقفلة أيضًا.",
 }

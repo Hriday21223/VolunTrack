@@ -12,6 +12,7 @@ import SignaturePad from '@/components/SignaturePad.jsx'
 import Toast from '@/components/Toast.jsx'
 import LocationPicker from '@/components/LocationPicker.jsx'
 import { ACTIVITY_CATEGORIES, categoryColor } from '@/lib/categories.js'
+import { earliestLogDate } from '@/lib/pastHours.js'
 import { useMyRequirements, formFieldRequirements, validateLogAgainstPolicy, describePolicy, signatureNeeds, isLockedDate, lockedMessage, placeApproved, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR, isParentEmail, PARENT_EMAIL_AS_SUPERVISOR } from '@/lib/requirements.js'
 import { useLinkedParentEmails } from '@/lib/parentEmails.js'
 import { listShifts } from '@/lib/shifts.js'
@@ -603,7 +604,7 @@ export default function LogHours({ editId, onCloseEdit }) {
             <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <label className="label">{tr('Date *')}</label>
-                <input aria-label={tr('Date *')} className="input" type="date" required max={format(new Date(), 'yyyy-MM-dd')} value={form.date} onChange={onChange('date')} />
+                <input aria-label={tr('Date *')} className="input" type="date" required max={format(new Date(), 'yyyy-MM-dd')} min={editId ? undefined : earliestLogDate(policy.logRules) || undefined} value={form.date} onChange={onChange('date')} />
               </div>
               <div>
                 <label className="label">{tr('Start time *')}</label>

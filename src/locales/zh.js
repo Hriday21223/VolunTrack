@@ -4474,4 +4474,13 @@ export default {
   "Files must be in a school account at (optional)": "文件必须在以下学校账号中（可选）",
   "Extra note for students (optional)": "给学生的补充说明（可选）",
   "Students see this under the link box on Log Hours. VolunTrack can’t see who owns a linked file, so this is a reminder, not a check.": "学生会在“记录时长”的链接框下方看到这段话。VolunTrack 无法知道链接文件的所有者，所以这只是提醒，不会检查。",
+  "Hours from past events": "过去活动的时数",
+  "Some schools count volunteering from any time; others only from this school year or the last few weeks. Students see this rule on Log Hours.": "有些学校计算任何时候的志愿服务；有些只计算本学年或最近几周的。学生会在“记录时数”页面看到这条规定。",
+  "Any past date": "任何过去的日期",
+  "Only from a date on": "仅从某个日期起",
+  "Start of this school year": "本学年开始",
+  "Only within a number of days of the activity": "仅限活动后的若干天内",
+  "Number of days": "天数",
+  "days after the activity": "天（活动之后）",
+  "Entries dated before {date} are also locked.": "{date} 之前的记录也已锁定。",
 }
