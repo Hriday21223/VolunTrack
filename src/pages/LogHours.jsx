@@ -26,6 +26,7 @@ import { listLogs } from '@/api/index.js'
 import { addDays, format, parseISO } from 'date-fns'
 import { hapticSuccess } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
+import { proofLinkHint } from '@/lib/proofLinkHint.js'
 import { cleanProofLink } from '@proofLink'
 
 // Rotating appreciation notes for the student once a supervisor approves.
@@ -937,9 +938,9 @@ export default function LogHours({ editId, onCloseEdit }) {
                 value={form.proofLink || ''}
                 onChange={(e) => setForm((s) => ({ ...s, proofLink: e.target.value }))}
               />
-              <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
-                {tr('From Google Drive, OneDrive, Dropbox, iCloud or Box. In Share, set General access to “Anyone with the link” so it says “Anyone on the internet with the link can view”. Otherwise your school can’t open it.')}
-              </p>
+              {proofLinkHint(policy.logRules).map((line, i) => (
+                <p key={i} className="text-xs text-earth-500 dark:text-earth-400 mt-1">{line}</p>
+              ))}
               {cleanProofLink(form.proofLink).url && (
                 <a href={cleanProofLink(form.proofLink).url} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1 mt-1">
                   <ExternalLink className="w-3 h-3" />{' '}{tr('Check that it opens')}

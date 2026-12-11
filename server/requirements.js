@@ -47,7 +47,20 @@ export const DEFAULT_LOG_RULES = {
   autoApproveSignedInPerson: false,
   // …or one from an approved place of at most this many hours.
   autoApproveMaxHours: null,
+  // How students share a proof link (#1354). 'anyone' = "Anyone with the
+  // link" (the old advice); 'school' = only people at the school, named as the
+  // school's Share menu shows it (proofLinkGroup, e.g. a district's name).
+  // proofLinkDomain = the school email domain the file should live in, and
+  // proofLinkNote = the school's own words. All three are instructions shown
+  // on Log Hours: a link doesn't tell us who owns the file, so nothing is
+  // refused because of them.
+  proofLinkSharing: 'anyone',
+  proofLinkGroup: '',
+  proofLinkDomain: null,
+  proofLinkNote: '',
 }
+
+export const PROOF_LINK_SHARING = ['anyone', 'school']
 
 export const DEFAULT_GOALS = {
   totalHours: null,
@@ -199,6 +212,10 @@ function normalizeLogRules(input) {
       : [],
     autoApproveSignedInPerson: bool(raw.autoApproveSignedInPerson),
     autoApproveMaxHours: posNumber(raw.autoApproveMaxHours, { max: 24 }),
+    proofLinkSharing: PROOF_LINK_SHARING.includes(raw.proofLinkSharing) ? raw.proofLinkSharing : 'anyone',
+    proofLinkGroup: text(raw.proofLinkGroup, 80),
+    proofLinkDomain: domain(raw.proofLinkDomain),
+    proofLinkNote: text(raw.proofLinkNote, 300),
   }
 }
 
