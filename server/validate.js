@@ -12,12 +12,25 @@ export function isValidDateString(value) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value
 }
 
-// Hours are logged after the volunteering, so a log's date is today or
-// earlier (UTC's today, which is already tomorrow on a US evening, so nobody
-// in the US is refused their own today). Typos like 1901 are refused too.
-export function logDateRangeError(value) {
+// The person's own date (#1360). The app sends it as X-Local-Date on every
+// write; anywhere on Earth it's within a day of UTC's, so anything further
+// off (a wrong clock, a made-up header) falls back to UTC's date, which is
+// what every check used before. UTC alone is already tomorrow on a US
+// evening (tomorrow's hours got through) and still yesterday on an Asian
+// morning (today's hours were refused).
+const DAY_MS = 24 * 60 * 60 * 1000
+const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10)
+export function localToday(req, now = Date.now()) {
+  const sent = String(req?.get?.('x-local-date') || '')
+  if (isValidDateString(sent) && sent >= utcDay(now - DAY_MS) && sent <= utcDay(now + DAY_MS)) return sent
+  return utcDay(now)
+}
+
+// Hours are logged after the volunteering, so a log's date is the person's
+// today or earlier. Typos like 1901 are refused too.
+export function logDateRangeError(value, today = utcDay(Date.now())) {
   if (value < '1990-01-01') return 'That date is too far in the past.'
-  if (value > new Date().toISOString().slice(0, 10)) return "You can't log hours for a future date."
+  if (value > today) return "You can't log hours for a future date."
   return null
 }
 

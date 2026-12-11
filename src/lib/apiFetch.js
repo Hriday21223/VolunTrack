@@ -1,4 +1,5 @@
 import { language } from './i18n.js'
+import { todayLocal } from '@/utils/date.js'
 // One place that every call to our own API passes through (installed in
 // main.jsx), instead of editing the ~220 fetch calls one by one.
 //
@@ -48,6 +49,11 @@ function watchForMaintenance(request) {
 function withLanguage(init) {
   const headers = new Headers(init?.headers || {})
   if (!headers.has('Accept-Language')) headers.set('Accept-Language', language)
+  // This device's date (#1360), so "not in the future" means the person's
+  // today, not the server's (UTC is already tomorrow on a US evening). Only
+  // on writes: they're JSON with a token, so already preflighted, and a
+  // custom header on a plain GET would add a preflight.
+  if (String(init?.method || 'GET').toUpperCase() !== 'GET') headers.set('X-Local-Date', todayLocal())
   return { ...(init || {}), headers }
 }
 
