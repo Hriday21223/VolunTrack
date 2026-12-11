@@ -32,7 +32,7 @@ import { isNativeApp } from '@/lib/platform.js'
 import VerificationBadge from '@/components/VerificationBadge.jsx'
 import { categoryColor } from '@/lib/categories.js'
 import { goalCategory, logsForGoal, hoursForGoal } from '@/lib/goalProgress.js'
-import { fmtDate, fmtHours, fromNow } from '@/utils/date.js'
+import { fmtDate, fmtHours, fromNow, todayLocal } from '@/utils/date.js'
 import { format, startOfWeek, startOfMonth, addDays, parseISO } from 'date-fns'
 import { tr } from '@/lib/i18n.js'
 import { taskMapsUrl } from '@/lib/taskDetails.js'
@@ -181,7 +181,7 @@ export default function Dashboard() {
   const award = useMemo(() => awardFor(requirements.policy, total), [requirements.policy, total])
   // Term goals (#658): hours logged within the current term.
   const termGoal = useMemo(() => {
-    const term = currentTerm(requirements.policy)
+    const term = currentTerm(requirements.policy, todayLocal())
     if (!term) return null
     const hours = counted.filter((l) => l.date >= term.start && l.date <= term.end).reduce((s, l) => s + (Number(l.hours) || 0), 0)
     return { term, hours }
