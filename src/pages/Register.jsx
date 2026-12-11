@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { RESEND_WAIT_MS, formatWait } from '@/lib/resendWait'
 import SocialSignIn from '@/components/SocialSignIn.jsx'
 import { useState, useEffect, useId } from 'react'
-import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe } from 'lucide-react'
+import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe, Building2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
@@ -54,26 +54,59 @@ function todayIso() {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
 }
 
+// The account-type cards (#1364): a coloured icon, one short line and a few
+// tags each, so all five choices fit on one screen.
 const ROLES = [
   {
     id: 'student',
     label: tr("I'm a Student"),
-    description: tr('Track volunteer hours, join a school, earn badges, and submit reports.'),
+    description: tr('Log your hours, join your school and share your record.'),
+    tags: [tr('Log hours'), tr('Earn badges'), tr('Reports for school')],
     icon: GraduationCap,
+    tint: 'bg-brand-500/15 text-brand-600 dark:text-brand-300',
   },
   {
     id: 'volunteer',
     label: tr("I'm a Volunteer Task Maker"),
-    description: tr('Post volunteer opportunities, manage signups, and log hours for your team.'),
+    description: tr('Post events, take sign-ups and sign your volunteers’ hours.'),
+    tags: [tr('Post events'), tr('QR check-in'), tr('Waitlists')],
     icon: Hand,
+    tint: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
   },
   {
     id: 'parent',
     label: tr("I'm a Parent"),
-    description: tr("Follow your child's volunteer hours, cheer them on and say yes to event sign-ups. Ask your child for a link code in Settings → Family to get started."),
+    description: tr('Follow your child’s hours. You’ll need their link code from Settings → Family.'),
+    tags: [tr('See their hours'), tr('Weekly goal'), tr('Cheer them on')],
     icon: Users,
+    tint: 'bg-sky-500/15 text-sky-600 dark:text-sky-300',
   },
 ]
+
+// Schools, clubs and districts sign up on their own pages (#1364: cards, not
+// two lines of text).
+const ORG_CARDS = [
+  {
+    to: '/school/register',
+    label: tr('School or club'),
+    description: tr('Free for clubs up to 50 students.'),
+    tags: [tr('Approve hours'), tr('Goals')],
+    icon: School,
+    tint: 'bg-violet-500/15 text-violet-600 dark:text-violet-300',
+  },
+  {
+    to: '/organization/register',
+    label: tr('District or group'),
+    description: tr('Districts and groups of schools, in one place.'),
+    tags: [tr('Many schools'), tr('Shared rules')],
+    icon: Building2,
+    tint: 'bg-rose-500/15 text-rose-600 dark:text-rose-300',
+  },
+]
+
+const Tag = ({ children }) => (
+  <span className="rounded-full bg-earth-100 dark:bg-white/5 px-2 py-0.5 text-[0.6875rem] text-earth-600 dark:text-earth-300">{children}</span>
+)
 
 // /register/:who (#813): a page per kind of account, so a shared link (or a
 // Linktree button) opens the form with that account type already picked and
@@ -424,7 +457,7 @@ export default function Register({ who } = {}) {
           <span className="font-display font-bold text-2xl">VolunTrack</span>
         </Link>
 
-        <Card padded={false} className="p-7 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+        <Card padded={false} className="p-5 sm:p-7 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
           {!rolePage ? (
             <>
               {/* Step 1 (#815): only "who are you?". Each choice opens its own page
@@ -435,29 +468,50 @@ export default function Register({ who } = {}) {
               {socialTicket && (
                 <p className="text-sm rounded-lg bg-brand-500/10 text-brand-800 dark:text-brand-200 px-3 py-2 mb-4">{tr('Almost done. Pick your account type, then fill in the rest. You won’t need a password: sign in with the same button next time.')}</p>
               )}
-              <div className="grid gap-3">
+              <div className="grid gap-2">
                 {ROLES.map((r, i) => (
                   <Link
                     key={r.id}
                     to={`/register/${WHO_FOR_ROLE[r.id]}${location.search}`}
-                    className="flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition animate-fade-in-up border-earth-200 dark:border-earth-800 hover:border-brand-500 hover:bg-brand-500/5"
-                    style={{ animationDelay: `${250 + i * 100}ms` }}
+                    className="group flex items-center gap-3 px-3.5 py-3 rounded-2xl border text-left transition animate-fade-in-up border-earth-200 dark:border-white/10 hover:border-brand-500 hover:bg-brand-500/5"
+                    style={{ animationDelay: `${250 + i * 80}ms` }}
                   >
-                    <div className="w-10 h-10 rounded-xl grid place-items-center shrink-0 bg-earth-100 dark:bg-earth-800 text-earth-500">
-                      <r.icon className="w-5 h-5" />
+                    <div className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${r.tint}`}>
+                      <r.icon className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm">{r.label}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm">{r.label}</span>
+                        <span className="rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-300 px-1.5 py-px text-[0.625rem] font-semibold uppercase tracking-wide">{tr('Free')}</span>
+                      </div>
                       <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">{r.description}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-1">{r.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-earth-400 shrink-0" aria-hidden="true" />
+                    <ArrowRight className="hidden sm:block w-4 h-4 text-earth-400 shrink-0 transition group-hover:translate-x-0.5 group-hover:text-brand-500" aria-hidden="true" />
                   </Link>
                 ))}
               </div>
               {/* Schools, clubs and districts sign up on their own pages. */}
-              <div className="mt-5 space-y-1.5 text-sm text-center text-earth-500 dark:text-earth-400">
-                <p>{tr('Signing up a club or school?')}{' '}<Link to="/school/register" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Start a free club or register your school')}</Link></p>
-                <p>{tr('A district or organization?')}{' '}<Link to="/organization/register" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Register your organization')}</Link></p>
+              <p className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-earth-400 animate-fade-in-up" style={{ animationDelay: '500ms' }}>{tr('For schools and organizations')}</p>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {ORG_CARDS.map((c, i) => (
+                  <Link
+                    key={c.to}
+                    to={c.to}
+                    className="group block px-3 py-2.5 rounded-2xl border text-left transition animate-fade-in-up border-earth-200 dark:border-white/10 hover:border-brand-500 hover:bg-brand-500/5"
+                    style={{ animationDelay: `${550 + i * 80}ms` }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={`w-6 h-6 rounded-md grid place-items-center shrink-0 ${c.tint}`}>
+                        <c.icon className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="font-semibold text-sm flex-1 min-w-0">{c.label}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-earth-400 shrink-0 transition group-hover:translate-x-0.5 group-hover:text-brand-500" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{c.description}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1">{c.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
+                  </Link>
+                ))}
               </div>
             </>
           ) : (
