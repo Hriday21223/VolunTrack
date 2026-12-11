@@ -37,7 +37,8 @@ export default function ChallengeCard({ manage = false, className = '' }) {
       const res = await fetch(`${apiUrl}/school/challenge`, {
         method: 'POST',
         headers: { ...auth(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: form.title, goalHours: Number(form.goalHours), endsOn: form.endsOn }),
+        // The device's date: the server's is already tomorrow in the US evening (#1358).
+        body: JSON.stringify({ title: form.title, goalHours: Number(form.goalHours), startsOn: todayLocal(), endsOn: form.endsOn }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Could not start the challenge.')
