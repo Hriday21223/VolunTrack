@@ -376,15 +376,24 @@ const APP_LEVEL_ROUTES = [
 // drift out of date as routes are added or removed.
 router.get('/routes', limiter, requireDb, requireAuth('admin'), (_req, res) => {
   const routes = []
+  const seen = new Set()
 
   for (const [group, prefix, mountedRouter] of MOUNTED_ROUTERS) {
     for (const layer of mountedRouter.stack) {
-      if (!layer.route) continue
+      // A path list is a guard in front of real routes (school.js's
+      // closed-out check), not an endpoint of its own (#1358).
+      if (!layer.route || Array.isArray(layer.route.path)) continue
       const methods = Object.keys(layer.route.methods)
         .filter((m) => layer.route.methods[m])
         .map((m) => m.toUpperCase())
       const path = prefix + (layer.route.path === '/' ? '' : layer.route.path)
-      for (const method of methods) routes.push({ group, method, path })
+      for (const method of methods) {
+        // The same method and path twice is a guard plus its route (#1358):
+        // list it once.
+        if (seen.has(`${method} ${path}`)) continue
+        seen.add(`${method} ${path}`)
+        routes.push({ group, method, path })
+      }
     }
   }
 

@@ -1053,12 +1053,16 @@ router.post('/challenge', limiter, requireDb, requireAuth('school', 'school_staf
   const title = String(req.body?.title || '').trim()
   const goalHours = Number(req.body?.goalHours)
   const today = new Date().toISOString().slice(0, 10)
+  // The server's date is UTC, already tomorrow in the US evening (#1358):
+  // the form sends the device's date, and a day back is allowed for it.
+  const earliest = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const startsOn = req.body?.startsOn ? String(req.body.startsOn) : today
   const endsOn = String(req.body?.endsOn || '')
   if (!title || title.length > 120) return res.status(400).json({ error: 'Give the challenge a name (up to 120 characters).' })
   if (!Number.isFinite(goalHours) || goalHours <= 0 || goalHours > 1000000) return res.status(400).json({ error: 'Enter the goal in hours.' })
   if (!isValidDateString(startsOn) || !isValidDateString(endsOn)) return res.status(400).json({ error: 'Enter the dates as YYYY-MM-DD.' })
-  if (endsOn < startsOn || endsOn < today) return res.status(400).json({ error: 'The end date must be after the start date and not in the past.' })
+  if (startsOn < earliest) return res.status(400).json({ error: 'The start date is in the past.' })
+  if (endsOn < startsOn || endsOn < earliest) return res.status(400).json({ error: 'The end date must be after the start date and not in the past.' })
   try {
     const { rows: me } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
     const schoolId = me[0]?.school_id
