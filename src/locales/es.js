@@ -4501,4 +4501,6 @@ export default {
   "Many schools": "Varias escuelas",
   "Shared rules": "Reglas compartidas",
   "Free": "Gratis",
+  "Let students log hours for future dates": "Permitir que los estudiantes registren horas con fechas futuras",
+  "Off: only today or earlier. On: students can log planned volunteering ahead of time, up to a year.": "Desactivado: solo hoy o antes. Activado: los estudiantes pueden registrar voluntariado planeado con anticipación, hasta un año.",
 }

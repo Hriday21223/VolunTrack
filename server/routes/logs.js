@@ -10,7 +10,7 @@ import { cleanProofLink } from '../proofLink.js'
 import { uid } from '../ids.js'
 import { keyBelongsTo } from '../storage/s3.js'
 import { emailHash } from '../transcript.js'
-import { validateLogAgainstPolicy, sanitizeCustomFieldValues, isLockedDate, lockedMessage, autoApproveReason, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR, isParentEmail, PARENT_EMAIL_AS_SUPERVISOR } from '../requirements.js'
+import { FUTURE_HOURS_MAX_DAYS, validateLogAgainstPolicy, sanitizeCustomFieldValues, isLockedDate, lockedMessage, autoApproveReason, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR, isParentEmail, PARENT_EMAIL_AS_SUPERVISOR } from '../requirements.js'
 import { policyForUser, hoursLoggedOn } from '../policy.js'
 import { paperScanAvailable, scanPaperLog } from '../paperScan.js'
 import { recordLogEvent } from '../logHistory.js'
@@ -48,6 +48,13 @@ function signoffFlags(body) {
 //
 // A tenant that has configured nothing gets the permissive defaults, so this
 // returns no errors and the request proceeds exactly as it did before.
+// How many days ahead this student may date an entry: 0 unless their school
+// allows future hours (#1366).
+async function futureDaysFor(userId) {
+  const resolved = await policyForUser(userId).catch(() => null)
+  return resolved?.policy?.logRules?.allowFutureHours ? FUTURE_HOURS_MAX_DAYS : 0
+}
+
 async function checkPolicy(req, entry, { excludeLogId = null } = {}) {
   const resolved = await policyForUser(req.auth.sub)
   if (!resolved) return { ok: true, policy: null }
@@ -172,7 +179,7 @@ router.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
     return res.status(400).json({ error: 'date, activity, and positive hours are required.' })
   }
   if (!isValidDateString(date)) return res.status(400).json({ error: 'Enter the date as YYYY-MM-DD.' })
-  { const bad = logDateRangeError(date, localToday(req)); if (bad) return res.status(400).json({ error: bad }) }
+  { const bad = logDateRangeError(date, localToday(req), { futureDays: await futureDaysFor(req.auth.sub) }); if (bad) return res.status(400).json({ error: bad }) }
   if (hoursNum > MAX_HOURS_PER_ENTRY) {
     return res.status(400).json({ error: `One entry can be at most ${MAX_HOURS_PER_ENTRY} hours.` })
   }
@@ -325,7 +332,7 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
     if (date != null && date !== '' && !isValidDateString(date)) {
       return res.status(400).json({ error: 'Enter the date as YYYY-MM-DD.' })
     }
-    if (date) { const bad = logDateRangeError(date, localToday(req)); if (bad) return res.status(400).json({ error: bad }) }
+    if (date) { const bad = logDateRangeError(date, localToday(req), { futureDays: await futureDaysFor(req.auth.sub) }); if (bad) return res.status(400).json({ error: bad }) }
     const textError = logTextError(req.body)
     if (textError) return res.status(400).json({ error: textError })
     // A proof link (#955) is replaced only when sent; sent empty, it's removed.

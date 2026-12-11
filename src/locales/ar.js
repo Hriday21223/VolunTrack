@@ -4500,4 +4500,6 @@ export default {
   "Many schools": "مدارس متعددة",
   "Shared rules": "قواعد مشتركة",
   "Free": "مجاني",
+  "Let students log hours for future dates": "السماح للطلاب بتسجيل ساعات بتواريخ مستقبلية",
+  "Off: only today or earlier. On: students can log planned volunteering ahead of time, up to a year.": "إيقاف: اليوم أو قبله فقط. تشغيل: يمكن للطلاب تسجيل التطوع المخطط له مسبقًا، حتى سنة.",
 }

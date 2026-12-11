@@ -4501,4 +4501,6 @@ export default {
   "Many schools": "Nhiều trường",
   "Shared rules": "Quy định chung",
   "Free": "Miễn phí",
+  "Let students log hours for future dates": "Cho phép học sinh ghi giờ cho ngày trong tương lai",
+  "Off: only today or earlier. On: students can log planned volunteering ahead of time, up to a year.": "Tắt: chỉ hôm nay hoặc trước đó. Bật: học sinh có thể ghi trước giờ tình nguyện đã lên kế hoạch, tối đa một năm.",
 }

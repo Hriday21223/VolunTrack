@@ -4500,4 +4500,6 @@ export default {
   "Many schools": "অনেক স্কুল",
   "Shared rules": "সাধারণ নিয়ম",
   "Free": "বিনামূল্যে",
+  "Let students log hours for future dates": "শিক্ষার্থীদের ভবিষ্যতের তারিখের ঘণ্টা লিখতে দিন",
+  "Off: only today or earlier. On: students can log planned volunteering ahead of time, up to a year.": "বন্ধ: শুধু আজ বা আগে। চালু: শিক্ষার্থীরা পরিকল্পিত স্বেচ্ছাসেবা আগে থেকেই লিখতে পারবে, এক বছর পর্যন্ত।",
 }
