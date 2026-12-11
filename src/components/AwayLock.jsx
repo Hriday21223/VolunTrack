@@ -7,6 +7,7 @@ import { loadKeptSession } from '@/lib/appSession.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
+import { inTestSession, backToAdmin } from '@/lib/testSession.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -44,10 +45,10 @@ function setLockedFlag(on) {
 }
 
 export default function AwayLock() {
-  const { user, reauth, verifyTotp, verifyPasskey, sendEmailCode, verifyEmailCode, logout } = useAuth()
+  const { user, reauth, verifyTotp, verifyPasskey, sendEmailCode, verifyEmailCode, logout, adoptSession } = useAuth()
   const [enabled, setEnabled] = useState(false)
   const [locked, setLocked] = useState(false)
-  const [step, setStep] = useState('password') // password | pin | second | noPassword
+  const [step, setStep] = useState('password') // password | pin | second | noPassword | testPin
   const [password, setPassword] = useState('')
   const [pin, setPin] = useState('')
   const [code, setCode] = useState('')
@@ -71,8 +72,10 @@ export default function AwayLock() {
   const lock = useCallback(() => {
     setLockedFlag(true)
     setLocked(true)
-    setStep(user?.hasUnlockPin ? 'pin' : 'password'); setPassword(''); setPin(''); setCode(''); setSecond(null); setError('')
-  }, [user?.hasUnlockPin])
+    // An admin in a test-account session (#890) doesn't know the test
+    // account's password: their own test-account PIN opens it (#1356).
+    setStep(inTestSession(user) ? 'testPin' : user?.hasUnlockPin ? 'pin' : 'password'); setPassword(''); setPin(''); setCode(''); setSecond(null); setError('')
+  }, [user])
 
   // Is it time to lock? Called on load and whenever a tab comes back.
   const check = useCallback(() => {
@@ -184,6 +187,38 @@ export default function AwayLock() {
     try { await reauth(null, { pin }); unlocked() } catch (err) { failed(err) } finally { setPin(''); setBusy(false) }
   }
 
+  // Test session (#1356): the admin's test-account PIN, checked against the
+  // admin who opened the session. Admin-only, so English like the banner.
+  const submitTestPin = async (e) => {
+    e.preventDefault()
+    if (!/^\d{6}$/.test(pin) || busy) return
+    setBusy(true); setError('')
+    try {
+      const r = await fetch(`${apiUrl}/test-return/unlock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeader() },
+        body: JSON.stringify({ pin }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (r.ok && d.ok) { unlocked(); return }
+      if (d.signOut) { setError('This test session has ended. Signing you out.'); setTimeout(signOut, 1500); return }
+      if (d.lockedSeconds) setError(`Too many wrong PINs. Try again in ${Math.ceil(d.lockedSeconds / 60)} min, or sign out.`)
+      else if (d.triesLeft) setError(`Wrong PIN. ${d.triesLeft} ${d.triesLeft === 1 ? 'try' : 'tries'} left.`)
+      else setError(d.error || 'Could not check your PIN.')
+    } catch {
+      setError('Could not reach the server. Try again.')
+    } finally { setPin(''); setBusy(false) }
+  }
+
+  const goBackToAdmin = async () => {
+    if (!/^\d{6}$/.test(pin) || busy) return
+    setBusy(true); setError('')
+    // The admin session that comes back has a new token, so the lock flag
+    // (tagged with this token) no longer applies to it.
+    const r = await backToAdmin({ pin, adoptSession })
+    if (r) { setError(r.error); setPin(''); setBusy(false) }
+  }
+
   const submitCode = async (e) => {
     e.preventDefault()
     if (!code.trim() || busy) return
@@ -249,6 +284,16 @@ export default function AwayLock() {
           <Lock className="h-5 w-5" aria-hidden="true" />{' '}{tr('You were away for a while')}
         </h2>
         {user?.email && <p className="mt-1 text-sm text-earth-400">{user.email}</p>}
+
+        {step === 'testPin' && (
+          <form onSubmit={submitTestPin} className="mt-5 space-y-3 text-left">
+            <p className="text-sm text-earth-300 text-center">You're in a test account. Enter your test-account PIN (the one you use for Back to admin) to keep going.</p>
+            <label htmlFor="away-lock-test-pin" className="label">Your test-account PIN</label>
+            <input id="away-lock-test-pin" type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="input text-center tracking-[0.5em]" />
+            <button type="submit" className="btn-primary w-full py-3" disabled={busy || pin.length !== 6}>{busy ? 'Checking…' : 'Unlock'}</button>
+            <button type="button" onClick={goBackToAdmin} className="btn-ghost w-full" disabled={busy || pin.length !== 6}>Back to admin instead</button>
+          </form>
+        )}
 
         {step === 'pin' && (
           <form onSubmit={submitPin} className="mt-5 space-y-3 text-left">
