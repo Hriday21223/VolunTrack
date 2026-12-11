@@ -160,6 +160,24 @@ router.post('/sign-in', async (req, res) => {
   }
 })
 
+// The admin's test-account PIN, with the 5-try, 15-minute lock shared by
+// sign-in, Back to admin and the away lock. Answers the refusal itself and
+// returns false; true when the PIN is right.
+async function pinChecks(req, res, admin) {
+  const locked = lockedFor(admin.id)
+  if (locked) { res.status(429).json({ error: 'Too many wrong PINs.', lockedSeconds: Math.ceil(locked / 1000) }); return false }
+  const pin = String(req.body?.pin ?? '')
+  if (!PIN_RE.test(pin) || !(await bcrypt.compare(pin, admin.test_login_pin_hash))) {
+    const n = noteFail(admin.id)
+    recordAudit(req, { action: AUDIT.TEST_ACCOUNT_RETURN, outcome: 'denied' })
+    if (n >= MAX_FAILS) res.status(429).json({ error: 'Too many wrong PINs.', lockedSeconds: LOCK_MS / 1000 })
+    else res.status(401).json({ error: 'Wrong PIN.', triesLeft: MAX_FAILS - n })
+    return false
+  }
+  fails.delete(admin.id)
+  return true
+}
+
 // POST /api/test-return { ticket, pin }: from a test session back to the
 // admin who opened it. Needs the test session's own token (which carries
 // testBy), the one-time ticket from sign-in, and the admin's PIN. Wrong PINs
@@ -180,16 +198,7 @@ returnRouter.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
     const admin = admins[0]
     if (!admin?.test_login_pin_hash) return res.status(400).json({ error: 'Your way back has expired. Sign out and sign in again.', expired: true })
 
-    const locked = lockedFor(admin.id)
-    if (locked) return res.status(429).json({ error: 'Too many wrong PINs.', lockedSeconds: Math.ceil(locked / 1000) })
-    const pin = String(req.body?.pin ?? '')
-    if (!PIN_RE.test(pin) || !(await bcrypt.compare(pin, admin.test_login_pin_hash))) {
-      const n = noteFail(admin.id)
-      recordAudit(req, { action: AUDIT.TEST_ACCOUNT_RETURN, outcome: 'denied' })
-      if (n >= MAX_FAILS) return res.status(429).json({ error: 'Too many wrong PINs.', lockedSeconds: LOCK_MS / 1000 })
-      return res.status(401).json({ error: 'Wrong PIN.', triesLeft: MAX_FAILS - n })
-    }
-    fails.delete(admin.id)
+    if (!(await pinChecks(req, res, admin))) return
 
     // Spend the ticket first, so it can only ever be used once.
     const spent = await query('DELETE FROM admin_return_tickets WHERE ticket_hash = $1 RETURNING admin_id', [hashTicket(ticket)])
@@ -202,6 +211,26 @@ returnRouter.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
   } catch (error) {
     console.error('back to admin failed:', error)
     return res.status(500).json({ error: 'Could not go back to admin.' })
+  }
+})
+
+// POST /api/test-return/unlock { pin }: the away lock (#869) in a test
+// session (#1356). The admin doesn't know the test account's password, so
+// the lock opens on the admin's own test-account PIN instead. Needs the test
+// session's token (testBy); the return ticket isn't touched, and the session
+// carries on as the test account.
+returnRouter.post('/unlock', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const adminId = req.auth?.testBy
+    if (!adminId) return res.status(403).json({ error: 'This is not a test session.' })
+    const { rows } = await query('SELECT id, test_login_pin_hash FROM users WHERE id = $1 AND role = $2', [adminId, 'admin'])
+    const admin = rows[0]
+    if (!admin?.test_login_pin_hash) return res.status(401).json({ error: 'Please sign in again.', signOut: true })
+    if (!(await pinChecks(req, res, admin))) return
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('test session unlock failed:', error)
+    return res.status(500).json({ error: 'Could not check your PIN.' })
   }
 })
 
