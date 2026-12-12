@@ -569,6 +569,9 @@ export default function Register({ who } = {}) {
                       <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
                         {tr("We'll email them to ask for permission. You can sign in once they approve. If your school gave you a VolunTrack account, use that instead.")}
                       </p>
+                      <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
+                        {tr('No email of your own? A parent can make your account from their family dashboard instead.')}
+                      </p>
                       {!ageCheck.under13 && (
                         <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
                           {tr('An under-13 date of birth was entered on this device earlier, so a parent or guardian still needs to approve.')}

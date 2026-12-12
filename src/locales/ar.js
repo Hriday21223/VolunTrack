@@ -4528,4 +4528,6 @@ export default {
   "Email or username": "البريد الإلكتروني أو اسم المستخدم",
   "Username: {name}": "اسم المستخدم: {name}",
   "You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.": "تسجّل الدخول باسم المستخدم {name} وليس لديك بريد إلكتروني بعد. أضف بريدًا لتتلقى الرموز وتعيد تعيين كلمة المرور بنفسك.",
+  "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later.": "يمكن للوالد الآن إنشاء حساب لطفل ليس لديه بريد إلكتروني. يُسجَّل الدخول إليه باسم مستخدم وكلمة مرور، ولا نرسل إليه أي بريد، ويمكن للطفل إضافة بريد وتأكيده لاحقًا.",
+  "No email of your own? A parent can make your account from their family dashboard instead.": "ليس لديك بريد إلكتروني خاص بك؟ يمكن لأحد والديك إنشاء حسابك من لوحة العائلة الخاصة به.",
 }
