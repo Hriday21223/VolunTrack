@@ -3,6 +3,13 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-12',
+    date: '2026-12-12',
+    items: [
+      { text: "Site insights in Site health: rage clicks, dead clicks, how far people scroll, a click heat map for the public pages and visitors from AI assistants like ChatGPT. Counts only, with no recordings and nothing about any one person.", for: ["admin"] },
+    ],
+  },
+  {
     id: '2026-12-10',
     date: '2026-12-10',
     items: [
