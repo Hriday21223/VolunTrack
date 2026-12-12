@@ -4566,4 +4566,12 @@ export default {
   "In {page}": "{page}-এ",
   "Nothing matches “{q}”.": "“{q}”-এর সাথে কিছু মেলেনি।",
   "Press {keys} anywhere to open this.": "এটি খুলতে যেকোনো জায়গায় {keys} চাপুন।",
+  "Was this helpful?": "এটি কি কাজে লেগেছে?",
+  "Yes, this helped": "হ্যাঁ, কাজে লেগেছে",
+  "No, this didn’t help": "না, কাজে লাগেনি",
+  "Thanks! Glad it helped.": "ধন্যবাদ! কাজে লেগেছে জেনে ভালো লাগল।",
+  "Thanks for telling us. We’ll make this answer clearer.": "জানানোর জন্য ধন্যবাদ। আমরা এই উত্তরটি আরও পরিষ্কার করব।",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "আপনি কোথায় সাইন ইন করেছেন দেখুন: সেটিংস → অ্যাকাউন্ট ও নিরাপত্তায় আপনার ডিভাইসগুলো দেখা যায়, আর আলাদাভাবে যেকোনো একটি থেকে সাইন আউট করতে পারেন।",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "দ্রুত খোঁজ: যেকোনো পেজ বা সেটিংয়ে যেতে Ctrl K (Mac-এ ⌘K) চাপুন বা উপরের ম্যাগনিফায়ারে চাপুন।",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "সহায়তার কোনো উত্তরের নিচে হ্যাঁ বা না চেপে জানান সেটি কাজে লেগেছে কি না, যাতে অস্পষ্ট উত্তরগুলো আমরা ভালো করতে পারি।",
 }

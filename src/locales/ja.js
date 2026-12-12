@@ -4566,4 +4566,12 @@ export default {
   "In {page}": "{page}内",
   "Nothing matches “{q}”.": "「{q}」に一致するものはありません。",
   "Press {keys} anywhere to open this.": "どこでも {keys} を押すと開きます。",
+  "Was this helpful?": "役に立ちましたか？",
+  "Yes, this helped": "はい、役に立ちました",
+  "No, this didn’t help": "いいえ、役に立ちませんでした",
+  "Thanks! Glad it helped.": "ありがとうございます！お役に立ててよかったです。",
+  "Thanks for telling us. We’ll make this answer clearer.": "教えてくださりありがとうございます。この回答をもっとわかりやすくします。",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "サインインしている場所を確認：設定 → アカウントとセキュリティにデバイスの一覧が表示され、1台ずつサインアウトできます。",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "クイック検索：Ctrl K（Mac は ⌘K）を押すか上部の虫めがねで、どのページや設定にもすぐ移動できます。",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "ヘルプの回答の下にある「はい」か「いいえ」で役に立ったか教えてください。わかりにくい回答を改善します。",
 }

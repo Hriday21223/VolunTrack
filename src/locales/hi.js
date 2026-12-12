@@ -4566,4 +4566,12 @@ export default {
   "In {page}": "{page} में",
   "Nothing matches “{q}”.": "“{q}” से कुछ नहीं मिला।",
   "Press {keys} anywhere to open this.": "इसे खोलने के लिए कहीं भी {keys} दबाएँ।",
+  "Was this helpful?": "क्या यह मददगार था?",
+  "Yes, this helped": "हाँ, इससे मदद मिली",
+  "No, this didn’t help": "नहीं, इससे मदद नहीं मिली",
+  "Thanks! Glad it helped.": "धन्यवाद! खुशी है कि इससे मदद मिली।",
+  "Thanks for telling us. We’ll make this answer clearer.": "बताने के लिए धन्यवाद। हम इस जवाब को और साफ़ करेंगे।",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "देखें आप कहाँ साइन इन हैं: सेटिंग्स → अकाउंट और सुरक्षा में आपके डिवाइस दिखते हैं, और आप किसी एक से अलग से साइन आउट कर सकते हैं।",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "त्वरित खोज: किसी भी पेज या सेटिंग पर जाने के लिए Ctrl K (Mac पर ⌘K) दबाएँ या ऊपर आवर्धक लेंस पर टैप करें।",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "सहायता के किसी जवाब के नीचे हाँ या नहीं दबाकर बताएँ कि उससे मदद मिली या नहीं, ताकि हम अस्पष्ट जवाब बेहतर बना सकें।",
 }

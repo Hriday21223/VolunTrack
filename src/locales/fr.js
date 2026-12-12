@@ -4566,4 +4566,12 @@ export default {
   "In {page}": "Dans {page}",
   "Nothing matches “{q}”.": "Aucun résultat pour « {q} ».",
   "Press {keys} anywhere to open this.": "Appuyez sur {keys} n’importe où pour l’ouvrir.",
+  "Was this helpful?": "Cette réponse vous a-t-elle aidé ?",
+  "Yes, this helped": "Oui, ça m’a aidé",
+  "No, this didn’t help": "Non, ça ne m’a pas aidé",
+  "Thanks! Glad it helped.": "Merci ! Ravi que ça vous ait aidé.",
+  "Thanks for telling us. We’ll make this answer clearer.": "Merci de nous l’avoir dit. Nous allons rendre cette réponse plus claire.",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "Voyez où vous êtes connecté : Réglages → Compte et sécurité liste vos appareils, et vous pouvez en déconnecter un seul.",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Recherche rapide : appuyez sur Ctrl K (⌘K sur Mac) ou sur la loupe en haut pour aller à n’importe quelle page ou réglage.",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Dites-nous si une réponse de l’Aide vous a aidé avec Oui ou Non en dessous, pour que nous améliorions les réponses peu claires.",
 }

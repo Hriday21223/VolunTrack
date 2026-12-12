@@ -565,6 +565,19 @@ export async function initSchema() {
       await query(`ALTER TABLE site_insights ADD PRIMARY KEY (day, kind, path, target, bucket, country, browser)`)
     }
   } catch (error) { console.error('site_insights columns:', error.message) }
+  // "Was this helpful?" on Help answers (server/routes/helpFeedback.js):
+  // daily yes/no counts per FAQ answer. No person, address or device.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS help_feedback (
+        day       DATE NOT NULL,
+        answer_id TEXT NOT NULL,
+        helpful   INTEGER NOT NULL DEFAULT 0,
+        unhelpful INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, answer_id)
+      )
+    `)
+  } catch {}
   // Waitlist for full tasks (server/routes/school.js, promoteFromWaitlist):
   // 'waitlisted' holds no slot; the earliest one moves to 'pending' when a
   // slot frees up. Re-adding the check is skipped once it allows the value.

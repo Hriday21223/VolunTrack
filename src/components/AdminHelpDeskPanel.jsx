@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Send, BookPlus, Trash2, Circle, X, ImagePlus, Search, Settings2, HeartHandshake, MessageSquareText, StickyNote, BarChart3, Bell, BellOff, ThumbsUp, ThumbsDown } from 'lucide-react'
 import { alertsOn, turnOnAlerts, turnOffAlerts, chime } from '@/lib/helpDeskAlerts.js'
 import TeachAssistant from '@/components/TeachAssistant.jsx'
+import HelpFeedbackCard from '@/components/HelpFeedbackCard.jsx'
 import Card from '@/components/Card.jsx'
 import { roleLabel } from '@/lib/roleLabels.js'
 import { shrinkImage } from '@/lib/helpChat.js'
@@ -393,6 +394,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState('')
   const [showAnswers, setShowAnswers] = useState(false)
+  const [showRatings, setShowRatings] = useState(false)
   const [showHours, setShowHours] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [on, setOn] = useState(false)
@@ -537,6 +539,9 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
           <button type="button" onClick={() => setShowAnswers((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
             <BookPlus className="w-3.5 h-3.5 mr-1" /> Help answers
           </button>
+          <button type="button" onClick={() => setShowRatings((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
+            <ThumbsUp className="w-3.5 h-3.5 mr-1" /> Answer ratings
+          </button>
         </span>
       </div>
       {helpedToday != null && (
@@ -550,6 +555,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
       {showStats && isMain && <DeskStats onClose={() => setShowStats(false)} />}
       {showHours && <DeskSettings />}
       {showAnswers && <SavedAnswers onClose={() => setShowAnswers(false)} />}
+      {showRatings && <HelpFeedbackCard onClose={() => setShowRatings(false)} />}
 
       <div className="grid gap-4 md:grid-cols-[16rem_1fr] xl:grid-cols-[16rem_1fr_18rem]">
         <Card className="p-2 h-fit">

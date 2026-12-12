@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import { tr } from '@/lib/i18n.js'
 import { FAQ_ITEMS } from '@/lib/faqItems.js'
+import HelpfulVote from '@/components/HelpfulVote.jsx'
 
 const TABS = [
   { id: 'quickstart', label: tr('Quick Start'), icon: Zap },
@@ -56,16 +57,23 @@ function Step({ icon: Icon, label, description }) {
   )
 }
 
-function FaqItem({ question, answer, startOpen = false }) {
+function FaqItem({ id, question, answer, startOpen = false }) {
   const [open, setOpen] = useState(startOpen)
   return (
-    <button onClick={() => setOpen(!open)} className="w-full text-left rounded-xl border border-white/10 bg-white/5 p-4 transition hover:bg-white/10">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-medium text-white text-sm">{question}</p>
-        <ChevronDown className={`w-4 h-4 text-earth-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </div>
-      {open && <p className="mt-3 text-sm text-earth-300 leading-relaxed">{answer}</p>}
-    </button>
+    <div className="rounded-xl border border-white/10 bg-white/5 transition hover:bg-white/10">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left p-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-medium text-white text-sm">{question}</p>
+          <ChevronDown className={`w-4 h-4 text-earth-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </div>
+      </button>
+      {open && (
+        <div className="px-4 pb-4 -mt-1">
+          <p className="text-sm text-earth-300 leading-relaxed">{answer}</p>
+          <HelpfulVote id={id} className="mt-3" />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -677,8 +685,8 @@ function Faq({ query = '', onQuery }) {
       )}
 
       <div className="space-y-3">
-        {items.map(({ q, a }) => (
-          <FaqItem key={`${q}|${searching && items.length <= 5}`} question={q} answer={a} startOpen={searching && items.length <= 5} />
+        {items.map(({ id, q, a }) => (
+          <FaqItem key={`${q}|${searching && items.length <= 5}`} id={id} question={q} answer={a} startOpen={searching && items.length <= 5} />
         ))}
       </div>
     </div>

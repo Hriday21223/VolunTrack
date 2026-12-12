@@ -4567,4 +4567,12 @@ export default {
   "In {page}": "En {page}",
   "Nothing matches “{q}”.": "Nada coincide con “{q}”.",
   "Press {keys} anywhere to open this.": "Pulsa {keys} en cualquier lugar para abrir esto.",
+  "Was this helpful?": "¿Te sirvió?",
+  "Yes, this helped": "Sí, me sirvió",
+  "No, this didn’t help": "No, no me sirvió",
+  "Thanks! Glad it helped.": "¡Gracias! Qué bueno que te sirvió.",
+  "Thanks for telling us. We’ll make this answer clearer.": "Gracias por decírnoslo. Haremos esta respuesta más clara.",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "Mira dónde tienes la sesión iniciada: Configuración → Cuenta y seguridad muestra tus dispositivos, y puedes cerrar la sesión en uno solo.",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Búsqueda rápida: pulsa Ctrl K (⌘K en Mac) o la lupa de arriba para ir a cualquier página o ajuste.",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Dinos si una respuesta de Ayuda te sirvió con Sí o No debajo de ella, para mejorar las que no están claras.",
 }
