@@ -16,6 +16,7 @@ import { WAITLIST_POSITION_SQL, decideParentOk } from './school.js'
 import { notify } from '../notifications.js'
 import { cleanPhone, saveEmergencyContact, deleteEmergencyContact, emergencyContactsFor } from '../emergencyContacts.js'
 import bcrypt from 'bcryptjs'
+import { latestUsDate } from '../ageRules.js'
 
 const router = express.Router()
 
@@ -411,7 +412,7 @@ async function under13Lock(childId, parentId) {
   const r = rows[0]
   if (!r || r.under_13 !== true || r.others > 0) return null
   if (!r.turns13) return 'unknown'
-  return r.turns13 > new Date().toISOString().slice(0, 10) ? r.turns13 : null
+  return r.turns13 > latestUsDate() ? r.turns13 : null
 }
 function lockedMessage(until) {
   return until === 'unknown'

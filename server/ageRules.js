@@ -54,3 +54,12 @@ export function checkSignupAge(role, dateOfBirth, today = new Date()) {
   if (MIN_AGE[role] && age < MIN_AGE[role]) return { error: ROLE_TOO_YOUNG[role], tooYoung: true }
   return { age, under13: age < CONSENT_AGE }
 }
+
+// Today's date where it arrives last in the US (Hawaii, UTC-10), as
+// 'YYYY-MM-DD'. The under-13 parent-link lock (#1103) ends on the 13th
+// birthday; the server's UTC date is already tomorrow on a US evening, so it
+// would unlock a few hours early (#1368). With this it never unlocks before
+// the birthday has started for the family.
+export function latestUsDate(now = Date.now()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Honolulu', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now))
+}
