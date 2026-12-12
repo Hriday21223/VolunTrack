@@ -333,7 +333,7 @@ unchanged.
 unticked, so the Families policy doesn't apply) and don't use Apple's Kids
 category. What both stores look for, and where VolunTrack stands: no ads
 and no third-party tracking or analytics SDKs in the apps (Vercel Analytics
-is web-only); a parent approves every under-13 account by email (or makes it themselves from
+and our own site insights, #1406, are web-only, so the apps' answers above don't change); a parent approves every under-13 account by email (or makes it themselves from
 the family dashboard); under-13s
 can't join the leaderboard, get invite links or write event comments;
 nothing a student writes is public; a report-and-block flow for organizers'

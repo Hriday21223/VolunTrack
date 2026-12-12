@@ -70,6 +70,7 @@ import apiV1Routes from './server/routes/apiV1.js'
 import goalsRoutes from './server/routes/goals.js'
 import reportsRoutes from './server/routes/reports.js'
 import clientErrorsRoutes from './server/routes/clientErrors.js'
+import siteInsightsRoutes from './server/routes/siteInsights.js'
 import auditRoutes from './server/routes/audit.js'
 import { isAllowedTenantOrigin } from './server/tenantOrigins.js'
 import storageRoutes from './server/routes/storage.js'
@@ -288,6 +289,7 @@ app.use('/api/webhooks', webhooksRoutes)
 app.use('/api/goals', goalsRoutes)
 app.use('/api/reports', reportsRoutes)
 app.use('/api/client-errors', clientErrorsRoutes)
+app.use('/api/insights', siteInsightsRoutes)
 app.use('/api/audit', auditRoutes)
 app.use('/api/storage', storageRoutes)
 app.use('/api/transcript', transcriptRoutes)

@@ -78,6 +78,7 @@ const RULES = [
   [/^\/settings\/(promo|payment-instructions)/, 'schools'],
   [/^\/status\/(incidents|live-checks)/, 'incidents'],
   [/^\/client-errors\/admin/, 'incidents'],
+  [/^\/insights\/admin/, 'incidents'],
   [/^\/reports\/admin/, 'reports'],
   [/^\/announcements\/admin/, 'announcements'],
   [/^\/events\/admin/, 'events'],

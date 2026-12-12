@@ -35,7 +35,7 @@ export default function Privacy() {
 
       <main id="main" className="max-w-3xl mx-auto px-4 md:px-8 pb-20">
         <h1 className="text-3xl md:text-4xl font-bold text-center">Privacy Policy</h1>
-        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: December 11, 2026</p>
+        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: December 12, 2026</p>
         <AudiencePicker audience={audience} setAudience={setAudience} page="Privacy Policy" />
 
         <LegalAudienceContext.Provider value={audience}>
@@ -148,6 +148,7 @@ export default function Privacy() {
 
           <Section title="Analytics">
             <p>We use privacy-friendly, anonymous page-view analytics (Vercel Analytics) to understand overall usage. It does not use cookies and does not track you individually across sites. The iOS and Android apps don&apos;t load it.</p>
+            <p className="mt-2"><strong>How the website is used.</strong> To find parts of the website that confuse people, the website also counts, on our own servers and with no outside service: clicks repeated quickly in one spot and clicks on a button or link that did nothing (with the page and the button&apos;s name; for signed-in people only the button&apos;s built-in label, never text on it), and, on the public pages for visitors who aren&apos;t signed in, how far down the page they scroll and roughly where on the screen they click. We also count visits that arrive from an AI assistant such as ChatGPT or Gemini. These are kept only as daily totals for 90 days: never a recording of your screen, what you type, the address of the page beyond its name, your account, your IP address or anything else that could tell who you are. The apps don&apos;t send them, and the website doesn&apos;t either when your browser asks not to be tracked (Do Not Track or Global Privacy Control).</p>
           </Section>
 
           <Section id="cookies" title="Cookies and Storage on Your Device">
