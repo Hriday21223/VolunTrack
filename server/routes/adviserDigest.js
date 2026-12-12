@@ -3,7 +3,7 @@
 // server/routes/progress.js — the unsubscribe reuses users.digest_unsub_token,
 // and the route (plus the school roles) decides which list it leaves.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'

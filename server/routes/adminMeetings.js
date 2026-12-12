@@ -1,5 +1,5 @@
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'

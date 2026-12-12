@@ -1,6 +1,6 @@
 import express from 'express'
 import { inviterForCode, INVITE_ROLES } from './invites.js'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { signInKey } from '../rateKey.js'
 import validator from 'validator'
 import bcrypt from 'bcryptjs'

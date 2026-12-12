@@ -1,7 +1,7 @@
 // Roster sync routes (#608), mounted at /api/roster-sync. The work is in
 // server/rosterSync.js; inviting is inviteStudentsToSchool() from school.js.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'

@@ -1,5 +1,5 @@
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import validator from 'validator'
 import { resolveTxt } from 'dns/promises'
 import { query, hasDatabase } from '../db.js'

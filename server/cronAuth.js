@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit'
+import rateLimit from './limiter.js'
 import { timingSafeEqual } from 'crypto'
 
 // Shared-secret auth for cron entrypoints hit by GitHub Actions. The global

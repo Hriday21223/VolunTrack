@@ -15,7 +15,7 @@
 // The SPA gets a single-use code (the school SSO handoff, /api/auth/sso/exchange),
 // never a token in the URL.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { createHash, randomBytes } from 'crypto'
 import * as oidc from 'openid-client'
 import { SignJWT, importPKCS8 } from 'jose'

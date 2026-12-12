@@ -1,5 +1,5 @@
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { createHash } from 'crypto'
 import { query, hasDatabase } from '../db.js'
 import { uid, generateToken } from '../ids.js'

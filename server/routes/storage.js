@@ -1,6 +1,6 @@
 import express from 'express'
 import { DOCUMENT_TYPES } from '../../src/lib/documentTypes.js'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey } from '../rateKey.js'
 import validator from 'validator'
 import { query, hasDatabase } from '../db.js'

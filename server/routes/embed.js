@@ -4,7 +4,7 @@
 // the only page this backend lets other sites frame. Shows only what
 // Opportunities already shows publicly.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { escapeHtml } from '../html.js'

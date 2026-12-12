@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { backendUrl } from '../middleware.js'
+import { backendUrl, previewUrl } from '../middleware.js'
 
 const BACKEND = 'https://voluntrack-backend-frrh.onrender.com'
 
@@ -17,4 +17,17 @@ test('never leaves the backend host or the /api paths', () => {
   }
   const slashes = backendUrl('https://site.app/api//evil.example/x')
   assert.equal(slashes.origin, BACKEND)
+})
+
+test('link-preview robots get the backend preview page; people get the app', () => {
+  const bot = 'facebookexternalhit/1.1'
+  assert.equal(previewUrl('https://site.app/join/demo-1234', bot).href, `${BACKEND}/api/og/join/demo-1234`)
+  assert.equal(previewUrl('https://site.app/invite/AB12', 'WhatsApp/2.23').href, `${BACKEND}/api/og/invite/AB12`)
+  assert.equal(previewUrl('https://site.app/opportunities?task=tsk_1', 'Slackbot').href, `${BACKEND}/api/og/event/tsk_1`)
+  assert.equal(previewUrl('https://site.app/join/demo-1234', 'Mozilla/5.0 Chrome'), null)
+  assert.equal(previewUrl('https://site.app/opportunities', bot), null)
+  assert.equal(previewUrl('https://site.app/opportunities?task=../x', bot), null)
+  const odd = previewUrl('https://site.app/join/..%2F..%2Fadmin', bot)
+  assert.equal(odd.origin, BACKEND)
+  assert.ok(odd.pathname.startsWith('/api/og/join/'))
 })

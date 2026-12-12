@@ -44,3 +44,17 @@ test('a bad address is ignored even with the secret', () => {
   assert.equal(req.viaSite, true)
   assert.equal(req.headers['x-forwarded-for'], '192.0.2.1')
 })
+
+test('on Render, a direct request counts as its Cloudflare client address', () => {
+  const before = process.env.RENDER
+  process.env.RENDER = 'true'
+  try {
+    const req = { headers: { 'x-forwarded-for': '6.6.6.6, 9.9.9.9, 172.68.1.1', 'cf-connecting-ip': '9.9.9.9' } }
+    trustSiteProxy(req, {}, () => {})
+    assert.equal(req.headers['x-forwarded-for'], '9.9.9.9')
+    assert.equal(req.viaSite, undefined)
+  } finally {
+    if (before === undefined) delete process.env.RENDER
+    else process.env.RENDER = before
+  }
+})

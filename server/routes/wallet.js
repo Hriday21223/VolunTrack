@@ -1,6 +1,6 @@
 // Wallet card routes (#716): see server/wallet.js.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'

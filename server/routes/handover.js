@@ -3,7 +3,7 @@
 // Starting one lives with the school, organization and admin routes.
 
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { hasDatabase } from '../db.js'
 import { handoverInfo, acceptHandover, sendHandoverError } from '../handover.js'
 

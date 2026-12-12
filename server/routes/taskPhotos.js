@@ -1,5 +1,5 @@
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey } from '../rateKey.js'
 import { randomBytes } from 'crypto'
 import { query, hasDatabase, getPool } from '../db.js'

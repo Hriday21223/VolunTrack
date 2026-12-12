@@ -6,7 +6,7 @@
 // who sent the invite, the event, or a public portfolio. People get the app as
 // usual. Only what the matching public page already shows is used.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { escapeHtml } from '../html.js'
 import { inviterForCode } from './invites.js'
