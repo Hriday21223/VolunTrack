@@ -19,6 +19,7 @@ import { escapeHtml } from './html.js'
 import { ensureDigestUnsubToken } from './digest.js'
 import { notify } from './notifications.js'
 import { schoolProgress } from './routes/school.js'
+import { emitWebhook, schoolOwners } from './webhooks.js'
 
 // [stage, first day of the window, last day] in days before the deadline.
 export const STAGES = [[30, 28, 30], [14, 12, 14], [3, 1, 3]]
@@ -81,7 +82,7 @@ export async function runDeadlineReminders({ dryRun = false, now = new Date() } 
     if (!stage) continue
     for (const s of progress.students) {
       if (!s.target || !(s.remaining > 0) || s.consentPending) continue
-      due.push({ ...s, schoolName: progress.schoolName, deadline: String(progress.deadline).slice(0, 10), days, stage })
+      due.push({ ...s, schoolId: id, schoolName: progress.schoolName, deadline: String(progress.deadline).slice(0, 10), days, stage })
     }
   }
   if (dryRun) return { wouldSend: due.length, students: due.map((s) => s.id) }
@@ -92,6 +93,13 @@ export async function runDeadlineReminders({ dryRun = false, now = new Date() } 
     try {
       if (!(await claim(s.id, s.deadline, s.stage))) continue
       sent += 1
+      // Webhooks (#1386): the school's systems hear at the same moments.
+      if (!/@test\.com$/i.test(s.email || '')) {
+        schoolOwners(s.schoolId).then((owners) => emitWebhook(owners, 'deadline.approaching', {
+          student: { id: s.id, name: s.name, email: s.email, grade: s.grade || null, schoolId: s.schoolId },
+          deadline: { date: s.deadline, daysLeft: s.days, hours: s.hours, target: s.target, remaining: s.remaining },
+        })).catch(() => {})
+      }
       await notify(s.id, {
         kind: 'deadline_reminder',
         title: `${fmt(s.remaining)} hours to go`,

@@ -58,7 +58,7 @@ export function openApiSpec(serverUrl) {
       '/events/{id}/signups': { get: op('Sign-ups for an event (409 event_closed once the event is signed off or 30 days old)', 'events:read', [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], page) },
       '/events/{id}/attendance': { get: op('Attendance for an event (409 event_closed once the event is signed off or 30 days old)', 'events:read', [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], page) },
     },
-    webhooks: Object.fromEntries(['hours.created', 'hours.approved', 'hours.rejected', 'student.joined', 'student.left', 'requirement.met', 'event.signup', 'event.attendance'].map((e) => [e, {
+    webhooks: Object.fromEntries(['hours.created', 'hours.updated', 'hours.approved', 'hours.rejected', 'hours.deleted', 'student.joined', 'student.left', 'requirement.met', 'award.reached', 'student.behind_pace', 'deadline.approaching', 'event.signup', 'event.attendance'].map((e) => [e, {
       post: {
         summary: e,
         parameters: [{ name: 'VolunTrack-Signature', in: 'header', required: true, schema: { type: 'string' }, description: 't=<unix seconds>,v1=<hex HMAC-SHA256 of "t.body" with your signing secret>' }],

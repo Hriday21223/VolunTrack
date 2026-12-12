@@ -30,9 +30,13 @@ import { encryptSecret, decryptSecret, hasEncryptionKey } from './secrets.js'
 import { sendEmail, emailFooterHtml } from './email.js'
 import { escapeHtml } from './html.js'
 
+// hours.updated / hours.deleted, award.reached, student.behind_pace and
+// deadline.approaching since #1386.
+const SCHOOL_EVENTS = ['hours.created', 'hours.updated', 'hours.approved', 'hours.rejected', 'hours.deleted',
+  'student.joined', 'student.left', 'requirement.met', 'award.reached', 'student.behind_pace', 'deadline.approaching']
 export const WEBHOOK_EVENTS = {
-  school: ['hours.created', 'hours.approved', 'hours.rejected', 'student.joined', 'student.left', 'requirement.met'],
-  organization: ['hours.created', 'hours.approved', 'hours.rejected', 'student.joined', 'student.left', 'requirement.met'],
+  school: SCHOOL_EVENTS,
+  organization: SCHOOL_EVENTS,
   organizer: ['event.signup', 'event.attendance'],
 }
 export const MAX_ENDPOINTS_PER_OWNER = 5
