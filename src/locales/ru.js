@@ -4574,4 +4574,5 @@ export default {
   "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "Смотрите, где выполнен вход: в Настройки → Аккаунт и безопасность есть список ваших устройств, и из любого можно выйти отдельно.",
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Быстрый поиск: нажмите Ctrl K (⌘K на Mac) или лупу вверху, чтобы перейти к любой странице или настройке.",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Отмечайте Да или Нет под ответом в Помощи, чтобы мы знали, помог ли он, и улучшали непонятные ответы.",
+  "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "Поиск мест в «Записать часы» теперь работает, даже если ваша сеть не может связаться со службой поиска на карте.",
 }

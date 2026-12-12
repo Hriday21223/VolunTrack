@@ -4574,4 +4574,5 @@ export default {
   "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "আপনি কোথায় সাইন ইন করেছেন দেখুন: সেটিংস → অ্যাকাউন্ট ও নিরাপত্তায় আপনার ডিভাইসগুলো দেখা যায়, আর আলাদাভাবে যেকোনো একটি থেকে সাইন আউট করতে পারেন।",
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "দ্রুত খোঁজ: যেকোনো পেজ বা সেটিংয়ে যেতে Ctrl K (Mac-এ ⌘K) চাপুন বা উপরের ম্যাগনিফায়ারে চাপুন।",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "সহায়তার কোনো উত্তরের নিচে হ্যাঁ বা না চেপে জানান সেটি কাজে লেগেছে কি না, যাতে অস্পষ্ট উত্তরগুলো আমরা ভালো করতে পারি।",
+  "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "আপনার নেটওয়ার্ক ম্যাপ খোঁজার সেবায় পৌঁছাতে না পারলেও “ঘণ্টা লিখুন”-এ জায়গা খোঁজা এখন কাজ করে।",
 }

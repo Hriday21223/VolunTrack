@@ -4574,4 +4574,5 @@ export default {
   "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "サインインしている場所を確認：設定 → アカウントとセキュリティにデバイスの一覧が表示され、1台ずつサインアウトできます。",
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "クイック検索：Ctrl K（Mac は ⌘K）を押すか上部の虫めがねで、どのページや設定にもすぐ移動できます。",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "ヘルプの回答の下にある「はい」か「いいえ」で役に立ったか教えてください。わかりにくい回答を改善します。",
+  "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "ネットワークが地図検索サービスにつながらない場合でも、時間を記録の場所検索が使えるようになりました。",
 }
