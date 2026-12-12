@@ -30,6 +30,7 @@ import goalsRouter from './goals.js'
 import reportsRouter from './reports.js'
 import clientErrorsRouter from './clientErrors.js'
 import siteInsightsRouter from './siteInsights.js'
+import helpFeedbackRouter from './helpFeedback.js'
 import notificationsRouter from './notifications.js'
 import portfolioRouter from './portfolio.js'
 import yearShareRouter from './yearShare.js'
@@ -337,6 +338,7 @@ const MOUNTED_ROUTERS = [
   ['reports', '/api/reports', reportsRouter],
   ['client-errors', '/api/client-errors', clientErrorsRouter],
   ['site-insights', '/api/insights', siteInsightsRouter],
+  ['help-feedback', '/api/help-feedback', helpFeedbackRouter],
   ['notifications', '/api/notifications', notificationsRouter],
   ['portfolio', '/api/portfolio', portfolioRouter],
   ['year-share', '/api/year-share', yearShareRouter],

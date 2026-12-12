@@ -4566,4 +4566,12 @@ export default {
   "In {page}": "في {page}",
   "Nothing matches “{q}”.": "لا شيء يطابق “{q}”.",
   "Press {keys} anywhere to open this.": "اضغط {keys} في أي مكان لفتح هذا.",
+  "Was this helpful?": "هل كان هذا مفيدًا؟",
+  "Yes, this helped": "نعم، كان مفيدًا",
+  "No, this didn’t help": "لا، لم يكن مفيدًا",
+  "Thanks! Glad it helped.": "شكرًا! يسعدنا أنه أفادك.",
+  "Thanks for telling us. We’ll make this answer clearer.": "شكرًا لإخبارنا. سنجعل هذه الإجابة أوضح.",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "اعرف أين سجّلت الدخول: الإعدادات ← الحساب والأمان تعرض أجهزتك، ويمكنك تسجيل الخروج من جهاز واحد وحده.",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "بحث سريع: اضغط Ctrl K (أو ⌘K على Mac) أو العدسة في الأعلى للانتقال إلى أي صفحة أو إعداد.",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "أخبرنا إن كانت إجابة في المساعدة مفيدة بالضغط على نعم أو لا تحتها، لنحسّن الإجابات غير الواضحة.",
 }

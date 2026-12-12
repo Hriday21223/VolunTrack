@@ -4566,4 +4566,12 @@ export default {
   "In {page}": "В разделе «{page}»",
   "Nothing matches “{q}”.": "Ничего не найдено по запросу «{q}».",
   "Press {keys} anywhere to open this.": "Нажмите {keys} где угодно, чтобы открыть это.",
+  "Was this helpful?": "Это помогло?",
+  "Yes, this helped": "Да, помогло",
+  "No, this didn’t help": "Нет, не помогло",
+  "Thanks! Glad it helped.": "Спасибо! Рады, что помогло.",
+  "Thanks for telling us. We’ll make this answer clearer.": "Спасибо, что сообщили. Мы сделаем этот ответ понятнее.",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "Смотрите, где выполнен вход: в Настройки → Аккаунт и безопасность есть список ваших устройств, и из любого можно выйти отдельно.",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Быстрый поиск: нажмите Ctrl K (⌘K на Mac) или лупу вверху, чтобы перейти к любой странице или настройке.",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Отмечайте Да или Нет под ответом в Помощи, чтобы мы знали, помог ли он, и улучшали непонятные ответы.",
 }

@@ -8,7 +8,7 @@ import { audienceOf, buildIndex, ask } from '../src/lib/helpAssistant.js'
 // The real FAQ, in English: faqItems.js imports tr() through the @ alias,
 // which Node can't resolve, so it is read as text with tr() as identity.
 const src = readFileSync(new URL('../src/lib/faqItems.js', import.meta.url), 'utf8')
-  .replace(/^import .*$/m, '').replace('export const FAQ_ITEMS', 'const FAQ_ITEMS')
+  .replace(/^import .*$/m, '').replace(/^export /gm, '')
 const FAQ = new Function('tr', `${src}\nreturn FAQ_ITEMS`)((s) => s)
 const find = (q) => { const item = FAQ.find((f) => f.q === q); assert.ok(item, `FAQ has no "${q}"`); return item }
 const STUDENT = find('How does supervisor verification work?')
@@ -96,4 +96,10 @@ test('help assistant: newcomer questions find their answers (#1182)', () => {
     if (want) assert.equal(got, want, q)
     else assert.match(got, /under 13/i, q)
   }
+})
+
+test('every FAQ answer has its own id for "Was this helpful?"', () => {
+  const ids = FAQ.map((f) => f.id)
+  assert.ok(ids.every((id) => /^faq_[a-f0-9]{8}$/.test(id)))
+  assert.equal(new Set(ids).size, ids.length)
 })

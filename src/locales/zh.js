@@ -4567,4 +4567,12 @@ export default {
   "In {page}": "位于{page}",
   "Nothing matches “{q}”.": "没有与“{q}”匹配的结果。",
   "Press {keys} anywhere to open this.": "在任意位置按 {keys} 即可打开。",
+  "Was this helpful?": "这有帮助吗？",
+  "Yes, this helped": "是的，有帮助",
+  "No, this didn’t help": "没有帮助",
+  "Thanks! Glad it helped.": "谢谢！很高兴能帮到你。",
+  "Thanks for telling us. We’ll make this answer clearer.": "感谢告诉我们。我们会把这个回答写得更清楚。",
+  "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "查看你在哪里登录：设置 → 账户与安全会列出你的设备，你可以单独退出其中一台。",
+  "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "快速搜索：按 Ctrl K（Mac 上按 ⌘K）或点顶部的放大镜，即可跳到任何页面或设置。",
+  "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "在帮助回答下方点“是”或“否”，告诉我们是否有帮助，我们会改进不清楚的回答。",
 }

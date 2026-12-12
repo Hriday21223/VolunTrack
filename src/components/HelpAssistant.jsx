@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { MessageCircleQuestion, X, Send, ChevronDown, ChevronUp } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import HelpfulVote from '@/components/HelpfulVote.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import HelpLiveChat from '@/components/HelpLiveChat.jsx'
 import { savedChat, readChat, learnedAnswers } from '@/lib/helpChat.js'
@@ -26,7 +27,12 @@ function Answer({ item, open, onToggle }) {
         <span className="flex-1">{item.q}</span>
         {open ? <ChevronUp className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /> : <ChevronDown className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />}
       </button>
-      {open && <p className="px-3 pb-3 text-sm text-earth-700 dark:text-earth-200 whitespace-pre-line">{item.a}</p>}
+      {open && (
+        <div className="px-3 pb-3">
+          <p className="text-sm text-earth-700 dark:text-earth-200 whitespace-pre-line">{item.a}</p>
+          <HelpfulVote id={item.id} className="mt-2" />
+        </div>
+      )}
     </div>
   )
 }
