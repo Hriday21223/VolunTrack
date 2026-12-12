@@ -4575,4 +4575,5 @@ export default {
   "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "Xem bạn đang đăng nhập ở đâu: Cài đặt → Tài khoản & Bảo mật liệt kê các thiết bị của bạn, và bạn có thể đăng xuất riêng từng thiết bị.",
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Tìm nhanh: nhấn Ctrl K (⌘K trên Mac) hoặc biểu tượng kính lúp ở trên cùng để đi đến bất kỳ trang hoặc cài đặt nào.",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Cho chúng tôi biết một câu trả lời trong Trợ giúp có hữu ích không bằng nút Có hoặc Không bên dưới, để chúng tôi cải thiện những câu chưa rõ.",
+  "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "Tìm địa điểm trong Ghi giờ giờ vẫn hoạt động kể cả khi mạng của bạn không kết nối được với dịch vụ tìm kiếm bản đồ.",
 }

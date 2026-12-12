@@ -4574,4 +4574,5 @@ export default {
   "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "Veja onde você está conectado: Configurações → Conta e segurança lista seus dispositivos, e você pode sair de um deles separadamente.",
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Busca rápida: pressione Ctrl K (⌘K no Mac) ou a lupa no topo para ir a qualquer página ou configuração.",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Diga se uma resposta da Ajuda ajudou com Sim ou Não abaixo dela, para melhorarmos as que não estão claras.",
+  "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "A busca de lugares em Registrar horas agora continua funcionando mesmo quando sua rede não consegue acessar o serviço de busca do mapa.",
 }

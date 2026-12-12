@@ -3,9 +3,11 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
-    id: '2026-12-12-3',
+    // A new id brings the menu dot back for people who already read today's lines.
+    id: '2026-12-12-4',
     date: '2026-12-12',
     items: [
+      { text: "Place search on Log Hours now keeps working even when your network can’t reach the map search service.", for: ["student"] },
       { text: "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own." },
       { text: "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting." },
       { text: "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better." },

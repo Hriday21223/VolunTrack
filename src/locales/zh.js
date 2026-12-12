@@ -4575,4 +4575,5 @@ export default {
   "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own.": "查看你在哪里登录：设置 → 账户与安全会列出你的设备，你可以单独退出其中一台。",
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "快速搜索：按 Ctrl K（Mac 上按 ⌘K）或点顶部的放大镜，即可跳到任何页面或设置。",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "在帮助回答下方点“是”或“否”，告诉我们是否有帮助，我们会改进不清楚的回答。",
+  "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "即使你的网络连不上地图搜索服务，“记录时长”里的地点搜索现在也能正常使用。",
 }
