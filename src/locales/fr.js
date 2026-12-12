@@ -4552,4 +4552,13 @@ export default {
   "{n} picked": "{n} choisies",
   "Deleted “{name}”": "« {name} » supprimé",
   "Hold to delete this entry": "Maintenez appuyé pour supprimer cette entrée",
+  "the VolunTrack app": "l’app VolunTrack",
+  "a browser": "un navigateur",
+  "an unknown system": "un système inconnu",
+  "{browser} on {system}": "{browser} sur {system}",
+  "{device} is signed out.": "{device} est déconnecté.",
+  "Where you’re signed in": "Où vous êtes connecté",
+  "This device": "Cet appareil",
+  "Last sign-in {date}": "Dernière connexion : {date}",
+  "Use “Sign out of all other devices” for this one.": "Pour celui-ci, utilisez « Déconnecter tous les autres appareils ».",
 }

@@ -10,7 +10,7 @@ import { isPublicHost, publicFetchAsFetch } from '../publicHost.js'
 import { encryptSecret, decryptSecret, hasEncryptionKey } from '../secrets.js'
 import { publicUser, USER_WITH_SCHOOL_SELECT } from './auth.js'
 import { joinWithSeat } from '../plans.js'
-import { noteSignIn } from '../signInAlerts.js'
+import { noteSignIn, sessionClaims } from '../signInAlerts.js'
 import { trustedSsoEmail } from '../ssoEmail.js'
 
 const router = express.Router()
@@ -509,7 +509,7 @@ router.post('/exchange', ssoLimiter, requireDb, async (req, res) => {
 
     const user = publicUser(found.rows[0])
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('sso exchange failed:', error)
     return res.status(500).json({ error: 'Could not complete sign-in.' })

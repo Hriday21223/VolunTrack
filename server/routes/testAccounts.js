@@ -8,6 +8,7 @@ import { hasPasskeys } from '../passkeys.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { ensureLiveTestAccounts, liveTestAccountForRole, LIVE_TEST_ACCOUNTS } from '../liveTestAccounts.js'
 import { publicUser, USER_WITH_SCHOOL_SELECT } from './auth.js'
+import { sessionClaims } from '../signInAlerts.js'
 
 // "Sign in as a test account" on the admin page (#890). The admin tries each
 // kind of account on the live site without making one.
@@ -207,7 +208,7 @@ returnRouter.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
     if (!rows[0]) return res.status(400).json({ error: 'Your way back has expired. Sign out and sign in again.', expired: true })
     const user = publicUser(rows[0])
     recordAudit(req, { action: AUDIT.TEST_ACCOUNT_RETURN })
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('back to admin failed:', error)
     return res.status(500).json({ error: 'Could not go back to admin.' })

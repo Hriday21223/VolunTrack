@@ -4552,4 +4552,13 @@ export default {
   "{n} picked": "{n}件を選択",
   "Deleted “{name}”": "「{name}」を削除しました",
   "Hold to delete this entry": "長押ししてこの記録を削除",
+  "the VolunTrack app": "VolunTrack アプリ",
+  "a browser": "ブラウザ",
+  "an unknown system": "不明なシステム",
+  "{browser} on {system}": "{system} の {browser}",
+  "{device} is signed out.": "{device} からサインアウトしました。",
+  "Where you’re signed in": "サインインしている場所",
+  "This device": "このデバイス",
+  "Last sign-in {date}": "最終サインイン {date}",
+  "Use “Sign out of all other devices” for this one.": "このデバイスには「ほかのすべての端末からサインアウト」を使ってください。",
 }

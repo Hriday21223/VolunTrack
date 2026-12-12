@@ -4552,4 +4552,13 @@ export default {
   "{n} picked": "تم اختيار {n}",
   "Deleted “{name}”": "تم حذف “{name}”",
   "Hold to delete this entry": "اضغط مطولًا لحذف هذا الإدخال",
+  "the VolunTrack app": "تطبيق VolunTrack",
+  "a browser": "متصفح",
+  "an unknown system": "نظام غير معروف",
+  "{browser} on {system}": "{browser} على {system}",
+  "{device} is signed out.": "تم تسجيل الخروج من {device}.",
+  "Where you’re signed in": "أين سجّلت الدخول",
+  "This device": "هذا الجهاز",
+  "Last sign-in {date}": "آخر تسجيل دخول {date}",
+  "Use “Sign out of all other devices” for this one.": "لهذا الجهاز، استخدم “تسجيل الخروج من كل الأجهزة الأخرى”.",
 }

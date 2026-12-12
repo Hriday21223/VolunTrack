@@ -21,7 +21,7 @@ import { uid } from '../ids.js'
 import { signToken, verifyTempToken, requireAuth, verifyPassword, refusePaused, signParentHelpToken } from '../auth.js'
 import { publicUser, generateBackupCodes, hashBackupCodes, accountLockGate, noteSecurityChange } from './auth.js'
 import { RP_NAME, rpId, expectedOrigins, userHandle, CHALLENGE_TTL_MS, MAX_PASSKEYS_PER_USER } from '../passkeys.js'
-import { noteSignIn } from '../signInAlerts.js'
+import { noteSignIn, sessionClaims } from '../signInAlerts.js'
 
 const router = express.Router()
 
@@ -290,7 +290,7 @@ router.post('/challenge/verify', limiter, requireDb, async (req, res) => {
     if (locked) return res.status(locked.status).json(locked.body)
     const user = publicUser(users[0])
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('passkey challenge verify failed:', error)
     return res.status(500).json({ error: 'Could not verify passkey.' })

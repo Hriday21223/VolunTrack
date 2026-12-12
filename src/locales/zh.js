@@ -4553,4 +4553,13 @@ export default {
   "{n} picked": "已选 {n} 项",
   "Deleted “{name}”": "已删除“{name}”",
   "Hold to delete this entry": "按住以删除此条目",
+  "the VolunTrack app": "VolunTrack 应用",
+  "a browser": "浏览器",
+  "an unknown system": "未知系统",
+  "{browser} on {system}": "{system} 上的 {browser}",
+  "{device} is signed out.": "已退出 {device}。",
+  "Where you’re signed in": "你登录过的设备",
+  "This device": "此设备",
+  "Last sign-in {date}": "上次登录：{date}",
+  "Use “Sign out of all other devices” for this one.": "此设备请使用“退出所有其他设备”。",
 }

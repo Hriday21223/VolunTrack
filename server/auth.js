@@ -200,10 +200,13 @@ async function sessionState(userId) {
   const hit = cutoffCache.get(userId)
   if (hit && Date.now() - hit.at < CUTOFF_TTL_MS) return hit
   const { rows } = await query(
-    'SELECT EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused, inactive_at IS NOT NULL AS inactive FROM users WHERE id = $1',
+    `SELECT EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused, inactive_at IS NOT NULL AS inactive,
+            (SELECT json_object_agg(d.device_key, EXTRACT(EPOCH FROM d.signed_out_at)) FROM known_devices d
+              WHERE d.user_id = users.id AND d.signed_out_at IS NOT NULL) AS devices_out
+     FROM users WHERE id = $1`,
     [userId],
   )
-  const state = { seconds: rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0, paused: !!rows[0]?.paused, inactive: !!rows[0]?.inactive, at: Date.now() }
+  const state = { seconds: rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0, paused: !!rows[0]?.paused, inactive: !!rows[0]?.inactive, devicesOut: rows[0]?.devices_out || null, at: Date.now() }
   cutoffCache.set(userId, state)
   return state
 }
@@ -217,7 +220,7 @@ export async function endSessions(userId) {
      RETURNING EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused, inactive_at IS NOT NULL AS inactive`,
     [userId],
   )
-  if (rows[0]) cutoffCache.set(userId, { seconds: Math.floor(Number(rows[0].cutoff)), paused: !!rows[0].paused, inactive: !!rows[0].inactive, at: Date.now() })
+  if (rows[0]) cutoffCache.delete(userId)
 }
 
 // After pausing or un-pausing, so the next request reads the new state.
@@ -281,6 +284,10 @@ export async function authenticate(req, _res, next) {
       if (state.paused) { req.auth = null; req.authPaused = true; return next() }
       if (state.inactive) { req.auth = null; req.authInactive = true; return next() }
       if ((payload.iat || 0) < state.seconds) { req.auth = null; return next() }
+      // One device signed out from "Your devices": its tokens carry its key,
+      // and every one issued up to that second stops working.
+      const deviceOut = payload.dk && state.devicesOut ? Number(state.devicesOut[payload.dk]) : 0
+      if (deviceOut && (payload.iat || 0) <= Math.floor(deviceOut)) { req.auth = null; return next() }
     } catch (error) {
       // A database blip must not sign everyone out; the token itself is valid.
       console.error('session cutoff check failed:', error.message)

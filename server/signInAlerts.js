@@ -7,7 +7,7 @@
 // its owner is emailed with a one-time link that signs every device out.
 import crypto from 'node:crypto'
 import { query } from './db.js'
-import { endSessions } from './auth.js'
+import { endSessions, forgetSessionState } from './auth.js'
 import { sendNewSignInEmail } from './email.js'
 
 const SIGNOUT_LINK_DAYS = 7
@@ -39,6 +39,14 @@ function deviceKey(req, userId, label) {
   return /^[A-Za-z0-9_-]{16,64}$/.test(id) ? `d:${sha256(`${userId}:${id}`)}` : `u:${sha256(`${userId}:${label}`)}`
 }
 
+// The claim a session token carries so this one device can be signed out on
+// its own later ("Your devices" in Settings): the same key known_devices
+// stores. A token refreshed by a signed-in request keeps its device.
+export function sessionClaims(req, userId) {
+  if (req.auth?.sub === userId && typeof req.auth.dk === 'string') return { dk: req.auth.dk }
+  return { dk: deviceKey(req, userId, deviceLabel(req.get?.('user-agent'))) }
+}
+
 // Records the device behind a finished sign-in and, if it's new for an
 // account that has signed in elsewhere before, emails the owner. Never
 // throws and isn't awaited by callers: a failed record must not fail a sign-in.
@@ -50,7 +58,7 @@ export async function noteSignIn(req, user, { alert = true } = {}) {
     const key = deviceKey(req, user.id, label)
     const { rows } = await query(
       `INSERT INTO known_devices (user_id, device_key, label) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, device_key) DO UPDATE SET last_seen = now(), label = EXCLUDED.label
+       ON CONFLICT (user_id, device_key) DO UPDATE SET last_seen = now(), label = EXCLUDED.label, signed_out_at = NULL
        RETURNING (xmax = 0) AS inserted`,
       [user.id, key, label],
     )
@@ -90,4 +98,44 @@ export async function spendSignOutLink(token) {
   await endSessions(userId)
   await query('DELETE FROM signout_links WHERE user_id = $1', [userId])
   return true
+}
+
+// "Your devices" in Settings: where this account has signed in, newest first.
+// `current` marks the device asking. The key never leaves the server; each row
+// gets a short id made from it.
+// Sessions from before this feature carry no device key, so only a device
+// that signed in since can be signed out on its own.
+const DEVICE_SIGN_OUT_SINCE = Date.parse('2026-12-13T06:00:00Z')
+const deviceId = (key) => sha256(`device:${key}`).slice(0, 20)
+
+export async function listDevices(userId, currentKey) {
+  const { rows } = await query(
+    `SELECT device_key, label, first_seen, last_seen FROM known_devices
+     WHERE user_id = $1 AND signed_out_at IS NULL AND last_seen > now() - interval '60 days'
+     ORDER BY last_seen DESC LIMIT 20`,
+    [userId],
+  )
+  return rows.map((r) => ({
+    id: deviceId(r.device_key),
+    label: r.label,
+    firstSeen: r.first_seen,
+    lastSeen: r.last_seen,
+    current: !!currentKey && r.device_key === currentKey,
+    canSignOut: new Date(r.last_seen).getTime() >= DEVICE_SIGN_OUT_SINCE,
+  }))
+}
+
+// Signs one device out: its session tokens (which carry its key) stop working.
+// → 'ok' | 'current' (use the normal sign-out) | 'missing'.
+export async function signOutDevice(userId, id, currentKey) {
+  const { rows } = await query('SELECT device_key FROM known_devices WHERE user_id = $1 AND signed_out_at IS NULL', [userId])
+  const row = rows.find((r) => deviceId(r.device_key) === id)
+  if (!row) return 'missing'
+  if (currentKey && row.device_key === currentKey) return 'current'
+  await query(
+    `UPDATE known_devices SET signed_out_at = date_trunc('second', now()) WHERE user_id = $1 AND device_key = $2`,
+    [userId, row.device_key],
+  )
+  forgetSessionState(userId)
+  return 'ok'
 }

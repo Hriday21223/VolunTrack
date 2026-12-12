@@ -4552,4 +4552,13 @@ export default {
   "{n} picked": "{n}টি বাছাই করা",
   "Deleted “{name}”": "“{name}” মুছে ফেলা হয়েছে",
   "Hold to delete this entry": "এই এন্ট্রি মুছতে চেপে ধরে রাখুন",
+  "the VolunTrack app": "VolunTrack অ্যাপ",
+  "a browser": "একটি ব্রাউজার",
+  "an unknown system": "অজানা সিস্টেম",
+  "{browser} on {system}": "{system}-এ {browser}",
+  "{device} is signed out.": "{device} থেকে সাইন আউট হয়েছে।",
+  "Where you’re signed in": "আপনি কোথায় সাইন ইন করেছেন",
+  "This device": "এই ডিভাইস",
+  "Last sign-in {date}": "শেষ সাইন-ইন {date}",
+  "Use “Sign out of all other devices” for this one.": "এটির জন্য “অন্য সব ডিভাইস থেকে সাইন আউট করুন” ব্যবহার করুন।",
 }

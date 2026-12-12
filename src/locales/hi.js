@@ -4552,4 +4552,13 @@ export default {
   "{n} picked": "{n} चुनी गईं",
   "Deleted “{name}”": "“{name}” हटाया गया",
   "Hold to delete this entry": "यह प्रविष्टि हटाने के लिए दबाकर रखें",
+  "the VolunTrack app": "VolunTrack ऐप",
+  "a browser": "एक ब्राउज़र",
+  "an unknown system": "अज्ञात सिस्टम",
+  "{browser} on {system}": "{system} पर {browser}",
+  "{device} is signed out.": "{device} से साइन आउट हो गया।",
+  "Where you’re signed in": "आप कहाँ साइन इन हैं",
+  "This device": "यह डिवाइस",
+  "Last sign-in {date}": "पिछला साइन-इन {date}",
+  "Use “Sign out of all other devices” for this one.": "इसके लिए “बाकी सभी डिवाइस से साइन आउट करें” का उपयोग करें।",
 }

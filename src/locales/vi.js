@@ -4553,4 +4553,13 @@ export default {
   "{n} picked": "Đã chọn {n}",
   "Deleted “{name}”": "Đã xóa “{name}”",
   "Hold to delete this entry": "Nhấn giữ để xóa mục này",
+  "the VolunTrack app": "ứng dụng VolunTrack",
+  "a browser": "một trình duyệt",
+  "an unknown system": "hệ điều hành không rõ",
+  "{browser} on {system}": "{browser} trên {system}",
+  "{device} is signed out.": "Đã đăng xuất {device}.",
+  "Where you’re signed in": "Nơi bạn đang đăng nhập",
+  "This device": "Thiết bị này",
+  "Last sign-in {date}": "Lần đăng nhập gần nhất: {date}",
+  "Use “Sign out of all other devices” for this one.": "Với thiết bị này, hãy dùng “Đăng xuất khỏi mọi thiết bị khác”.",
 }
