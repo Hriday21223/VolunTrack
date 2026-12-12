@@ -15,6 +15,7 @@ import { goalPace, paceSummary, paceStanding } from '@/lib/pace.js'
 import { weekStreak } from '@/lib/streak.js'
 import { BADGES, nextBadgeProgress, countedLogs, visibleBadges } from '@/lib/achievements.js'
 import InviteFriendsCard from '@/components/InviteFriendsCard.jsx'
+import InviteClubCard from '@/components/InviteClubCard.jsx'
 import { yearsWithLogs, defaultReviewYear, isReviewSeason } from '@/lib/yearInReview.js'
 import { listReminders } from '@/api/index.js'
 import BarChart from '@/components/BarChart.jsx'
@@ -1054,6 +1055,7 @@ export default function Dashboard() {
         {user?.role === 'student' && <LeaderboardCard className="lg:col-span-3" />}
 
         <InviteFriendsCard className="lg:col-span-3" />
+        {user?.role === 'student' && !user?.schoolId && <InviteClubCard className="lg:col-span-3" />}
 
         <Card className="lg:col-span-3" data-tour="recent-activity">
           <div className="flex items-center justify-between mb-2">

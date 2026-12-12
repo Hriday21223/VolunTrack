@@ -4575,4 +4575,9 @@ export default {
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Busca rápida: pressione Ctrl K (⌘K no Mac) ou a lupa no topo para ir a qualquer página ou configuração.",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Diga se uma resposta da Ajuda ajudou com Sim ou Não abaixo dela, para melhorarmos as que não estão claras.",
   "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "A busca de lugares em Registrar horas agora continua funcionando mesmo quando sua rede não consegue acessar o serviço de busca do mapa.",
+  "Invite your club": "Convide seu clube",
+  "Does your NHS, Key Club or service club still use paper? Send your adviser this message. It is free for one club with up to 50 students.": "Seu NHS, Key Club ou clube de serviço ainda usa papel? Envie esta mensagem ao seu orientador. É grátis para um clube com até 50 alunos.",
+  "A free way to track our club’s volunteer hours": "Uma forma gratuita de registrar as horas de voluntariado do nosso clube",
+  "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "Olá! Uso o VolunTrack para registrar minhas horas de voluntariado. É grátis para um clube com até 50 alunos, então poderíamos registrar e aprovar nossas horas lá em vez de no papel. Veja como funciona para orientadores:",
+  "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Convide seu clube: se seu clube ainda registra horas no papel, envie ao seu orientador, pelo seu painel, uma mensagem pronta sobre o plano gratuito para clubes.",
 }

@@ -4576,4 +4576,9 @@ export default {
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "快速搜索：按 Ctrl K（Mac 上按 ⌘K）或点顶部的放大镜，即可跳到任何页面或设置。",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "在帮助回答下方点“是”或“否”，告诉我们是否有帮助，我们会改进不清楚的回答。",
   "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "即使你的网络连不上地图搜索服务，“记录时长”里的地点搜索现在也能正常使用。",
+  "Invite your club": "邀请你的社团",
+  "Does your NHS, Key Club or service club still use paper? Send your adviser this message. It is free for one club with up to 50 students.": "你的 NHS、Key Club 或服务社团还在用纸质记录吗？把这条消息发给你的指导老师。一个社团最多 50 名学生免费使用。",
+  "A free way to track our club’s volunteer hours": "免费记录我们社团志愿时长的方法",
+  "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "您好！我用 VolunTrack 记录志愿时长。一个社团最多 50 名学生免费使用，所以我们可以在上面记录和审批时长，不用再用纸。这是给指导老师的介绍：",
+  "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "邀请你的社团：如果你的社团还在用纸记录时长，可以在仪表板上给指导老师发送一条关于免费社团方案的现成消息。",
 }

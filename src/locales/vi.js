@@ -4576,4 +4576,9 @@ export default {
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Tìm nhanh: nhấn Ctrl K (⌘K trên Mac) hoặc biểu tượng kính lúp ở trên cùng để đi đến bất kỳ trang hoặc cài đặt nào.",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Cho chúng tôi biết một câu trả lời trong Trợ giúp có hữu ích không bằng nút Có hoặc Không bên dưới, để chúng tôi cải thiện những câu chưa rõ.",
   "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "Tìm địa điểm trong Ghi giờ giờ vẫn hoạt động kể cả khi mạng của bạn không kết nối được với dịch vụ tìm kiếm bản đồ.",
+  "Invite your club": "Mời câu lạc bộ của bạn",
+  "Does your NHS, Key Club or service club still use paper? Send your adviser this message. It is free for one club with up to 50 students.": "NHS, Key Club hay câu lạc bộ phục vụ của bạn vẫn dùng giấy? Hãy gửi tin nhắn này cho người cố vấn. Miễn phí cho một câu lạc bộ tối đa 50 học sinh.",
+  "A free way to track our club’s volunteer hours": "Cách miễn phí để theo dõi giờ tình nguyện của câu lạc bộ chúng ta",
+  "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "Chào thầy/cô! Em dùng VolunTrack để ghi giờ tình nguyện. Ứng dụng miễn phí cho một câu lạc bộ tối đa 50 học sinh, nên chúng ta có thể ghi và duyệt giờ ở đó thay vì trên giấy. Đây là cách nó hoạt động cho người cố vấn:",
+  "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Mời câu lạc bộ của bạn: nếu câu lạc bộ vẫn ghi giờ trên giấy, hãy gửi cho người cố vấn một tin nhắn soạn sẵn về gói miễn phí cho câu lạc bộ ngay từ bảng điều khiển.",
 }
