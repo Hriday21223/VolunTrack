@@ -4529,4 +4529,6 @@ export default {
   "Email or username": "Email hoặc tên người dùng",
   "Username: {name}": "Tên người dùng: {name}",
   "You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.": "Bạn đăng nhập bằng tên người dùng {name} và chưa có email. Hãy thêm email để nhận mã và tự đặt lại mật khẩu.",
+  "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later.": "Giờ đây phụ huynh có thể tạo tài khoản cho con chưa có email. Tài khoản đăng nhập bằng tên người dùng và mật khẩu, chúng tôi không bao giờ gửi email đến đó, và con có thể thêm và xác nhận email sau.",
+  "No email of your own? A parent can make your account from their family dashboard instead.": "Chưa có email riêng? Phụ huynh có thể tạo tài khoản cho bạn từ bảng gia đình của họ.",
 }

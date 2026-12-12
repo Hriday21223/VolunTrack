@@ -4528,4 +4528,6 @@ export default {
   "Email or username": "ईमेल या यूज़रनेम",
   "Username: {name}": "यूज़रनेम: {name}",
   "You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.": "आप यूज़रनेम {name} से साइन इन करते हैं और अभी आपके पास ईमेल नहीं है। ईमेल जोड़ें ताकि आप कोड पा सकें और खुद पासवर्ड रीसेट कर सकें।",
+  "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later.": "अब माता-पिता ऐसे बच्चे के लिए खाता बना सकते हैं जिसके पास ईमेल नहीं है। यह यूज़रनेम और पासवर्ड से साइन इन करता है, हम इसे कभी ईमेल नहीं भेजते, और बच्चा बाद में ईमेल जोड़कर उसकी पुष्टि कर सकता है।",
+  "No email of your own? A parent can make your account from their family dashboard instead.": "अपना ईमेल नहीं है? माता-पिता अपने फ़ैमिली डैशबोर्ड से आपका खाता बना सकते हैं।",
 }

@@ -18,11 +18,13 @@
 // Privacy (the pages filtered with ?for=) and its own version: bump only the
 // accounts a change applies to, and give them their own LEGAL_CHANGES_FOR.
 // LEGAL_VERSION is the newest of them, for admins and unknown roles.
+// 2026-12-11 (students and parents): Privacy describes parent-made child
+// accounts with a username and no email (#1372).
 export const LEGAL_AUDIENCES = ['student', 'parent', 'organizer', 'school', 'org']
 
 export const LEGAL_VERSIONS = {
-  student: '2026-12-10',
-  parent: '2026-12-10',
+  student: '2026-12-11',
+  parent: '2026-12-11',
   organizer: '2026-12-10',
   school: '2026-12-10',
   org: '2026-12-10',
@@ -45,6 +47,7 @@ export function legalVersionFor(role) {
   return a ? LEGAL_VERSIONS[a] : LEGAL_VERSION
 }
 
+const CHILD_ACCOUNTS = "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later."
 const OWN_VERSION = "The Terms of Service and Privacy Policy now open at the version for your kind of account, with only the parts that apply to you. The full text for everyone is one tap away."
 const REFUND_CHANGES = [
   "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.",
@@ -53,15 +56,15 @@ const REFUND_CHANGES = [
 ]
 
 export const LEGAL_CHANGES_FOR = {
-  student: [OWN_VERSION],
-  parent: [OWN_VERSION],
+  student: [CHILD_ACCOUNTS],
+  parent: [CHILD_ACCOUNTS],
   organizer: [OWN_VERSION],
   school: [...REFUND_CHANGES, OWN_VERSION],
   org: [...REFUND_CHANGES, OWN_VERSION],
 }
 
 // Everything that changed in the newest version, for admins and unknown roles.
-export const LEGAL_CHANGES = [...REFUND_CHANGES, OWN_VERSION]
+export const LEGAL_CHANGES = [CHILD_ACCOUNTS]
 
 export function legalChangesFor(role) {
   const a = legalAudienceFor(role)

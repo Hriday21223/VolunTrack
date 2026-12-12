@@ -4529,4 +4529,6 @@ export default {
   "Email or username": "邮箱或用户名",
   "Username: {name}": "用户名：{name}",
   "You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.": "你使用用户名 {name} 登录，目前还没有邮箱。添加一个邮箱，就能收到验证码并自己重置密码。",
+  "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later.": "现在，家长可以为没有邮箱的孩子创建账户。该账户用用户名和密码登录，我们从不向它发送邮件，孩子以后可以添加并验证邮箱。",
+  "No email of your own? A parent can make your account from their family dashboard instead.": "自己没有邮箱？家长可以在他们的家庭面板中为你创建账户。",
 }

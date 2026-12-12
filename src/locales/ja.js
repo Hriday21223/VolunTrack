@@ -4528,4 +4528,6 @@ export default {
   "Email or username": "メールアドレスまたはユーザー名",
   "Username: {name}": "ユーザー名：{name}",
   "You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.": "ユーザー名 {name} でサインインしていて、まだメールアドレスがありません。追加すると、コードを受け取ったり自分でパスワードをリセットしたりできます。",
+  "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later.": "保護者は、メールアドレスのないお子さまのアカウントを作成できるようになりました。ユーザー名とパスワードでサインインし、メールは一切送りません。お子さまはあとからメールアドレスを追加して確認できます。",
+  "No email of your own? A parent can make your account from their family dashboard instead.": "自分のメールアドレスがない場合は、保護者がファミリーダッシュボードからアカウントを作成できます。",
 }

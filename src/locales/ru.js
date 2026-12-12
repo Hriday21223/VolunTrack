@@ -4528,4 +4528,6 @@ export default {
   "Email or username": "Почта или имя пользователя",
   "Username: {name}": "Имя пользователя: {name}",
   "You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.": "Вы входите с именем пользователя {name}, и у вас пока нет почты. Добавьте её, чтобы получать коды и самим сбрасывать пароль.",
+  "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later.": "Теперь родитель может создать аккаунт для ребёнка без электронной почты. Вход — по имени пользователя и паролю, писем на него мы не отправляем, а ребёнок позже может добавить и подтвердить почту.",
+  "No email of your own? A parent can make your account from their family dashboard instead.": "Нет своей почты? Родитель может создать тебе аккаунт в своей семейной панели.",
 }

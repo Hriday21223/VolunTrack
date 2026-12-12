@@ -230,7 +230,9 @@ The app's users include minors. Sign-up asks everyone for a date of birth
 18+. An under-13 student account is created locked and only opens once the parent or
 guardian they name approves it from an emailed link (declined or unanswered
 for 14 days: deleted). Accounts a school creates, or that arrive through school
-sign-in, rely on the school's consent. The parent's email address is collected
+sign-in, rely on the school's consent. A parent can also make an account for a
+child with no email (username sign-in, never emailed, approved because the
+parent made it). The parent's email address is collected
 for that request, and — while no parent account is linked — to ask the parent
 to approve each volunteer task the child signs up for (organizers see an
 under-13's sign-up only after that) — count it under *Email address* in the
@@ -331,7 +333,8 @@ unchanged.
 unticked, so the Families policy doesn't apply) and don't use Apple's Kids
 category. What both stores look for, and where VolunTrack stands: no ads
 and no third-party tracking or analytics SDKs in the apps (Vercel Analytics
-is web-only); a parent approves every under-13 account by email; under-13s
+is web-only); a parent approves every under-13 account by email (or makes it themselves from
+the family dashboard); under-13s
 can't join the leaderboard, get invite links or write event comments;
 nothing a student writes is public; a report-and-block flow for organizers'
 events (guideline 1.2); in-app account deletion; and the data-safety answers

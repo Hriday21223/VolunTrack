@@ -4529,4 +4529,6 @@ export default {
   "Email or username": "Correo o nombre de usuario",
   "Username: {name}": "Usuario: {name}",
   "You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.": "Inicias sesión con el nombre de usuario {name} y aún no tienes correo. Agrega uno para recibir códigos y restablecer tu contraseña tú mismo.",
+  "A parent can now make an account for a child who has no email. It signs in with a username and password, we never email it, and the child can add and confirm an email later.": "Ahora un padre o madre puede crear una cuenta para un hijo que no tiene correo. Se inicia sesión con nombre de usuario y contraseña, nunca le enviamos correos, y el niño puede agregar y confirmar un correo más adelante.",
+  "No email of your own? A parent can make your account from their family dashboard instead.": "¿No tienes correo propio? Un padre o madre puede crear tu cuenta desde su panel familiar.",
 }
