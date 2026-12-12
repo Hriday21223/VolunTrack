@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom'
 import TabLink from '@/components/TabLink.jsx'
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { useQueryParam } from '@/lib/useQueryParam.js'
 import { schoolTabsFromPath, schoolPathFor } from '@/lib/dashboardTabs.js'
 import { HardDrive, Trophy, ArrowLeft, Upload, CheckCircle, XCircle, Clock, FileText, Download, Eye, Search, Users, MapPin, Calendar, MessageSquare, Bell, ShieldCheck, Trash2, Receipt, KeyRound, Globe, Palette, Hash, Copy, Check, ClipboardList, GraduationCap, UserCog, History } from 'lucide-react'
@@ -772,16 +773,17 @@ export default function SchoolDashboard() {
       }
       action={
         // Students reach this page too and have no section menu.
-        <div className={`flex flex-wrap gap-2 ${isSchoolAdmin ? 'md:hidden' : ''}`}>
+        <div className={`relative flex flex-wrap gap-2 ${isSchoolAdmin ? 'md:hidden' : ''}`}>
+          <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
           {isSchoolAdmin && (
-            <TabLink data-tour="tab-students" to={tabHref({ tab: 'students', subTab: 'list' })} onSelect={() => { setTab('students'); setSubTab('list') }} className={`btn-sm ${tab === 'students' ? 'btn-primary' : 'btn-ghost'}`}>{tr('Students')}</TabLink>
+            <TabLink data-tour="tab-students" to={tabHref({ tab: 'students', subTab: 'list' })} onSelect={() => { setTab('students'); setSubTab('list') }} className={`btn-sm relative z-[1] ${tab === 'students' ? 'is-active text-white' : 'btn-ghost'}`}>{tr('Students')}</TabLink>
           )}
-          <TabLink data-tour="tab-reports" to={tabHref({ tab: 'pdfs' })} onSelect={() => { setTab('pdfs') }} className={`btn-sm ${tab === 'pdfs' ? 'btn-primary' : 'btn-ghost'}`}>{tr('Reports')}</TabLink>
-          <TabLink to={tabHref({ tab: 'volunteer' })} onSelect={() => { setTab('volunteer') }} className={`btn-sm ${tab === 'volunteer' ? 'btn-primary' : 'btn-ghost'}`}>
+          <TabLink data-tour="tab-reports" to={tabHref({ tab: 'pdfs' })} onSelect={() => { setTab('pdfs') }} className={`btn-sm relative z-[1] ${tab === 'pdfs' ? 'is-active text-white' : 'btn-ghost'}`}>{tr('Reports')}</TabLink>
+          <TabLink to={tabHref({ tab: 'volunteer' })} onSelect={() => { setTab('volunteer') }} className={`btn-sm relative z-[1] ${tab === 'volunteer' ? 'is-active text-white' : 'btn-ghost'}`}>
             <Users className="w-3.5 h-3.5 mr-1" />{' '}{tr('Volunteer')}
           </TabLink>
           {user?.role === 'school' && (
-            <TabLink data-tour="tab-staff" to={tabHref({ tab: 'setup' })} onSelect={() => { setTab('setup') }} className={`btn-sm ${tab === 'setup' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink data-tour="tab-staff" to={tabHref({ tab: 'setup' })} onSelect={() => { setTab('setup') }} className={`btn-sm relative z-[1] ${tab === 'setup' ? 'is-active text-white' : 'btn-ghost'}`}>
               <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('School setup')}
             </TabLink>
           )}
@@ -790,7 +792,7 @@ export default function SchoolDashboard() {
           {isSchoolAdmin && (
             <TabLink
               data-tour="tab-chat" to={tabHref({ tab: 'chat' })} onSelect={() => { setTab('chat') }}
-              className={`btn-sm ${tab === 'chat' ? 'btn-primary' : 'btn-ghost'}`}
+              className={`btn-sm relative z-[1] ${tab === 'chat' ? 'is-active text-white' : 'btn-ghost'}`}
               title={tr('Messages')}
               aria-label={tr('Messages')}
             >
@@ -818,37 +820,39 @@ export default function SchoolDashboard() {
             were actually on. It lives under School setup -> Billing now. */}
         {/* Each sub-tab bar sits at the top of the tab it belongs to. */}
         {tab === 'pdfs' && isSchoolAdmin && (
-          <div className="flex flex-wrap gap-2 mb-4">
-            <TabLink to={tabHref({ tab: 'pdfs', reportTab: 'documents' })} onSelect={() => { setReportTab('documents') }} className={`btn-sm ${reportTab === 'documents' ? 'btn-primary' : 'btn-ghost'}`}>
+          <div className="relative flex flex-wrap gap-2 mb-4">
+            <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
+            <TabLink to={tabHref({ tab: 'pdfs', reportTab: 'documents' })} onSelect={() => { setReportTab('documents') }} className={`btn-sm relative z-[1] ${reportTab === 'documents' ? 'is-active text-white' : 'btn-ghost'}`}>
               <FileText className="w-3.5 h-3.5 mr-1" />{' '}{tr('Documents')}
             </TabLink>
-            <TabLink to={tabHref({ tab: 'pdfs', reportTab: 'hours' })} onSelect={() => { setReportTab('hours') }} className={`btn-sm ${reportTab === 'hours' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink to={tabHref({ tab: 'pdfs', reportTab: 'hours' })} onSelect={() => { setReportTab('hours') }} className={`btn-sm relative z-[1] ${reportTab === 'hours' ? 'is-active text-white' : 'btn-ghost'}`}>
               <Download className="w-3.5 h-3.5 mr-1" />{' '}{tr('Hours')}
             </TabLink>
           </div>
         )}
 
         {tab === 'setup' && user?.role === 'school' && (
-          <div className="flex flex-wrap gap-2 mb-4">
-            <TabLink to={tabHref({ tab: 'setup', setupTab: 'staff' })} onSelect={() => { setSetupTab('staff') }} className={`btn-sm ${setupTab === 'staff' ? 'btn-primary' : 'btn-ghost'}`}>
+          <div className="relative flex flex-wrap gap-2 mb-4">
+            <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
+            <TabLink to={tabHref({ tab: 'setup', setupTab: 'staff' })} onSelect={() => { setSetupTab('staff') }} className={`btn-sm relative z-[1] ${setupTab === 'staff' ? 'is-active text-white' : 'btn-ghost'}`}>
               <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('Co-admins')}
             </TabLink>
-            <TabLink to={tabHref({ tab: 'setup', setupTab: 'requirements' })} onSelect={() => { setSetupTab('requirements') }} className={`btn-sm ${setupTab === 'requirements' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink to={tabHref({ tab: 'setup', setupTab: 'requirements' })} onSelect={() => { setSetupTab('requirements') }} className={`btn-sm relative z-[1] ${setupTab === 'requirements' ? 'is-active text-white' : 'btn-ghost'}`}>
               <ClipboardList className="w-3.5 h-3.5 mr-1" />{' '}{tr('Requirements')}
             </TabLink>
-            <TabLink to={tabHref({ tab: 'setup', setupTab: 'sso' })} onSelect={() => { setSetupTab('sso') }} className={`btn-sm ${setupTab === 'sso' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink to={tabHref({ tab: 'setup', setupTab: 'sso' })} onSelect={() => { setSetupTab('sso') }} className={`btn-sm relative z-[1] ${setupTab === 'sso' ? 'is-active text-white' : 'btn-ghost'}`}>
               <KeyRound className="w-3.5 h-3.5 mr-1" />{' '}{tr('Sign-in')}
             </TabLink>
-            <TabLink to={tabHref({ tab: 'setup', setupTab: 'domain' })} onSelect={() => { setSetupTab('domain') }} className={`btn-sm ${setupTab === 'domain' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink to={tabHref({ tab: 'setup', setupTab: 'domain' })} onSelect={() => { setSetupTab('domain') }} className={`btn-sm relative z-[1] ${setupTab === 'domain' ? 'is-active text-white' : 'btn-ghost'}`}>
               <Globe className="w-3.5 h-3.5 mr-1" />{' '}{tr('Domain')}
             </TabLink>
-            <TabLink to={tabHref({ tab: 'setup', setupTab: 'storage' })} onSelect={() => { setSetupTab('storage') }} className={`btn-sm ${setupTab === 'storage' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink to={tabHref({ tab: 'setup', setupTab: 'storage' })} onSelect={() => { setSetupTab('storage') }} className={`btn-sm relative z-[1] ${setupTab === 'storage' ? 'is-active text-white' : 'btn-ghost'}`}>
               <HardDrive className="w-3.5 h-3.5 mr-1" />{' '}{tr('Storage')}
             </TabLink>
-            <TabLink to={tabHref({ tab: 'setup', setupTab: 'branding' })} onSelect={() => { setSetupTab('branding') }} className={`btn-sm ${setupTab === 'branding' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink to={tabHref({ tab: 'setup', setupTab: 'branding' })} onSelect={() => { setSetupTab('branding') }} className={`btn-sm relative z-[1] ${setupTab === 'branding' ? 'is-active text-white' : 'btn-ghost'}`}>
               <Palette className="w-3.5 h-3.5 mr-1" />{' '}{tr('Branding')}
             </TabLink>
-            <TabLink to={tabHref({ tab: 'setup', setupTab: 'billing' })} onSelect={() => { setSetupTab('billing') }} className={`btn-sm ${setupTab === 'billing' ? 'btn-primary' : 'btn-ghost'}`}>
+            <TabLink to={tabHref({ tab: 'setup', setupTab: 'billing' })} onSelect={() => { setSetupTab('billing') }} className={`btn-sm relative z-[1] ${setupTab === 'billing' ? 'is-active text-white' : 'btn-ghost'}`}>
               <Receipt className="w-3.5 h-3.5 mr-1" />{' '}{tr('Billing')}
             </TabLink>
           </div>
@@ -1076,29 +1080,30 @@ export default function SchoolDashboard() {
               </Card>
             )}
 
-            <div className="flex flex-wrap gap-2 mb-4">
-              <TabLink to={tabHref({ tab: 'students', subTab: 'list' })} onSelect={() => { setSubTab('list') }} className={`btn-sm ${subTab === 'list' ? 'btn-primary' : 'btn-ghost'}`}>
+            <div className="relative flex flex-wrap gap-2 mb-4">
+              <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
+              <TabLink to={tabHref({ tab: 'students', subTab: 'list' })} onSelect={() => { setSubTab('list') }} className={`btn-sm relative z-[1] ${subTab === 'list' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Search className="w-3.5 h-3.5 mr-1" />{' '}{tr('Student list ({n})', { n: students.length })}
               </TabLink>
-              <TabLink to={tabHref({ tab: 'students', subTab: 'review' })} onSelect={() => { setSubTab('review') }} className={`btn-sm ${subTab === 'review' ? 'btn-primary' : 'btn-ghost'}`}>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'review' })} onSelect={() => { setSubTab('review') }} className={`btn-sm relative z-[1] ${subTab === 'review' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <CheckCircle className="w-3.5 h-3.5 mr-1" />{' '}{tr('Hours to check')}
               </TabLink>
-              <TabLink to={tabHref({ tab: 'students', subTab: 'history' })} onSelect={() => { setSubTab('history') }} className={`btn-sm ${subTab === 'history' ? 'btn-primary' : 'btn-ghost'}`}>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'history' })} onSelect={() => { setSubTab('history') }} className={`btn-sm relative z-[1] ${subTab === 'history' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <History className="w-3.5 h-3.5 mr-1" />{' '}{tr('Approval history')}
               </TabLink>
-              <TabLink to={tabHref({ tab: 'students', subTab: 'clubs' })} onSelect={() => { setSubTab('clubs') }} className={`btn-sm ${subTab === 'clubs' ? 'btn-primary' : 'btn-ghost'}`}>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'clubs' })} onSelect={() => { setSubTab('clubs') }} className={`btn-sm relative z-[1] ${subTab === 'clubs' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Users className="w-3.5 h-3.5 mr-1" />{' '}{tr('Clubs')}
               </TabLink>
-              <TabLink to={tabHref({ tab: 'students', subTab: 'activities' })} onSelect={() => { setSubTab('activities') }} className={`btn-sm ${subTab === 'activities' ? 'btn-primary' : 'btn-ghost'}`}>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'activities' })} onSelect={() => { setSubTab('activities') }} className={`btn-sm relative z-[1] ${subTab === 'activities' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Trophy className="w-3.5 h-3.5 mr-1" />{' '}{tr('Activities')}
               </TabLink>
-              <TabLink to={tabHref({ tab: 'students', subTab: 'progress' })} onSelect={() => { setSubTab('progress') }} className={`btn-sm ${subTab === 'progress' ? 'btn-primary' : 'btn-ghost'}`}>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'progress' })} onSelect={() => { setSubTab('progress') }} className={`btn-sm relative z-[1] ${subTab === 'progress' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Clock className="w-3.5 h-3.5 mr-1" />{' '}{tr('Hours progress')}
               </TabLink>
-              <TabLink to={tabHref({ tab: 'students', subTab: 'graduation' })} onSelect={() => { setSubTab('graduation') }} className={`btn-sm ${subTab === 'graduation' ? 'btn-primary' : 'btn-ghost'}`}>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'graduation' })} onSelect={() => { setSubTab('graduation') }} className={`btn-sm relative z-[1] ${subTab === 'graduation' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <GraduationCap className="w-3.5 h-3.5 mr-1" />{' '}{tr('Graduation report')}
               </TabLink>
-              <TabLink to={tabHref({ tab: 'students', subTab: 'add' })} onSelect={() => { setSubTab('add') }} className={`btn-sm ${subTab === 'add' ? 'btn-primary' : 'btn-ghost'}`}>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'add' })} onSelect={() => { setSubTab('add') }} className={`btn-sm relative z-[1] ${subTab === 'add' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Upload className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invite student')}
               </TabLink>
             </div>

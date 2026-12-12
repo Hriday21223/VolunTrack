@@ -6,6 +6,7 @@ import { gradeLabel } from '@policy'
 import PdfPreview from '@/components/PdfPreview.jsx'
 import { format } from 'date-fns'
 import { tr } from '@/lib/i18n.js'
+import CountUp from '@/components/CountUp.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -103,10 +104,10 @@ export default function HoursReportPanel({ title = 'Volunteer hours report' }) {
       {report && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-4 text-sm">
-            <Stat label={tr('Students')} value={report.totals.students} />
-            <Stat label={tr('Entries')} value={report.totals.logs} />
-            <Stat label={tr('Approved')} value={fmtHours(report.totals.approvedHours)} />
-            <Stat label={tr('Pending')} value={fmtHours(report.totals.pendingHours)} />
+            <Stat label={tr('Students')} value={<CountUp value={report.totals.students} />} />
+            <Stat label={tr('Entries')} value={<CountUp value={report.totals.logs} />} />
+            <Stat label={tr('Approved')} value={<CountUp value={report.totals.approvedHours} format={fmtHours} />} />
+            <Stat label={tr('Pending')} value={<CountUp value={report.totals.pendingHours} format={fmtHours} />} />
           </div>
 
           {report.truncated && (

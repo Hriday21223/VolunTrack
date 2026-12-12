@@ -5,6 +5,7 @@ import { guardScreen } from '@/lib/screenGuard.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { isNativeApp } from '@/lib/platform.js'
 import { loadPdfJs } from '@/lib/paperLogPdf.js'
+import useGrowIn from '@/hooks/useGrowIn.js'
 
 // Pages drawn at most; longer files say so and are complete in Download.
 const MAX_PREVIEW_PAGES = 40
@@ -85,6 +86,7 @@ export function PdfPages({ blob, title, onError, onMore }) {
 // iOS shows a "Screenshots aren't allowed" page in the screenshot instead,
 // closes the preview after one, and hides it while the screen is recorded.
 export default function PdfPreview({ title, note, filename, getBlob, onClose, action, allowDownload = true }) {
+  const grow = useGrowIn()
   const [blob, setBlob] = useState(null)
   const [morePages, setMorePages] = useState(0)
   const [error, setError] = useState('')
@@ -207,7 +209,7 @@ export default function PdfPreview({ title, note, filename, getBlob, onClose, ac
       aria-label={title ? `Preview of ${title}` : tr('PDF preview')}
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.() }}
     >
-      <div className="relative w-full max-w-5xl rounded-2xl border border-white/10 bg-[#0f1813] p-4 sm:p-6 shadow-soft text-white">
+      <div ref={grow} className="relative w-full max-w-5xl rounded-2xl border border-white/10 bg-[#0f1813] p-4 sm:p-6 shadow-soft text-white">
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="min-w-0">
             <h2 className="text-sm font-medium truncate">{title || tr('Preview')}</h2>
