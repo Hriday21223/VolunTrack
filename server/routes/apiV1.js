@@ -5,7 +5,7 @@
 import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
-import { authenticateApiKey, apiError, requireScope } from '../apiKeys.js'
+import { authenticateApiKey, apiError, requireScope, SCOPES_BY_OWNER } from '../apiKeys.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { openApiSpec } from '../openapi.js'
 import { emailApiBase } from '../email.js'
@@ -41,20 +41,40 @@ router.use(rateLimit({
   legacyHeaders: false,
   handler: (req, res) => apiError(res, 429, 'rate_limited', 'Too many requests. Try again shortly.'),
 }))
-router.use(authenticateApiKey)
+// The sandbox (#1380): /api/v1/sandbox/<endpoint> needs no key and answers
+// like a test key (sample data only), for the Try it box on /developers. It
+// never reads or writes real records: every handler returns SAMPLE data when
+// mode is 'test' before touching the database. ?as=school|organization|organizer.
+export const SANDBOX_OWNERS = ['school', 'organization', 'organizer']
+export function sandboxKey(as) {
+  const ownerType = SANDBOX_OWNERS.includes(as) ? as : 'school'
+  return { id: 'sandbox', ownerType, ownerId: 'sandbox', scopes: [...SCOPES_BY_OWNER[ownerType]], mode: 'test', name: 'Sandbox', sandbox: true }
+}
+router.use((req, res, next) => {
+  if (req.path !== '/sandbox' && !req.path.startsWith('/sandbox/')) return authenticateApiKey(req, res, next)
+  if (req.method !== 'GET') return apiError(res, 405, 'read_only', 'The sandbox only answers GET requests.')
+  req.apiKey = sandboxKey(String(req.query.as || ''))
+  req.url = req.url.slice('/sandbox'.length) || '/'
+  next()
+})
 // Per key, not per IP: an integration on a shared host shouldn't starve another.
+// The sandbox is shared by everyone, so it counts per address instead.
 router.use(rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 600,
+  max: (req) => (req.apiKey.sandbox ? 120 : 600),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  keyGenerator: (req) => req.apiKey.id,
+  keyGenerator: (req) => (req.apiKey.sandbox ? `sandbox:${callerAddress(req)}` : req.apiKey.id),
   handler: (req, res) => apiError(res, 429, 'rate_limited', 'Too many requests for this key. Slow down and try again shortly.'),
 }))
 
 // GET /api/v1/me — who this key belongs to and what it may do.
 router.get('/me', async (req, res) => {
   const k = req.apiKey
+  if (k.sandbox) {
+    const name = { school: 'Sample High School', organization: 'Sample School District', organizer: 'Sample Food Bank' }[k.ownerType]
+    return res.json({ key: { id: k.id, name: k.name, mode: k.mode, scopes: k.scopes }, owner: { type: k.ownerType, id: 'sandbox', name } })
+  }
   try {
     let owner = { type: k.ownerType, id: k.ownerId, name: null }
     if (k.ownerType === 'school') owner.name = (await query('SELECT name FROM schools WHERE id = $1', [k.ownerId])).rows[0]?.name ?? null
