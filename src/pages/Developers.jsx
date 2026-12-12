@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { KeyRound, Webhook, ShieldCheck, Gauge, FileJson, ListChecks } from 'lucide-react'
+import { KeyRound, Webhook, ShieldCheck, Gauge, FileJson, ListChecks, Play } from 'lucide-react'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
@@ -86,6 +87,60 @@ const SHEETS = `function importApprovedHours() {
   if (rows.length) sheet.getRange(2, 1, rows.length, 5).setValues(rows)
 }`
 
+// Try it (#1380): calls the sandbox, which needs no key and answers with the
+// same sample data a vt_test_ key gets. A real key never goes into this page.
+const TRY = {
+  school: ['/me', '/schools', '/students', '/students/usr_sample_1', '/hours?status=approved', '/students/usr_sample_2/hours', '/progress', '/progress/summary', '/reports/impact?period=year'],
+  organization: ['/me', '/schools', '/students', '/hours', '/progress/summary', '/reports/impact?period=year'],
+  organizer: ['/me', '/events', '/events/pt_sample_1/signups', '/events/pt_sample_1/attendance'],
+}
+const OWNER_NAMES = { school: 'School key', organization: 'Organization key', organizer: 'Event organizer key' }
+
+function TryIt() {
+  const [as, setAs] = useState('school')
+  const [path, setPath] = useState(TRY.school[0])
+  const [out, setOut] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const pick = (who) => { setAs(who); setPath(TRY[who][0]); setOut(null) }
+  const send = async () => {
+    setBusy(true)
+    const join = path.includes('?') ? '&' : '?'
+    try {
+      const res = await fetch(`/api/v1/sandbox${path}${join}as=${as}`, { headers: { Accept: 'application/json' } })
+      const text = await res.text()
+      let body = text
+      try { body = JSON.stringify(JSON.parse(text), null, 2) } catch { /* not JSON */ }
+      setOut({ status: res.status, body })
+    } catch {
+      setOut({ status: 0, body: 'Could not reach the sandbox. Check your connection and try again.' })
+    } finally { setBusy(false) }
+  }
+  return (
+    <div className="rounded-2xl border border-earth-200 dark:border-white/10 p-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs font-medium">Kind of key
+          <select className="input mt-1 block" value={as} onChange={(e) => pick(e.target.value)}>
+            {Object.keys(TRY).map((k) => <option key={k} value={k}>{OWNER_NAMES[k]}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium flex-1 min-w-[14rem]">Endpoint
+          <select className="input mt-1 block w-full font-mono" value={path} onChange={(e) => { setPath(e.target.value); setOut(null) }}>
+            {TRY[as].map((p) => <option key={p} value={p}>GET /v1{p}</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn-primary btn-sm" onClick={send} disabled={busy}><Play className="w-4 h-4" aria-hidden="true" /> {busy ? 'Sending…' : 'Send'}</button>
+      </div>
+      <p className="mt-2 text-xs text-earth-500 dark:text-earth-400 font-mono break-all">GET {API}/api/v1/sandbox{path}{path.includes('?') ? '&' : '?'}as={as}</p>
+      {out && (
+        <div className="mt-3" aria-live="polite">
+          <p className="text-xs font-medium">Status {out.status || 'error'}</p>
+          <pre tabIndex={0} className="mt-1 max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-slate-100"><code>{out.body}</code></pre>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Code({ children }) {
   return <pre tabIndex={0} className="mt-2 overflow-x-auto focus-visible:ring-2 focus-visible:ring-brand-500 rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-slate-100"><code>{children}</code></pre>
 }
@@ -116,7 +171,7 @@ export default function Developers() {
           a spreadsheet, a dashboard or a tool like Zapier. The API is read-only, and webhooks tell your system the moment something happens.
         </p>
         <nav className="mt-6 flex flex-wrap gap-2 text-sm">
-          {[['#keys', 'API keys'], ['#endpoints', 'Endpoints'], ['#paging', 'Paging and limits'], ['#webhooks', 'Webhooks'], ['#privacy', 'Privacy'], ['#examples', 'Examples']].map(([h, t]) => (
+          {[['#keys', 'API keys'], ['#try', 'Try it'], ['#endpoints', 'Endpoints'], ['#paging', 'Paging and limits'], ['#webhooks', 'Webhooks'], ['#privacy', 'Privacy'], ['#examples', 'Examples']].map(([h, t]) => (
             <a key={h} href={h} className="chip hover:ring-1 hover:ring-brand-400">{t}</a>
           ))}
         </nav>
@@ -126,6 +181,12 @@ export default function Developers() {
           <p>Send the key on every request as <code>Authorization: Bearer vt_live_…</code>. A <strong>test key</strong> (<code>vt_test_…</code>) answers every endpoint with sample data, so you can build before touching real students.</p>
           <p>Permissions: <code>students:read</code>, <code>hours:read</code>, <code>progress:read</code>, <code>reports:read</code> (schools and organizations) and <code>events:read</code> (organizers). An organization&apos;s key covers all its schools; add <code>?schoolId=</code> to look at one.</p>
           <Code>{CURL}</Code>
+        </Section>
+
+        <Section id="try" icon={Play} title="Try it">
+          <p>Send a request right here, with no key. The <strong>sandbox</strong> answers every read endpoint with the same sample students, hours and events a test key gets, so you can see the shape of each answer before you write any code. Nothing real is ever shown.</p>
+          <TryIt />
+          <p>From your own code, the sandbox is <code>{API}/api/v1/sandbox/…</code> with <code>?as=school</code>, <code>organization</code> or <code>organizer</code>, GET only, 120 requests every 15 minutes per address. For anything more, make a test key.</p>
         </Section>
 
         <Section id="endpoints" icon={ListChecks} title="Endpoints">

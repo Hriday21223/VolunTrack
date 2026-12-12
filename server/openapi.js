@@ -19,7 +19,10 @@ export function openApiSpec(serverUrl) {
       version: '1.0.0',
       description: 'Read-only API for schools, organizations and event organizers. Make a key in VolunTrack under Settings → API keys. Errors look like { "error": { "code", "message" } }.',
     },
-    servers: [{ url: `${serverUrl}/api/v1` }],
+    servers: [
+      { url: `${serverUrl}/api/v1`, description: 'Your data (needs a key)' },
+      { url: `${serverUrl}/api/v1/sandbox`, description: 'Sandbox: no key, sample data only, GET only. Add ?as=school|organization|organizer.' },
+    ],
     components: { securitySchemes: { apiKey: { type: 'http', scheme: 'bearer', description: 'vt_live_… or vt_test_… (test keys return sample data)' } } },
     paths: {
       '/me': { get: op('The key and who it belongs to', null, [], { type: 'object' }) },
