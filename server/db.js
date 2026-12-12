@@ -538,6 +538,22 @@ export async function initSchema() {
       )
     `)
   } catch {}
+  // Site insights (#1406, server/routes/siteInsights.js): daily counts of
+  // rage/dead clicks, scroll depth, click heat-map cells and AI visitors.
+  // No person, address or device is stored; rows go after 90 days.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS site_insights (
+        day    DATE NOT NULL,
+        kind   TEXT NOT NULL,
+        path   TEXT NOT NULL,
+        target TEXT NOT NULL DEFAULT '',
+        bucket TEXT NOT NULL DEFAULT '',
+        count  INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, kind, path, target, bucket)
+      )
+    `)
+  } catch {}
   // Waitlist for full tasks (server/routes/school.js, promoteFromWaitlist):
   // 'waitlisted' holds no slot; the earliest one moves to 'pending' when a
   // slot frees up. Re-adding the check is skipped once it allows the value.

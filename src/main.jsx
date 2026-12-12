@@ -5,7 +5,7 @@ import { loadLanguage } from './lib/i18n.js'
 import './index.css'
 import { applyStoredTheme } from './hooks/useTheme.js'
 import { applyStoredDisplay } from './hooks/useDisplayPrefs.js'
-import { applyNativeAppChrome, startNativeApp } from './lib/platform.js'
+import { applyNativeAppChrome, startNativeApp, isNativeApp } from './lib/platform.js'
 import { startNativePush } from './lib/nativePush.js'
 import { installApiFetchGuard } from './lib/apiFetch.js'
 import { installTranslateGuard } from './lib/translateGuard.js'
@@ -66,6 +66,10 @@ try {
 applyStoredTheme()
 applyStoredDisplay()
 applyNativeAppChrome()
+// Our own site insights (#1406): website only, loaded after start-up.
+if (!isNativeApp) {
+  setTimeout(() => { import('./lib/siteInsights.js').then((m) => m.installSiteInsights()).catch(() => {}) }, 0)
+}
 
 // The app is imported only once the language file is in (#834), so tr() in
 // module-level constants sees it. For English/es/vi/zh this resolves at once.
