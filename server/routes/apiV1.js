@@ -8,7 +8,7 @@ import { query, hasDatabase } from '../db.js'
 import { authenticateApiKey, apiError, requireScope } from '../apiKeys.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { openApiSpec } from '../openapi.js'
-import { backendUrl } from '../email.js'
+import { emailApiBase } from '../email.js'
 import { rangeFromQuery, PERIODS } from '../impact.js'
 import { taskClosedOut } from '../taskCohosts.js'
 import {
@@ -24,12 +24,19 @@ router.use((req, res, next) => {
   next()
 })
 // The spec needs no key, so tools can read it (#622 part 4).
-router.get('/openapi.json', (_req, res) => { res.set('Cache-Control', 'public, max-age=3600'); res.json(openApiSpec(backendUrl())) })
+router.get('/openapi.json', (_req, res) => { res.set('Cache-Control', 'public, max-age=3600'); res.json(openApiSpec(emailApiBase())) })
 router.use(express.json({ limit: '256kb' }))
-// Per address, before the key check, so guessing keys is slow.
+// Per address, before the key check, so guessing keys is slow. Calls come
+// through the website's address (a Vercel rewrite, #1378), so req.ip is
+// Vercel's; Vercel puts the caller's own address first in X-Forwarded-For.
+const callerAddress = (req) => {
+  const first = String(req.get('x-forwarded-for') || '').split(',')[0].trim()
+  return /^[0-9a-f.:]{3,45}$/i.test(first) ? first : req.ip
+}
 router.use(rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 1200,
+  keyGenerator: (req) => `ip:${callerAddress(req)}`,
   standardHeaders: false,
   legacyHeaders: false,
   handler: (req, res) => apiError(res, 429, 'rate_limited', 'Too many requests. Try again shortly.'),

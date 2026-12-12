@@ -8,7 +8,9 @@ import { useSeo } from '@/hooks/useSeo.js'
 // connect a school's or district's systems. Prerendered and in the sitemap.
 // English only, like /for-schools; the code samples are the same in any language.
 
-const API = (import.meta.env.VITE_PUBLIC_API_URL || 'https://voluntrack-backend-frrh.onrender.com').replace(/\/$/, '')
+// The website's own address: /api/v1 is passed on to the backend by a Vercel
+// rewrite, so the backend's address is never shown (#1378).
+const API = (import.meta.env.VITE_SITE_URL || 'https://volunteer-track-two.vercel.app').replace(/\/$/, '')
 
 const ENDPOINTS = [
   ['GET', '/v1/me', '—', 'The key, its permissions and who it belongs to.'],
