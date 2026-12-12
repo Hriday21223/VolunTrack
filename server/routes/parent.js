@@ -5,7 +5,8 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth, signTempToken, verifyParentHelpToken, hashPassword, endSessions } from '../auth.js'
 import { hasPasskeys } from '../passkeys.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
-import { generateChildLinkCode, generateNumericCode } from '../ids.js'
+import { generateChildLinkCode, generateNumericCode, uid } from '../ids.js'
+import { cleanUsername, usernameEmail, usernameOf, CHILD_EMAIL_DOMAIN } from '../childAccounts.js'
 import { hasEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { friendlyWhen } from '../when.js'
@@ -18,7 +19,7 @@ import { WAITLIST_POSITION_SQL, decideParentOk } from './school.js'
 import { notify } from '../notifications.js'
 import { cleanPhone, saveEmergencyContact, deleteEmergencyContact, emergencyContactsFor } from '../emergencyContacts.js'
 import bcrypt from 'bcryptjs'
-import { latestUsDate } from '../ageRules.js'
+import { latestUsDate, checkSignupAge, turns13On } from '../ageRules.js'
 
 const router = express.Router()
 
@@ -303,7 +304,7 @@ router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, r
     const children = await Promise.all(rows.map(async ({ weekly_goal: weeklyGoal, linked_at: linkedAt, history_shared: historyShared, ...row }) => {
       // A parent sees only what was logged from this moment on (#298); the
       // dashboard says so, or a new link reads as "0 hours" (#901).
-      const child = { ...row, weeklyGoal: weeklyGoal == null ? null : Number(weeklyGoal), linkedAt: linkedAt || null, historyShared: Boolean(historyShared) }
+      const child = { ...row, username: usernameOf(row.email), weeklyGoal: weeklyGoal == null ? null : Number(weeklyGoal), linkedAt: linkedAt || null, historyShared: Boolean(historyShared) }
       try {
         const resolved = await policyForUser(child.id)
         if (!resolved) return { ...child, requirement: null }
@@ -389,6 +390,52 @@ router.get('/my-weekly-goal', limiter, requireDb, requireAuth('student'), async 
   } catch (error) {
     console.error('my weekly goal failed:', error)
     return res.status(500).json({ error: 'Could not load the weekly goal.' })
+  }
+})
+
+// A child with no email (#1372): the parent makes the account. The child
+// signs in with a username (stored as username@child.voluntrack.invalid,
+// never emailed, see server/childAccounts.js), is linked to this parent and
+// is approved from the start, since the parent made it. The date of birth is
+// used only for the age rules, like at sign-up, and isn't stored.
+const MAX_MADE_CHILDREN = 10
+router.post('/children/create', limiter, requireDb, requireAuth('parent'), async (req, res) => {
+  const name = String(req.body?.name || '').trim()
+  if (!name || name.length > 100 || !/^[\p{L}\s\-'’.]+$/u.test(name)) return res.status(400).json({ error: 'Enter your child’s name.' })
+  const username = cleanUsername(req.body?.username)
+  if (!username) return res.status(400).json({ error: 'Pick a username of 3 to 30 letters or numbers (dots, dashes and underscores are OK).' })
+  const password = String(req.body?.password || '')
+  if (password.length < 8 || password.length > 128) return res.status(400).json({ error: 'Password must be at least 8 characters.' })
+  if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
+  const age = checkSignupAge('student', req.body?.dateOfBirth)
+  if (age.error) return res.status(400).json({ error: age.error === 'Enter your date of birth.' ? 'Enter your child’s date of birth.' : age.error })
+  try {
+    const { rows: made } = await query(
+      `SELECT COUNT(*)::int AS n FROM parent_child_links l JOIN users u ON u.id = l.child_id
+        WHERE l.parent_id = $1 AND u.email LIKE $2`,
+      [req.auth.sub, `%@${CHILD_EMAIL_DOMAIN}`],
+    )
+    if (made[0].n >= MAX_MADE_CHILDREN) return res.status(400).json({ error: `You can make up to ${MAX_MADE_CHILDREN} accounts for children.` })
+    const id = uid('usr')
+    const under13 = age.under13
+    let rows
+    try {
+      ({ rows } = await query(
+        `INSERT INTO users (id, role, name, email, password_hash, under_13, turns_13_on, parental_consent_status, parental_consent_at)
+         VALUES ($1, 'student', $2, $3, $4, $5, $6, $7, CASE WHEN $5 THEN now() ELSE NULL END)
+         RETURNING id, name`,
+        [id, name, usernameEmail(username), await hashPassword(password), under13, under13 ? turns13On(req.body.dateOfBirth) : null, under13 ? 'approved' : null],
+      ))
+    } catch (e) {
+      if (e.code === '23505') return res.status(409).json({ error: 'That username is taken. Try another one.' })
+      throw e
+    }
+    await query('INSERT INTO parent_child_links (parent_id, child_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [req.auth.sub, id])
+    recordAudit(req, { action: AUDIT.PARENT_CHILD_CREATED, subjectUserId: id, objectType: 'user' })
+    return res.status(201).json({ ok: true, child: { id, name: rows[0].name, username } })
+  } catch (error) {
+    console.error('parent create child failed:', error)
+    return res.status(500).json({ error: 'Could not make the account.' })
   }
 })
 

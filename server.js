@@ -105,6 +105,7 @@ import { startKeepAwake, noteActivity } from './server/keepAwake.js'
 import { runTrialJob } from './server/trials.js'
 import { isSignatureImage } from './server/signature.js'
 import { recordLogEvent } from './server/logHistory.js'
+import { isChildEmail } from './server/childAccounts.js'
 
 dotenv.config()
 
@@ -451,6 +452,11 @@ app.post('/api/send-reset-email', emailLimiter, async (req, res) => {
   const { email, type } = req.body
 
   // Basic input validation
+  // A parent-made child account (#1372) has a username and no inbox: its
+  // parent sets a new password from the family dashboard.
+  if (typeof email === 'string' && email.trim() && (!email.includes('@') || isChildEmail(email))) {
+    return res.status(400).json({ error: 'This account signs in with a username. Ask your parent to set a new password from their family dashboard.', childAccount: true })
+  }
   if (!email || typeof email !== 'string' || !email.includes('@') || email.length > 254) {
     return res.status(400).json({ error: 'Invalid email.' })
   }

@@ -28,7 +28,7 @@ export default function Profile() {
   const fileRef = useRef(null)
   const [form, setForm] = useState({
     name: user?.name || '',
-    email: user?.email || '',
+    email: user?.username || user?.email || '',
     school: user?.school || '',
     grade: user?.grade || '',
     studentIdNumber: user?.studentIdNumber || '',

@@ -283,7 +283,7 @@ export default function AwayLock() {
         <h2 id="away-lock-title" className="flex items-center justify-center gap-2 text-lg font-semibold">
           <Lock className="h-5 w-5" aria-hidden="true" />{' '}{tr('You were away for a while')}
         </h2>
-        {user?.email && <p className="mt-1 text-sm text-earth-400">{user.email}</p>}
+        {(user?.username || user?.email) && <p className="mt-1 text-sm text-earth-400">{user.username || user.email}</p>}
 
         {step === 'testPin' && (
           <form onSubmit={submitTestPin} className="mt-5 space-y-3 text-left">

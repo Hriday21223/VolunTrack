@@ -5,6 +5,7 @@ import { et, emailLang, emailDate } from './emailStrings.js'
 import { takeEmailBudget, emailBudgetLimits } from './emailBudget.js'
 import { csvCell } from '../src/lib/csv.js'
 import { recordEmail } from './emailLog.js'
+import { isChildEmail } from './childAccounts.js'
 
 // Two ways out, picked at send time by which env vars are set.
 //
@@ -334,6 +335,8 @@ export function withTextDirection(html) {
 
 // Every send is noted in the email check (#1162), whatever the outcome.
 export async function sendEmail(message) {
+  // A parent-made child account has no inbox (#1372): never send there.
+  if (isChildEmail(message?.to)) return { sent: false, skipped: true }
   const result = await deliverEmail(message)
   recordEmail(message?.to, message?.subject, result)
   return result
