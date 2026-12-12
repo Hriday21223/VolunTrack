@@ -1,5 +1,5 @@
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { timingSafeEqual } from 'crypto'
 import { hasDatabase } from '../db.js'
 import { applyBrevoEvent } from '../emailLog.js'

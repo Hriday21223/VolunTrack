@@ -3659,6 +3659,19 @@ export async function initSchema() {
     `)
   } catch {}
 
+  // Rate-limit counts that must survive a restart (#1400, server/limiter.js):
+  // only the small limits that stop guessing. Keys are sha256 hashes.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS rate_limit_hits (
+        key      TEXT PRIMARY KEY,
+        hits     INTEGER NOT NULL,
+        reset_at TIMESTAMPTZ NOT NULL
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_rate_limit_hits_reset ON rate_limit_hits(reset_at)')
+  } catch {}
+
   // Email check (#1162, server/emailLog.js): each email we tried to send, its
   // outcome and (from Brevo's webhook) delivery. Kept 30 days.
   try {

@@ -4,7 +4,7 @@
 // and the route decides which list it leaves.
 import { runProgressWebhooks } from '../progressEvents.js'
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'

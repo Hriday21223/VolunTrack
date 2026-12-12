@@ -23,6 +23,14 @@ export function trustSiteProxy(req, _res, next) {
   if (secretMatches(given)) {
     req.viaSite = true
     if (net.isIP(ip)) req.headers['x-forwarded-for'] = ip
+  } else if (process.env.RENDER) {
+    // A request straight to the backend (#1400). On Render it always arrives
+    // through Cloudflare, which writes CF-Connecting-IP itself (replacing any
+    // the caller sent), while the last X-Forwarded-For entry, which trust
+    // proxy reads, is one of Cloudflare's own servers and changes from one
+    // request to the next. So the caller is CF-Connecting-IP.
+    const cf = String(req.headers['cf-connecting-ip'] || '').trim()
+    if (net.isIP(cf)) req.headers['x-forwarded-for'] = cf
   }
   next()
 }

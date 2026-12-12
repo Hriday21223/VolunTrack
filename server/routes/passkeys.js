@@ -10,7 +10,7 @@
 // Relying-party ID and allowed origins come from server/passkeys.js.
 
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import {
   generateRegistrationOptions, verifyRegistrationResponse,
   generateAuthenticationOptions, verifyAuthenticationResponse,

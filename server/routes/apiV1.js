@@ -3,7 +3,7 @@
 // Every request needs an API key (server/apiKeys.js); errors use
 // { error: { code, message } }. Data readers are in server/apiV1Data.js.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { authenticateApiKey, apiError, requireScope, SCOPES_BY_OWNER } from '../apiKeys.js'
 import { recordAudit, AUDIT } from '../audit.js'
@@ -19,6 +19,7 @@ import {
   listRemovals, syncedAt, REMOVALS_DAYS,
 } from '../apiV1Data.js'
 import { dropPrototypeKeys } from '../inputSafety.js'
+import { addressKey } from '../addressKey.js'
 
 const router = express.Router()
 
@@ -35,7 +36,7 @@ router.use(express.json({ limit: '256kb', reviver: dropPrototypeKeys }))
 // (#1388, server/siteProxy.js), and on a direct call the first entry of
 // X-Forwarded-For is whatever the caller typed, so it can't pick a new
 // address for every try.
-const callerAddress = (req) => req.ip
+const callerAddress = (req) => addressKey(req.ip) // IPv6 by its /64 (#1400)
 router.use(rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 1200,

@@ -2,7 +2,7 @@
 // revoke. A school's main admin, an organization, or an event organizer
 // (Volunteer Task Maker) makes keys for their own account.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { recordAudit, AUDIT } from '../audit.js'

@@ -1,6 +1,6 @@
 import express from 'express'
 import { requestLang } from '../emailStrings.js'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import validator from 'validator'
 import { query, hasDatabase, nextAccountCode, assignReferralCode, settleSingleOpenInvoice } from '../db.js'

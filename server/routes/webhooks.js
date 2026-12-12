@@ -1,6 +1,6 @@
 // Managing webhooks (#622, part 3) from Settings. Sending is server/webhooks.js.
 import express from 'express'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { keyOwnerFor } from '../apiKeys.js'

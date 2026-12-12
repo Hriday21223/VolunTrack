@@ -8,7 +8,7 @@ import { emitHours, startWebhookWorker, refreshWebhookQueue } from './server/web
 import { initDatabaseWithRetry } from './server/dbInit.js'
 import cors from 'cors'
 import helmet from 'helmet'
-import rateLimit from 'express-rate-limit'
+import rateLimit from './server/limiter.js'
 import dotenv from 'dotenv'
 import nodemailer from 'nodemailer'
 import { initSchema, hasDatabase, query } from './server/db.js'

@@ -1,7 +1,7 @@
 import express from 'express'
 import { emitStudent, emitHours, emitSignupFor, emitEventSignup } from '../webhooks.js'
 import { withPartnerPlaces, listPartners, PARTNER_TASK_SQL } from '../partners.js'
-import rateLimit from 'express-rate-limit'
+import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import validator from 'validator'
 import { query, hasDatabase, getPool, nextAccountCode, assignReferralCode, settleSingleOpenInvoice } from '../db.js'
@@ -4400,7 +4400,7 @@ async function verifiedInviter(client, taskId, userId, invitedBy) {
 const inviteLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 20,
-  keyGenerator: (req) => (req.auth?.sub ? `user:${req.auth.sub}` : `ip:${req.ip}`),
+  keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many invites sent. Please try again later.' },
@@ -8293,7 +8293,7 @@ router.post('/public-tasks/:id/attendance/:userId', limiter, requireDb, requireA
 const cohostLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 30,
-  keyGenerator: (req) => (req.auth?.sub ? `user:${req.auth.sub}` : `ip:${req.ip}`),
+  keyGenerator: perPersonKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many co-host changes. Please try again later.' },
