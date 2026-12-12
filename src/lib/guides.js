@@ -491,6 +491,110 @@ export const GUIDES = [
       },
     ],
   },
+  {
+    slug: 'key-club-service-hours',
+    link: { to: '/tools/volunteer-hours-calculator', label: 'Work out your weekly pace' },
+    title: 'Key Club Service Hours: How Many You Need and How to Track Them',
+    short: 'Key Club service hours',
+    description: 'How many service hours Key Club members are expected to do (the 50-hour guideline), how clubs set their own rules, what counts, and an easy way to log and verify your hours.',
+    updated: '2026-12-12',
+    intro: 'Key Club is the high school service club of the Kiwanis family. Members are expected to serve their school and community, and most clubs keep track of each member’s hours. Here is what the requirement usually looks like and how to keep your hours ready to show.',
+    sections: [
+      {
+        heading: 'The 50-hour guideline',
+        body: [
+          'Key Club International asks each member to be willing to do at least 50 hours of service a year, combined across home, school and community. Many clubs use that number as their requirement, often split as 25 hours a semester.',
+          'Your own club decides the actual rule. Some ask for fewer hours, such as 25 or 40 a year; others add a set number of hours from Key Club events. Your club’s bylaws, officers or faculty adviser have the exact number and deadline.',
+        ],
+      },
+      {
+        heading: 'Ask your club these questions',
+        body: [
+          [
+            'How many hours you need, and whether it is per semester or per year.',
+            'How many must come from Key Club or Kiwanis events.',
+            'What counts. Most clubs don’t count paid work or helping relatives.',
+            'What proof they accept, and when hours are due.',
+          ],
+        ],
+      },
+      {
+        heading: 'Log every event the same day',
+        body: [
+          'Write down the date, the hours, where you served, what you did and who supervised. If an officer runs a sign-in sheet at club events, still keep your own record: sheets get lost.',
+        ],
+      },
+      {
+        heading: 'Stay on pace',
+        body: [
+          '50 hours over a school year of about 36 weeks is under 1.5 hours a week. One club event every couple of weeks plus a regular weekend shift covers it. Use the volunteer hours calculator to see your own pace.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Set your club’s goal and deadline; the dashboard shows hours to go and your weekly pace.',
+            'Log an event in about a minute, and a supervisor can confirm it from an email link.',
+            'If your club uses VolunTrack, your adviser approves hours in one place, and club events can use QR check-in.',
+            'A club with one adviser and up to 50 students is free.',
+          ],
+          'VolunTrack isn’t affiliated with Key Club International or Kiwanis.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'florida-bright-futures-volunteer-hours',
+    link: { to: '/tools/volunteer-hours-calculator', label: 'Work out your weekly pace' },
+    title: 'Florida Bright Futures Volunteer Hours: 100 for FAS, 75 for FMS',
+    short: 'Bright Futures volunteer hours',
+    description: 'How many volunteer service hours Florida Bright Futures needs for the Academic (FAS) and Medallion (FMS) scholarships, the paid-work option, what documentation counts, and how to track your hours.',
+    updated: '2026-12-12',
+    intro: 'Florida’s Bright Futures scholarships ask for service or work hours on top of grades and test scores. Hours are where many students get caught out: they’re easy to earn over four years but hard to prove at the last minute. Here is what is needed and how to keep it ready.',
+    sections: [
+      {
+        heading: 'How many hours',
+        body: [
+          [
+            'Florida Academic Scholars (FAS): 100 volunteer service hours, 100 paid work hours, or a combination of 100 hours.',
+            'Florida Medallion Scholars (FMS): 75 volunteer service hours, 100 paid work hours, or a combination of 100 hours.',
+          ],
+          'Rules can change between graduating classes. Confirm the current numbers with your school counselor or Florida’s Office of Student Financial Assistance before you plan around them.',
+        ],
+      },
+      {
+        heading: 'Your school district approves the hours',
+        body: [
+          'Volunteer hours must be approved by your school district (or your private school, or the Department of Education for home education students). Many districts publish a list of approved places to serve and ask you to fill in a form before or after you serve. Ask your counselor early which places count.',
+        ],
+      },
+      {
+        heading: 'Documentation',
+        body: [
+          'The place where you served or worked has to confirm the hours and dates, usually on its letterhead. Paid work for a family business that benefits you, or for relatives, doesn’t count. Collect each letter or form when you finish at a place, not in senior year.',
+        ],
+      },
+      {
+        heading: 'Spread it over high school',
+        body: [
+          '100 hours over four years is about 25 hours a year: a few weekend events each semester. Students who wait until senior year often have to find 100 hours in a few months. The volunteer hours calculator shows the pace from where you are now.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Set a 75- or 100-hour goal and see your weekly pace toward it.',
+            'Log each shift with the place and supervisor, and have the supervisor confirm it by email.',
+            'Attach a photo of each signed form or letter, so your proof is in one place.',
+            'Download a report of all your hours for your counselor.',
+          ],
+          'VolunTrack doesn’t submit hours to Bright Futures; your school reports them. It isn’t affiliated with the State of Florida.',
+        ],
+      },
+    ],
+  },
 ]
 
 export function guideBySlug(slug) {
