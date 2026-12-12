@@ -2,6 +2,8 @@ import { Contrast, Type } from 'lucide-react'
 import { useDisplayPrefs, TEXT_SIZES } from '@/hooks/useDisplayPrefs.js'
 import { tr } from '@/lib/i18n.js'
 import { cn } from '@/utils/cn.js'
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
+import { revealChange } from '@/lib/motion.js'
 
 const SIZE_LABELS = {
   default: () => tr('Default'),
@@ -36,7 +38,12 @@ function Switch({ checked, onChange, label, className }) {
 // moment they change. `compact` is the one-line version for the signed-out
 // screens, next to the language picker.
 export default function AccessibilitySettings({ compact = false, className = '' }) {
-  const { textSize, highContrast, easyFont, setTextSize, setHighContrast, setEasyFont } = useDisplayPrefs()
+  const prefs = useDisplayPrefs()
+  const { textSize, highContrast, easyFont } = prefs
+  // Changing how the app looks reveals the new look in a circle from the tap (#1396).
+  const setTextSize = (v) => revealChange(() => prefs.setTextSize(v))
+  const setHighContrast = (v) => revealChange(() => prefs.setHighContrast(v))
+  const setEasyFont = (v) => revealChange(() => prefs.setEasyFont(v))
 
   if (compact) {
     return (
@@ -77,7 +84,8 @@ export default function AccessibilitySettings({ compact = false, className = '' 
 
       <div className="mb-4">
         <div className="label" id="a11y-text-size">{tr('Text size')}</div>
-        <div role="group" aria-labelledby="a11y-text-size" className="flex flex-wrap gap-1 p-1 rounded-xl border border-earth-200 dark:border-[#243529] w-full sm:w-fit">
+        <div role="group" aria-labelledby="a11y-text-size" className="relative flex flex-wrap gap-1 p-1 rounded-xl border border-earth-200 dark:border-[#243529] w-full sm:w-fit">
+          <SlidingHighlight selector=":scope > .is-active" watch={textSize} className="rounded-lg bg-brand-600" />
           {TEXT_SIZES.map((s) => {
             const active = textSize === s
             return (
@@ -87,9 +95,9 @@ export default function AccessibilitySettings({ compact = false, className = '' 
                 aria-pressed={active}
                 onClick={() => setTextSize(s)}
                 className={cn(
-                  'flex-1 sm:flex-none min-w-0 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+                  'relative z-[1] flex-1 sm:flex-none min-w-0 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
                   'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400',
-                  active ? 'bg-brand-600 text-white' : 'text-earth-700 dark:text-earth-200 hover:bg-earth-100 dark:hover:bg-white/10',
+                  active ? 'is-active text-white' : 'text-earth-700 dark:text-earth-200 hover:bg-earth-100 dark:hover:bg-white/10',
                 )}
               >
                 {SIZE_LABELS[s]()}

@@ -13,7 +13,7 @@ export default function ProgressBar({ value, target, className }) {
       </div>
       <div className="h-3 w-full rounded-full bg-earth-100 dark:bg-[#1b2a22] overflow-hidden">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-600 transition-all duration-500"
+          className="progress-fill h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-600 transition-all duration-500"
           style={{ width: `${percent}%` }}
         />
       </div>

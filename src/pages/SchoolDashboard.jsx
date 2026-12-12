@@ -4,6 +4,7 @@ import TabLink from '@/components/TabLink.jsx'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { useQueryParam } from '@/lib/useQueryParam.js'
 import { schoolTabsFromPath, schoolPathFor } from '@/lib/dashboardTabs.js'
+import { useSlideDirection } from '@/hooks/useMotion.js'
 import { HardDrive, Trophy, ArrowLeft, Upload, CheckCircle, XCircle, Clock, FileText, Download, Eye, Search, Users, MapPin, Calendar, MessageSquare, Bell, ShieldCheck, Trash2, Receipt, KeyRound, Globe, Palette, Hash, Copy, Check, ClipboardList, GraduationCap, UserCog, History } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
@@ -70,6 +71,9 @@ import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
 const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
+// Left to right, as the tab buttons are drawn.
+const SCHOOL_TAB_ORDER = ['students', 'pdfs', 'volunteer', 'setup', 'chat']
+
 const SCHOOL_TOUR_STEPS = [
   { selector: '[data-tour="tab-students"]', title: tr('Students'), description: tr('See everyone linked to your school, and invite students by email.') },
   { selector: '[data-tour="tab-reports"]', title: tr('Reports'), description: tr('Review the PDF proof documents students upload and approve or reject each one — and export every student\'s hours for a date range.') },
@@ -133,7 +137,7 @@ function ClubPlanCard({ count, limit, canUpgrade, onUpgraded }) {
         )}
       </div>
       <div className="mt-3 h-1.5 rounded-full bg-earth-100 dark:bg-earth-800 overflow-hidden">
-        <div className={`h-full rounded-full ${full ? 'bg-amber-500' : 'bg-brand-500'}`} style={{ width: `${Math.min(100, (count / limit) * 100)}%` }} />
+        <div className={`progress-fill h-full rounded-full ${full ? 'bg-amber-500' : 'bg-brand-500'}`} style={{ width: `${Math.min(100, (count / limit) * 100)}%` }} />
       </div>
       {open && canUpgrade && (
         <form onSubmit={submit} className="mt-4 space-y-2">
@@ -182,6 +186,8 @@ export default function SchoolDashboard() {
   const location = useLocation()
   const tabsSettled = useRef(false)
   const [tab, setTab] = useState(() => schoolTabsFromPath(tabParam, subParam).tab)
+  // The tab's content slides in from the side its button is on (#1396).
+  const tabSlideRef = useSlideDirection(SCHOOL_TAB_ORDER, tab)
   const [pdfs, setPdfs] = useState([])
   const [students, setStudents] = useState([])
   const [tasks, setTasks] = useState([])
@@ -808,7 +814,7 @@ export default function SchoolDashboard() {
           steps={user?.role === 'school' ? [...SCHOOL_TOUR_STEPS.slice(0, -1), SCHOOL_ADMIN_ONLY_TOUR_STEP, SCHOOL_TOUR_STEPS[SCHOOL_TOUR_STEPS.length - 1]] : SCHOOL_TOUR_STEPS}
         />
       )}
-      <div className="max-w-4xl mx-auto space-y-4">
+      <div ref={tabSlideRef} className="max-w-4xl mx-auto space-y-4">
         {isSchoolAdmin && <AnnouncementBanner />}
         {isSchoolAdmin && user?.schoolLimited && <PendingLimitedNotice />}
         {isSchoolAdmin && <TrialEndingNotice info={schoolInfo} />}

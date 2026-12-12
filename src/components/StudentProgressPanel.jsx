@@ -162,7 +162,7 @@ export default function StudentProgressPanel({ onSetRequirement }) {
                   </div>
                   {s.target ? (
                     <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                      <div className={`h-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'}`} style={{ width: `${pct}%` }} />
+                      <div className={`progress-fill h-full ${pct >= 100 ? 'bg-emerald-500' : 'bg-brand-500'}`} style={{ width: `${pct}%` }} />
                     </div>
                   ) : null}
                   <p className="text-xs text-earth-500 mt-1">

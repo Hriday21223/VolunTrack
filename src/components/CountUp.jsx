@@ -9,18 +9,20 @@ import { countFrame, reducedMotion } from '@/lib/motion.js'
 export default function CountUp({ value, format = (n) => String(n), duration = 700, className }) {
   const target = Number(value) || 0
   const [shown, setShown] = useState(() => (reducedMotion() ? target : 0))
-  const from = useRef(reducedMotion() ? target : 0)
+  // Interruptible (#1396): a new value mid-count carries on from the number
+  // on screen instead of jumping.
+  const shownRef = useRef(shown)
   useEffect(() => {
-    if (reducedMotion() || from.current === target) { from.current = target; setShown(target); return undefined }
+    const set = (n) => { shownRef.current = n; setShown(n) }
+    if (reducedMotion() || shownRef.current === target) { set(target); return undefined }
     const start = performance.now()
-    const begin = from.current
+    const begin = shownRef.current
     let raf = requestAnimationFrame(function step(now) {
       const t = (now - start) / duration
-      setShown(countFrame(begin, target, t))
+      set(countFrame(begin, target, t))
       if (t < 1) raf = requestAnimationFrame(step)
-      else from.current = target
     })
-    return () => { cancelAnimationFrame(raf); from.current = target }
+    return () => cancelAnimationFrame(raf)
   }, [target, duration])
   return (
     <span className={className}>

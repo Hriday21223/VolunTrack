@@ -29,6 +29,8 @@ import { hapticSuccess } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
 import { proofLinkHint } from '@/lib/proofLinkHint.js'
 import { cleanProofLink } from '@proofLink'
+import HoldButton from '@/components/HoldButton.jsx'
+import { burstFrom } from '@/lib/motion.js'
 
 // Rotating appreciation notes for the student once a supervisor approves.
 // Built as opener x closer combinations (10 x 10 = 100 unique notes) rather
@@ -429,6 +431,7 @@ export default function LogHours({ editId, onCloseEdit }) {
         setSavedOffline(typeof navigator !== 'undefined' && navigator.onLine === false)
         setToast(true)
         hapticSuccess()
+        burstFrom(null) // particle feedback from the Save button (#1396)
         if (signoffRoute === 'inPerson' || signoffRoute === 'organizer') {
           // Signed already, or the organizer signs it on their My Tasks page.
         } else if (signoffRoute === 'studentLink') {
@@ -976,13 +979,12 @@ export default function LogHours({ editId, onCloseEdit }) {
               <Save className="w-4 h-4" /> {saving ? tr('Saving…') : editId ? tr('Save changes') : tr('Save hours')}
             </button>
             {editId && !editingLocked && (
-              <button
-                type="button"
+              <HoldButton
                 className="btn-ghost w-full mt-2 text-red-600"
-                onClick={() => { removeLog(editId); onCloseEdit?.() }}
+                onConfirm={() => { removeLog(editId); onCloseEdit?.() }}
               >
-                <Trash2 className="w-4 h-4" />{' '}{tr('Delete this entry')}
-              </button>
+                <Trash2 className="w-4 h-4" />{' '}{tr('Hold to delete this entry')}
+              </HoldButton>
             )}
             <Link className="btn-ghost w-full mt-2" to="/calendar">
               {tr('View all entries')}

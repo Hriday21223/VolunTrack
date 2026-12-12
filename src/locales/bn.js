@@ -4546,4 +4546,10 @@ export default {
   "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "আপনার নিজের সিস্টেমগুলোকে (শিক্ষার্থী তথ্য ব্যবস্থা, স্প্রেডশিট, ড্যাশবোর্ড) আপনার VolunTrack ডেটা পড়তে দিন, এবং আপনি অনুমতি দিলে ঘণ্টা অনুমোদন বা যোগ করতে দিন। কীকে পাসওয়ার্ডের মতো রাখুন: যার কাছে এটি আছে সে এটি যা অনুমতি দেয় তা করতে পারে।",
   "What it can do": "এটি কী করতে পারে",
   "Approve, send back and add hours": "ঘণ্টা অনুমোদন, ফেরত পাঠানো ও যোগ করা",
+  "Press and hold to confirm": "নিশ্চিত করতে চেপে ধরে রাখুন",
+  "Keep holding…": "চেপে ধরে রাখুন…",
+  "Picked entries": "বাছাই করা এন্ট্রি",
+  "{n} picked": "{n}টি বাছাই করা",
+  "Deleted “{name}”": "“{name}” মুছে ফেলা হয়েছে",
+  "Hold to delete this entry": "এই এন্ট্রি মুছতে চেপে ধরে রাখুন",
 }

@@ -347,7 +347,7 @@ export default function MobileTabBar() {
                     : 'text-earth-500 dark:text-earth-400 hover:text-earth-800 dark:hover:text-earth-200',
                 )}
               >
-                <div className="w-5 h-5 flex flex-col items-center justify-center gap-0.5">
+                <div className={cn('morph-bars w-5 h-5 flex flex-col items-center justify-center gap-0.5', moreOpen && 'is-x')}>
                   <span className="block w-4 h-0.5 rounded-full bg-current" />
                   <span className="block w-4 h-0.5 rounded-full bg-current" />
                   <span className="block w-4 h-0.5 rounded-full bg-current" />

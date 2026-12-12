@@ -18,7 +18,11 @@ export default function PasswordInput({ className = 'input', wrapperClassName = 
         aria-pressed={show}
         title={show ? tr('Hide password') : tr('Show password')}
       >
-        {show ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+        {/* Icon morph (#1396): the eye turns into the crossed-out eye. */}
+        <span className="icon-morph relative inline-grid w-4 h-4" aria-hidden="true">
+          <Eye className={`w-4 h-4 ${show ? 'is-out' : 'is-in'}`} />
+          <EyeOff className={`w-4 h-4 ${show ? 'is-in' : 'is-out'}`} />
+        </span>
       </button>
     </div>
   )
