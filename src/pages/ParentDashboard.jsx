@@ -22,6 +22,7 @@ import { tr } from '@/lib/i18n.js'
 import CalendarFeedCard from '@/components/CalendarFeedCard.jsx'
 import LeaveFamilyCode from '@/components/LeaveFamilyCode.jsx'
 import ChildAccountHelp from '@/components/ChildAccountHelp.jsx'
+import MakeChildAccount from '@/components/MakeChildAccount.jsx'
 import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryParam.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -65,8 +66,9 @@ export default function ParentDashboard() {
   const [digest, setDigest] = useState(null)
   const [digestBusy, setDigestBusy] = useState(false)
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
+  // `quiet` refreshes without the loading screen, so open cards keep their state.
+  const loadData = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) setLoading(true)
     setError(false)
     try {
       const token = localStorage.getItem('voluntrack:auth_token')
@@ -165,6 +167,7 @@ export default function ParentDashboard() {
               {tr('Ask your child for their link code — they\'ll find it in Settings → Family — then enter it to follow their hours.')}
             </p>
             <Link to="/settings" className="btn-primary inline-flex mt-4">{tr('Enter a link code')}</Link>
+            <div className="max-w-md mx-auto mt-6"><MakeChildAccount onCreated={() => loadData({ quiet: true })} /></div>
           </div>
         </Card>
       ) : (
@@ -176,6 +179,7 @@ export default function ParentDashboard() {
             </div>
           ))}
 
+          <MakeChildAccount onCreated={() => loadData({ quiet: true })} />
           <CalendarFeedCard parent />
           {digest && (
             <Card>
@@ -303,7 +307,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
   const exportPdf = async () => {
     setExporting(true)
     try {
-      await exportLogsPDF({ user: { name: child.name, email: child.email }, logs: filtered })
+      await exportLogsPDF({ user: { name: child.name, email: child.username ? '' : child.email }, logs: filtered })
     } finally { setExporting(false) }
   }
 
@@ -315,7 +319,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
         <div>
           <h3 className="font-display font-semibold">{child.name}</h3>
           <p className="text-xs text-earth-400">
-            {child.email}
+            {child.username ? tr('Username: {name}', { name: child.username }) : child.email}
             {child.grade && <> · {gradeOptionLabel(child.grade)}</>}
           </p>
         </div>

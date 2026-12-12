@@ -611,11 +611,11 @@ export default function Login() {
               <form onSubmit={onSubmit} className="space-y-5">
                 <SocialSignIn />
                 <div className="animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-                  <label className="label text-slate-300" htmlFor="email">Email</label>
+                  <label className="label text-slate-300" htmlFor="email">{tr('Email or username')}</label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
-                      id="email" type="email" required autoComplete="email"
+                      id="email" type="text" inputMode="email" autoCapitalize="none" spellCheck={false} required autoComplete="username"
                       className="input pl-9 bg-slate-900/80 text-white border-white/10"
                       placeholder={tr('you@school.edu')}
                       value={email} onChange={(e) => setEmail(e.target.value)}

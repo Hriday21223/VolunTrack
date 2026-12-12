@@ -24,6 +24,7 @@ import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAcco
          sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog } from '../email.js'
 import { hasPasskeys } from '../passkeys.js'
 import { checkSignupAge, turns13On } from '../ageRules.js'
+import { loginEmailFrom, isChildEmail, usernameOf } from '../childAccounts.js'
 import { APP_LANGUAGES, requestAppLang, requestLang } from '../emailStrings.js'
 import { useSocialTicket, linkSocialLogin, randomPassword } from './authSocial.js'
 import { upcomingEventsFor, notifyEventsCancelledByDeletion } from './school.js'
@@ -141,6 +142,8 @@ export function publicUser(row) {
     role: row.role,
     name: row.name,
     email: row.email,
+    // A parent-made child account signs in with this instead (#1372).
+    username: usernameOf(row.email),
     // Their own short ID to quote to the help desk (#1158).
     accountCode: row.account_code || null,
     schoolId: row.school_id,
@@ -229,6 +232,7 @@ function readSignup(body) {
 
   if (!name) return { error: 'Name is required and must be valid.' }
   if (!email) return { error: 'Enter a valid email address.' }
+  if (isChildEmail(email)) return { error: 'Enter a valid email address.' }
   if (!password) return { error: 'Password must be at least 8 characters.' }
   if (isWeakPassword(password)) return { error: WEAK_PASSWORD_MESSAGE }
 
@@ -403,7 +407,7 @@ async function secondFactorChallenge(row) {
 // password), but it still stops a stolen or guessed password on its own.
 // Same limits as the other emailed codes: 10 minutes, 5 tries, one a minute.
 function emailOtpAllowed(row) {
-  return !mfaRequiredForRole(row.role) && row.auth_provider !== 'sso' && Boolean(row.password_hash)
+  return !isChildEmail(row.email) && !mfaRequiredForRole(row.role) && row.auth_provider !== 'sso' && Boolean(row.password_hash)
 }
 
 // Stores a fresh code for `purpose` and emails it. → null when sent, else
@@ -822,11 +826,12 @@ router.post('/reauth/pin', authLimiter, requireDb, requireAuth(), async (req, re
 })
 
 router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (req, res) => {
-  const email = validateEmail(req.body.email || '')
+  // A username (no @) signs in a parent-made child account (#1372).
+  const email = validateEmail(loginEmailFrom(req.body.email))
   const password = validatePassword(req.body.password || '')
 
   if (!email) {
-    return res.status(400).json({ error: 'Enter a valid email address.' })
+    return res.status(400).json({ error: 'Enter your email or username.' })
   }
   if (!password) {
     return res.status(400).json({ error: 'Password is required.' })
@@ -1025,7 +1030,7 @@ router.patch('/profile', requireDb, requireAuth(), async (req, res) => {
 // POST /api/auth/email-change/start { newEmail, password }
 router.post('/email-change/start', authLimiter, requireDb, requireAuth(), async (req, res) => {
   const newEmail = validateEmail(req.body.newEmail || '')
-  if (!newEmail) return res.status(400).json({ error: 'Enter a valid email address.' })
+  if (!newEmail || isChildEmail(newEmail)) return res.status(400).json({ error: 'Enter a valid email address.' })
   // Same shape as DELETE /account: read the password once, refuse it missing,
   // then verify it — so no request value can skip the check.
   const password = typeof req.body?.password === 'string' ? req.body.password : ''
@@ -1239,7 +1244,7 @@ async function secondFactorGate(row) {
 // Set sync PIN using email + password (no JWT required — for users whose
 // browser session doesn't have a token due to localStorage-only login).
 router.post('/sync-pin-auth', authLimiter, requireDb, async (req, res) => {
-  const email = validateEmail(req.body.email || '')
+  const email = validateEmail(loginEmailFrom(req.body.email))
   const password = req.body.password
   const syncPin = validateSyncPin(req.body.syncPin || '')
 

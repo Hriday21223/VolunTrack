@@ -963,7 +963,7 @@ export default function Settings() {
               </div>
               <div>
                 <p className="font-medium">{user?.name || 'User'}</p>
-                <p className="text-xs text-earth-400">{user?.email}</p>
+                <p className="text-xs text-earth-400">{user?.username ? tr('Username: {name}', { name: user.username }) : user?.email}</p>
               </div>
               <span className="ml-auto text-xs px-2.5 py-1 rounded-full bg-brand-500/10 text-brand-500 dark:text-brand-400 font-medium">
                 {roleLabel(user?.role)}
@@ -974,7 +974,9 @@ export default function Settings() {
             <Card>
               <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><Mail className="w-4 h-4 text-brand-600" /> {tr('Email address')}</h3>
               <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-                {tr('You sign in and get emails at')} <span className="font-semibold">{user?.email}</span>
+                {user?.username
+                  ? tr('You sign in with the username {name} and have no email yet. Add one so you can get codes and reset your password yourself.', { name: user.username })
+                  : <>{tr('You sign in and get emails at')} <span className="font-semibold">{user?.email}</span></>}
               </p>
               {emailDone && (
                 <div className="mb-3 text-sm text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 dark:text-emerald-300 px-3 py-2 rounded-lg flex items-center gap-2">
@@ -1157,7 +1159,7 @@ export default function Settings() {
           {/* Two-step sign-in by emailed code (#470): students, volunteers and
               parents only. School, staff, org and admin accounts must use the
               authenticator or a passkey above, so they never see this. */}
-          {hasServerAccount && !isSsoAccount && !['admin', 'school', 'school_staff', 'org'].includes(user?.role) && (
+          {hasServerAccount && !isSsoAccount && !user?.username && !['admin', 'school', 'school_staff', 'org'].includes(user?.role) && (
             <Card>
               <h3 className="font-display font-semibold mb-1 flex items-center gap-2"><Mail className="w-4 h-4 text-brand-600" /> {tr('Two-step sign-in by email')}</h3>
               <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
@@ -1764,7 +1766,7 @@ export default function Settings() {
               {tr('Your logged hours are stored on this device. If you\'ve created an account, some features above (Family sharing, school linking, cross-device sync, two-factor authentication) also store data on our server. Sign out below to clear your session.')}
             </p>
             <div className="text-xs text-earth-500 dark:text-earth-400 mt-3 space-y-1">
-              <div>{tr('Signed in as')}{' '}<span className="font-medium text-earth-800 dark:text-earth-100">{user?.email}</span></div>
+              <div>{tr('Signed in as')}{' '}<span className="font-medium text-earth-800 dark:text-earth-100">{user?.username || user?.email}</span></div>
               <div>{tr('Role:')}{' '}<span className="font-medium text-earth-800 dark:text-earth-100">{roleLabel(user?.role)}</span></div>
             </div>
           </Card>

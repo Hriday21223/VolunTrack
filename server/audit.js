@@ -111,6 +111,8 @@ export const AUDIT = {
   // A linked parent set a new password for their child or removed the
   // child's unlock PIN, after their own two-step check (#1370).
   PARENT_ACCOUNT_HELP: 'parent.account_help',
+  // A parent made an account for a child with no email (#1372).
+  PARENT_CHILD_CREATED: 'parent.child_created',
 }
 
 // Correlates events by the same person after their account is deleted (the
