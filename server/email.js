@@ -574,6 +574,50 @@ ${emailFooterHtml(lang)}`,
   })
 }
 
+// Lifecycle emails (#1404, server/lifecycleEmails.js).
+const emailButton = (href, label) => `<p><a href="${href}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">${escapeHtml(label)}</a></p>`
+
+// One reminder a day after someone asked for a sign-up code and never used it.
+export async function sendUnfinishedSignupEmail({ to, kind, language }) {
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
+  const link = kind === 'club' ? `${appLink()}/school/register` : `${appLink()}/register`
+  return sendEmail({
+    to,
+    priority: 'low',
+    subject: t('Finish creating your VolunTrack account'),
+    html: `<p>${t('Hi there,')}</p>
+<p>${kind === 'club' ? t('You started setting up a free VolunTrack club but didn’t finish.') : t('You started signing up for VolunTrack but didn’t finish.')}</p>
+<p>${t('It takes about a minute: open the link, fill in the form again, and enter the new code we email you.')}</p>
+${emailButton(link, t('Finish signing up'))}
+<p>${t('If you didn’t start this, ignore this email. We won’t email you about it again.')}</p>
+${emailFooterHtml(lang)}`,
+  })
+}
+
+// A few days after a school or club starts, if no student has joined yet.
+export async function sendGettingStartedEmail({ to, name, language, schoolPin, club }) {
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
+  const join = `${appLink()}/join/${encodeURIComponent(schoolPin)}`
+  return sendEmail({
+    to,
+    priority: 'low',
+    subject: t('Get your first students on VolunTrack'),
+    html: `<p>${t('Hi {name},', { name: escapeHtml(String(name || '').split(' ')[0] || '') })}</p>
+<p>${club ? t('Your free club is ready, but no students have joined yet.') : t('Your school account is ready, but no students have joined yet.')}</p>
+<p>${t('Here are three quick ways to get them started:')}</p>
+<ol>
+<li>${t('Share your join link: {link}', { link: `<a href="${join}">${escapeHtml(join)}</a>` })}</li>
+<li>${t('Or tell students to type your school code when they sign up: {code}', { code: `<strong>${escapeHtml(schoolPin)}</strong>` })}</li>
+<li>${t('Print the flyer with a QR code from your starter kit and put it up in class.')}</li>
+</ol>
+${emailButton(`${appLink()}/school/dashboard/students/add`, t('Open your starter kit'))}
+<p>${t('Questions? Just reply to this email.')}</p>
+${emailFooterHtml(lang)}`,
+  })
+}
+
 // Free-trial emails (#894) to a school's or organization's main account.
 function appLink() {
   return (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')

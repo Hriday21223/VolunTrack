@@ -4,6 +4,7 @@ import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { sendEmail } from '../email.js'
 import { weeklySummary, weeklySummaryEmail } from '../weeklySummary.js'
 import { runInactiveAccounts } from '../inactiveAccounts.js'
+import { runLifecycleEmails } from '../lifecycleEmails.js'
 
 const router = express.Router()
 const requireDb = (req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Database not configured.' }))
@@ -53,6 +54,19 @@ router.post('/internal/inactive-accounts', cronLimiter(), requireCronKey, requir
   } catch (error) {
     console.error('inactive accounts run failed:', error.message)
     return res.status(500).json({ error: 'Could not run the inactive accounts check.' })
+  }
+})
+
+// POST /api/admin/summary/internal/lifecycle-emails { dryRun? } (x-cron-key),
+// daily from .github/workflows/lifecycle-emails.yml (#1404): the unfinished
+// sign-up reminder and the getting-started email for schools with no
+// students. Answers counts only (the Actions log is public).
+router.post('/internal/lifecycle-emails', cronLimiter(), requireCronKey, requireDb, async (req, res) => {
+  try {
+    return res.json({ ok: true, ...(await runLifecycleEmails({ dryRun: req.body?.dryRun === true })) })
+  } catch (error) {
+    console.error('lifecycle emails run failed:', error.message)
+    return res.status(500).json({ error: 'Could not run the lifecycle emails.' })
   }
 })
 
