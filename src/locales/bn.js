@@ -4561,4 +4561,9 @@ export default {
   "This device": "এই ডিভাইস",
   "Last sign-in {date}": "শেষ সাইন-ইন {date}",
   "Use “Sign out of all other devices” for this one.": "এটির জন্য “অন্য সব ডিভাইস থেকে সাইন আউট করুন” ব্যবহার করুন।",
+  "Quick search": "দ্রুত খোঁজ",
+  "Go to a page or setting…": "কোনো পেজ বা সেটিংয়ে যান…",
+  "In {page}": "{page}-এ",
+  "Nothing matches “{q}”.": "“{q}”-এর সাথে কিছু মেলেনি।",
+  "Press {keys} anywhere to open this.": "এটি খুলতে যেকোনো জায়গায় {keys} চাপুন।",
 }

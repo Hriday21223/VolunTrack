@@ -4561,4 +4561,9 @@ export default {
   "This device": "Este dispositivo",
   "Last sign-in {date}": "Último acesso: {date}",
   "Use “Sign out of all other devices” for this one.": "Para este, use “Sair de todos os outros dispositivos”.",
+  "Quick search": "Busca rápida",
+  "Go to a page or setting…": "Ir para uma página ou configuração…",
+  "In {page}": "Em {page}",
+  "Nothing matches “{q}”.": "Nada corresponde a “{q}”.",
+  "Press {keys} anywhere to open this.": "Pressione {keys} em qualquer lugar para abrir isto.",
 }

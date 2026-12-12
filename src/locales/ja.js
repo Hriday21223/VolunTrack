@@ -4561,4 +4561,9 @@ export default {
   "This device": "このデバイス",
   "Last sign-in {date}": "最終サインイン {date}",
   "Use “Sign out of all other devices” for this one.": "このデバイスには「ほかのすべての端末からサインアウト」を使ってください。",
+  "Quick search": "クイック検索",
+  "Go to a page or setting…": "ページや設定に移動…",
+  "In {page}": "{page}内",
+  "Nothing matches “{q}”.": "「{q}」に一致するものはありません。",
+  "Press {keys} anywhere to open this.": "どこでも {keys} を押すと開きます。",
 }

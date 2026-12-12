@@ -4561,4 +4561,9 @@ export default {
   "This device": "Это устройство",
   "Last sign-in {date}": "Последний вход: {date}",
   "Use “Sign out of all other devices” for this one.": "Для этого устройства используйте «Выйти на всех остальных устройствах».",
+  "Quick search": "Быстрый поиск",
+  "Go to a page or setting…": "Перейти к странице или настройке…",
+  "In {page}": "В разделе «{page}»",
+  "Nothing matches “{q}”.": "Ничего не найдено по запросу «{q}».",
+  "Press {keys} anywhere to open this.": "Нажмите {keys} где угодно, чтобы открыть это.",
 }
