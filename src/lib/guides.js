@@ -369,6 +369,126 @@ export const GUIDES = [
       },
     ],
   },
+  {
+    slug: 'free-volunteer-hour-trackers-compared',
+    title: 'Free Volunteer Hour Trackers for Students, Compared',
+    short: 'Volunteer hour trackers compared',
+    description: 'A fair side-by-side of volunteer hour trackers students and schools use (VolunTrack, ImpactBadge, Track it Forward, POINT, x2VOL and MobileServe): who pays, how hours get verified, and which fits a student, a club or a whole school.',
+    updated: '2026-12-12',
+    intro: 'Search for a free volunteer hour tracker and you’ll find several apps that sound alike. They differ most in who pays (the student, the club or the school), how a supervisor confirms the hours, and whether you can start on your own. This guide compares six of them using what each company says on its own website. Prices change, so check the vendor’s page before you decide; the figures below are as of December 2026.',
+    sections: [
+      {
+        heading: 'What to look for',
+        body: [
+          [
+            'Who pays: free for the student, free for a small club, or a school or district subscription.',
+            'Whether a student can start alone, or needs their school or organization to sign up first.',
+            'How hours are verified: a supervisor’s signature or email, a photo, GPS, a QR code at the event, or an adviser’s approval.',
+            'What you get out: a report, a certificate or a transcript your school or a college will accept.',
+            'Privacy for minors: parent approval for younger students, and what the app does with student data.',
+            'Where it runs: on the web, iPhone and Android.',
+          ],
+        ],
+      },
+      {
+        heading: 'VolunTrack',
+        body: [
+          [
+            'Who it’s for: students, parents, adult volunteers, clubs, schools and districts.',
+            'Cost for students: free. Parents and volunteers are free too.',
+            'Cost for schools: one adviser and up to 50 students is free as a club, with every school feature; a whole school or district is priced by quote.',
+            'Verification: the supervisor confirms by a one-time email link (no account needed), organizers check people in with a QR code, and advisers approve hours in one list.',
+            'Extras: a signed transcript anyone can check, a scanner for paper logs, 11 languages, and parent approval for students under 13.',
+            'Platforms: a web app you can install on any phone or computer; App Store and Google Play apps are planned.',
+          ],
+        ],
+      },
+      {
+        heading: 'ImpactBadge',
+        body: [
+          [
+            'Who it’s for: K-12 students, with a separate option for schools and districts.',
+            'Cost for students: listed as free for students (its app listings name ages 11 to 18).',
+            'Cost for schools: by request; no public price.',
+            'Verification: check-in at the place you volunteer (such as GPS, a PIN or a QR code) and review by school staff.',
+            'Platforms: iPhone, Android and web, with Clever sign-in for schools.',
+          ],
+        ],
+      },
+      {
+        heading: 'Track it Forward',
+        body: [
+          [
+            'Who it’s for: nonprofits, clubs and schools that manage volunteers.',
+            'Cost for students: students join through their school or organization’s account. Its free plan is for grassroots groups with fewer than 25 volunteers.',
+            'Cost for schools: priced per 100 users; its school page lists plans starting at $13.25 a month billed yearly, with custom plans for districts.',
+            'Verification: photos, GPS, signatures or emails; hour approval is on its higher plans.',
+            'Platforms: web and a mobile app.',
+          ],
+        ],
+      },
+      {
+        heading: 'POINT',
+        body: [
+          [
+            'Who it’s for: schools organizing volunteers, including parent volunteers.',
+            'Cost for students: student service-hour tracking is a paid add-on bought by the school, not a free student plan.',
+            'Cost for schools: its free Core plan covers school volunteering; student volunteering is $2 per student per year for a whole school, or $250 a year for a group under 100 students. QR and kiosk check-in are on its Pro plan.',
+            'Verification: built-in tools to track and verify hours.',
+            'Platforms: web and mobile.',
+          ],
+        ],
+      },
+      {
+        heading: 'x2VOL',
+        body: [
+          [
+            'Who it’s for: schools and districts; one of the longest-running school service-hour platforms.',
+            'Cost for students: usually provided by the school. It also offers a low-cost individual version, x2VOL+.',
+            'Cost for schools: school and district subscriptions; pricing by quote.',
+            'Verification: hours are approved by the school, and it offers an official service transcript.',
+            'Platforms: web, iPhone and Android.',
+          ],
+        ],
+      },
+      {
+        heading: 'MobileServe',
+        body: [
+          [
+            'Who it’s for: schools, districts and nonprofits.',
+            'Cost for students: provided through their school; no free student plan is listed.',
+            'Cost for schools: K-12 plans start at 350 users, at $2.50 per user for one year plus a $250 one-time setup fee (lower per-user prices for two- or three-year plans).',
+            'Verification: signatures, photos, email or geotagging, with coordinator approval.',
+            'Platforms: iPhone, Android and web.',
+          ],
+        ],
+      },
+      {
+        heading: 'Which one fits you',
+        body: [
+          [
+            'Your school already uses one: use that one, since your adviser will approve hours there. Ask whether you can download your record when you graduate.',
+            'You’re a student on your own: pick a tracker that is free for students and lets you start without your school, then share or export your hours when your school asks.',
+            'You run a club or NHS chapter: look for a free plan that covers your whole group, supervisor verification that doesn’t need an account, and an approval list for the adviser.',
+            'You’re choosing for a whole school or district: compare per-student prices, setup fees, sign-in with your school accounts, and how student data is protected.',
+          ],
+          'Whatever you choose, the habit matters more than the app: log each session the same day and get it confirmed while your supervisor remembers you.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Free for students, parents and volunteers, with no school sign-up needed to start.',
+            'A free club for one adviser and up to 50 students, with every school feature.',
+            'Supervisors confirm hours from an email link, no account needed.',
+            'A signed transcript and PDF reports when your school or a college asks.',
+          ],
+          'Spotted something out of date about any app here? Tell us on the Contact page and we’ll fix it.',
+        ],
+      },
+    ],
+  },
 ]
 
 export function guideBySlug(slug) {
