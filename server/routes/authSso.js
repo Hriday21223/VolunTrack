@@ -11,6 +11,7 @@ import { encryptSecret, decryptSecret, hasEncryptionKey } from '../secrets.js'
 import { publicUser, USER_WITH_SCHOOL_SELECT } from './auth.js'
 import { joinWithSeat } from '../plans.js'
 import { noteSignIn } from '../signInAlerts.js'
+import { trustedSsoEmail } from '../ssoEmail.js'
 
 const router = express.Router()
 
@@ -288,7 +289,7 @@ router.get('/callback', ssoLimiter, requireDb, async (req, res) => {
     if (!claims) return failRedirect(res, 'The identity provider did not return an ID token.')
 
     const subject = String(claims.sub || '')
-    const email = String(claims.email || '').trim().toLowerCase()
+    const email = trustedSsoEmail(connection, claims)
     if (!subject || !email) {
       return failRedirect(res, 'The identity provider did not return an email address.')
     }

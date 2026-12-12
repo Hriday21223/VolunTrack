@@ -8,13 +8,14 @@ import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { escapeHtml } from '../html.js'
+import { requestApiBase } from '../email.js'
 
 const router = express.Router()
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const MAX_EVENTS = 10
 
 const site = () => ((process.env.FRONTEND_URL || '').split(',').map((x) => x.trim()).find(Boolean) || 'https://volunteer-track-two.vercel.app').replace(/\/$/, '')
-const apiBase = (req) => (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')
+const apiBase = (req) => requestApiBase(req)
 
 // Upcoming, open events for an organization: its own, those posted by its
 // schools' advisers, and those posted by its partners' contacts.

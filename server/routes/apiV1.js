@@ -18,6 +18,7 @@ import {
   impact, schoolTotals, schoolsFor, listEvents, ownsEvent, eventSignups, SAMPLE,
   listRemovals, syncedAt, REMOVALS_DAYS,
 } from '../apiV1Data.js'
+import { dropPrototypeKeys } from '../inputSafety.js'
 
 const router = express.Router()
 
@@ -28,15 +29,13 @@ router.use((req, res, next) => {
 })
 // The spec needs no key, so tools can read it (#622 part 4).
 router.get('/openapi.json', (_req, res) => { res.set('Cache-Control', 'public, max-age=3600'); res.json(openApiSpec(emailApiBase())) })
-router.use(express.json({ limit: '256kb' }))
-// Per address, before the key check, so guessing keys is slow. Calls through
-// the website carry the caller's real address (#1388, server/siteProxy.js);
-// otherwise Vercel puts the caller's own address first in X-Forwarded-For.
-const callerAddress = (req) => {
-  if (req.viaSite) return req.ip
-  const first = String(req.get('x-forwarded-for') || '').split(',')[0].trim()
-  return /^[0-9a-f.:]{3,45}$/i.test(first) ? first : req.ip
-}
+router.use(express.json({ limit: '256kb', reviver: dropPrototypeKeys }))
+// Per address, before the key check, so guessing keys is slow. Always req.ip
+// (#1398): calls through the website carry the caller's real address there
+// (#1388, server/siteProxy.js), and on a direct call the first entry of
+// X-Forwarded-For is whatever the caller typed, so it can't pick a new
+// address for every try.
+const callerAddress = (req) => req.ip
 router.use(rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 1200,

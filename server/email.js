@@ -6,6 +6,7 @@ import { takeEmailBudget, emailBudgetLimits } from './emailBudget.js'
 import { csvCell } from '../src/lib/csv.js'
 import { recordEmail } from './emailLog.js'
 import { isChildEmail } from './childAccounts.js'
+import { asciiAddress } from './inputSafety.js'
 
 // Two ways out, picked at send time by which env vars are set.
 //
@@ -337,6 +338,14 @@ export function withTextDirection(html) {
 export async function sendEmail(message) {
   // A parent-made child account has no inbox (#1372): never send there.
   if (isChildEmail(message?.to)) return { sent: false, skipped: true }
+  // Never to an address with non-ASCII letters (#1398). Lower-casing turns
+  // some of them into plain ones (the Kelvin sign K into k), so a look-up by
+  // the lower-cased address can find someone else's account while the email
+  // goes to the look-alike address the caller typed. Accounts use plain ones.
+  if (!asciiAddress(message?.to)) {
+    console.warn(`Not sent to a non-ASCII address: ${forLog(message?.subject)}`)
+    return { sent: false, skipped: true, error: 'Address has non-ASCII characters' }
+  }
   const result = await deliverEmail(message)
   recordEmail(message?.to, message?.subject, result)
   return result
@@ -680,6 +689,15 @@ export async function sendHoursSignedEmail({ to, ...rest }) {
 export function emailApiBase() {
   const first = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).find(Boolean)
   return (first || 'https://volunteer-track-two.vercel.app').replace(/\/$/, '')
+}
+
+// The backend's own address for links it hands out (#1398). Never the
+// request's Host header in production: a cached page or an email built from
+// a forged Host would point people at someone else's site.
+export function requestApiBase(req) {
+  if (process.env.PUBLIC_API_URL) return process.env.PUBLIC_API_URL.replace(/\/$/, '')
+  if (process.env.NODE_ENV === 'production') return backendUrl()
+  return `${req.protocol}://${req.get('host')}`
 }
 
 export function backendUrl() {

@@ -7,12 +7,13 @@ import { requireAuth } from '../auth.js'
 import { query } from '../db.js'
 import { appleWalletConfigured, googleWalletConfigured, googleSaveUrl, applePass, appleLinkToken, userFromLinkToken, appleAuthOk, appleBadgePass, googleBadgeSaveUrl } from '../wallet.js'
 import { loadBadge } from '../badge.js'
+import { requestApiBase } from '../email.js'
 
 const router = express.Router()
 const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
 const ROLES = ['student', 'volunteer']
-const apiBase = (req) => (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')
+const apiBase = (req) => requestApiBase(req)
 
 // GET /api/wallet/status — which wallets are switched on.
 router.get('/status', limiter, requireAuth(...ROLES), (_req, res) => {

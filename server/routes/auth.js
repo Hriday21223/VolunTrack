@@ -31,6 +31,7 @@ import { upcomingEventsFor, notifyEventsCancelledByDeletion } from './school.js'
 
 import { legalVersionFor } from '../legal.js'
 const router = express.Router()
+import { asciiAddress } from '../inputSafety.js'
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
 const TOTP_MAX_ATTEMPTS = 8
@@ -59,7 +60,9 @@ const authLimiter = [
 // Input validation helpers
 function validateEmail(email) {
   const trimmed = email.trim().toLowerCase()
-  if (!validator.isEmail(trimmed)) {
+  // Plain letters only (#1398), see server/inputSafety.js.
+  // Checked before lower-casing, which turns some look-alikes into plain letters.
+  if (!asciiAddress(email.trim()) || !validator.isEmail(trimmed)) {
     return null
   }
   // Additional length check to prevent excessively long emails
@@ -1436,8 +1439,10 @@ router.post('/totp/verify-setup', authLimiter, requireDb, requireAuthOrEnrollmen
       return res.status(401).json({ error: 'Invalid code. Try again.' })
     }
 
-    // Enrolment satisfied, so the deadline no longer applies.
-    await query('UPDATE users SET totp_enabled = true, mfa_required_at = NULL WHERE id = $1', [req.auth.sub])
+    // Enrolment satisfied, so the deadline no longer applies. The code just
+    // used counts as spent (#1398), so it can't also sign in.
+    await query('UPDATE users SET totp_enabled = true, mfa_required_at = NULL, totp_last_step = $2 WHERE id = $1',
+      [req.auth.sub, Math.floor(Date.now() / 30000) + delta])
     // Reflect the write: `row` predates the UPDATE, so spreading it alone
     // would hand the client a deadline that no longer exists and leave the
     // UI nagging about enrolment the user has just completed.
@@ -1517,6 +1522,8 @@ router.post('/totp/challenge', authLimiter, requireDb, async (req, res) => {
 
     // A code stays valid for its whole 30 seconds, so without this anyone who
     // saw it typed could sign in with it again straight away.
+    // The step is claimed in the same UPDATE that checks it (#1398), so two
+    // requests sent at once with the same code can't both get in.
     const step = Math.floor(Date.now() / 30000) + delta
     if (row.totp_last_step != null && step <= Number(row.totp_last_step)) {
       return res.status(401).json({ error: 'That code was already used. Wait for the next one.' })
@@ -1524,10 +1531,15 @@ router.post('/totp/challenge', authLimiter, requireDb, async (req, res) => {
 
     // Success clears the counter, so a user who fumbles a code then gets it
     // right isn't left one mistake away from a lockout.
-    await query(
-      'UPDATE users SET totp_failed_attempts = 0, totp_locked_until = NULL, totp_last_step = $2 WHERE id = $1',
+    const claimed = await query(
+      `UPDATE users SET totp_failed_attempts = 0, totp_locked_until = NULL, totp_last_step = $2
+        WHERE id = $1 AND (totp_last_step IS NULL OR totp_last_step < $2)
+        RETURNING id`,
       [row.id, step],
-    ).catch((e) => console.error('totp counter reset failed:', e.message))
+    )
+    if (claimed.rowCount === 0) {
+      return res.status(401).json({ error: 'That code was already used. Wait for the next one.' })
+    }
 
     if (payload.forAction === 'parent-help') return res.json({ stepUpToken: signParentHelpToken(row.id) })
     const user = publicUser(row)
