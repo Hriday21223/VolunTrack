@@ -686,9 +686,9 @@ export function backendUrl() {
   return (process.env.PUBLIC_BACKEND_URL || 'https://voluntrack-backend-frrh.onrender.com').replace(/\/$/, '')
 }
 
-// Asks a parent or guardian to approve an under-13 sign-up. The link goes to
-// the backend, which renders its own confirm page (see
-// server/routes/parentConsent.js) — nothing is approved by opening it.
+// Asks a parent or guardian to approve an under-13 sign-up. The link opens
+// /parent-approval in the app (ParentApproval.jsx), which asks first —
+// nothing is approved by opening it.
 // Sent when an under-13 sign-up is approved (#1097): the parent now has a
 // parent account linked to their child. A new account gets a one-time link
 // to choose a password (#1099); an existing parent account is just told it
@@ -713,7 +713,8 @@ export async function sendParentAccountEmail({ to, childName, setupToken = null,
 }
 
 export async function sendParentConsentEmail({ to, childName, childEmail, token }) {
-  const link = `${emailApiBase()}/api/auth/parent-consent/${token}`
+  // The app's own page (#1376), so the parent sees our site, never the backend.
+  const link = `${emailApiBase()}/parent-approval?token=${encodeURIComponent(token)}`
   const privacy = `${process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app'}/privacy`
   return sendEmail({
     priority: 'high',

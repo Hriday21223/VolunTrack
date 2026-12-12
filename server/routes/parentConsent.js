@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit'
 import { query, hasDatabase } from '../db.js'
 import { escapeHtml } from '../html.js'
 import { createHash } from 'crypto'
-import { sendWelcomeEmail, sendParentAccountEmail } from '../email.js'
+import { sendWelcomeEmail, sendParentAccountEmail, emailApiBase } from '../email.js'
 import { hashPassword } from '../auth.js'
 import { uid, generateToken } from '../ids.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
@@ -13,8 +13,8 @@ import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
 // that link is the credential (the parent has no account). Two-step on
 // purpose, like the digest unsubscribe in parent.js: the GET only renders the
 // choice, so an email-security scanner or link prefetch can never approve a
-// child's account — the POST does the state change. Renders its own pages;
-// there is no frontend route for this.
+// child's account — the POST does the state change. The page itself is the
+// app's /parent-approval (#1376).
 
 const router = express.Router()
 
@@ -26,7 +26,6 @@ const limiter = rateLimit({
 })
 
 const STYLE = 'font-family:system-ui,-apple-system,sans-serif;max-width:34rem;margin:4rem auto;padding:0 1rem;line-height:1.5'
-const BUTTON = 'font-size:1rem;padding:0.6rem 1.1rem;margin:0 0.5rem 0.5rem 0;cursor:pointer'
 
 function page(bodyHtml) {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VolunTrack</title><body style="${STYLE}">${bodyHtml}</body></html>`
@@ -40,39 +39,42 @@ function validToken(token) {
   return /^[a-f0-9]{64}$/.test(token)
 }
 
-function requireDb(_req, res, next) {
-  if (!hasDatabase()) return res.status(503).type('html').send(message('This service is temporarily unavailable.'))
+function requireDb(req, res, next) {
+  if (!hasDatabase()) return reply(req, res, 503, { error: 'This service is temporarily unavailable.' })
   return next()
 }
 
-router.get('/:token', limiter, requireDb, async (req, res) => {
+// The app page posts JSON and gets JSON; an old plain form post still gets a page.
+function reply(req, res, status, body) {
+  if (req.is('application/json')) return res.status(status).json(body)
+  return res.status(status).type('html').send(message(body.error || body.message))
+}
+
+// The page is the app's /parent-approval?token= (ParentApproval.jsx, #1376),
+// so a parent sees our own site and look. It reads this, and the buttons post
+// to /approve and /decline below with JSON.
+router.get('/info/:token', limiter, requireDb, async (req, res) => {
   const token = String(req.params.token || '')
-  if (!validToken(token)) return res.status(400).type('html').send(message('This link is not valid.'))
+  if (!validToken(token)) return res.status(400).json({ error: 'This link is not valid.', invalid: true })
   try {
     const { rows } = await query(
       'SELECT name, email, parental_consent_status FROM users WHERE parent_consent_token = $1',
       [token],
     )
-    const child = rows[0]
-    if (!child) {
-      return res.status(404).type('html').send(message('This link is invalid or has expired. If the request was declined or left unanswered for 14 days, the account was deleted.'))
-    }
-    if (child.parental_consent_status === 'approved') {
-      return res.status(200).type('html').send(message(`You have already approved ${child.name}'s VolunTrack account.`))
-    }
-    const action = `/api/auth/parent-consent/${escapeHtml(token)}`
-    return res.status(200).type('html').send(page(
-      `<h1 style="font-size:1.3rem">Approve a VolunTrack account?</h1>
-<p><strong>${escapeHtml(child.name)}</strong> (${escapeHtml(child.email)}) signed up for VolunTrack and told us they are under 13. They named you as their parent or guardian.</p>
-<p>If you approve, your child can sign in and log volunteer hours. VolunTrack stores the name, email, grade and hours they enter, and shares those hours with their school if they link one. No ads, and nothing is sold.</p>
-<p>If you decline, the account and everything in it is deleted now.</p>
-<form method="post" action="${action}/approve" style="display:inline"><button type="submit" style="${BUTTON}">Approve</button></form>
-<form method="post" action="${action}/decline" style="display:inline"><button type="submit" style="${BUTTON}">Decline and delete</button></form>`,
-    ))
+    if (!rows[0]) return res.status(404).json({ error: 'This link is invalid or has expired.', gone: true })
+    res.set('Cache-Control', 'no-store')
+    return res.json({ name: rows[0].name, email: rows[0].email, status: rows[0].parental_consent_status === 'approved' ? 'approved' : 'pending' })
   } catch (error) {
-    console.error('parent consent (GET) failed:', error)
-    return res.status(500).type('html').send(message('Something went wrong. Please try again later.'))
+    console.error('parent consent (info) failed:', error)
+    return res.status(500).json({ error: 'Something went wrong. Please try again later.' })
   }
+})
+
+// Links in emails sent before #1376 pointed here: send them to the app page.
+router.get('/:token', limiter, (req, res) => {
+  const token = String(req.params.token || '')
+  if (!validToken(token)) return res.status(400).type('html').send(message('This link is not valid.'))
+  return res.redirect(302, `${emailApiBase()}/parent-approval?token=${token}`)
 })
 
 // On approval the parent gets a parent account linked to the child (#1097).
@@ -147,7 +149,7 @@ router.post('/setup/:token', limiter, requireDb, async (req, res) => {
 // Idempotent: a second click on Approve still matches the row.
 router.post('/:token/approve', limiter, requireDb, async (req, res) => {
   const token = String(req.params.token || '')
-  if (!validToken(token)) return res.status(400).type('html').send(message('This link is not valid.'))
+  if (!validToken(token)) return reply(req, res, 400, { error: 'This link is not valid.' })
   try {
     const { rows } = await query(
       `WITH prev AS (
@@ -161,17 +163,17 @@ router.post('/:token/approve', limiter, requireDb, async (req, res) => {
       [token],
     )
     const child = rows[0]
-    if (!child) return res.status(404).type('html').send(message('This link is invalid or has expired.'))
+    if (!child) return reply(req, res, 404, { error: 'This link is invalid or has expired.', gone: true })
     // The welcome email was held back at sign-up; it goes out once, on the
     // approval that actually unlocked the account.
     if (child.was === 'pending') {
       sendWelcomeEmail({ to: child.email, name: child.name, role: 'student', language: child.language }).catch((e) => console.error('welcome email failed:', e.message))
       try { await linkParentAccount(child) } catch (e) { console.error('parent account link failed:', e.message) }
     }
-    return res.status(200).type('html').send(message(`Thank you. ${child.name} can now sign in to VolunTrack. We've emailed you a link to your parent account, which is linked to theirs.`))
+    return reply(req, res, 200, { ok: true, name: child.name, message: `Thank you. ${child.name} can now sign in to VolunTrack. We've emailed you a link to your parent account, which is linked to theirs.` })
   } catch (error) {
     console.error('parent consent (approve) failed:', error)
-    return res.status(500).type('html').send(message('Something went wrong. Please try again later.'))
+    return reply(req, res, 500, { error: 'Something went wrong. Please try again later.' })
   }
 })
 
@@ -179,19 +181,19 @@ router.post('/:token/approve', limiter, requireDb, async (req, res) => {
 // kept from an old email can never delete an account a parent later approved.
 router.post('/:token/decline', limiter, requireDb, async (req, res) => {
   const token = String(req.params.token || '')
-  if (!validToken(token)) return res.status(400).type('html').send(message('This link is not valid.'))
+  if (!validToken(token)) return reply(req, res, 400, { error: 'This link is not valid.' })
   try {
     const { rowCount } = await query(
       `DELETE FROM users WHERE parent_consent_token = $1 AND parental_consent_status = 'pending'`,
       [token],
     )
     if (rowCount === 0) {
-      return res.status(404).type('html').send(message('This link is invalid, has expired, or the account was already approved. To remove an approved account, contact us.'))
+      return reply(req, res, 404, { error: 'This link is invalid, has expired, or the account was already approved. To remove an approved account, contact us.', gone: true })
     }
-    return res.status(200).type('html').send(message('The request was declined and the account has been deleted.'))
+    return reply(req, res, 200, { ok: true, message: 'The request was declined and the account has been deleted.' })
   } catch (error) {
     console.error('parent consent (decline) failed:', error)
-    return res.status(500).type('html').send(message('Something went wrong. Please try again later.'))
+    return reply(req, res, 500, { error: 'Something went wrong. Please try again later.' })
   }
 })
 

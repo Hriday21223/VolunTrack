@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { KeyRound } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import BrandMark from '@/components/BrandMark.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { tr } from '@/lib/i18n.js'
 
@@ -45,6 +46,7 @@ export default function ParentSetup() {
   return (
     <div className="min-h-screen page-shell flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
+        <BrandMark />
         <h1 className="font-display text-xl font-semibold mb-2 flex items-center gap-2"><KeyRound className="w-5 h-5" aria-hidden="true" /> {tr('Set up your parent account')}</h1>
         {done ? (
           <>
