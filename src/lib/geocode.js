@@ -30,13 +30,27 @@ export function expandStreetWords(query) {
   return query.replace(/\b([A-Za-z]+)\b\.?/g, (word, w, offset) => (offset > 0 && STREET_WORDS[w.toLowerCase()]) || word)
 }
 
+const apiUrl = import.meta.env.VITE_API_URL || '/api'
+
+// Photon straight from the browser; if that fails (Photon refusing this
+// address, a network blocking it), the same question through our backend
+// (server/routes/geo.js), which asks Photon from the server and passes its
+// answer back unchanged.
+async function photonData(params) {
+  try {
+    const res = await fetch(`${PHOTON_URL}?${params}`, { signal: AbortSignal.timeout(6000) })
+    if (res.ok) return await res.json()
+  } catch { /* try our backend below */ }
+  const res = await fetch(`${apiUrl}/geo/search?${params}`)
+  if (!res.ok) throw new Error(`Place search failed: ${res.status}`)
+  return res.json()
+}
+
 async function photonSearch(query, bias) {
   const params = new URLSearchParams({ q: expandStreetWords(query), limit: '8', lang: 'en' })
   // Ranks nearby places first without excluding far ones.
   if (bias) { params.set('lat', bias.lat); params.set('lon', bias.lng) }
-  const res = await fetch(`${PHOTON_URL}?${params}`)
-  if (!res.ok) throw new Error(`Photon search failed: ${res.status}`)
-  const data = await res.json()
+  const data = await photonData(params)
   // OpenStreetMap often lacks the house number, and the match is the street
   // itself: keep the number the user typed so the entry isn't saved without it.
   const typedNumber = query.match(/^\s*(\d+[A-Za-z]?)\s+\S/)?.[1]
@@ -57,7 +71,7 @@ async function photonSearch(query, bias) {
 }
 
 // bias: optional { lat, lng } to rank results near the searcher. Returns [] on
-// failure (Nominatim down / network error) rather than throwing —
+// failure (Photon and our fallback both down) rather than throwing —
 // callers treat an empty suggestion list as "no matches", same as zero results.
 // No fallback to Nominatim here on purpose: as-you-type search is what its
 // policy forbids. With no suggestions the user can still type the place or

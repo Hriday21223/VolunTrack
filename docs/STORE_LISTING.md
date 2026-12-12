@@ -182,7 +182,8 @@ or someone the user chose to send it to (their school, a supervisor they
 asked to verify), both of which Play excludes from "sharing". Location
 search sends the typed text and an approximate position to Photon and
 Nominatim (both OpenStreetMap services) only when the user searches for a place
-or moves the map pin.
+or moves the map pin. If the device can't reach Photon, the search goes through
+our backend (`/api/geo/search`), which asks Photon and keeps nothing.
 
 ## Privacy — Apple "App Privacy"
 
