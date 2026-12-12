@@ -108,6 +108,9 @@ export const AUDIT = {
   // A student turned their public volunteer portfolio on or off, changed what
   // it shows, or replaced its link: who can see a minor's record changed.
   PORTFOLIO_CHANGED: 'portfolio.changed',
+  // A linked parent set a new password for their child or removed the
+  // child's unlock PIN, after their own two-step check (#1370).
+  PARENT_ACCOUNT_HELP: 'parent.account_help',
 }
 
 // Correlates events by the same person after their account is deleted (the

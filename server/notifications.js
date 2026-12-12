@@ -31,6 +31,7 @@ export const NOTIFICATION_KINDS = new Set([
   'family_goal',
   'child_checked_in',
   'child_checked_out',
+  'parent_account_help',
   'parent_ok_request',
   'parent_ok_given',
   'parent_ok_declined',

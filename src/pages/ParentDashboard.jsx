@@ -21,6 +21,7 @@ import { tr } from '@/lib/i18n.js'
 
 import CalendarFeedCard from '@/components/CalendarFeedCard.jsx'
 import LeaveFamilyCode from '@/components/LeaveFamilyCode.jsx'
+import ChildAccountHelp from '@/components/ChildAccountHelp.jsx'
 import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryParam.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -327,6 +328,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
       <ParentWeeklyGoal child={child} />
       {/* No leave code while the link is locked (under 13, #1103). */}
       {!child.lockedUntil && <LeaveFamilyCode child={child} />}
+      <ChildAccountHelp child={child} />
 
       {requirement?.goalHours != null && (
         <div className="mb-4 p-3 rounded-xl border border-earth-100 dark:border-[#1f2e25]">

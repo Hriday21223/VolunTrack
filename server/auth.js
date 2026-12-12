@@ -65,6 +65,22 @@ export function signTempToken(user, extra = null) {
   )
 }
 
+// Parent helping a locked-out child (#1370): the parent's second step,
+// started with signTempToken(parent, { forAction: 'parent-help' }), ends in
+// this 5-minute token instead of a session. authenticate() ignores it (it has
+// a purpose); only the parent help routes accept it, for that parent only.
+export function signParentHelpToken(userId) {
+  return jwt.sign({ sub: userId, purpose: 'parent-help' }, secret(), { expiresIn: '5m' })
+}
+export function verifyParentHelpToken(token, userId) {
+  try {
+    const payload = jwt.verify(String(token || ''), secret())
+    return payload.purpose === 'parent-help' && payload.sub === userId ? payload : null
+  } catch {
+    return null
+  }
+}
+
 export function verifyTempToken(token) {
   try {
     const payload = jwt.verify(token, secret())
