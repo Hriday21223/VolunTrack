@@ -21,7 +21,7 @@ import { verifyTurnstile } from '../turnstile.js'
 import { turnstileUnlessMonitor } from '../monitor.js'
 import { recordAuditNow, AUDIT } from '../audit.js'
 import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAccountDeletedEmail,
-         sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog } from '../email.js'
+         sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog, sendSecurityChangeEmail } from '../email.js'
 import { hasPasskeys } from '../passkeys.js'
 import { checkSignupAge, turns13On } from '../ageRules.js'
 import { loginEmailFrom, isChildEmail, usernameOf } from '../childAccounts.js'
@@ -561,6 +561,7 @@ router.post('/email-otp/disable', authLimiter, requireDb, requireAuth(), async (
     }
     const updated = (await query('UPDATE users SET email_otp_enabled = false WHERE id = $1 RETURNING *', [row.id])).rows[0]
     await query('DELETE FROM email_otp_codes WHERE user_id = $1', [row.id])
+    noteSecurityChange(row, 'email_otp_off')
     return res.json({ ok: true, user: publicUser(updated) })
   } catch (error) {
     console.error('email otp disable failed:', error)
@@ -1162,6 +1163,7 @@ router.put('/password', requireDb, requireAuth(), async (req, res) => {
     // Whoever knew the old password may still hold a session; end them all and
     // hand this device a fresh one so it stays signed in.
     await endSessions(req.auth.sub)
+    noteSecurityChange(rows[0], 'password')
 
     const user = publicUser({ ...rows[0], password_hash: hash })
     return res.json({ ok: true, user, token: signToken(user) })
@@ -1586,6 +1588,7 @@ router.post('/totp/disable', authLimiter, requireDb, requireAuth(), async (req, 
       [req.auth.sub, rearm, keepCodes],
     )
     const updated = { ...row, totp_enabled: false, totp_secret: null, backup_codes: keepCodes ? row.backup_codes : null }
+    noteSecurityChange(row, 'totp_off')
     return res.json({ ok: true, user: publicUser(updated) })
   } catch (error) {
     console.error('totp disable failed:', error)
@@ -1784,3 +1787,11 @@ router.delete('/account', authLimiter, requireDb, requireAuth(), async (req, res
 })
 
 export default router
+
+// Tells the account's own address about a security change (#1402). Never
+// awaited and never throws, so the change itself always succeeds.
+export function noteSecurityChange(row, change) {
+  if (!row?.email) return
+  sendSecurityChangeEmail({ to: row.email, name: row.name, language: row.language, change })
+    .catch((error) => console.error(`security notice (${change}) failed:`, error.message))
+}

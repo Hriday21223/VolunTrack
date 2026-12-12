@@ -15,7 +15,7 @@ import { initSchema, hasDatabase, query } from './server/db.js'
 import { authenticate, requireAuth, hashPassword, verifyPassword, endSessions, warnIfWeakJwtSecret } from './server/auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from './server/validate.js'
 import { uid, generateToken, generateNumericCode } from './server/ids.js'
-import authRoutes from './server/routes/auth.js'
+import authRoutes, { noteSecurityChange } from './server/routes/auth.js'
 import testAccountRoutes, { returnRouter as testReturnRoutes } from './server/routes/testAccounts.js'
 import adminTeamRoutes from './server/routes/adminTeam.js'
 import adminChatRoutes from './server/routes/adminChat.js'
@@ -444,6 +444,7 @@ app.post('/api/auth/reset-password', emailLimiter, async (req, res) => {
     )
     // A reset usually means the old password is in someone else's hands.
     await endSessions(row.id)
+    noteSecurityChange(row, 'password') // #1402
 
     return res.json({ ok: true })
   } catch (error) {

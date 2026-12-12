@@ -19,7 +19,7 @@ import { isoBase64URL } from '@simplewebauthn/server/helpers'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { signToken, verifyTempToken, requireAuth, verifyPassword, refusePaused, signParentHelpToken } from '../auth.js'
-import { publicUser, generateBackupCodes, hashBackupCodes, accountLockGate } from './auth.js'
+import { publicUser, generateBackupCodes, hashBackupCodes, accountLockGate, noteSecurityChange } from './auth.js'
 import { RP_NAME, rpId, expectedOrigins, userHandle, CHALLENGE_TTL_MS, MAX_PASSKEYS_PER_USER } from '../passkeys.js'
 import { noteSignIn } from '../signInAlerts.js'
 
@@ -176,7 +176,8 @@ router.post('/register/verify', limiter, requireDb, requireAuth(), async (req, r
     // authenticator app) gets them now, shown once: without them, losing
     // this device would lock the account out for good.
     let backupCodes
-    const { rows: userRows } = await query('SELECT backup_codes FROM users WHERE id = $1', [req.auth.sub])
+    const { rows: userRows } = await query('SELECT backup_codes, email, name, language FROM users WHERE id = $1', [req.auth.sub])
+    noteSecurityChange(userRows[0], 'passkey_added') // #1402
     const existingCodes = userRows[0]?.backup_codes ? JSON.parse(userRows[0].backup_codes) : []
     if (existingCodes.length === 0) {
       backupCodes = generateBackupCodes(10)

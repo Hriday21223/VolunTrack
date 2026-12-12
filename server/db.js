@@ -2046,6 +2046,8 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_token TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_requested_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_sent_at TIMESTAMPTZ`) } catch {}
+  // Reminders sent to a parent who hasn't answered yet (#1402).
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_reminders INTEGER NOT NULL DEFAULT 0`) } catch {}
   // A parent account made when an under-13 sign-up is approved (#1097): it
   // starts with an emailed temporary password that must be changed at the
   // first sign-in, and stops working after temp_password_expires_at.
