@@ -295,8 +295,8 @@ try {
         // What the place search service answered, so a failure says whether
         // it refused us (it rate-limits shared addresses) or our page did.
         const searches = []
-        page.on('response', (r) => { if (/photon\.komoot\.io\/api/.test(r.url())) searches.push(String(r.status())) })
-        page.on('requestfailed', (r) => { if (/photon\.komoot\.io\/api/.test(r.url())) searches.push(r.failure()?.errorText || 'failed') })
+        page.on('response', (r) => { if (/^https:\/\/photon\.komoot\.io\/api(?:[/?]|$)/.test(r.url())) searches.push(String(r.status())) })
+        page.on('requestfailed', (r) => { if (/^https:\/\/photon\.komoot\.io\/api(?:[/?]|$)/.test(r.url())) searches.push(r.failure()?.errorText || 'failed') })
         await input.type('Austin Central Library', { delay: 40 })
         const suggestion = await page.waitForSelector('ul[class*="z-[1000]"] li button', { timeout: 20_000 })
           .catch(() => {
