@@ -14,16 +14,30 @@ const BACKEND = 'https://voluntrack-backend-frrh.onrender.com'
 
 export const config = { matcher: '/api/:path*', runtime: 'nodejs' }
 
+// The address to send a request on to: always the backend's host, and only
+// for paths under /api. Setting pathname (rather than resolving the path
+// against BACKEND) keeps a path like //other.host/x on the backend.
+export function backendUrl(requestUrl) {
+  const url = new URL(requestUrl)
+  if (url.pathname !== '/api' && !url.pathname.startsWith('/api/')) return null
+  const dest = new URL(BACKEND)
+  dest.pathname = url.pathname
+  dest.search = url.search
+  return dest.origin === BACKEND ? dest : null
+}
+
 export default function middleware(request) {
-  const url = new URL(request.url)
+  const dest = backendUrl(request.url)
+  if (!dest) return new Response('Not found', { status: 404 })
   const headers = new Headers(request.headers)
   headers.delete('x-vt-proxy')
   headers.delete('x-vt-client-ip')
+  for (const name of [...headers.keys()]) if (name.startsWith('x-middleware-')) headers.delete(name)
   const secret = process.env.VT_PROXY_SECRET
   const ip = (request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for') || '').split(',')[0].trim()
   if (secret) {
     headers.set('x-vt-proxy', secret)
     if (ip) headers.set('x-vt-client-ip', ip)
   }
-  return rewrite(new URL(url.pathname + url.search, BACKEND), { request: { headers } })
+  return rewrite(dest, { request: { headers } })
 }
