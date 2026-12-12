@@ -172,6 +172,8 @@ export default function ForSchools() {
             <Link to="/privacy" className="text-brand-600 dark:text-brand-400 hover:underline">Privacy policy</Link>
             {' · '}
             <Link to="/help" className="text-brand-600 dark:text-brand-400 hover:underline">Help for schools</Link>
+            {' · '}
+            <Link to="/for-nhs-advisers" className="text-brand-600 dark:text-brand-400 hover:underline">For NHS chapter advisers</Link>
           </p>
         </section>
 

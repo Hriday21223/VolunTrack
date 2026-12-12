@@ -52,6 +52,7 @@ const ROUTES = [
   '/guides',
   // The adviser-facing page (#491).
   '/for-schools',
+  '/for-nhs-advisers',
   // The public API docs (#622).
   '/developers',
   // Open opportunities anyone can browse (the list loads in the browser).
