@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { XCircle, X } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import useGrowIn from '@/hooks/useGrowIn.js'
 
 // Common reasons a school sends back a report a student submitted (#583).
 // Picking one fills the box, which stays editable.
@@ -14,6 +15,7 @@ const QUICK_REASONS = [
 // Reject a submitted report, saying why. The reason goes to the student
 // (bell and email) and shows on their Reports page.
 export default function RejectReportDialog({ report, onClose, onReject }) {
+  const grow = useGrowIn()
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -40,7 +42,7 @@ export default function RejectReportDialog({ report, onClose, onReject }) {
       aria-labelledby="reject-report-title"
       onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose?.() }}
     >
-      <form onSubmit={send} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft space-y-4">
+      <form ref={grow} onSubmit={send} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="reject-report-title" className="font-display font-semibold text-lg flex items-center gap-2">

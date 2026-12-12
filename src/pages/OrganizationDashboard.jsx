@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { orgTabFromPath, orgPathFor } from '@/lib/dashboardTabs.js'
 import TabLink from '@/components/TabLink.jsx'
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
+import GrowIn from '@/components/GrowIn.jsx'
 import { Building2, UserPlus, School, Users, Receipt, Download, Eye, ClipboardList, UserCog, Megaphone, Handshake } from 'lucide-react'
 import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
@@ -350,23 +352,24 @@ export default function OrganizationDashboard() {
           : tr('Export hours across your schools')
       }
       action={
-        <div className="flex flex-wrap gap-2 md:hidden">
-          <TabLink data-tour="org-schools-tab" to={orgPathFor('schools')} onSelect={() => { setTab('schools') }} className={`btn-sm ${tab === 'schools' ? 'btn-primary' : 'btn-ghost'}`}>
+        <div className="relative flex flex-wrap gap-2 md:hidden">
+          <SlidingHighlight selector=":scope > .is-active" watch={tab} className="rounded-xl bg-brand-600 shadow-soft" />
+          <TabLink data-tour="org-schools-tab" to={orgPathFor('schools')} onSelect={() => { setTab('schools') }} className={`btn-sm relative z-[1] ${tab === 'schools' ? 'is-active text-white' : 'btn-ghost'}`}>
             <School className="w-3.5 h-3.5 mr-1" />{' '}{tr('Schools')}
           </TabLink>
-          <TabLink to={orgPathFor('hours')} onSelect={() => { setTab('hours') }} className={`btn-sm ${tab === 'hours' ? 'btn-primary' : 'btn-ghost'}`}>
+          <TabLink to={orgPathFor('hours')} onSelect={() => { setTab('hours') }} className={`btn-sm relative z-[1] ${tab === 'hours' ? 'is-active text-white' : 'btn-ghost'}`}>
             <Download className="w-3.5 h-3.5 mr-1" />{' '}{tr('Hours')}
           </TabLink>
-          <TabLink to={orgPathFor('requirements')} onSelect={() => { setTab('requirements') }} className={`btn-sm ${tab === 'requirements' ? 'btn-primary' : 'btn-ghost'}`}>
+          <TabLink to={orgPathFor('requirements')} onSelect={() => { setTab('requirements') }} className={`btn-sm relative z-[1] ${tab === 'requirements' ? 'is-active text-white' : 'btn-ghost'}`}>
             <ClipboardList className="w-3.5 h-3.5 mr-1" />{' '}{tr('Requirements')}
           </TabLink>
-          <TabLink data-tour="org-partners-tab" to={orgPathFor('partners')} onSelect={() => { setTab('partners') }} className={`btn-sm ${tab === 'partners' ? 'btn-primary' : 'btn-ghost'}`}>
+          <TabLink data-tour="org-partners-tab" to={orgPathFor('partners')} onSelect={() => { setTab('partners') }} className={`btn-sm relative z-[1] ${tab === 'partners' ? 'is-active text-white' : 'btn-ghost'}`}>
             <Handshake className="w-3.5 h-3.5 mr-1" />{' '}{tr('Partners')}
           </TabLink>
-          <TabLink to={orgPathFor('announcements')} onSelect={() => { setTab('announcements') }} className={`btn-sm ${tab === 'announcements' ? 'btn-primary' : 'btn-ghost'}`}>
+          <TabLink to={orgPathFor('announcements')} onSelect={() => { setTab('announcements') }} className={`btn-sm relative z-[1] ${tab === 'announcements' ? 'is-active text-white' : 'btn-ghost'}`}>
             <Megaphone className="w-3.5 h-3.5 mr-1" />{' '}{tr('Announcements')}
           </TabLink>
-          <TabLink data-tour="org-invites-tab" to={orgPathFor('invites')} onSelect={() => { setTab('invites') }} className={`btn-sm ${tab === 'invites' ? 'btn-primary' : 'btn-ghost'}`}>
+          <TabLink data-tour="org-invites-tab" to={orgPathFor('invites')} onSelect={() => { setTab('invites') }} className={`btn-sm relative z-[1] ${tab === 'invites' ? 'is-active text-white' : 'btn-ghost'}`}>
             <UserPlus className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invites')}
           </TabLink>
         </div>
@@ -542,7 +545,8 @@ export default function OrganizationDashboard() {
 
       {showInviteModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowInviteModal(false)}>
-          <Card className="w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <GrowIn className="w-full max-w-sm">
+            <Card className="w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-semibold mb-2">{tr('Add a school')}</h3>
             <p className="text-sm text-earth-400 mb-4">{tr('They\'ll get an email with a link to set their own password and school code. The link expires in 3 days.')}</p>
             <div className="space-y-3">
@@ -561,7 +565,8 @@ export default function OrganizationDashboard() {
                 </button>
               </div>
             </div>
-          </Card>
+            </Card>
+          </GrowIn>
         </div>
       )}
 
