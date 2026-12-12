@@ -3252,6 +3252,105 @@ export async function initSchema() {
     await query('UPDATE users SET account_code = vt_new_user_code() WHERE account_code IS NULL')
   } catch (error) { console.error('user account_code setup failed:', error.message) }
 
+  // Changes-only sync for the public API (#1384). api_updated_at moves only
+  // when something the API shows changes (not on every sign-in), and
+  // api_removals records what a school's systems should delete: entries
+  // deleted, and students who left, moved, stopped being students or were
+  // deleted (with their entries). Triggers, so every way of changing or
+  // deleting is covered; a failure inside one only warns and never stops the
+  // change itself. Rows are kept 90 days (pruned by GET /api/v1/removed).
+  try {
+    await query('ALTER TABLE logs ADD COLUMN IF NOT EXISTS api_updated_at TIMESTAMPTZ')
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS api_updated_at TIMESTAMPTZ')
+    await query('UPDATE logs SET api_updated_at = created_at WHERE api_updated_at IS NULL')
+    await query('UPDATE users SET api_updated_at = created_at WHERE api_updated_at IS NULL')
+    await query('ALTER TABLE logs ALTER COLUMN api_updated_at SET DEFAULT now()')
+    await query('ALTER TABLE users ALTER COLUMN api_updated_at SET DEFAULT now()')
+    await query('CREATE INDEX IF NOT EXISTS logs_api_updated_idx ON logs (api_updated_at)')
+    await query('CREATE INDEX IF NOT EXISTS users_school_api_updated_idx ON users (school_id, api_updated_at)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS api_removals (
+        id         BIGSERIAL PRIMARY KEY,
+        kind       TEXT NOT NULL CHECK (kind IN ('hours', 'student')),
+        object_id  TEXT NOT NULL,
+        school_id  TEXT NOT NULL,
+        removed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS api_removals_school_idx ON api_removals (school_id, removed_at)')
+    await query(`
+      CREATE OR REPLACE FUNCTION vt_logs_api_touch() RETURNS trigger AS $$
+      BEGIN
+        IF (NEW.user_id, NEW.date, NEW.activity, NEW.category, NEW.hours, NEW.org_name, NEW.location,
+            NEW.verification_status, NEW.verified_by, NEW.review_note, NEW.task_id)
+           IS DISTINCT FROM
+           (OLD.user_id, OLD.date, OLD.activity, OLD.category, OLD.hours, OLD.org_name, OLD.location,
+            OLD.verification_status, OLD.verified_by, OLD.review_note, OLD.task_id) THEN
+          NEW.api_updated_at := now();
+        END IF;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql
+    `)
+    await query(`
+      CREATE OR REPLACE FUNCTION vt_logs_api_removed() RETURNS trigger AS $$
+      BEGIN
+        BEGIN
+          INSERT INTO api_removals (kind, object_id, school_id)
+          SELECT 'hours', OLD.id, u.school_id FROM users u WHERE u.id = OLD.user_id AND u.school_id IS NOT NULL;
+        EXCEPTION WHEN OTHERS THEN RAISE WARNING 'api_removals (log) failed: %', SQLERRM;
+        END;
+        RETURN OLD;
+      END $$ LANGUAGE plpgsql
+    `)
+    await query(`
+      CREATE OR REPLACE FUNCTION vt_users_api_touch() RETURNS trigger AS $$
+      BEGIN
+        IF (NEW.name, NEW.email, NEW.grade, NEW.student_id_number, NEW.school_id, NEW.role, NEW.parental_consent_status)
+           IS DISTINCT FROM
+           (OLD.name, OLD.email, OLD.grade, OLD.student_id_number, OLD.school_id, OLD.role, OLD.parental_consent_status) THEN
+          NEW.api_updated_at := now();
+        END IF;
+        BEGIN
+          IF OLD.school_id IS NOT NULL AND OLD.role = 'student'
+             AND (NEW.school_id IS DISTINCT FROM OLD.school_id OR NEW.role IS DISTINCT FROM 'student') THEN
+            INSERT INTO api_removals (kind, object_id, school_id) VALUES ('student', OLD.id, OLD.school_id);
+            INSERT INTO api_removals (kind, object_id, school_id) SELECT 'hours', l.id, OLD.school_id FROM logs l WHERE l.user_id = OLD.id;
+          END IF;
+          -- Newly visible to a school (joined, moved in, a parent approved):
+          -- their older entries count as changed so a sync picks them up.
+          IF NEW.school_id IS NOT NULL AND NEW.role = 'student'
+             AND (NEW.school_id IS DISTINCT FROM OLD.school_id OR NEW.role IS DISTINCT FROM OLD.role
+                  OR NEW.parental_consent_status IS DISTINCT FROM OLD.parental_consent_status) THEN
+            UPDATE logs SET api_updated_at = now() WHERE user_id = NEW.id;
+          END IF;
+        EXCEPTION WHEN OTHERS THEN RAISE WARNING 'api sync (user) failed: %', SQLERRM;
+        END;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql
+    `)
+    await query(`
+      CREATE OR REPLACE FUNCTION vt_users_api_removed() RETURNS trigger AS $$
+      BEGIN
+        BEGIN
+          IF OLD.school_id IS NOT NULL AND OLD.role = 'student' THEN
+            INSERT INTO api_removals (kind, object_id, school_id) VALUES ('student', OLD.id, OLD.school_id);
+            INSERT INTO api_removals (kind, object_id, school_id) SELECT 'hours', l.id, OLD.school_id FROM logs l WHERE l.user_id = OLD.id;
+          END IF;
+        EXCEPTION WHEN OTHERS THEN RAISE WARNING 'api_removals (user) failed: %', SQLERRM;
+        END;
+        RETURN OLD;
+      END $$ LANGUAGE plpgsql
+    `)
+    await query('DROP TRIGGER IF EXISTS logs_api_touch ON logs')
+    await query('CREATE TRIGGER logs_api_touch BEFORE UPDATE ON logs FOR EACH ROW EXECUTE FUNCTION vt_logs_api_touch()')
+    await query('DROP TRIGGER IF EXISTS logs_api_removed ON logs')
+    await query('CREATE TRIGGER logs_api_removed AFTER DELETE ON logs FOR EACH ROW EXECUTE FUNCTION vt_logs_api_removed()')
+    await query('DROP TRIGGER IF EXISTS users_api_touch ON users')
+    await query('CREATE TRIGGER users_api_touch BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION vt_users_api_touch()')
+    await query('DROP TRIGGER IF EXISTS users_api_removed ON users')
+    await query('CREATE TRIGGER users_api_removed BEFORE DELETE ON users FOR EACH ROW EXECUTE FUNCTION vt_users_api_removed()')
+  } catch (error) { console.error('api sync setup failed:', error.message) }
+
   // Admins' private notes about an account (#1158). Kept if the writer is
   // removed (admin_id goes NULL); deleted with the account.
   try {
