@@ -541,6 +541,39 @@ ${emailFooterHtml(lang)}`,
   })
 }
 
+// Security-change notice (#1402): sent to the account's own address when
+// its password, two-step sign-in or passkeys change, so the real owner hears
+// about it if someone else did it. Never awaited by the route; @test.com is
+// logged, not emailed.
+const SECURITY_CHANGES = {
+  password: 'Your password was changed.',
+  totp_off: 'Two-step sign-in with an authenticator app was turned off.',
+  email_otp_off: 'Sign-in codes by email were turned off.',
+  passkey_added: 'A new passkey was added to your account.',
+}
+export async function sendSecurityChangeEmail({ to, name, language, change, when = new Date() }) {
+  if (!SECURITY_CHANGES[change] || !to) return { sent: false }
+  if (/@test\.com$/i.test(String(to))) {
+    console.log(`[security notice] ${change} — not emailed (@test.com)`)
+    return { sent: false, skipped: true }
+  }
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
+  const stamp = new Date(when).toISOString().slice(0, 16).replace('T', ' ')
+  const reset = `${appLink()}/forgot-password`
+  return sendEmail({
+    to,
+    priority: 'high',
+    subject: t('Security change on your VolunTrack account'),
+    html: `<p>${t('Hi {name},', { name: escapeHtml(String(name || '').split(' ')[0] || '') })}</p>
+<p><strong>${t(SECURITY_CHANGES[change])}</strong> ${t('This happened on {when} (UTC).', { when: stamp })}</p>
+<p>${t("If this was you, you don't need to do anything.")}</p>
+<p>${t('Not you? Reset your password right away, then contact us.')}</p>
+<p><a href="${reset}">${t('Reset my password')}</a></p>
+${emailFooterHtml(lang)}`,
+  })
+}
+
 // Free-trial emails (#894) to a school's or organization's main account.
 function appLink() {
   return (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')
@@ -730,16 +763,22 @@ export async function sendParentAccountEmail({ to, childName, setupToken = null,
   })
 }
 
-export async function sendParentConsentEmail({ to, childName, childEmail, token }) {
+export async function sendParentConsentEmail({ to, childName, childEmail, token, reminder = null }) {
   // The app's own page (#1376), so the parent sees our site, never the backend.
   const link = `${emailApiBase()}/parent-approval?token=${encodeURIComponent(token)}`
   const privacy = `${process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app'}/privacy`
+  // A reminder (#1402, server/parentConsentReminders.js) says when the
+  // request ends; the rest of the email is the same.
+  const ends = reminder ? new Date(reminder.endsOn).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Chicago' }) : ''
   return sendEmail({
     priority: 'high',
     to,
-    subject: `${childName} needs your permission to use VolunTrack`,
+    subject: reminder
+      ? `${reminder.last ? 'Last reminder' : 'Reminder'}: ${childName} needs your permission to use VolunTrack`
+      : `${childName} needs your permission to use VolunTrack`,
     html: `<p>Hello,</p>
-<p><strong>${escapeHtml(childName)}</strong> (${escapeHtml(childEmail)}) signed up for VolunTrack, a volunteer-hour tracker for students, and told us they are under 13. They gave this address as their parent or guardian.</p>
+${reminder ? `<p><strong>${reminder.last ? 'This is the last reminder.' : 'A reminder:'}</strong> we haven't heard back yet. If nobody answers by ${escapeHtml(ends)}, the account is deleted.</p>
+` : ''}<p><strong>${escapeHtml(childName)}</strong> (${escapeHtml(childEmail)}) signed up for VolunTrack, a volunteer-hour tracker for students, and told us they are under 13. They gave this address as their parent or guardian.</p>
 <p>The account is locked and cannot be used until you approve it. If approved, VolunTrack stores the name, email, grade and volunteer hours your child enters, and shares those hours with their school if they link one. We show no ads and sell no data. Details are in our <a href="${privacy}">Privacy Policy</a>.</p>
 <p><a href="${link}">Review this request</a></p>
 <p>Once the account is open, each volunteer task your child signs up for also waits for your OK before the organizer sees it. If you link a VolunTrack parent account to theirs you'll answer on your dashboard; otherwise we'll email this address.</p>

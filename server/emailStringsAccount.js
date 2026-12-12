@@ -404,6 +404,111 @@ const T10 = {
   "10分間有効です。このイベントに参加していない場合は、このメールを無視してください。何も起こりません。"
  ]
 }
+
+// Security-change notices (#1402).
+const K11 = ["Security change on your VolunTrack account", "Your password was changed.", "Two-step sign-in with an authenticator app was turned off.", "Sign-in codes by email were turned off.", "A new passkey was added to your account.", "This happened on {when} (UTC).", "Not you? Reset your password right away, then contact us.", "Reset my password"]
+const T11 = {
+ "es": [
+  "Cambio de seguridad en tu cuenta de VolunTrack",
+  "Se cambió tu contraseña.",
+  "Se desactivó el inicio de sesión en dos pasos con una app de autenticación.",
+  "Se desactivaron los códigos de inicio de sesión por correo.",
+  "Se agregó una nueva llave de acceso a tu cuenta.",
+  "Esto pasó el {when} (UTC).",
+  "¿No fuiste tú? Restablece tu contraseña ahora mismo y luego contáctanos.",
+  "Restablecer mi contraseña"
+ ],
+ "vi": [
+  "Thay đổi bảo mật trên tài khoản VolunTrack của bạn",
+  "Mật khẩu của bạn đã được thay đổi.",
+  "Đăng nhập hai bước bằng ứng dụng xác thực đã bị tắt.",
+  "Mã đăng nhập qua email đã bị tắt.",
+  "Một khóa truy cập mới đã được thêm vào tài khoản của bạn.",
+  "Việc này xảy ra lúc {when} (UTC).",
+  "Không phải bạn? Hãy đặt lại mật khẩu ngay, rồi liên hệ với chúng tôi.",
+  "Đặt lại mật khẩu"
+ ],
+ "zh": [
+  "你的 VolunTrack 账号有安全变更",
+  "你的密码已更改。",
+  "使用验证器应用的两步登录已关闭。",
+  "通过邮件发送的登录验证码已关闭。",
+  "你的账号添加了一个新的通行密钥。",
+  "发生时间：{when}（UTC）。",
+  "不是你？请立即重置密码，然后联系我们。",
+  "重置我的密码"
+ ],
+ "hi": [
+  "आपके VolunTrack खाते में सुरक्षा बदलाव",
+  "आपका पासवर्ड बदला गया।",
+  "ऑथेंटिकेटर ऐप से दो-चरणीय साइन-इन बंद किया गया।",
+  "ईमेल से साइन-इन कोड बंद किए गए।",
+  "आपके खाते में एक नई पासकी जोड़ी गई।",
+  "यह {when} (UTC) को हुआ।",
+  "आप नहीं थे? तुरंत अपना पासवर्ड रीसेट करें, फिर हमसे संपर्क करें।",
+  "मेरा पासवर्ड रीसेट करें"
+ ],
+ "ar": [
+  "تغيير أمني في حسابك على VolunTrack",
+  "تم تغيير كلمة المرور.",
+  "تم إيقاف تسجيل الدخول بخطوتين عبر تطبيق المصادقة.",
+  "تم إيقاف رموز تسجيل الدخول عبر البريد الإلكتروني.",
+  "تمت إضافة مفتاح مرور جديد إلى حسابك.",
+  "حدث هذا في {when} (UTC).",
+  "لست أنت؟ أعد تعيين كلمة المرور فورًا، ثم تواصل معنا.",
+  "إعادة تعيين كلمة المرور"
+ ],
+ "pt": [
+  "Alteração de segurança na sua conta do VolunTrack",
+  "Sua senha foi alterada.",
+  "O login em duas etapas com app autenticador foi desativado.",
+  "Os códigos de login por e-mail foram desativados.",
+  "Uma nova chave de acesso foi adicionada à sua conta.",
+  "Isso aconteceu em {when} (UTC).",
+  "Não foi você? Redefina sua senha agora mesmo e depois fale com a gente.",
+  "Redefinir minha senha"
+ ],
+ "fr": [
+  "Modification de sécurité sur votre compte VolunTrack",
+  "Votre mot de passe a été modifié.",
+  "La connexion en deux étapes avec une application d’authentification a été désactivée.",
+  "Les codes de connexion par e-mail ont été désactivés.",
+  "Une nouvelle clé d’accès a été ajoutée à votre compte.",
+  "C’est arrivé le {when} (UTC).",
+  "Ce n’était pas vous ? Réinitialisez votre mot de passe tout de suite, puis contactez-nous.",
+  "Réinitialiser mon mot de passe"
+ ],
+ "bn": [
+  "আপনার VolunTrack অ্যাকাউন্টে নিরাপত্তা পরিবর্তন",
+  "আপনার পাসওয়ার্ড বদলানো হয়েছে।",
+  "অথেনটিকেটর অ্যাপ দিয়ে দুই-ধাপের সাইন-ইন বন্ধ করা হয়েছে।",
+  "ইমেইলে সাইন-ইন কোড বন্ধ করা হয়েছে।",
+  "আপনার অ্যাকাউন্টে একটি নতুন পাসকি যোগ করা হয়েছে।",
+  "এটি {when} (UTC)-এ ঘটেছে।",
+  "আপনি নন? এখনই পাসওয়ার্ড রিসেট করুন, তারপর আমাদের সাথে যোগাযোগ করুন।",
+  "আমার পাসওয়ার্ড রিসেট করুন"
+ ],
+ "ru": [
+  "Изменение безопасности в вашем аккаунте VolunTrack",
+  "Ваш пароль изменён.",
+  "Двухэтапный вход через приложение-аутентификатор отключён.",
+  "Коды для входа по почте отключены.",
+  "В ваш аккаунт добавлен новый ключ доступа.",
+  "Это произошло {when} (UTC).",
+  "Это были не вы? Сразу сбросьте пароль, а затем напишите нам.",
+  "Сбросить пароль"
+ ],
+ "ja": [
+  "VolunTrackアカウントのセキュリティ変更",
+  "パスワードが変更されました。",
+  "認証アプリによる2段階サインインがオフになりました。",
+  "メールによるサインインコードがオフになりました。",
+  "アカウントに新しいパスキーが追加されました。",
+  "日時：{when}（UTC）",
+  "心当たりがない場合は、すぐにパスワードをリセットしてから、お問い合わせください。",
+  "パスワードをリセット"
+ ]
+}
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -416,5 +521,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K8.map((k, i) => [k, T8[lang][i]])),
     ...Object.fromEntries(K9.map((k, i) => [k, T9[lang][i]])),
     ...Object.fromEntries(K10.map((k, i) => [k, T10[lang][i]])),
+    ...Object.fromEntries(K11.map((k, i) => [k, T11[lang][i]])),
   }]),
 )

@@ -7,6 +7,9 @@ import { sendWelcomeEmail, sendParentAccountEmail, emailApiBase } from '../email
 import { hashPassword } from '../auth.js'
 import { uid, generateToken } from '../ids.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
+import { cronLimiter, requireCronKey } from '../cronAuth.js'
+import { runParentConsentReminders } from '../parentConsentReminders.js'
+import { PARENT_CONSENT_TTL_DAYS } from './auth.js'
 
 // Parental approval for an under-13 sign-up. POST /api/auth/register creates
 // the account locked and emails the parent a link here; the 64-hex token in
@@ -53,6 +56,19 @@ function reply(req, res, status, body) {
 // The page is the app's /parent-approval?token= (ParentApproval.jsx, #1376),
 // so a parent sees our own site and look. It reads this, and the buttons post
 // to /approve and /decline below with JSON.
+// POST /api/auth/parent-consent/internal/reminders { dryRun? } (x-cron-key),
+// daily from .github/workflows/parent-consent-reminders.yml (#1402): reminds
+// parents who haven't answered an under-13 sign-up. Counts only (the Actions
+// log is public).
+router.post('/internal/reminders', cronLimiter(), requireCronKey, requireDb, async (req, res) => {
+  try {
+    return res.json({ ok: true, ...(await runParentConsentReminders({ ttlDays: PARENT_CONSENT_TTL_DAYS, dryRun: req.body?.dryRun === true })) })
+  } catch (error) {
+    console.error('parent consent reminders failed:', error.message)
+    return res.status(500).json({ error: 'Could not send the parent reminders.' })
+  }
+})
+
 router.get('/info/:token', limiter, requireDb, async (req, res) => {
   const token = String(req.params.token || '')
   if (!validToken(token)) return res.status(400).json({ error: 'This link is not valid.', invalid: true })

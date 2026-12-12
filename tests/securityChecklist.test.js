@@ -28,3 +28,19 @@ test('Entra sign-ins trust only a verified email or the sign-in name (nOAuth)', 
   const google = { oidc_issuer: 'https://accounts.google.com' }
   assert.equal(trustedSsoEmail(google, { email: 'Kid@School.edu' }), 'kid@school.edu')
 })
+
+test('parent consent reminders: day 3, then 3 days before the end, never twice', async () => {
+  const { reminderDue } = await import('../server/parentConsentReminders.js')
+  const DAY = 24 * 60 * 60 * 1000
+  const now = Date.parse('2026-12-20T12:00:00Z')
+  const asked = (days) => new Date(now - days * DAY).toISOString()
+  assert.equal(reminderDue(asked(1), 0, 14, now), 0)
+  assert.equal(reminderDue(asked(3), 0, 14, now), 1)
+  assert.equal(reminderDue(asked(5), 1, 14, now), 0)
+  assert.equal(reminderDue(asked(11), 1, 14, now), 2)
+  // Found late: only the last one, once.
+  assert.equal(reminderDue(asked(12), 0, 14, now), 2)
+  assert.equal(reminderDue(asked(12), 2, 14, now), 0)
+  // Past the deadline the account is deleted, not reminded.
+  assert.equal(reminderDue(asked(14), 0, 14, now), 0)
+})
