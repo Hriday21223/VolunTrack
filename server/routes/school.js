@@ -69,7 +69,7 @@ import { normalizePolicy } from '../requirements.js'
 import { legalVersionFor } from '../legal.js'
 import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode, SIGNUP_CODE_TTL_MINUTES } from '../signupCodes.js'
 import { publicFetch } from '../publicHost.js'
-import { noteSignIn } from '../signInAlerts.js'
+import { noteSignIn, sessionClaims } from '../signInAlerts.js'
 import { requireOwnerOk } from '../approvals.js'
 import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
 import { DOCUMENT_MIME_TYPES } from '../../src/lib/documentTypes.js'
@@ -339,7 +339,7 @@ async function registerSchool(req, res, { club }) {
     await sendWelcomeEmail({ to: user.email, name: user.name, role: 'school', schoolPin: pin, plan, language: requestLang(req) })
     if (plan === 'club') checkClubDomain(email)
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
-    return res.status(201).json({ token: signToken(user), user, referral })
+    return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user, referral })
   } catch (error) {
     await releaseCode(claimedCodeId).catch((e) => console.error('registration code release failed:', e.message))
     await releaseEventCode(eventCode?.id).catch(() => {})

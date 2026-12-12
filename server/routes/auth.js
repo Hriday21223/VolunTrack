@@ -11,7 +11,7 @@ import { uid, generateToken, generateNumericCode } from '../ids.js'
 import { issueSignupCode, useSignupCode, SIGNUP_CODE_TTL_MINUTES, SIGNUP_CODE_MAX_ATTEMPTS, SIGNUP_CODE_RESEND_SECONDS } from '../signupCodes.js'
 import { signupPlatform } from '../platform.js'
 import { escapeHtml } from '../html.js'
-import { noteSignIn, spendSignOutLink, signOutLinkUser } from '../signInAlerts.js'
+import { noteSignIn, sessionClaims, listDevices, signOutDevice, spendSignOutLink, signOutLinkUser } from '../signInAlerts.js'
 import { hashPassword, verifyPassword, signToken, signTempToken, verifyTempToken, requireAuth,
          signEnrollmentToken, requireAuthOrEnrollment, mfaRequiredForRole, endSessions, refusePaused, signParentHelpToken } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
@@ -362,7 +362,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
     }
     await sendWelcomeEmail({ to: user.email, name: user.name, role: user.role, language: requestLang(req) })
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
-    return res.status(201).json({ token: signToken(user), user })
+    return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('register failed:', error)
     return res.status(500).json({ error: 'Could not create account.' })
@@ -502,7 +502,7 @@ router.post('/email-otp/challenge', authLimiter, requireDb, async (req, res) => 
     if (payload.forAction === 'parent-help') return res.json({ stepUpToken: signParentHelpToken(row.id) })
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('email otp challenge failed:', error)
     return res.status(500).json({ error: 'Could not verify code.' })
@@ -579,10 +579,35 @@ router.post('/me/sign-out-everywhere', authLimiter, requireDb, requireAuth(), as
     const { rows } = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.id = $1`, [req.auth.sub])
     if (!rows[0]) return res.status(404).json({ error: 'Account not found.' })
     const user = publicUser(rows[0])
-    return res.json({ ok: true, token: signToken(user), user })
+    return res.json({ ok: true, token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('sign out everywhere failed:', error)
     return res.status(500).json({ error: 'Could not sign out your other devices.' })
+  }
+})
+
+// "Your devices" in Settings: where this account has signed in.
+router.get('/me/devices', requireDb, requireAuth(), async (req, res) => {
+  try {
+    return res.json({ devices: await listDevices(req.auth.sub, req.auth.dk) })
+  } catch (error) {
+    console.error('list devices failed:', error)
+    return res.status(500).json({ error: 'Could not load your devices.' })
+  }
+})
+
+// Signs one other device out; this one uses the normal Sign out.
+router.post('/me/devices/:id/sign-out', authLimiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const id = String(req.params.id || '')
+    if (!/^[a-f0-9]{20}$/.test(id)) return res.status(404).json({ error: 'Device not found.' })
+    const result = await signOutDevice(req.auth.sub, id, req.auth.dk)
+    if (result === 'missing') return res.status(404).json({ error: 'Device not found.' })
+    if (result === 'current') return res.status(400).json({ error: 'This is the device you’re using. Use Sign out instead.' })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('device sign out failed:', error)
+    return res.status(500).json({ error: 'Could not sign that device out.' })
   }
 })
 
@@ -768,7 +793,7 @@ router.post('/reauth', authLimiter, requireDb, requireAuth(), async (req, res) =
     const secondFactor = await secondFactorChallenge(row)
     if (secondFactor) return res.json(secondFactor)
     const user = publicUser(row)
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('reauth failed:', error)
     return res.status(500).json({ error: 'Could not check your password.' })
@@ -822,7 +847,7 @@ router.post('/reauth/pin', authLimiter, requireDb, requireAuth(), async (req, re
     if (!/^[0-9]{4,8}$/.test(pin) || !(await bcrypt.compare(pin, row.unlock_pin_hash))) return reauthWrong(res, row, 'Wrong PIN.')
     reauthFails.delete(row.id)
     const user = publicUser(row)
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('reauth pin failed:', error)
     return res.status(500).json({ error: 'Could not check your PIN.' })
@@ -910,11 +935,11 @@ router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (r
       }
       // Still in the grace window — sign in, but tell the client to nag.
       noteSignIn(req, user) // new-device email (#886); not awaited
-      return res.json({ token: signToken(user), user, mfaEnrollmentDue: row.mfa_required_at })
+      return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user, mfaEnrollmentDue: row.mfa_required_at })
     }
 
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('login failed:', error)
     return res.status(500).json({ error: 'Could not sign in.' })
@@ -1129,7 +1154,7 @@ router.post('/email-change/confirm', authLimiter, requireDb, requireAuth(), asyn
     sendEmailChangedNotice({ to: before[0].email, name: before[0].name, newEmail: pending.new_email, language: before[0].language })
       .catch((error) => console.error('email changed notice failed:', error))
     const user = publicUser(updated)
-    return res.json({ ok: true, user, token: signToken(user) })
+    return res.json({ ok: true, user, token: signToken(user, { extra: sessionClaims(req, user.id) }) })
   } catch (error) {
     console.error('email change confirm failed:', error)
     return res.status(500).json({ error: 'Could not change your email.' })
@@ -1166,7 +1191,7 @@ router.put('/password', requireDb, requireAuth(), async (req, res) => {
     noteSecurityChange(rows[0], 'password')
 
     const user = publicUser({ ...rows[0], password_hash: hash })
-    return res.json({ ok: true, user, token: signToken(user) })
+    return res.json({ ok: true, user, token: signToken(user, { extra: sessionClaims(req, user.id) }) })
   } catch (error) {
     console.error('password change failed:', error)
     return res.status(500).json({ error: 'Could not update password.' })
@@ -1277,7 +1302,7 @@ router.post('/sync-pin-auth', authLimiter, requireDb, async (req, res) => {
     const { rows: updated } = await query(SET_SYNC_PIN, [syncPin, rows[0].id])
     const user = publicUser(updated[0])
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('sync-pin-auth failed:', error)
     return res.status(500).json({ error: 'Could not update sync PIN.' })
@@ -1454,7 +1479,7 @@ router.post('/totp/verify-setup', authLimiter, requireDb, requireAuthOrEnrollmen
     // one now is what makes the forced-enrolment path usable instead of a
     // dead end. They have just proven possession of the TOTP secret.
     if (req.enrolling) {
-      return res.json({ ok: true, user: enabled, token: signToken(enabled) })
+      return res.json({ ok: true, user: enabled, token: signToken(enabled, { extra: sessionClaims(req, enabled.id) }) })
     }
     return res.json({ ok: true, user: enabled })
   } catch (error) {
@@ -1546,7 +1571,7 @@ router.post('/totp/challenge', authLimiter, requireDb, async (req, res) => {
     if (payload.forAction === 'parent-help') return res.json({ stepUpToken: signParentHelpToken(row.id) })
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('totp challenge failed:', error)
     return res.status(500).json({ error: 'Could not verify code.' })
@@ -1674,7 +1699,7 @@ router.post('/totp/backup-recovery', authLimiter, requireDb, async (req, res) =>
 
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     console.error('totp backup-recovery failed:', error)
     return res.status(500).json({ error: 'Could not verify backup code.' })

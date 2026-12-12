@@ -2628,6 +2628,8 @@ export async function initSchema() {
       expires_at TIMESTAMPTZ NOT NULL
     )`)
     await query('DELETE FROM signout_links WHERE expires_at < now()')
+    // "Your devices" (Settings): when one device was signed out on its own.
+    await query('ALTER TABLE known_devices ADD COLUMN IF NOT EXISTS signed_out_at TIMESTAMPTZ')
   } catch (error) { console.error('sign-in alert tables failed:', error.message) }
   // Away-lock unlock PIN (#871): bcrypt hash, never the digits.
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS unlock_pin_hash TEXT') } catch {}

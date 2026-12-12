@@ -29,7 +29,7 @@ import { startTrial, trialDaysOfRegistrationCode } from '../trials.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse } from '../eventCodes.js'
 
 import { legalVersionFor } from '../legal.js'
-import { noteSignIn } from '../signInAlerts.js'
+import { noteSignIn, sessionClaims } from '../signInAlerts.js'
 import { requireOwnerOk } from '../approvals.js'
 const router = express.Router()
 
@@ -119,7 +119,7 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
     const user = { id: rows[0].id, role: rows[0].role, name: rows[0].name, email: rows[0].email, organizationId: rows[0].organization_id }
     await sendWelcomeEmail({ to: user.email, name: user.name, role: 'org', language: requestLang(req) })
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
-    return res.status(201).json({ token: signToken(user), user })
+    return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
     await releaseCode(claimedCodeId).catch((e) => console.error('registration code release failed:', e.message))
     await releaseEventCode(eventCode?.id).catch(() => {})

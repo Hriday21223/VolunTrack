@@ -4552,4 +4552,13 @@ export default {
   "{n} picked": "Выбрано: {n}",
   "Deleted “{name}”": "«{name}» удалено",
   "Hold to delete this entry": "Нажмите и удерживайте, чтобы удалить запись",
+  "the VolunTrack app": "приложение VolunTrack",
+  "a browser": "браузер",
+  "an unknown system": "неизвестная система",
+  "{browser} on {system}": "{browser} на {system}",
+  "{device} is signed out.": "Выход на {device} выполнен.",
+  "Where you’re signed in": "Где выполнен вход",
+  "This device": "Это устройство",
+  "Last sign-in {date}": "Последний вход: {date}",
+  "Use “Sign out of all other devices” for this one.": "Для этого устройства используйте «Выйти на всех остальных устройствах».",
 }
