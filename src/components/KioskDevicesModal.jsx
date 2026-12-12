@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import { X, Tablet, Copy } from 'lucide-react'
 import { isNativeApp } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
+import useGrowIn from '@/hooks/useGrowIn.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const SITE = (isNativeApp && import.meta.env.VITE_SITE_URL) || window.location.origin
@@ -14,6 +15,7 @@ const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:
 // sign-in on that device. Several devices can run it at once. "Stop the other
 // devices" makes every code made so far stop working.
 export default function KioskDevicesModal({ task, onClose }) {
+  const grow = useGrowIn()
   const canvas = useRef(null)
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
@@ -62,7 +64,7 @@ export default function KioskDevicesModal({ task, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="kiosk-devices-title">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft max-h-[95vh] overflow-y-auto">
+      <div ref={grow} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft max-h-[95vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="kiosk-devices-title" className="font-display font-semibold text-lg flex items-center gap-2"><Tablet className="w-5 h-5 text-brand-400" aria-hidden="true" /> {tr('Kiosk')}</h2>

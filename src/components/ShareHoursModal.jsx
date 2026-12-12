@@ -3,12 +3,14 @@ import { Share2, Download, X, ImageIcon } from 'lucide-react'
 import { drawHoursCard, canvasToBlob, canShareImage, shareHoursImage, downloadHoursImage } from '@/lib/hoursCard.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
+import useGrowIn from '@/hooks/useGrowIn.js'
 
 // "Share my hours" (#478): a preview of the picture, a switch to leave the
 // name off, and Share (the phone's sheet) or Download. The picture is made on
 // this device; nothing is uploaded. In the apps, where a web view may not
 // share or download files, pressing and holding the preview saves it.
 export default function ShareHoursModal({ name, totalHours, approvedHours, sessions, causes, onClose }) {
+  const grow = useGrowIn()
   const [showName, setShowName] = useState(Boolean(name))
   const [image, setImage] = useState(null) // { url, blob }
   const [busy, setBusy] = useState(false)
@@ -55,7 +57,7 @@ export default function ShareHoursModal({ name, totalHours, approvedHours, sessi
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="share-hours-title">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft max-h-[95vh] overflow-y-auto">
+      <div ref={grow} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft max-h-[95vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="share-hours-title" className="font-display font-semibold text-lg flex items-center gap-2"><ImageIcon className="w-5 h-5 text-brand-400" /> {tr('Share my hours')}</h2>

@@ -84,9 +84,15 @@ html[data-font='easy'] :is(body, .font-sans, .font-display) {
 }
 
 @layer components {
+  /* Springy press (#1390): pressed in quickly, bounces back on release. */
+  .btn-spring {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease,
+                box-shadow 150ms ease, opacity 150ms ease, transform 450ms var(--spring);
+  }
+  .btn-spring:active:not(:disabled) { transform: scale(0.96); transition-duration: 150ms, 150ms, 150ms, 150ms, 150ms, 80ms; }
   .btn {
     @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium
-           transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed
+           btn-spring disabled:opacity-50 disabled:cursor-not-allowed
            focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2
            focus-visible:ring-offset-earth-50 dark:focus-visible:ring-offset-[#0f1813];
   }
@@ -457,4 +463,32 @@ html:not(.dark):not([data-contrast='high']) :is(.card, [class~='bg-white']) [cla
    (#3f8344, 3.6:1 on a dark card): brand-400 reads at 5:1 or more. */
 html.dark:not([data-contrast='high']) [class~='text-brand-500']:not([class*='dark:text-']) {
   color: #5fa062;
+}
+
+/* ---------------------------------------------------------------------
+   Microinteractions (#1390, src/lib/motion.js): a spring curve, the sliding
+   tab highlight (SlidingHighlight.jsx) and dialogs that grow from what was
+   tapped (useGrowIn). All of it stands still with reduced motion.
+   --------------------------------------------------------------------- */
+:root { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%,
+      1.108 26%, 1.1 27.7%, 1.078 29.5%, 1.003 34.1%, 0.981 36.6%, 0.968 39.3%, 0.968 41.9%, 0.993 50.7%,
+      1.002 56.3%, 1.004 63.6%, 1 100%);
+  }
+}
+.slide-highlight.is-moving {
+  transition: transform 500ms var(--spring), width 500ms var(--spring), height 500ms var(--spring);
+}
+.grow-in { animation: grow-in 420ms var(--spring) both; }
+@keyframes grow-in {
+  from { opacity: 0; transform: scale(0.82); }
+  25%  { opacity: 1; }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-spring, .btn-spring:active:not(:disabled) { transition: none; transform: none; }
+  .slide-highlight.is-moving { transition: none; }
+  .grow-in { animation: none; }
 }

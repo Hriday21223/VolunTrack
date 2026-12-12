@@ -1,4 +1,5 @@
 import { NavLink, useLocation, useSearchParams, Link } from 'react-router-dom'
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { useState, useRef, useEffect } from 'react'
 import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Plus, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, MapPin, X, ChevronRight } from 'lucide-react'
 import { cn } from '@/utils/cn.js'
@@ -310,7 +311,10 @@ export default function MobileTabBar() {
     <>
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-4 mb-4 rounded-[1.5rem] bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-xl border border-earth-200/50 dark:border-white/10 shadow-2xl shadow-black/5 dark:shadow-black/20">
-          <ul className="grid px-1 pt-1" style={{ gridTemplateColumns: `repeat(${coreItems.length + 1}, minmax(0, 1fr))` }}>
+          <ul className="relative grid px-1 pt-1" style={{ gridTemplateColumns: `repeat(${coreItems.length + 1}, minmax(0, 1fr))` }}>
+            <SlidingHighlight selector=".is-active" watch={`${pathname}|${moreActive}`}>
+              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-4 h-1 rounded-full bg-brand-500 dark:bg-brand-400" />
+            </SlidingHighlight>
             {coreItems.map(({ to, label, icon: Icon }) => {
               const active = isActive(to)
               return (
@@ -320,15 +324,12 @@ export default function MobileTabBar() {
                     data-tour={`nav${to.replace(/\//g, '-')}`}
                     end={to === '/'}
                     className={cn(
-                      'flex flex-col items-center justify-center gap-0.5 py-2 text-[0.625rem] font-medium relative transition-all duration-200',
+                      'flex flex-col items-center justify-center gap-0.5 py-2 text-[0.625rem] font-medium relative z-[1] transition-all duration-200',
                       active
-                        ? 'text-brand-600 dark:text-brand-400 scale-105'
+                        ? 'is-active text-brand-600 dark:text-brand-400 scale-105'
                         : 'text-earth-500 dark:text-earth-400 hover:text-earth-800 dark:hover:text-earth-200',
                     )}
                   >
-                    {active && (
-                      <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-4 h-1 rounded-full bg-brand-500 dark:bg-brand-400" />
-                    )}
                     <Icon className="w-5 h-5 shrink-0" strokeWidth={active ? 2.5 : 2} />
                     <span className="block max-w-full truncate px-0.5">{tr(label)}</span>
                   </NavLink>
@@ -340,15 +341,12 @@ export default function MobileTabBar() {
                 data-tour="nav-more"
                 onClick={() => setMoreOpen(true)}
                 className={cn(
-                  'flex flex-col items-center justify-center gap-0.5 py-2 text-[0.625rem] font-medium relative transition-all duration-200 w-full',
+                  'flex flex-col items-center justify-center gap-0.5 py-2 text-[0.625rem] font-medium relative z-[1] transition-all duration-200 w-full',
                   moreActive
-                    ? 'text-brand-600 dark:text-brand-400 scale-105'
+                    ? 'is-active text-brand-600 dark:text-brand-400 scale-105'
                     : 'text-earth-500 dark:text-earth-400 hover:text-earth-800 dark:hover:text-earth-200',
                 )}
               >
-                {moreActive && (
-                  <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-4 h-1 rounded-full bg-brand-500 dark:bg-brand-400" />
-                )}
                 <div className="w-5 h-5 flex flex-col items-center justify-center gap-0.5">
                   <span className="block w-4 h-0.5 rounded-full bg-current" />
                   <span className="block w-4 h-0.5 rounded-full bg-current" />
