@@ -4581,4 +4581,6 @@ export default {
   "A free way to track our club’s volunteer hours": "Cách miễn phí để theo dõi giờ tình nguyện của câu lạc bộ chúng ta",
   "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "Chào thầy/cô! Em dùng VolunTrack để ghi giờ tình nguyện. Ứng dụng miễn phí cho một câu lạc bộ tối đa 50 học sinh, nên chúng ta có thể ghi và duyệt giờ ở đó thay vì trên giấy. Đây là cách nó hoạt động cho người cố vấn:",
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Mời câu lạc bộ của bạn: nếu câu lạc bộ vẫn ghi giờ trên giấy, hãy gửi cho người cố vấn một tin nhắn soạn sẵn về gói miễn phí cho câu lạc bộ ngay từ bảng điều khiển.",
+  "Work out your weekly pace": "Tính nhịp độ hằng tuần",
+  "Check your PVSA level": "Kiểm tra cấp PVSA của bạn",
 }

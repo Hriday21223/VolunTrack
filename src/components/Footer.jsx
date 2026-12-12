@@ -9,6 +9,7 @@ const LINKS = [
   { to: '/help', label: 'Help' },
   { to: '/volunteer-opportunities', label: 'Volunteer opportunities' },
   { to: '/guides', label: 'Guides' },
+  { to: '/tools', label: 'Free tools' },
   { to: '/for-schools', label: 'For schools' },
   { to: '/terms', label: 'Terms' },
   { to: '/refunds', label: 'Refunds' },

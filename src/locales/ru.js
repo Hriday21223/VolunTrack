@@ -4580,4 +4580,6 @@ export default {
   "A free way to track our club’s volunteer hours": "Бесплатный способ учитывать волонтёрские часы нашего клуба",
   "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "Здравствуйте! Я записываю свои волонтёрские часы в VolunTrack. Для одного клуба до 50 учеников это бесплатно, так что мы могли бы записывать и подтверждать часы там, а не на бумаге. Вот как это работает для руководителей:",
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Пригласите свой клуб: если ваш клуб всё ещё ведёт учёт часов на бумаге, отправьте руководителю с панели готовое сообщение о бесплатном тарифе для клубов.",
+  "Work out your weekly pace": "Рассчитайте темп на неделю",
+  "Check your PVSA level": "Проверьте свой уровень PVSA",
 }

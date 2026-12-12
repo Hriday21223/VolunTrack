@@ -53,6 +53,10 @@ const ROUTES = [
   // The adviser-facing page (#491).
   '/for-schools',
   '/for-nhs-advisers',
+  // Free tools that work without an account (#1434).
+  '/tools',
+  '/tools/volunteer-hours-calculator',
+  '/tools/pvsa-checker',
   // The public API docs (#622).
   '/developers',
   // Open opportunities anyone can browse (the list loads in the browser).

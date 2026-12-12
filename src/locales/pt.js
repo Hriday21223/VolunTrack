@@ -4580,4 +4580,6 @@ export default {
   "A free way to track our club’s volunteer hours": "Uma forma gratuita de registrar as horas de voluntariado do nosso clube",
   "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "Olá! Uso o VolunTrack para registrar minhas horas de voluntariado. É grátis para um clube com até 50 alunos, então poderíamos registrar e aprovar nossas horas lá em vez de no papel. Veja como funciona para orientadores:",
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Convide seu clube: se seu clube ainda registra horas no papel, envie ao seu orientador, pelo seu painel, uma mensagem pronta sobre o plano gratuito para clubes.",
+  "Work out your weekly pace": "Calcule seu ritmo semanal",
+  "Check your PVSA level": "Confira seu nível PVSA",
 }
