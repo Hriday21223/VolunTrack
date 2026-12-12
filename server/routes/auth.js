@@ -13,7 +13,7 @@ import { signupPlatform } from '../platform.js'
 import { escapeHtml } from '../html.js'
 import { noteSignIn, spendSignOutLink, signOutLinkUser } from '../signInAlerts.js'
 import { hashPassword, verifyPassword, signToken, signTempToken, verifyTempToken, requireAuth,
-         signEnrollmentToken, requireAuthOrEnrollment, mfaRequiredForRole, endSessions, refusePaused } from '../auth.js'
+         signEnrollmentToken, requireAuthOrEnrollment, mfaRequiredForRole, endSessions, refusePaused, signParentHelpToken } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
 import { signInPolicyForEmail, policyForUser } from '../policy.js'
 import { gradeAllowed } from '../requirements.js'
@@ -492,6 +492,7 @@ router.post('/email-otp/challenge', authLimiter, requireDb, async (req, res) => 
     }
     const problem = await useEmailOtp(row.id, 'login', req.body.code)
     if (problem) return res.status(problem.status).json({ error: problem.error })
+    if (payload.forAction === 'parent-help') return res.json({ stepUpToken: signParentHelpToken(row.id) })
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
     return res.json({ token: signToken(user), user })
@@ -1523,6 +1524,7 @@ router.post('/totp/challenge', authLimiter, requireDb, async (req, res) => {
       [row.id, step],
     ).catch((e) => console.error('totp counter reset failed:', e.message))
 
+    if (payload.forAction === 'parent-help') return res.json({ stepUpToken: signParentHelpToken(row.id) })
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
     return res.json({ token: signToken(user), user })

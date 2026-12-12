@@ -2,7 +2,9 @@ import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
-import { requireAuth } from '../auth.js'
+import { requireAuth, signTempToken, verifyParentHelpToken, hashPassword, endSessions } from '../auth.js'
+import { hasPasskeys } from '../passkeys.js'
+import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
 import { generateChildLinkCode, generateNumericCode } from '../ids.js'
 import { hasEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
@@ -387,6 +389,116 @@ router.get('/my-weekly-goal', limiter, requireDb, requireAuth('student'), async 
   } catch (error) {
     console.error('my weekly goal failed:', error)
     return res.status(500).json({ error: 'Could not load the weekly goal.' })
+  }
+})
+
+// Helping a locked-out child (#1370): a linked parent sets a new password
+// for the child or removes the child's unlock PIN. The parent must have
+// two-step sign-in on and pass it right then: /start hands a tempToken to the
+// usual authenticator / passkey / emailed-code challenge, which answers a
+// 5-minute stepUpToken (never a session) that the two actions need.
+async function parentSecondSteps(parent) {
+  const methods = []
+  if (parent.totp_enabled) methods.push('totp')
+  if (await hasPasskeys(parent.id)) methods.push('passkey')
+  if (parent.email_otp_enabled && parent.password_hash && parent.auth_provider !== 'sso') methods.push('email')
+  return methods
+}
+async function helpChild(req, res) {
+  if (!(await isLinkedParent(req.auth.sub, req.params.childId))) {
+    res.status(404).json({ error: 'Child not found.' })
+    return null
+  }
+  const { rows } = await query(
+    `SELECT id, name, role, auth_provider, password_hash IS NOT NULL AS has_password, unlock_pin_hash IS NOT NULL AS has_pin
+       FROM users WHERE id = $1`,
+    [req.params.childId],
+  )
+  if (!rows[0] || rows[0].role !== 'student') {
+    res.status(404).json({ error: 'Child not found.' })
+    return null
+  }
+  return rows[0]
+}
+function canSetPassword(child) {
+  return child.auth_provider !== 'sso'
+}
+
+router.post('/children/:childId/help/start', limiter, requireDb, requireAuth('parent'), async (req, res) => {
+  try {
+    const child = await helpChild(req, res)
+    if (!child) return
+    const { rows } = await query('SELECT * FROM users WHERE id = $1', [req.auth.sub])
+    const parent = rows[0]
+    if (!parent) return res.status(404).json({ error: 'Account not found.' })
+    const methods = await parentSecondSteps(parent)
+    if (!methods.length) {
+      return res.status(403).json({
+        error: 'Turn on two-step sign-in in Settings first. It keeps your child’s account safe if someone else gets into yours.',
+        needsTwoStep: true,
+      })
+    }
+    return res.json({
+      methods,
+      tempToken: signTempToken({ id: parent.id, role: parent.role, email: parent.email }, { forAction: 'parent-help' }),
+      child: { hasUnlockPin: child.has_pin, canSetPassword: canSetPassword(child) },
+    })
+  } catch (error) {
+    console.error('parent help start failed:', error)
+    return res.status(500).json({ error: 'Could not start the check.' })
+  }
+})
+
+router.post('/children/:childId/help/password', limiter, requireDb, requireAuth('parent'), async (req, res) => {
+  if (!verifyParentHelpToken(req.body?.stepUpToken, req.auth.sub)) {
+    return res.status(401).json({ error: 'Your check ran out. Verify it’s you again.', stepUpExpired: true })
+  }
+  const password = String(req.body?.password || '')
+  if (password.length < 8 || password.length > 128) return res.status(400).json({ error: 'New password must be at least 8 characters.' })
+  if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
+  try {
+    const child = await helpChild(req, res)
+    if (!child) return
+    if (!canSetPassword(child)) {
+      return res.status(400).json({ error: 'Your child signs in with their school account, so their school can help with the password.' })
+    }
+    await query('UPDATE users SET password_hash = $1 WHERE id = $2', [await hashPassword(password), child.id])
+    // Whoever had the old password may still be signed in somewhere.
+    await endSessions(child.id)
+    notify(child.id, {
+      kind: 'parent_account_help',
+      title: 'Your parent set a new password for you',
+      body: 'Sign in with the new password they gave you. You can change it in Settings.',
+      link: '/settings?section=security',
+    })
+    recordAudit(req, { action: AUDIT.PARENT_ACCOUNT_HELP, subjectUserId: child.id, objectType: 'user', meta: { change: 'password' } })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('parent help password failed:', error)
+    return res.status(500).json({ error: 'Could not set the new password.' })
+  }
+})
+
+router.post('/children/:childId/help/remove-pin', limiter, requireDb, requireAuth('parent'), async (req, res) => {
+  if (!verifyParentHelpToken(req.body?.stepUpToken, req.auth.sub)) {
+    return res.status(401).json({ error: 'Your check ran out. Verify it’s you again.', stepUpExpired: true })
+  }
+  try {
+    const child = await helpChild(req, res)
+    if (!child) return
+    if (!child.has_pin) return res.status(400).json({ error: 'Your child has no unlock PIN.' })
+    await query('UPDATE users SET unlock_pin_hash = NULL WHERE id = $1', [child.id])
+    notify(child.id, {
+      kind: 'parent_account_help',
+      title: 'Your parent removed your unlock PIN',
+      body: 'Unlock with your password now. You can set a new PIN in Settings.',
+      link: '/settings?section=security',
+    })
+    recordAudit(req, { action: AUDIT.PARENT_ACCOUNT_HELP, subjectUserId: child.id, objectType: 'user', meta: { change: 'unlock_pin' } })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('parent help remove pin failed:', error)
+    return res.status(500).json({ error: 'Could not remove the PIN.' })
   }
 })
 
