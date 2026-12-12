@@ -14,6 +14,7 @@
     { "source": "/api/parent/digest/unsubscribe/:token", "destination": "https://voluntrack-backend-frrh.onrender.com/api/parent/digest/unsubscribe/:token" },
     { "source": "/api/parent/task-ok/:path*", "destination": "https://voluntrack-backend-frrh.onrender.com/api/parent/task-ok/:path*" },
     { "source": "/api/school/follows/unsubscribe/:path*", "destination": "https://voluntrack-backend-frrh.onrender.com/api/school/follows/unsubscribe/:path*" },
+    { "source": "/api/v1/:path*", "destination": "https://voluntrack-backend-frrh.onrender.com/api/v1/:path*" },
     { "source": "/api/auth/parent-consent/:path*", "destination": "https://voluntrack-backend-frrh.onrender.com/api/auth/parent-consent/:path*" },
     { "source": "/api/auth/sign-out-everywhere/:path*", "destination": "https://voluntrack-backend-frrh.onrender.com/api/auth/sign-out-everywhere/:path*" },
     { "source": "/api/invoices/refund/:path*", "destination": "https://voluntrack-backend-frrh.onrender.com/api/invoices/refund/:path*" },
