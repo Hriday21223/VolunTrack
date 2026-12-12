@@ -4575,4 +4575,9 @@ export default {
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "त्वरित खोज: किसी भी पेज या सेटिंग पर जाने के लिए Ctrl K (Mac पर ⌘K) दबाएँ या ऊपर आवर्धक लेंस पर टैप करें।",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "सहायता के किसी जवाब के नीचे हाँ या नहीं दबाकर बताएँ कि उससे मदद मिली या नहीं, ताकि हम अस्पष्ट जवाब बेहतर बना सकें।",
   "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "घंटे दर्ज करें में जगह की खोज अब तब भी काम करती है जब आपका नेटवर्क मैप खोज सेवा तक नहीं पहुँच पाता।",
+  "Invite your club": "अपने क्लब को आमंत्रित करें",
+  "Does your NHS, Key Club or service club still use paper? Send your adviser this message. It is free for one club with up to 50 students.": "क्या आपका NHS, Key Club या सेवा क्लब अब भी कागज़ इस्तेमाल करता है? अपने सलाहकार को यह संदेश भेजें। 50 छात्रों तक के एक क्लब के लिए यह मुफ़्त है।",
+  "A free way to track our club’s volunteer hours": "हमारे क्लब के स्वयंसेवा घंटे ट्रैक करने का मुफ़्त तरीका",
+  "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "नमस्ते! मैं अपने स्वयंसेवा घंटे लॉग करने के लिए VolunTrack इस्तेमाल करता/करती हूँ। 50 छात्रों तक के एक क्लब के लिए यह मुफ़्त है, तो हम कागज़ के बजाय वहीं अपने घंटे लॉग और स्वीकृत कर सकते हैं। सलाहकारों के लिए यह ऐसे काम करता है:",
+  "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "अपने क्लब को आमंत्रित करें: अगर आपका क्लब अब भी कागज़ पर घंटे रखता है, तो अपने डैशबोर्ड से सलाहकार को मुफ़्त क्लब प्लान के बारे में तैयार संदेश भेजें।",
 }

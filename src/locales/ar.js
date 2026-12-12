@@ -4575,4 +4575,9 @@ export default {
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "بحث سريع: اضغط Ctrl K (أو ⌘K على Mac) أو العدسة في الأعلى للانتقال إلى أي صفحة أو إعداد.",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "أخبرنا إن كانت إجابة في المساعدة مفيدة بالضغط على نعم أو لا تحتها، لنحسّن الإجابات غير الواضحة.",
   "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "أصبح البحث عن الأماكن في سجّل الساعات يعمل حتى عندما لا تصل شبكتك إلى خدمة البحث في الخريطة.",
+  "Invite your club": "ادعُ ناديك",
+  "Does your NHS, Key Club or service club still use paper? Send your adviser this message. It is free for one club with up to 50 students.": "هل لا يزال نادي NHS أو Key Club أو نادي الخدمة لديك يستخدم الورق؟ أرسل هذه الرسالة إلى مشرفك. إنه مجاني لنادٍ واحد حتى 50 طالبًا.",
+  "A free way to track our club’s volunteer hours": "طريقة مجانية لتتبع ساعات التطوع في نادينا",
+  "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "مرحبًا! أستخدم VolunTrack لتسجيل ساعات تطوعي. إنه مجاني لنادٍ واحد حتى 50 طالبًا، لذا يمكننا تسجيل ساعاتنا واعتمادها هناك بدلًا من الورق. إليك كيف يعمل للمشرفين:",
+  "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "ادعُ ناديك: إذا كان ناديك لا يزال يسجل الساعات على الورق، فأرسل إلى مشرفك من لوحتك رسالة جاهزة عن خطة الأندية المجانية.",
 }

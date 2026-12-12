@@ -4575,4 +4575,9 @@ export default {
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "クイック検索：Ctrl K（Mac は ⌘K）を押すか上部の虫めがねで、どのページや設定にもすぐ移動できます。",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "ヘルプの回答の下にある「はい」か「いいえ」で役に立ったか教えてください。わかりにくい回答を改善します。",
   "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "ネットワークが地図検索サービスにつながらない場合でも、時間を記録の場所検索が使えるようになりました。",
+  "Invite your club": "クラブを招待",
+  "Does your NHS, Key Club or service club still use paper? Send your adviser this message. It is free for one club with up to 50 students.": "NHS、Key Club、奉仕クラブでまだ紙を使っていますか？顧問の先生にこのメッセージを送りましょう。50人までの1クラブなら無料です。",
+  "A free way to track our club’s volunteer hours": "クラブのボランティア時間を無料で記録する方法",
+  "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "こんにちは！私はVolunTrackでボランティア時間を記録しています。50人までの1クラブなら無料なので、紙の代わりにそこで時間を記録・承認できます。顧問向けの説明はこちらです：",
+  "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "クラブを招待：クラブがまだ紙で時間を記録しているなら、ダッシュボードから顧問の先生に無料クラブプランについての文面入りメッセージを送れます。",
 }

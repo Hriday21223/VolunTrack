@@ -4575,4 +4575,9 @@ export default {
   "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.": "Быстрый поиск: нажмите Ctrl K (⌘K на Mac) или лупу вверху, чтобы перейти к любой странице или настройке.",
   "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better.": "Отмечайте Да или Нет под ответом в Помощи, чтобы мы знали, помог ли он, и улучшали непонятные ответы.",
   "Place search on Log Hours now keeps working even when your network can’t reach the map search service.": "Поиск мест в «Записать часы» теперь работает, даже если ваша сеть не может связаться со службой поиска на карте.",
+  "Invite your club": "Пригласите свой клуб",
+  "Does your NHS, Key Club or service club still use paper? Send your adviser this message. It is free for one club with up to 50 students.": "Ваш NHS, Key Club или волонтёрский клуб всё ещё ведёт учёт на бумаге? Отправьте это сообщение руководителю. Для одного клуба до 50 учеников это бесплатно.",
+  "A free way to track our club’s volunteer hours": "Бесплатный способ учитывать волонтёрские часы нашего клуба",
+  "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "Здравствуйте! Я записываю свои волонтёрские часы в VolunTrack. Для одного клуба до 50 учеников это бесплатно, так что мы могли бы записывать и подтверждать часы там, а не на бумаге. Вот как это работает для руководителей:",
+  "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Пригласите свой клуб: если ваш клуб всё ещё ведёт учёт часов на бумаге, отправьте руководителю с панели готовое сообщение о бесплатном тарифе для клубов.",
 }
