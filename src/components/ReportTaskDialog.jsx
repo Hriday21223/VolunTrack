@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Flag, X } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import useGrowIn from '@/hooks/useGrowIn.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -16,6 +17,7 @@ const REASONS = [
 // guideline 1.2). Blocking hides all of that organizer's tasks and stops
 // their messages; it can be undone in Settings → Blocked organizers.
 export default function ReportTaskDialog({ task, onClose, onDone }) {
+  const grow = useGrowIn()
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
   const [block, setBlock] = useState(false)
@@ -51,7 +53,7 @@ export default function ReportTaskDialog({ task, onClose, onDone }) {
       aria-labelledby="report-title"
       onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose?.() }}
     >
-      <form onSubmit={send} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft space-y-4">
+      <form ref={grow} onSubmit={send} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="report-title" className="font-display font-semibold text-lg flex items-center gap-2"><Flag className="w-4 h-4 text-red-400" />{' '}{tr('Report this task')}</h2>

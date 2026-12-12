@@ -38,6 +38,7 @@ import { tr } from '@/lib/i18n.js'
 import { taskMapsUrl } from '@/lib/taskDetails.js'
 import TaskDetailBadges from '@/components/TaskDetailBadges.jsx'
 import GoalCelebration from '@/components/GoalCelebration.jsx'
+import CountUp from '@/components/CountUp.jsx'
 import ShareHoursModal from '@/components/ShareHoursModal.jsx'
 import { nextCelebration, markCelebrated } from '@/lib/celebrations.js'
 import { printCertificate } from '@/lib/export.js'
@@ -684,17 +685,17 @@ export default function Dashboard() {
       <div className="grid gap-2 grid-cols-2 md:hidden">
         <Card className="p-3">
           <div className="text-[0.625rem] font-medium text-earth-500 uppercase tracking-wide">{tr('Total hours')}</div>
-          <div className="mt-1 text-xl font-bold text-white">{fmtHours(total)}</div>
+          <div className="mt-1 text-xl font-bold text-white"><CountUp value={total} format={fmtHours} /></div>
           <div className="text-[0.625rem] text-earth-400">{logs.length}{' '}{tr('sessions')}</div>
         </Card>
         <Card className="p-3">
           <div className="text-[0.625rem] font-medium text-earth-500 uppercase tracking-wide">{tr('This month')}</div>
-          <div className="mt-1 text-xl font-bold text-white">{fmtHours(thisMonth)}</div>
+          <div className="mt-1 text-xl font-bold text-white"><CountUp value={thisMonth} format={fmtHours} /></div>
           <div className="text-[0.625rem] text-earth-400">{tr('Monthly progress')}</div>
         </Card>
         <Card className="p-3">
           <div className="text-[0.625rem] font-medium text-earth-500 uppercase tracking-wide">{tr('Goal')}</div>
-          <div className="mt-1 text-xl font-bold text-white">{Math.round(percent * 100)}%</div>
+          <div className="mt-1 text-xl font-bold text-white"><CountUp value={Math.round(percent * 100)} format={(n) => `${n}%`} /></div>
           <div className="text-[0.625rem] text-earth-400">{primary?.title || tr('No goal set')}</div>
         </Card>
         <Card className="p-3">
@@ -731,11 +732,11 @@ export default function Dashboard() {
               </div>
               <div className="rounded-[1.5rem] bg-slate-950/95 p-4 ring-1 ring-white/10 shadow-soft">
                 <div className="text-xs text-earth-400">{tr('Total this year')}</div>
-                <div className="mt-2 text-3xl font-bold text-white">{fmtHours(total)}</div>
+                <div className="mt-2 text-3xl font-bold text-white"><CountUp value={total} format={fmtHours} /></div>
                 <div className="mt-1 text-xs text-earth-400">{logs.length}{' '}{tr('volunteer sessions logged')}</div>
                 <div className="mt-3 grid gap-2">
-                  <StatCard icon={Clock} label={tr('This month')} value={fmtHours(thisMonth)} accent="brand" compact />
-                  <StatCard icon={CalIcon} label={tr('Sessions')} value={logs.length} accent="earth" compact />
+                  <StatCard icon={Clock} label={tr('This month')} value={<CountUp value={thisMonth} format={fmtHours} />} accent="brand" compact />
+                  <StatCard icon={CalIcon} label={tr('Sessions')} value={<CountUp value={logs.length} />} accent="earth" compact />
                 </div>
               </div>
             </div>
@@ -984,7 +985,7 @@ export default function Dashboard() {
 
           <Card className="p-4">
             <div className="text-xs text-earth-400">{tr('This month')}</div>
-            <div className="mt-2 text-2xl font-bold text-earth-100">{fmtHours(thisMonth)}</div>
+            <div className="mt-2 text-2xl font-bold text-earth-100"><CountUp value={thisMonth} format={fmtHours} /></div>
             <div className="mt-2 text-xs text-earth-400">{tr('Hours recorded since the start of this month.')}</div>
           </Card>
 

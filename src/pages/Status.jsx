@@ -428,7 +428,7 @@ export default function Status() {
                 <Globe className="w-5 h-5 text-brand-600" /> Network
               </h2>
               <div className="text-sm text-earth-600 dark:text-earth-300 space-y-1">
-                <DetailRow label="API" value={import.meta.env.VITE_API_URL || 'local (dev)'} />
+                <DetailRow label="API" value={import.meta.env.VITE_API_URL || '/api'} />
                 <DetailRow label="Connection type" value={conn?.effectiveType || '—'} />
                 <DetailRow label="Downlink" value={conn?.downlink ? `${conn.downlink} Mbps` : '—'} />
                 <DetailRow label="RTT" value={conn?.rtt ? `${conn.rtt} ms` : '—'} />

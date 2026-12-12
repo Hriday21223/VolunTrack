@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus } from 'lucide-react'
 import { schoolLock } from '@/lib/schoolLock.js'
 import { NavLink, Link, useLocation } from 'react-router-dom'
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { cn } from '@/utils/cn.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { tr } from '@/lib/i18n.js'
@@ -176,7 +177,8 @@ export default function Sidebar() {
         <SchoolBadge user={user} />
       </div>
 
-      <nav className="px-4 py-3 flex-1 space-y-1">
+      <nav className="relative px-4 py-3 flex-1 space-y-1">
+        <SlidingHighlight selector=".is-active" watch={`${pathname}|${adminTab}|${items.length}`} className="rounded-2xl bg-brand-700/10 shadow-sm shadow-brand-500/10" />
         {items.map(({ to, label, icon: Icon, section, home, tour, adminTabs, badge }) => (
           <NavLink
             key={to}
@@ -185,9 +187,9 @@ export default function Sidebar() {
             end={to === '/'}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition',
+                'relative z-[1] flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition',
                 (adminTabs ? adminTabs.includes(adminTab) : section ? (home && pathname === to) || pathname.startsWith(section) : isActive)
-                  ? 'bg-brand-700/10 text-white shadow-sm shadow-brand-500/10'
+                  ? 'is-active text-white'
                   : 'text-earth-300 hover:bg-white/5 hover:text-white',
               )
             }

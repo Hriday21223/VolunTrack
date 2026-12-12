@@ -4,6 +4,7 @@ import CancelPlanPanel from '@/components/CancelPlanPanel.jsx'
 import BankStatementMatcher from '@/components/BankStatementMatcher.jsx'
 import RefundCalculator from '@/components/RefundCalculator.jsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare, LifeBuoy, CalendarClock } from 'lucide-react'
 import CouponsDialog from '@/components/CouponsDialog.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
@@ -292,7 +293,8 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
         })}
       </div>
       {current && current.tabs.length > 1 && (
-        <div className="flex flex-wrap gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
+        <div className="relative flex flex-wrap gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
+          <SlidingHighlight selector=".is-active" watch={`${tab}|${current.id}`} className="rounded-xl bg-brand-500/15" />
           {current.tabs.map((t) => {
             const Icon = t.icon
             return (
@@ -303,7 +305,7 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
                 data-tour={t.tour}
                 aria-current={tab === t.id ? 'page' : undefined}
                 onClick={t.id === 'incidents' ? (e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onIncidents() } : undefined}
-                className={`btn-sm whitespace-nowrap relative ${tab === t.id ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300 font-semibold' : 'btn-ghost'}`}
+                className={`btn-sm whitespace-nowrap relative z-[1] ${tab === t.id ? 'is-active text-brand-700 dark:text-brand-300 font-semibold' : 'btn-ghost'}`}
               >
                 <Icon className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {t.label}
                 <NavBadge n={badges[t.id]} />

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { FileSignature, X } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import useGrowIn from '@/hooks/useGrowIn.js'
 
 // Event waivers (#595): shown before signing up for a task that has one. The
 // volunteer types their full name; someone under 18 also names a parent or
 // guardian, who gets an email to agree as well. An under-13 account (`under13`)
 // skips that: their parent's OK is asked for anyway, and it covers the waiver.
 export default function WaiverDialog({ task, user, onClose, onAgree }) {
+  const grow = useGrowIn()
   const [name, setName] = useState(user?.name || '')
   const [minor, setMinor] = useState(Boolean(user?.under13))
   const [parentName, setParentName] = useState('')
@@ -36,7 +38,7 @@ export default function WaiverDialog({ task, user, onClose, onAgree }) {
       aria-labelledby="waiver-title"
       onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose?.() }}
     >
-      <form onSubmit={submit} className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft space-y-4">
+      <form ref={grow} onSubmit={submit} className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="waiver-title" className="font-display font-semibold text-lg flex items-center gap-2"><FileSignature className="w-4 h-4 text-brand-400" />{' '}{tr('Waiver')}</h2>

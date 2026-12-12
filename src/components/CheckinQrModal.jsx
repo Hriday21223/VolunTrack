@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { X, QrCode, CheckCircle, LogIn, Phone } from 'lucide-react'
 import { isNativeApp } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
+import useGrowIn from '@/hooks/useGrowIn.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // Where the QR code points. The phone app's own origin is a localhost the
@@ -99,6 +100,7 @@ function WalkInToggle({ taskId, allow, onChange }) {
 }
 
 export default function CheckinQrModal({ task, onClose }) {
+  const grow = useGrowIn()
   const canvasRef = useRef(null)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -175,7 +177,7 @@ export default function CheckinQrModal({ task, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center bg-black/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="checkin-title">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft max-h-[95vh] overflow-y-auto">
+      <div ref={grow} className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft max-h-[95vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="checkin-title" className="font-display font-semibold text-lg flex items-center gap-2"><QrCode className="w-5 h-5 text-brand-400" /> {tr('Check-in')}</h2>
