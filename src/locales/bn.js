@@ -4543,4 +4543,7 @@ export default {
   "The request was declined and the account has been deleted.": "অনুরোধটি প্রত্যাখ্যান করা হয়েছে এবং অ্যাকাউন্ট মুছে ফেলা হয়েছে।",
   "This link is invalid or has expired. If the request was declined or left unanswered for 14 days, the account was deleted.": "এই লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ। অনুরোধ প্রত্যাখ্যাত হলে বা ১৪ দিনে উত্তর না এলে অ্যাকাউন্ট মুছে ফেলা হয়েছে।",
   "Go to VolunTrack": "VolunTrack-এ যান",
+  "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "আপনার নিজের সিস্টেমগুলোকে (শিক্ষার্থী তথ্য ব্যবস্থা, স্প্রেডশিট, ড্যাশবোর্ড) আপনার VolunTrack ডেটা পড়তে দিন, এবং আপনি অনুমতি দিলে ঘণ্টা অনুমোদন বা যোগ করতে দিন। কীকে পাসওয়ার্ডের মতো রাখুন: যার কাছে এটি আছে সে এটি যা অনুমতি দেয় তা করতে পারে।",
+  "What it can do": "এটি কী করতে পারে",
+  "Approve, send back and add hours": "ঘণ্টা অনুমোদন, ফেরত পাঠানো ও যোগ করা",
 }

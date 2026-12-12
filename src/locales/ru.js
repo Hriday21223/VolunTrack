@@ -4543,4 +4543,7 @@ export default {
   "The request was declined and the account has been deleted.": "Запрос отклонён, аккаунт удалён.",
   "This link is invalid or has expired. If the request was declined or left unanswered for 14 days, the account was deleted.": "Ссылка недействительна или устарела. Если запрос отклонили или не ответили на него за 14 дней, аккаунт был удалён.",
   "Go to VolunTrack": "Перейти в VolunTrack",
+  "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "Позвольте своим системам (информационной системе учащихся, таблице, панели) читать ваши данные VolunTrack и, если вы разрешите, одобрять или добавлять часы. Обращайтесь с ключом как с паролем: любой, у кого он есть, может делать то, что он разрешает.",
+  "What it can do": "Что он может делать",
+  "Approve, send back and add hours": "Одобрять, возвращать и добавлять часы",
 }

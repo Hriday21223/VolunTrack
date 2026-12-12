@@ -4544,4 +4544,7 @@ export default {
   "The request was declined and the account has been deleted.": "La solicitud fue rechazada y la cuenta se eliminó.",
   "This link is invalid or has expired. If the request was declined or left unanswered for 14 days, the account was deleted.": "Este enlace no es válido o ha vencido. Si la solicitud se rechazó o no se respondió en 14 días, la cuenta se eliminó.",
   "Go to VolunTrack": "Ir a VolunTrack",
+  "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "Permite que tus propios sistemas (un sistema de información estudiantil, una hoja de cálculo, un panel) lean tus datos de VolunTrack y, si lo permites, aprueben o agreguen horas. Trata una clave como una contraseña: quien la tenga puede hacer lo que permite.",
+  "What it can do": "Qué puede hacer",
+  "Approve, send back and add hours": "Aprobar, devolver y agregar horas",
 }

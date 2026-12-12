@@ -12,6 +12,7 @@ const SCOPE_LABELS = {
   'progress:read': () => tr('Progress toward the requirement'),
   'reports:read': () => tr('Impact report numbers'),
   'events:read': () => tr('Your events, sign-ups and attendance'),
+  'hours:write': () => tr('Approve, send back and add hours'),
 }
 
 async function call(path = '', opts = {}) {
@@ -23,7 +24,7 @@ async function call(path = '', opts = {}) {
   return body
 }
 
-// Settings → API keys (#622): read-only keys for a school's, an organization's
+// Settings → API keys (#622): keys (read, plus hours:write since #1382) for a school's, an organization's
 // or an organizer's own systems. The key is shown once, right after it's made.
 export default function ApiKeysCard() {
   const [state, setState] = useState(null)
@@ -65,7 +66,7 @@ export default function ApiKeysCard() {
     <Card>
       <h3 className="font-display font-semibold mb-1 flex items-center gap-2"><KeyRound className="w-4 h-4 text-brand-600" />{' '}{tr('API keys')}</h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        {tr('Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data. Keys are read-only. Treat a key like a password: anyone who has it can read what it allows.')}
+        {tr('Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.')}
       </p>
 
       {fresh && (
@@ -100,7 +101,7 @@ export default function ApiKeysCard() {
       <form onSubmit={create} className="space-y-2">
         <input className="input w-full" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={tr('Key name, like “PowerSchool sync”')} required />
         <fieldset className="space-y-1">
-          <legend className="text-xs font-medium text-earth-500 uppercase tracking-wide mb-1">{tr('What it can read')}</legend>
+          <legend className="text-xs font-medium text-earth-500 uppercase tracking-wide mb-1">{tr('What it can do')}</legend>
           {state.scopes.map((s) => (
             <label key={s} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={scopes.includes(s)} onChange={() => toggle(s)} /> {SCOPE_LABELS[s]?.() || s}

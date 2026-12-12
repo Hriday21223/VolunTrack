@@ -4544,4 +4544,7 @@ export default {
   "The request was declined and the account has been deleted.": "请求已被拒绝，账户已删除。",
   "This link is invalid or has expired. If the request was declined or left unanswered for 14 days, the account was deleted.": "此链接无效或已过期。如果请求被拒绝或 14 天内未回复，账户已被删除。",
   "Go to VolunTrack": "前往 VolunTrack",
+  "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "让你自己的系统（学生信息系统、电子表格、仪表板）读取你的 VolunTrack 数据，并在你允许时批准或添加时数。请像对待密码一样对待密钥：任何拥有它的人都能做它允许的事。",
+  "What it can do": "它可以做什么",
+  "Approve, send back and add hours": "批准、退回和添加时数",
 }

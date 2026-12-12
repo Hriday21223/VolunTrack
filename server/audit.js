@@ -96,6 +96,9 @@ export const AUDIT = {
   // Students' records read through an API key (#622): actor = who made the key.
   API_STUDENTS_READ: 'api.students_read',
   API_HOURS_READ: 'api.hours_read',
+  // Hours approved, sent back or added through a key with hours:write (#1382).
+  API_HOURS_REVIEWED: 'api.hours_reviewed',
+  API_HOURS_ADDED: 'api.hours_added',
   // An admin replaced or cleared an email provider key. Which keys, never the
   // values: whoever holds a key can send mail as VolunTrack.
   EMAIL_PROVIDER_CHANGED: 'email.provider_changed',
