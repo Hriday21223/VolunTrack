@@ -5,7 +5,8 @@
 #
 # The app serves its bundle from https://localhost (Android) or
 # capacitor://localhost (iOS), so the relative /api the website uses would
-# point at the phone itself — the backend needs its full address.
-VITE_API_URL=https://voluntrack-backend-frrh.onrender.com/api
+# point at the phone itself — it needs the website's full /api address,
+# which the website passes on to the backend (#1388).
+VITE_API_URL=https://volunteer-track-two.vercel.app/api
 VITE_SITE_URL=https://volunteer-track-two.vercel.app
 VITE_TURNSTILE_SITE_KEY=0x4AAAAAAFJoD8JyFF_Ev4rC

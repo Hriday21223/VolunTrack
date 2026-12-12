@@ -29,10 +29,11 @@ router.use((req, res, next) => {
 // The spec needs no key, so tools can read it (#622 part 4).
 router.get('/openapi.json', (_req, res) => { res.set('Cache-Control', 'public, max-age=3600'); res.json(openApiSpec(emailApiBase())) })
 router.use(express.json({ limit: '256kb' }))
-// Per address, before the key check, so guessing keys is slow. Calls come
-// through the website's address (a Vercel rewrite, #1378), so req.ip is
-// Vercel's; Vercel puts the caller's own address first in X-Forwarded-For.
+// Per address, before the key check, so guessing keys is slow. Calls through
+// the website carry the caller's real address (#1388, server/siteProxy.js);
+// otherwise Vercel puts the caller's own address first in X-Forwarded-For.
 const callerAddress = (req) => {
+  if (req.viaSite) return req.ip
   const first = String(req.get('x-forwarded-for') || '').split(',')[0].trim()
   return /^[0-9a-f.:]{3,45}$/i.test(first) ? first : req.ip
 }

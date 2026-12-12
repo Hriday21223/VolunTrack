@@ -3955,16 +3955,17 @@ router.get('/public-tasks/:id/calendar.ics', limiter, requireDb, async (req, res
 // lists their sign-ups and the tasks they posted, so a calendar app keeps them
 // up to date. The link's secret (users.calendar_token) is the only credential
 // — calendar apps can't send a sign-in — so it is made on first request and a
-// reset replaces it, which kills the old link. The URL points at this backend,
-// since that is what the calendar app fetches.
+// reset replaces it, which kills the old link. The URL is the website's /api,
+// which passes it on to this backend.
 // Parents (#704) get their linked children's events.
 const FEED_ROLES = ['student', 'volunteer', 'parent']
 const dayOfLines = (t) => [t.meeting_point && `Meeting point: ${t.meeting_point}`, t.day_of_contact && `Day-of contact: ${t.day_of_contact}`].filter(Boolean)
 const FEED_TOKEN_RE = /^[0-9a-f]{64}$/
 
 function calendarFeedUrl(req, token) {
-  const base = process.env.PUBLIC_BACKEND_URL
-    || (process.env.NODE_ENV === 'production' ? 'https://voluntrack-backend-frrh.onrender.com' : `${req.protocol}://${req.get('host')}`)
+  // The website passes /api on to this backend (#1388), so the link shows
+  // only the website's address. Links handed out before still work.
+  const base = process.env.NODE_ENV === 'production' ? emailApiBase() : `${req.protocol}://${req.get('host')}`
   return `${String(base).replace(/\/$/, '')}/api/school/calendar/${token}.ics`
 }
 
