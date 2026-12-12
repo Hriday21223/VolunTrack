@@ -2046,6 +2046,14 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_token TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_requested_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_sent_at TIMESTAMPTZ`) } catch {}
+  // Lifecycle emails (#1404): the unfinished sign-up reminder reads what kind
+  // of sign-up a code was for and whether it may be reminded (never someone
+  // who said they're under 13); a school is sent one getting-started email.
+  try { await query(`ALTER TABLE signup_codes ADD COLUMN IF NOT EXISTS kind TEXT`) } catch {}
+  try { await query(`ALTER TABLE signup_codes ADD COLUMN IF NOT EXISTS language TEXT`) } catch {}
+  try { await query(`ALTER TABLE signup_codes ADD COLUMN IF NOT EXISTS nudge_ok BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  try { await query(`ALTER TABLE signup_codes ADD COLUMN IF NOT EXISTS nudged_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS getting_started_sent_at TIMESTAMPTZ`) } catch {}
   // Reminders sent to a parent who hasn't answered yet (#1402).
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_reminders INTEGER NOT NULL DEFAULT 0`) } catch {}
   // A parent account made when an under-13 sign-up is approved (#1097): it

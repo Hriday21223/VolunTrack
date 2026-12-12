@@ -12,7 +12,9 @@ export const SIGNUP_CODE_MAX_ATTEMPTS = 5
 export const SIGNUP_CODE_RESEND_SECONDS = 60
 
 // Emails a code to `email`. → { ok: true } or { status, error }.
-export async function issueSignupCode(email, language) {
+// `kind` is 'person' (student, parent, Task Maker) or 'club'; `nudge` false
+// for anyone who said they're under 13, so they're never reminded (#1404).
+export async function issueSignupCode(email, language, { kind = 'person', nudge = true } = {}) {
   const devLog = !hasEmail() && process.env.NODE_ENV !== 'production'
   if (!hasEmail() && !devLog) {
     return { status: 503, error: 'We cannot send the verification email right now. Please try again later.' }
@@ -22,12 +24,14 @@ export async function issueSignupCode(email, language) {
   // The WHERE on the upsert is the resend limit: a row sent less than a
   // minute ago is left alone and nothing comes back.
   const { rowCount } = await query(
-    `INSERT INTO signup_codes (email, code_hash, expires_at, attempts, sent_at)
-     VALUES ($1, $2, now() + interval '${SIGNUP_CODE_TTL_MINUTES} minutes', 0, now())
+    `INSERT INTO signup_codes (email, code_hash, expires_at, attempts, sent_at, kind, language, nudge_ok, nudged_at)
+     VALUES ($1, $2, now() + interval '${SIGNUP_CODE_TTL_MINUTES} minutes', 0, now(), $3, $4, $5, NULL)
      ON CONFLICT (email) DO UPDATE
-       SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0, sent_at = now()
+       SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0, sent_at = now(),
+           kind = EXCLUDED.kind, language = EXCLUDED.language,
+           nudge_ok = EXCLUDED.nudge_ok AND signup_codes.nudged_at IS NULL, nudged_at = signup_codes.nudged_at
        WHERE signup_codes.sent_at < now() - interval '${SIGNUP_CODE_RESEND_SECONDS} seconds'`,
-    [email, codeHash],
+    [email, codeHash, kind === 'club' ? 'club' : 'person', language || null, nudge !== false],
   )
   if (rowCount === 0) return { status: 429, error: 'We just sent a code. Wait a minute before asking for another.' }
   if (devLog) {

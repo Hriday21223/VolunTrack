@@ -185,7 +185,7 @@ router.post('/register/send-code', limiter, requireDb, verifyTurnstile(), async 
   try {
     if ((await query('SELECT 1 FROM schools WHERE pin = $1', [pin])).rowCount > 0) return res.status(409).json({ error: 'That school code is already taken.' })
     if ((await query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount > 0) return res.status(409).json({ error: 'An account with that email already exists.' })
-    const issued = await issueSignupCode(email, requestLang(req))
+    const issued = await issueSignupCode(email, requestLang(req), { kind: 'club' })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
     return res.json({ ok: true, expiresInMinutes: SIGNUP_CODE_TTL_MINUTES })
   } catch (error) {
