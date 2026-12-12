@@ -12,7 +12,7 @@ import { rewrite } from '@vercel/functions'
 
 const BACKEND = 'https://voluntrack-backend-frrh.onrender.com'
 
-export const config = { matcher: '/api/:path*' }
+export const config = { matcher: '/api/:path*', runtime: 'nodejs' }
 
 export default function middleware(request) {
   const url = new URL(request.url)
