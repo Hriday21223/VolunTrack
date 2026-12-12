@@ -89,8 +89,27 @@ export function readEvent(e) {
   return { kind: 'click', path, target: device, bucket: `${col},${row}` }
 }
 
-/** Groups events into rows with counts, so a batch is one upsert per row. */
-export function tallyEvents(events) {
+export const BROWSERS = ['Chrome', 'Safari', 'Edge', 'Firefox', 'Samsung Internet', 'Opera', 'Other']
+
+/** A browser family from the user agent (order matters: Edge and Opera say Chrome too). */
+export function browserFamily(ua = '') {
+  const s = String(ua)
+  if (/Edg(e|A|iOS)?\//.test(s)) return 'Edge'
+  if (/OPR\/|Opera/.test(s)) return 'Opera'
+  if (/SamsungBrowser\//.test(s)) return 'Samsung Internet'
+  if (/Firefox\/|FxiOS\//.test(s)) return 'Firefox'
+  if (/Chrome\/|CriOS\//.test(s)) return 'Chrome'
+  if (/Safari\//.test(s) && /Version\//.test(s)) return 'Safari'
+  return 'Other'
+}
+
+/**
+ * Groups events into rows with counts, so a batch is one upsert per row.
+ * `context` adds the visitor's country and browser family to every row.
+ */
+export function tallyEvents(events, context = {}) {
+  const country = /^[A-Z]{2}$/.test(context.country || '') ? context.country : ''
+  const browser = BROWSERS.includes(context.browser) ? context.browser : 'Other'
   const rows = new Map()
   for (const raw of (Array.isArray(events) ? events : []).slice(0, MAX_EVENTS)) {
     const ev = readEvent(raw)
@@ -98,7 +117,7 @@ export function tallyEvents(events) {
     const key = `${ev.kind}\u0000${ev.path}\u0000${ev.target}\u0000${ev.bucket}`
     const row = rows.get(key)
     if (row) row.count += 1
-    else rows.set(key, { ...ev, count: 1 })
+    else rows.set(key, { ...ev, country, browser, count: 1 })
   }
   return [...rows.values()]
 }

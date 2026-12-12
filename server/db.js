@@ -554,6 +554,17 @@ export async function initSchema() {
       )
     `)
   } catch {}
+  // Country and browser family for the card's filters (#1406). The key gains
+  // both, so rows split by them; existing rows keep '' / 'Other'.
+  try {
+    await query(`ALTER TABLE site_insights ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT ''`)
+    await query(`ALTER TABLE site_insights ADD COLUMN IF NOT EXISTS browser TEXT NOT NULL DEFAULT 'Other'`)
+    const { rows } = await query(`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'site_insights_pkey'`)
+    if (!rows[0]?.def?.includes('country')) {
+      await query(`ALTER TABLE site_insights DROP CONSTRAINT IF EXISTS site_insights_pkey`)
+      await query(`ALTER TABLE site_insights ADD PRIMARY KEY (day, kind, path, target, bucket, country, browser)`)
+    }
+  } catch (error) { console.error('site_insights columns:', error.message) }
   // Waitlist for full tasks (server/routes/school.js, promoteFromWaitlist):
   // 'waitlisted' holds no slot; the earliest one moves to 'pending' when a
   // slot frees up. Re-adding the check is skipped once it allows the value.

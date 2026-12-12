@@ -62,3 +62,53 @@ test('Do Not Track and Global Privacy Control turn it off', () => {
   assert.equal(trackingRefused({ doNotTrack: '1' }, {}), true)
   assert.equal(trackingRefused({}, {}), false)
 })
+
+import { browserFamily } from '../src/lib/siteInsightsShared.js'
+import { countryCode, trustSiteProxy } from '../server/siteProxy.js'
+import { filterSql } from '../server/routes/siteInsights.js'
+
+test('browser families from the user agent', () => {
+  const chrome = 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+  assert.equal(browserFamily(chrome), 'Chrome')
+  assert.equal(browserFamily(`${chrome} Edg/131.0`), 'Edge')
+  assert.equal(browserFamily(`${chrome} OPR/115.0`), 'Opera')
+  assert.equal(browserFamily('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36'), 'Samsung Internet')
+  assert.equal(browserFamily('Mozilla/5.0 (Macintosh) Gecko/20100101 Firefox/133.0'), 'Firefox')
+  assert.equal(browserFamily('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'), 'Safari')
+  assert.equal(browserFamily('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/131.0 Mobile/15E148 Safari/604.1'), 'Chrome')
+  assert.equal(browserFamily('curl/8.0'), 'Other')
+})
+
+test('every tallied row carries the country and browser', () => {
+  const [row] = tallyEvents([{ kind: 'dead', path: '/', target: 'a: Help' }], { country: 'IN', browser: 'Safari' })
+  assert.equal(row.country, 'IN')
+  assert.equal(row.browser, 'Safari')
+  const [odd] = tallyEvents([{ kind: 'dead', path: '/', target: 'a: Help' }], { country: 'usa', browser: 'Netscape' })
+  assert.equal(odd.country, '')
+  assert.equal(odd.browser, 'Other')
+})
+
+test('country comes from the website only with the secret, never from the caller', () => {
+  assert.equal(countryCode('us'), 'US')
+  assert.equal(countryCode('XX'), '')
+  assert.equal(countryCode('T1'), '')
+  assert.equal(countryCode('USA'), '')
+  const before = process.env.PROXY_SECRET
+  process.env.PROXY_SECRET = 's3cret'
+  const good = { headers: { 'x-vt-proxy': 's3cret', 'x-vt-client-ip': '203.0.113.7', 'x-vt-client-country': 'BR' } }
+  trustSiteProxy(good, {}, () => {})
+  assert.equal(good.clientCountry, 'BR')
+  assert.equal(good.headers['x-vt-client-country'], undefined)
+  const forged = { headers: { 'x-vt-proxy': 'wrong', 'x-vt-client-country': 'BR' } }
+  trustSiteProxy(forged, {}, () => {})
+  assert.equal(forged.clientCountry, '')
+  if (before === undefined) delete process.env.PROXY_SECRET
+  else process.env.PROXY_SECRET = before
+})
+
+test('filters become numbered parameters, and junk is ignored', () => {
+  assert.deepEqual(filterSql({}), { sql: '', params: [] })
+  assert.deepEqual(filterSql({ country: 'US', browser: 'Chrome' }, 2), { sql: ' AND country = $3 AND browser = $4', params: ['US', 'Chrome'] })
+  assert.deepEqual(filterSql({ country: 'unknown' }), { sql: ' AND country = $1', params: [''] })
+  assert.deepEqual(filterSql({ country: "US' OR 1=1", browser: 'Netscape' }), { sql: '', params: [] })
+})

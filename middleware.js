@@ -74,12 +74,16 @@ export default function middleware(request) {
   const headers = new Headers(request.headers)
   headers.delete('x-vt-proxy')
   headers.delete('x-vt-client-ip')
+  headers.delete('x-vt-client-country')
   for (const name of [...headers.keys()]) if (name.startsWith('x-middleware-')) headers.delete(name)
   const secret = process.env.VT_PROXY_SECRET
   const ip = (request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for') || '').split(',')[0].trim()
   if (secret) {
     headers.set('x-vt-proxy', secret)
     if (ip) headers.set('x-vt-client-ip', ip)
+    // The visitor's country, which Vercel works out itself (#1406, site insights).
+    const country = request.headers.get('x-vercel-ip-country')
+    if (country) headers.set('x-vt-client-country', country)
   }
   return rewrite(dest, { request: { headers } })
 }

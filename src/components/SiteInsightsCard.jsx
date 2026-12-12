@@ -5,17 +5,26 @@ import Card from '@/components/Card.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0)
+let regionNames = null
+try { regionNames = new Intl.DisplayNames(['en'], { type: 'region' }) } catch { regionNames = null }
+const countryName = (code) => {
+  if (!code || code === 'unknown') return 'Unknown'
+  try { return regionNames?.of(code) || code } catch { return code }
+}
 
 // Admin → Site health (#1406): our own rage/dead clicks, scroll depth, click
 // heat maps and AI visitors, from src/lib/siteInsights.js. Counts only.
 export default function SiteInsightsCard() {
   const [days, setDays] = useState(30)
+  const [country, setCountry] = useState('')
+  const [browser, setBrowser] = useState('')
+  const filters = `${country ? `&country=${encodeURIComponent(country)}` : ''}${browser ? `&browser=${encodeURIComponent(browser)}` : ''}`
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${apiUrl}/insights/admin?days=${days}`, { headers: headers() })
+      const res = await fetch(`${apiUrl}/insights/admin?days=${days}${filters}`, { headers: headers() })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error()
       setData(body)
@@ -23,7 +32,7 @@ export default function SiteInsightsCard() {
     } catch {
       setFailed(true)
     }
-  }, [days])
+  }, [days, filters])
   useEffect(() => { load() }, [load])
 
   return (
@@ -37,7 +46,7 @@ export default function SiteInsightsCard() {
         </div>
       </div>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
-        How people use the website: where they click in frustration, buttons that do nothing, how far they scroll and who arrives from AI assistants. Counts only, with no recordings and nothing about any one person. Website only; skipped for browsers that ask not to be tracked.
+        How people use the website: where they click in frustration, buttons that do nothing, how far they scroll and who arrives from AI assistants. Counts only, with no recordings and nothing about any one person; country and browser are counted per day, never the address. Website only; skipped for browsers that ask not to be tracked.
       </p>
       {failed ? (
         <p className="text-sm text-red-500">Could not load site insights.</p>
@@ -45,13 +54,26 @@ export default function SiteInsightsCard() {
         <p className="text-sm text-earth-400">Loading…</p>
       ) : (
         <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={country} onChange={(e) => setCountry(e.target.value)} className="input-field w-auto text-sm" aria-label="Country">
+              <option value="">All countries</option>
+              {data.options.countries.map((c) => <option key={c.code} value={c.code}>{countryName(c.code)} ({c.count})</option>)}
+              {country && !data.options.countries.some((c) => c.code === country) && <option value={country}>{countryName(country)}</option>}
+            </select>
+            <select value={browser} onChange={(e) => setBrowser(e.target.value)} className="input-field w-auto text-sm" aria-label="Browser">
+              <option value="">All browsers</option>
+              {data.options.browsers.map((b) => <option key={b.name} value={b.name}>{b.name} ({b.count})</option>)}
+              {browser && !data.options.browsers.some((b) => b.name === browser) && <option value={browser}>{browser}</option>}
+            </select>
+            {(country || browser) && <button onClick={() => { setCountry(''); setBrowser('') }} className="btn-sm btn-ghost">Clear filters</button>}
+          </div>
           <AiVisitors ai={data.ai} />
           <div className="grid gap-6 lg:grid-cols-2">
             <ClickList title="Rage clicks" icon={Flame} hint="Three or more fast clicks in one spot: someone expected something to happen." rows={data.rage} />
             <ClickList title="Dead clicks" icon={MousePointerClick} hint="A click on a button or link that changed nothing on the page." rows={data.dead} />
           </div>
           <ScrollDepth rows={data.scroll} />
-          <Heatmap pages={data.heatmapPages} days={days} />
+          <Heatmap pages={data.heatmapPages} days={days} filters={filters} />
         </div>
       )}
     </Card>
@@ -146,7 +168,7 @@ function ScrollDepth({ rows }) {
   )
 }
 
-function Heatmap({ pages, days }) {
+function Heatmap({ pages, days, filters }) {
   const [path, setPath] = useState('/')
   const [device, setDevice] = useState('desktop')
   const [map, setMap] = useState(null)
@@ -154,12 +176,12 @@ function Heatmap({ pages, days }) {
   useEffect(() => {
     let live = true
     setMap(null)
-    fetch(`${apiUrl}/insights/admin/heatmap?path=${encodeURIComponent(path)}&device=${device}&days=${days}`, { headers: headers() })
+    fetch(`${apiUrl}/insights/admin/heatmap?path=${encodeURIComponent(path)}&device=${device}&days=${days}${filters}`, { headers: headers() })
       .then((r) => (r.ok ? r.json() : null))
       .then((body) => { if (live) setMap(body || { cells: [], cols: 20, rows: 80 }) })
       .catch(() => { if (live) setMap({ cells: [], cols: 20, rows: 80 }) })
     return () => { live = false }
-  }, [path, device, days])
+  }, [path, device, days, filters])
 
   const { grid, max, lastRow, total } = useMemo(() => {
     const g = new Map()
