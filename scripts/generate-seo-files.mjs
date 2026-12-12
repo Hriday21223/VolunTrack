@@ -90,6 +90,9 @@ const llmsTxt = `# VolunTrack
 - [Organization sign up](${SITE_URL}/organization/register): manage multiple schools under one organization
 - [For schools](${SITE_URL}/for-schools): for NHS, Key Club and service-club advisers — approving hours, requirements, QR check-in, reports, and the starter kit (join link, QR flyer, ready-to-send messages)
 - [For NHS advisers](${SITE_URL}/for-nhs-advisers): for National Honor Society chapter advisers — members log service hours on their phones, supervisors confirm by email, the adviser sees who is behind; free for one chapter up to 50 members
+- [Free tools](${SITE_URL}/tools): free, no-account tools for students
+- [Volunteer hours calculator](${SITE_URL}/tools/volunteer-hours-calculator): how many volunteer hours a week a student needs to reach a goal by a deadline
+- [PVSA checker](${SITE_URL}/tools/pvsa-checker): which President’s Volunteer Service Award level (Bronze, Silver, Gold) an age and 12 months of hours reach
 - [Guides](${SITE_URL}/guides): practical articles on logging service hours
 ${GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.description}`).join('\n')}
 - [Developers](${SITE_URL}/developers): the read-only API and webhooks for schools, districts and event organizers

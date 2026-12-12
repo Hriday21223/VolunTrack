@@ -4580,4 +4580,6 @@ export default {
   "A free way to track our club’s volunteer hours": "हमारे क्लब के स्वयंसेवा घंटे ट्रैक करने का मुफ़्त तरीका",
   "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "नमस्ते! मैं अपने स्वयंसेवा घंटे लॉग करने के लिए VolunTrack इस्तेमाल करता/करती हूँ। 50 छात्रों तक के एक क्लब के लिए यह मुफ़्त है, तो हम कागज़ के बजाय वहीं अपने घंटे लॉग और स्वीकृत कर सकते हैं। सलाहकारों के लिए यह ऐसे काम करता है:",
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "अपने क्लब को आमंत्रित करें: अगर आपका क्लब अब भी कागज़ पर घंटे रखता है, तो अपने डैशबोर्ड से सलाहकार को मुफ़्त क्लब प्लान के बारे में तैयार संदेश भेजें।",
+  "Work out your weekly pace": "अपनी साप्ताहिक रफ़्तार निकालें",
+  "Check your PVSA level": "अपना PVSA स्तर देखें",
 }

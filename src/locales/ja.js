@@ -4580,4 +4580,6 @@ export default {
   "A free way to track our club’s volunteer hours": "クラブのボランティア時間を無料で記録する方法",
   "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "こんにちは！私はVolunTrackでボランティア時間を記録しています。50人までの1クラブなら無料なので、紙の代わりにそこで時間を記録・承認できます。顧問向けの説明はこちらです：",
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "クラブを招待：クラブがまだ紙で時間を記録しているなら、ダッシュボードから顧問の先生に無料クラブプランについての文面入りメッセージを送れます。",
+  "Work out your weekly pace": "週あたりのペースを計算",
+  "Check your PVSA level": "PVSAのレベルを確認",
 }

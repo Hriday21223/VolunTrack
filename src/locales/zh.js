@@ -4581,4 +4581,6 @@ export default {
   "A free way to track our club’s volunteer hours": "免费记录我们社团志愿时长的方法",
   "Hi! I use VolunTrack to log my volunteer hours. It is free for one club with up to 50 students, so we could log and approve our hours there instead of on paper. Here is how it works for advisers:": "您好！我用 VolunTrack 记录志愿时长。一个社团最多 50 名学生免费使用，所以我们可以在上面记录和审批时长，不用再用纸。这是给指导老师的介绍：",
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "邀请你的社团：如果你的社团还在用纸记录时长，可以在仪表板上给指导老师发送一条关于免费社团方案的现成消息。",
+  "Work out your weekly pace": "算出每周进度",
+  "Check your PVSA level": "查看你的 PVSA 等级",
 }

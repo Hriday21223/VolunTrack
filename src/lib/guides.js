@@ -207,6 +207,7 @@ export const GUIDES = [
   },
   {
     slug: 'how-many-volunteer-hours',
+    link: { to: '/tools/volunteer-hours-calculator', label: 'Work out your weekly pace' },
     title: 'How Many Volunteer Hours Do You Need? NHS, Graduation and College',
     short: 'How many volunteer hours you need',
     description: 'How many volunteer or community service hours students usually need for National Honor Society, high school graduation, scholarships and college applications, and how to find your exact number.',
@@ -262,6 +263,7 @@ export const GUIDES = [
   },
   {
     slug: 'presidents-volunteer-service-award',
+    link: { to: '/tools/pvsa-checker', label: 'Check your PVSA level' },
     title: 'The President’s Volunteer Service Award (PVSA): Hours, Levels and How to Track Them',
     short: 'President’s Volunteer Service Award',
     description: 'What the President’s Volunteer Service Award (PVSA) is, the hours for its Bronze, Silver and Gold levels, its current status, and how to keep records so your hours are ready to certify.',

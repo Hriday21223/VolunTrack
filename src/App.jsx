@@ -36,6 +36,9 @@ const SsoReturn = lazy(() => import('@/pages/SsoReturn.jsx'))
 const Contact = lazy(() => import('@/pages/Contact.jsx'))
 const ForSchools = lazy(() => import('@/pages/ForSchools.jsx'))
 const ForNhsAdvisers = lazy(() => import('@/pages/ForNhsAdvisers.jsx'))
+const ToolsIndex = lazy(() => import('@/pages/tools/ToolsIndex.jsx'))
+const HoursCalculator = lazy(() => import('@/pages/tools/HoursCalculator.jsx'))
+const PvsaChecker = lazy(() => import('@/pages/tools/PvsaChecker.jsx'))
 const SchoolEvent = lazy(() => import('@/pages/SchoolEvent.jsx'))
 const EventTicket = lazy(() => import('@/pages/EventTicket.jsx'))
 const EventCheckinDesk = lazy(() => import('@/pages/EventCheckinDesk.jsx'))
@@ -191,6 +194,9 @@ function Shell() {
           <Route path="/contact"         element={<Contact />} />
           <Route path="/for-schools"     element={<ForSchools />} />
           <Route path="/for-nhs-advisers" element={<ForNhsAdvisers />} />
+          <Route path="/tools"           element={<ToolsIndex />} />
+          <Route path="/tools/volunteer-hours-calculator" element={<HoursCalculator />} />
+          <Route path="/tools/pvsa-checker" element={<PvsaChecker />} />
           <Route path="/events"          element={<SchoolEvent />} />
           <Route path="/events/ticket"   element={<EventTicket />} />
           <Route path="/events/checkin/:id" element={<AdminProtected><EventCheckinDesk /></AdminProtected>} />
