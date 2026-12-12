@@ -1,4 +1,5 @@
 import express from 'express'
+import { trustSiteProxy } from './server/siteProxy.js'
 import { createHash } from 'crypto'
 import { smsConfigured, normalizePhone, sendSms, verificationText } from './server/sms.js'
 import { translateErrors, rateLimitWait } from './server/errorStrings.js'
@@ -152,6 +153,8 @@ const webhookLimiter = rateLimit({
 })
 
 app.set('trust proxy', 1)
+// Requests passed on by the website get the caller's real address (#1388).
+app.use(trustSiteProxy)
 // First: notes when people last used the API, so the keep-awake ping stops
 // (and the free-tier service can sleep) once nobody is around.
 app.use(noteActivity)
