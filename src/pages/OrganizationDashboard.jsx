@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { orgTabFromPath, orgPathFor } from '@/lib/dashboardTabs.js'
+import { orgTabFromPath, orgPathFor, ORG_TABS } from '@/lib/dashboardTabs.js'
+import { useSlideDirection } from '@/hooks/useMotion.js'
 import TabLink from '@/components/TabLink.jsx'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import GrowIn from '@/components/GrowIn.jsx'
@@ -66,6 +67,7 @@ export default function OrganizationDashboard() {
   const navigate = useNavigate()
   const tabSettled = useRef(false)
   const [tab, setTab] = useState(() => orgTabFromPath(tabParam))
+  const tabSlideRef = useSlideDirection(ORG_TABS, tab)
   useEffect(() => { setTab(orgTabFromPath(tabParam)) }, [tabParam])
   useEffect(() => {
     const path = orgPathFor(tab)
@@ -377,6 +379,7 @@ export default function OrganizationDashboard() {
     >
       <AnnouncementBanner />
       {limited && <PendingLimitedNotice className="mb-4" />}
+      <div ref={tabSlideRef}>
       {tab === 'requirements' && <OrgRequirements schools={schools} onSchoolsChange={loadSchools} />}
       {tab === 'requirements' && <div className="mt-6"><OwnStorageCard /></div>}
       {tab === 'announcements' && <OrgAnnouncementsCard />}
@@ -542,6 +545,8 @@ export default function OrganizationDashboard() {
           </details>
         </Card>
       )}
+
+      </div>
 
       {showInviteModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowInviteModal(false)}>

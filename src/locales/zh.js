@@ -4547,4 +4547,10 @@ export default {
   "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "让你自己的系统（学生信息系统、电子表格、仪表板）读取你的 VolunTrack 数据，并在你允许时批准或添加时数。请像对待密码一样对待密钥：任何拥有它的人都能做它允许的事。",
   "What it can do": "它可以做什么",
   "Approve, send back and add hours": "批准、退回和添加时数",
+  "Press and hold to confirm": "按住以确认",
+  "Keep holding…": "继续按住…",
+  "Picked entries": "已选条目",
+  "{n} picked": "已选 {n} 项",
+  "Deleted “{name}”": "已删除“{name}”",
+  "Hold to delete this entry": "按住以删除此条目",
 }

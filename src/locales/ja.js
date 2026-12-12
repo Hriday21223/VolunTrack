@@ -4546,4 +4546,10 @@ export default {
   "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "自分のシステム（生徒情報システム、スプレッドシート、ダッシュボード）が VolunTrack のデータを読み取り、許可した場合は時間を承認または追加できるようにします。キーはパスワードと同じように扱ってください。持っている人は誰でも、そのキーで許可されたことができます。",
   "What it can do": "できること",
   "Approve, send back and add hours": "時間の承認・差し戻し・追加",
+  "Press and hold to confirm": "長押しして確定",
+  "Keep holding…": "そのまま押し続けて…",
+  "Picked entries": "選んだ記録",
+  "{n} picked": "{n}件を選択",
+  "Deleted “{name}”": "「{name}」を削除しました",
+  "Hold to delete this entry": "長押ししてこの記録を削除",
 }

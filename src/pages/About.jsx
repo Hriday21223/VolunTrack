@@ -9,6 +9,7 @@ import UpcomingEventBanner from '@/components/UpcomingEventBanner.jsx'
 import DashboardGallery from '@/components/DashboardGallery.jsx'
 import { HoursStory, FloatingStart, PhonePreview } from '@/components/HomeMotion.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
+import { useMagnetic, useSpotlight } from '@/hooks/useMotion.js'
 import { roleLabel, anonymousReviewerName } from '@/lib/reviewerLabel.js'
 import { tr } from '@/lib/i18n.js'
 
@@ -205,6 +206,10 @@ export default function About() {
   // The hero's buttons and the closing call to action, for the floating button.
   const heroCtaRef = useRef(null)
   const endCtaRef = useRef(null)
+  // Microinteractions (#1396): the main button leans toward the mouse, and a
+  // soft light follows the mouse across the feature cards.
+  const magnetRef = useMagnetic()
+  const spotlightRef = useSpotlight()
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -273,7 +278,7 @@ export default function About() {
           )}
         </header>
 
-        <main className="max-w-[1400px] mx-auto px-4 md:px-8 pb-20">
+        <main ref={spotlightRef} className="max-w-[1400px] mx-auto px-4 md:px-8 pb-20">
 
           <section data-animate className="mt-16 md:mt-24 text-center max-w-4xl mx-auto">
             {/* The next event for schools (#995), only while one is coming up. */}
@@ -296,9 +301,11 @@ export default function About() {
               {tr('Log a session in about a minute, get your supervisor to sign it on your phone, and print a report when NHS, a scholarship or graduation asks for your hours. Free for students.')}
             </p>
             <div ref={heroCtaRef} className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/register" className="btn-primary inline-flex items-center gap-2 justify-center px-8 py-3.5 rounded-xl text-base font-semibold">
-                {tr('Create your free account')} <ArrowRight className="w-4 h-4" />
-              </Link>
+              <span ref={magnetRef} className="flex">
+                <Link to="/register" className="btn-primary inline-flex w-full sm:w-auto items-center gap-2 justify-center px-8 py-3.5 rounded-xl text-base font-semibold">
+                  {tr('Create your free account')} <ArrowRight className="w-4 h-4" />
+                </Link>
+              </span>
               <Link to="/login" className="btn-secondary inline-flex justify-center px-8 py-3.5 rounded-xl text-base font-semibold">
                 {tr('Sign in')}
               </Link>
@@ -375,7 +382,7 @@ export default function About() {
             </div>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map(({ icon: Icon, title, body }, i) => (
-                <Card key={title} className="border border-white/10 bg-slate-900/70 text-white" style={{ animationDelay: `${i * 100}ms` }}>
+                <Card key={title} className="spotlight-card border border-white/10 bg-slate-900/70 text-white" style={{ animationDelay: `${i * 100}ms` }}>
                   <div className="w-11 h-11 rounded-3xl bg-brand-100 grid place-items-center text-brand-700 mb-4">
                     <Icon className="w-5 h-5" />
                   </div>
@@ -396,7 +403,7 @@ export default function About() {
             </div>
             <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {DETAILED_FEATURES.map(({ icon: Icon, title, body }, i) => (
-                <Card key={title} className="border border-white/10 bg-slate-900/70 text-white p-6" style={{ animationDelay: `${i * 80}ms` }}>
+                <Card key={title} className="spotlight-card border border-white/10 bg-slate-900/70 text-white p-6" style={{ animationDelay: `${i * 80}ms` }}>
                   <div className="w-10 h-10 rounded-xl bg-brand-900/40 border border-brand-700/30 grid place-items-center text-brand-300 mb-4">
                     <Icon className="w-5 h-5" />
                   </div>
@@ -417,7 +424,7 @@ export default function About() {
             </div>
             <div className="mt-10 grid gap-6 md:grid-cols-2">
               {AUDIENCES.map(({ icon: Icon, title, body, perks }, i) => (
-                <Card key={title} className="border border-white/10 bg-slate-900/70 text-white p-6" style={{ animationDelay: `${i * 100}ms` }}>
+                <Card key={title} className="spotlight-card border border-white/10 bg-slate-900/70 text-white p-6" style={{ animationDelay: `${i * 100}ms` }}>
                   <div className="flex items-start gap-4">
                     <div className="w-12 h-12 rounded-2xl bg-brand-900/40 border border-brand-700/30 grid place-items-center text-brand-300 shrink-0">
                       <Icon className="w-6 h-6" />
@@ -447,7 +454,7 @@ export default function About() {
               </div>
               <div className="mt-10 grid gap-6 md:grid-cols-3">
                 {testimonials.map(({ id, rating, comment, name, role }, i) => (
-                  <Card key={id} className="border border-white/10 bg-slate-900/70 text-white p-6" style={{ animationDelay: `${i * 100}ms` }}>
+                  <Card key={id} className="spotlight-card border border-white/10 bg-slate-900/70 text-white p-6" style={{ animationDelay: `${i * 100}ms` }}>
                     <div className="flex gap-1 mb-4">
                       {[...Array(5)].map((_, j) => (
                         <Star key={j} className={`w-4 h-4 ${j < rating ? 'fill-brand-400 text-brand-400' : 'text-earth-700'}`} />
@@ -471,7 +478,7 @@ export default function About() {
               <h2 className="mt-3 text-3xl font-bold text-earth-950 dark:text-white">{tr('Frequently asked questions.')}</h2>
             </div>
             <div className="mt-8 max-w-2xl mx-auto">
-              <Card className="border border-white/10 bg-slate-900/70 text-white p-6 md:p-8">
+              <Card className="spotlight-card border border-white/10 bg-slate-900/70 text-white p-6 md:p-8">
                 {FAQS.map((faq) => (
                   <FaqItem key={faq.q} q={faq.q} a={faq.a} />
                 ))}

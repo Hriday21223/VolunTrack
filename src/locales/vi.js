@@ -4547,4 +4547,10 @@ export default {
   "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "Cho phép các hệ thống của bạn (hệ thống thông tin học sinh, bảng tính, bảng điều khiển) đọc dữ liệu VolunTrack của bạn, và duyệt hoặc thêm giờ nếu bạn cho phép. Hãy giữ khóa như mật khẩu: ai có nó đều có thể làm những gì nó cho phép.",
   "What it can do": "Khóa có thể làm gì",
   "Approve, send back and add hours": "Duyệt, trả lại và thêm giờ",
+  "Press and hold to confirm": "Nhấn giữ để xác nhận",
+  "Keep holding…": "Tiếp tục giữ…",
+  "Picked entries": "Mục đã chọn",
+  "{n} picked": "Đã chọn {n}",
+  "Deleted “{name}”": "Đã xóa “{name}”",
+  "Hold to delete this entry": "Nhấn giữ để xóa mục này",
 }

@@ -38,6 +38,23 @@ export default function HelpAssistant() {
   const loc = useLocation()
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
+  // Expanding button (#1396): the Help button shrinks to its icon while the
+  // page scrolls down, and opens back out when scrolling up or hovering.
+  const [collapsed, setCollapsed] = useState(false)
+  useEffect(() => {
+    let lastY = window.scrollY
+    let raf = 0
+    const onScroll = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        const y = window.scrollY
+        if (Math.abs(y - lastY) > 12) { setCollapsed(y > lastY && y > 120); lastY = y }
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+  }, [])
   const [text, setText] = useState('')
   const [turns, setTurns] = useState([]) // { id, question, result }
   const nextId = useRef(0)
@@ -118,11 +135,13 @@ export default function HelpAssistant() {
       <button
         type="button"
         onClick={openPanel}
-        className="fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden"
+        className={`help-fab fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden ${collapsed ? 'is-collapsed' : ''}`}
         aria-label={tr('Help assistant')}
+        onMouseEnter={() => setCollapsed(false)}
+        onFocus={() => setCollapsed(false)}
       >
         <MessageCircleQuestion className="w-5 h-5" aria-hidden="true" />
-        <span>{tr('Help')}</span>
+        <span className="expand-label">{tr('Help')}</span>
         {unread && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 ring-2 ring-white dark:ring-[#0b161c]" aria-label={tr('New message from our team')} />}
       </button>
     )

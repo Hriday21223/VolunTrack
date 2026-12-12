@@ -4546,4 +4546,10 @@ export default {
   "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "دع أنظمتك الخاصة (نظام معلومات الطلاب، جدول بيانات، لوحة معلومات) تقرأ بيانات VolunTrack الخاصة بك، وتوافق على الساعات أو تضيفها إذا سمحت بذلك. تعامل مع المفتاح مثل كلمة المرور: أي شخص يملكه يمكنه فعل ما يسمح به.",
   "What it can do": "ما الذي يمكنه فعله",
   "Approve, send back and add hours": "الموافقة على الساعات وإعادتها وإضافتها",
+  "Press and hold to confirm": "اضغط مطولًا للتأكيد",
+  "Keep holding…": "استمر في الضغط…",
+  "Picked entries": "الإدخالات المختارة",
+  "{n} picked": "تم اختيار {n}",
+  "Deleted “{name}”": "تم حذف “{name}”",
+  "Hold to delete this entry": "اضغط مطولًا لحذف هذا الإدخال",
 }

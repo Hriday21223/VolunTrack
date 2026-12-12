@@ -6,6 +6,9 @@ import ProofLinkViewer from '@/components/ProofLinkViewer.jsx'
 import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
+import { burstFrom } from '@/lib/motion.js'
+import { useFlip, useSwipe } from '@/hooks/useMotion.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -60,6 +63,7 @@ export default function HoursReviewPanel({ onSetPlaces }) {
   })
 
   const approve = async (ids) => {
+    burstFrom(null)
     setBusy(true)
     setMessage('')
     setError('')
@@ -123,6 +127,9 @@ export default function HoursReviewPanel({ onSetPlaces }) {
   const onlyName = onlyStudent ? allEntries.find((e) => e.student_id === onlyStudent)?.student_name : null
   const allPicked = entries.length > 0 && entries.every((e) => picked.has(e.id))
   const toggle = (id) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  // The rest slide up into place when one is approved or sent back (#1396).
+  const listRef = useFlip([entries.map((e) => e.id).join(',')])
+  const startSendBack = (e) => { setRejecting(e); setReason(e.offList ? QUICK_REASONS[0] : ''); setError('') }
 
   return (
     <Card>
@@ -151,8 +158,8 @@ export default function HoursReviewPanel({ onSetPlaces }) {
       )}
       {message && <p className="text-sm text-emerald-600 dark:text-emerald-400 mb-2" role="status">{message}</p>}
       {error && <p className="text-sm text-red-500 mb-2" role="alert">{error}</p>}
-      {!data && !error && <p className="text-sm text-earth-400">{tr('Loading…')}</p>}
-      {data && entries.length === 0 && !onlyStudent && <p className="text-sm text-earth-500 py-4 text-center">{tr('Nothing to check. 🎉')}</p>}
+      {!data && !error && <Skeleton rows={3} />}
+      {data && entries.length === 0 && !onlyStudent && <p className="pop-in text-sm text-earth-500 py-4 text-center">{tr('Nothing to check. 🎉')}</p>}
       {entries.length > 0 && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-sm">
@@ -164,9 +171,16 @@ export default function HoursReviewPanel({ onSetPlaces }) {
               <CheckCircle className="w-4 h-4 mr-1" />{' '}{tr('Approve')}{' '}{picked.size || ''}
             </button>
           </div>
-          <ul className="space-y-2">
+          <ul ref={listRef} className="space-y-2 fade-in-up">
             {entries.map((e) => (
-              <li key={e.id} className={`rounded-xl border p-3 text-sm ${e.offList ? 'border-amber-400/60 bg-amber-500/5' : 'border-earth-200 dark:border-white/10'}`}>
+              <SwipeRow
+                key={e.id}
+                flipKey={e.id}
+                disabled={busy || rejecting?.id === e.id}
+                onRight={() => approve([e.id])}
+                onLeft={() => startSendBack(e)}
+                className={`rounded-xl border p-3 text-sm ${e.offList ? 'border-amber-400/60 bg-amber-500/5' : 'border-earth-200 dark:border-white/10'} ${picked.has(e.id) ? 'is-picked' : ''}`}
+              >
                 <div className="flex items-start gap-3">
                   <input type="checkbox" className="mt-1" checked={picked.has(e.id)} onChange={() => toggle(e.id)} aria-label={`Select ${e.student_name}'s entry`} />
                   <div className="min-w-0 flex-1">
@@ -210,7 +224,7 @@ export default function HoursReviewPanel({ onSetPlaces }) {
                   </div>
                 ) : (
                   <div className="mt-2 flex gap-2 justify-end">
-                    <button type="button" className="btn-ghost btn-sm text-red-500" onClick={() => { setRejecting(e); setReason(e.offList ? QUICK_REASONS[0] : ''); setError('') }} disabled={busy}>
+                    <button type="button" className="btn-ghost btn-sm text-red-500" onClick={() => startSendBack(e)} disabled={busy}>
                       <XCircle className="w-4 h-4 mr-1" />{' '}{tr('Send back')}
                     </button>
                     <button type="button" className="btn-secondary btn-sm" onClick={() => approve([e.id])} disabled={busy}>
@@ -218,11 +232,22 @@ export default function HoursReviewPanel({ onSetPlaces }) {
                     </button>
                   </div>
                 )}
-              </li>
+              </SwipeRow>
             ))}
           </ul>
           {data.truncated && <p className="text-xs text-earth-400 mt-2">{tr('Showing the first 200. Approve or send back some to see more.')}</p>}
         </>
+      )}
+      {picked.size > 0 && (
+        // Floating toolbar (#1396): the picked entries, stacked, and what to do with them.
+        <div className="floating-toolbar fixed z-40 left-1/2 bottom-24 md:bottom-6 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b161c]/95 backdrop-blur px-4 py-2.5 text-sm text-white shadow-2xl" role="toolbar" aria-label={tr('Picked entries')}>
+          <span className="pick-stack" aria-hidden="true">{Array.from({ length: Math.min(3, picked.size) }, (_, i) => <span key={i} />)}</span>
+          <span className="font-semibold tabular-nums">{tr('{n} picked', { n: picked.size })}</span>
+          <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={() => approve([...picked].slice(0, 100))}>
+            <CheckCircle className="w-4 h-4 mr-1" />{' '}{tr('Approve')}
+          </button>
+          <button type="button" className="btn-ghost btn-sm text-earth-200" onClick={() => setPicked(new Set())}>{tr('Clear')}</button>
+        </div>
       )}
       {viewing && (
         <ProofLinkViewer
@@ -232,5 +257,23 @@ export default function HoursReviewPanel({ onSetPlaces }) {
         />
       )}
     </Card>
+  )
+}
+
+// One entry that can be swiped on a touch screen (#1396): right approves,
+// left starts sending it back. What the swipe will do shows underneath.
+function SwipeRow({ flipKey, onRight, onLeft, disabled, className, children }) {
+  const { dx, handlers } = useSwipe({ onRight, onLeft, disabled })
+  return (
+    <li data-flip={flipKey} className="relative rounded-xl" style={{ touchAction: 'pan-y' }} {...handlers}>
+      {dx !== 0 && (
+        <div aria-hidden="true" className={`swipe-back ${dx > 0 ? 'bg-emerald-600/80 text-white justify-start' : 'bg-red-600/80 text-white justify-end'}`}>
+          {dx > 0 ? tr('Approve') : tr('Send back')}
+        </div>
+      )}
+      <div className={`relative bg-white dark:bg-[#14201a] ${className}`} style={dx ? { transform: `translateX(${dx}px)` } : { transition: 'transform 300ms var(--spring)' }}>
+        {children}
+      </div>
+    </li>
   )
 }
