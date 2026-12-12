@@ -16,9 +16,10 @@ const API = (import.meta.env.VITE_SITE_URL || 'https://volunteer-track-two.verce
 const ENDPOINTS = [
   ['GET', '/v1/me', '—', 'The key, its permissions and who it belongs to.'],
   ['GET', '/v1/schools', '—', 'The schools the key covers (school and organization keys).'],
-  ['GET', '/v1/students', 'students:read', 'Students: id, name, email, grade, student ID, school, joined. Paged.'],
+  ['GET', '/v1/students', 'students:read', 'Students: id, name, email, grade, student ID, school, joined, updatedAt. updatedSince. Paged.'],
   ['GET', '/v1/students/:id', 'students:read', 'One student.'],
-  ['GET', '/v1/hours', 'hours:read', 'Hours, newest first. from, to, status (unconfirmed, approved, rejected), studentId, createdSince. Paged.'],
+  ['GET', '/v1/hours', 'hours:read', 'Hours, newest first. from, to, status (unconfirmed, approved, rejected), studentId, createdSince, updatedSince. Paged.'],
+  ['GET', '/v1/removed', 'hours:read or students:read', 'What to delete on your side since a time (since, required): deleted entries, and students who left, moved or were deleted. type=hours|student. Kept 90 days. Paged.'],
   ['GET', '/v1/students/:id/hours', 'hours:read', "One student's hours."],
   ['POST', '/v1/hours/:id/approve', 'hours:write', 'Approve an entry that is still waiting. Optional note. 409 already_decided if it was approved or sent back already.'],
   ['POST', '/v1/hours/:id/reject', 'hours:write', 'Send an entry back to the student. note (why) is required; the student is told and can fix it.'],
@@ -48,6 +49,12 @@ const CURL = `curl ${API}/api/v1/hours?from=2026-08-01&status=approved \\
 const WRITE = `curl -X POST ${API}/api/v1/hours/log_123/reject \\
   -H "Authorization: Bearer vt_live_…" -H "Content-Type: application/json" \\
   -d '{"note": "Please add who supervised you."}'`
+
+const SYNC = `// Every 15 minutes: only what changed since last time.
+const since = await db.get('voluntrack_synced_at') // from the last run
+const changed = await getAll(\`/api/v1/hours?updatedSince=\${since}\`)   // add or update by id
+const removed = await getAll(\`/api/v1/removed?since=\${since}\`)        // delete by type + id
+await db.set('voluntrack_synced_at', changed.syncedAt)`
 
 const PAGING = `let cursor = null
 do {
@@ -97,7 +104,7 @@ const SHEETS = `function importApprovedHours() {
 // Try it (#1380): calls the sandbox, which needs no key and answers with the
 // same sample data a vt_test_ key gets. A real key never goes into this page.
 const TRY = {
-  school: ['/me', '/schools', '/students', '/students/usr_sample_1', '/hours?status=approved', '/students/usr_sample_2/hours', '/progress', '/progress/summary', '/reports/impact?period=year'],
+  school: ['/me', '/schools', '/students', '/students/usr_sample_1', '/hours?status=approved', '/hours?updatedSince=2026-10-01T00:00:00Z', '/students/usr_sample_2/hours', '/progress', '/progress/summary', '/reports/impact?period=year'],
   organization: ['/me', '/schools', '/students', '/hours', '/progress/summary', '/reports/impact?period=year'],
   organizer: ['/me', '/events', '/events/pt_sample_1/signups', '/events/pt_sample_1/attendance'],
 }
@@ -218,9 +225,11 @@ export default function Developers() {
         </Section>
 
         <Section id="paging" icon={Gauge} title="Paging and limits">
-          <p>Lists return <code>{'{ data, nextCursor }'}</code>. Pass <code>cursor=nextCursor</code> to get the next page, until it is <code>null</code>. <code>limit</code> is 100 by default and at most 500. For incremental pulls of hours, keep the time of your last pull and send it as <code>createdSince</code>.</p>
+          <p>Lists return <code>{'{ data, nextCursor }'}</code>. Pass <code>cursor=nextCursor</code> to get the next page, until it is <code>null</code>. <code>limit</code> is 100 by default and at most 500.</p>
+          <p><strong>Only what changed.</strong> Pull everything once. After that, send <code>updatedSince</code> to <code>/v1/students</code> and <code>/v1/hours</code> to get only records that were added or changed (a new status, hours, name, school…), and ask <code>/v1/removed?since=</code> what to delete: entries that were deleted, and students who left your school, moved or were deleted, with their entries. Each of these answers carries <code>syncedAt</code>: save it and send it next time. It is a minute in the past, so you may see a record twice; update by <code>id</code>. Removals are kept 90 days; if your last pull is older, pull everything again.</p>
           <p>Each key may make 600 requests every 15 minutes. The <code>RateLimit</code> headers say how many are left; a 429 means wait and try again.</p>
           <Code>{PAGING}</Code>
+          <Code>{SYNC}</Code>
         </Section>
 
         <Section id="webhooks" icon={Webhook} title="Webhooks">

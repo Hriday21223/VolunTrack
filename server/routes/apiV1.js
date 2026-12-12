@@ -16,6 +16,7 @@ import { readDecision, readNewHours, decideHours, addHours, WriteError } from '.
 import {
   schoolIdsFor, pageSize, isDate, listStudents, getStudent, listHours, progress, progressSummary,
   impact, schoolTotals, schoolsFor, listEvents, ownsEvent, eventSignups, SAMPLE,
+  listRemovals, syncedAt, REMOVALS_DAYS,
 } from '../apiV1Data.js'
 
 const router = express.Router()
@@ -128,6 +129,13 @@ async function scope(req, res) {
   if (one && !ids.includes(one)) { apiError(res, 404, 'not_found', 'No such school for this key.'); return null }
   return { ids, one }
 }
+// ?updatedSince= (#1384): an ISO time; null when absent, false (answered) when bad.
+function readSince(req, res, name = 'updatedSince') {
+  const v = req.query[name]
+  if (v == null || v === '') return null
+  if (Number.isNaN(Date.parse(String(v)))) { apiError(res, 400, 'invalid_parameter', `${name} must be an ISO 8601 time.`); return false }
+  return new Date(String(v)).toISOString()
+}
 function badDates(req, res) {
   for (const f of ['from', 'to']) {
     if (req.query[f] != null && !isDate(req.query[f])) { apiError(res, 400, 'invalid_parameter', `${f} must be a date like 2026-01-31.`); return true }
@@ -145,12 +153,15 @@ router.get('/schools', forSchools, wrap(async (req, res) => {
 
 // GET /v1/students?limit=&cursor=&schoolId=
 router.get('/students', forSchools, requireScope('students:read'), wrap(async (req, res) => {
-  if (isTest(req)) return res.json({ data: SAMPLE.students, nextCursor: null })
+  const updatedSince = readSince(req, res)
+  if (updatedSince === false) return
+  const stamp = updatedSince ? { syncedAt: isTest(req) ? new Date(Date.now() - 60_000).toISOString() : await syncedAt() } : {}
+  if (isTest(req)) return res.json({ data: SAMPLE.students, nextCursor: null, ...stamp })
   const sc = await scope(req, res)
   if (!sc) return
-  const page = await listStudents(sc.ids, { limit: pageSize(req.query), cursor: req.query.cursor, schoolId: sc.one })
+  const page = await listStudents(sc.ids, { limit: pageSize(req.query), cursor: req.query.cursor, schoolId: sc.one, updatedSince })
   audit(req, AUDIT.API_STUDENTS_READ, { count: page.data.length })
-  return res.json(page)
+  return res.json({ ...page, ...stamp })
 }))
 
 router.get('/students/:id', forSchools, requireScope('students:read'), wrap(async (req, res) => {
@@ -171,23 +182,49 @@ async function hoursHandler(req, res, studentId) {
   if (status && !STATUSES.includes(status)) return apiError(res, 400, 'invalid_parameter', 'status must be unconfirmed, approved or rejected.')
   const createdSince = req.query.createdSince ? String(req.query.createdSince) : null
   if (createdSince && Number.isNaN(Date.parse(createdSince))) return apiError(res, 400, 'invalid_parameter', 'createdSince must be an ISO 8601 time.')
+  const updatedSince = readSince(req, res)
+  if (updatedSince === false) return
+  // Taken before the read, so a change made while we read is in the next pull.
+  const stamp = updatedSince ? { syncedAt: isTest(req) ? new Date(Date.now() - 60_000).toISOString() : await syncedAt() } : {}
   if (isTest(req)) {
     const data = SAMPLE.hours.filter((h) => (!studentId || h.studentId === studentId) && (!status || h.status === status))
-    return res.json({ data, nextCursor: null })
+    return res.json({ data, nextCursor: null, ...stamp })
   }
   const sc = await scope(req, res)
   if (!sc) return
   const ids = sc.one ? [sc.one] : sc.ids
   if (studentId && !(await getStudent(ids, studentId))) return apiError(res, 404, 'not_found', 'No such student for this key.')
   const page = await listHours(ids, {
-    limit: pageSize(req.query), cursor: req.query.cursor, from: req.query.from, to: req.query.to, status, studentId, createdSince,
+    limit: pageSize(req.query), cursor: req.query.cursor, from: req.query.from, to: req.query.to, status, studentId, createdSince, updatedSince,
   })
   audit(req, AUDIT.API_HOURS_READ, { count: page.data.length, ...(studentId ? { studentId } : {}) })
-  return res.json(page)
+  return res.json({ ...page, ...stamp })
 }
 // GET /v1/hours?from=&to=&status=&studentId=&createdSince=&limit=&cursor=&schoolId=
 router.get('/hours', forSchools, requireScope('hours:read'), wrap((req, res) => hoursHandler(req, res, req.query.studentId ? String(req.query.studentId) : null)))
 router.get('/students/:id/hours', forSchools, requireScope('hours:read'), wrap((req, res) => hoursHandler(req, res, req.params.id)))
+
+// GET /v1/removed?since=&type=hours|student&limit=&cursor=&schoolId= (#1384):
+// what to delete on your side since a time: entries deleted, and students who
+// left, moved or were deleted (their entries are listed too). Only the kinds
+// the key may read. Kept 90 days; older than that, pull everything again.
+router.get('/removed', forSchools, wrap(async (req, res) => {
+  const since = readSince(req, res, 'since')
+  if (since === false) return
+  if (!since) return apiError(res, 400, 'invalid_parameter', 'since is required: the syncedAt from your last pull.')
+  if (Date.parse(since) < Date.now() - REMOVALS_DAYS * 86400_000) return apiError(res, 400, 'since_too_old', `Removals are kept ${REMOVALS_DAYS} days. Pull everything again instead.`)
+  const allowed = [['student', 'students:read'], ['hours', 'hours:read']].filter(([, sc]) => req.apiKey.scopes.includes(sc)).map(([k]) => k)
+  const type = req.query.type ? String(req.query.type) : null
+  if (type && !['hours', 'student'].includes(type)) return apiError(res, 400, 'invalid_parameter', 'type must be hours or student.')
+  const kinds = type ? allowed.filter((k) => k === type) : allowed
+  if (kinds.length === 0) return apiError(res, 403, 'missing_scope', type === 'student' ? 'This key needs the "students:read" permission.' : 'This key needs the "hours:read" or "students:read" permission.')
+  const stamp = { syncedAt: isTest(req) ? new Date(Date.now() - 60_000).toISOString() : await syncedAt() }
+  if (isTest(req)) return res.json({ data: SAMPLE.removed.filter((r) => kinds.includes(r.type)), nextCursor: null, ...stamp })
+  const sc = await scope(req, res)
+  if (!sc) return
+  const page = await listRemovals(sc.one ? [sc.one] : sc.ids, { since, kinds, limit: pageSize(req.query), cursor: req.query.cursor })
+  return res.json({ ...page, ...stamp })
+}))
 
 // Writes (#1382, hours:write): at most 120 a key every 15 minutes, on top of
 // the per-key limit. The sandbox is GET-only, so it never gets here.

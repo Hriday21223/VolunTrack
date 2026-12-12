@@ -6,6 +6,7 @@ const cursorParams = [
   { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 500, default: 100 } },
   { name: 'cursor', in: 'query', schema: { type: 'string' }, description: 'nextCursor from the previous page.' },
 ]
+const updatedSince = { name: 'updatedSince', in: 'query', schema: { type: 'string', format: 'date-time' }, description: 'Only records added or changed since then (send the syncedAt of your last pull). The answer then carries syncedAt.' }
 const schoolParam = { name: 'schoolId', in: 'query', schema: { type: 'string' }, description: 'Organization keys: one of your schools.' }
 const date = (name) => ({ name, in: 'query', schema: { type: 'string', format: 'date' } })
 const ok = (description, schema = { type: 'object' }) => ({ 200: { description, content: { 'application/json': { schema } } } })
@@ -35,7 +36,7 @@ export function openApiSpec(serverUrl) {
     paths: {
       '/me': { get: op('The key and who it belongs to', null, [], { type: 'object' }) },
       '/schools': { get: op('Schools this key covers', null, [], page) },
-      '/students': { get: op('Students', 'students:read', [...cursorParams, schoolParam], page) },
+      '/students': { get: op('Students', 'students:read', [...cursorParams, schoolParam, updatedSince], page) },
       '/students/{id}': { get: op('One student', 'students:read', [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }]) },
       '/students/{id}/hours': { get: op("A student's hours", 'hours:read', [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, ...cursorParams, date('from'), date('to')], page) },
       '/hours': {
@@ -43,10 +44,13 @@ export function openApiSpec(serverUrl) {
         get: op('Hours logged', 'hours:read', [...cursorParams, schoolParam, date('from'), date('to'),
           { name: 'status', in: 'query', schema: { enum: ['unconfirmed', 'approved', 'rejected'] } },
           { name: 'studentId', in: 'query', schema: { type: 'string' } },
-          { name: 'createdSince', in: 'query', schema: { type: 'string', format: 'date-time' } }], page),
+          { name: 'createdSince', in: 'query', schema: { type: 'string', format: 'date-time' } }, updatedSince], page),
       },
       '/hours/{id}/approve': { post: writeOp('Approve an entry that is still waiting', { note: { type: 'string', maxLength: 500 } }, []) },
       '/hours/{id}/reject': { post: writeOp('Send an entry back to the student', { note: { type: 'string', maxLength: 500 } }, ['note']) },
+      '/removed': { get: op('What to delete since a time: deleted entries, and students who left, moved or were deleted (kept 90 days)', 'hours:read or students:read', [...cursorParams, schoolParam,
+        { name: 'since', in: 'query', required: true, schema: { type: 'string', format: 'date-time' } },
+        { name: 'type', in: 'query', schema: { enum: ['hours', 'student'] } }], page) },
       '/progress': { get: op('Progress toward the requirement, per student', 'progress:read', [schoolParam], page) },
       '/progress/summary': { get: op('Progress counts', 'progress:read', [schoolParam]) },
       '/reports/impact': { get: op('Impact report numbers', 'reports:read', [schoolParam, { name: 'period', in: 'query', schema: { enum: ['year', 'all'] } }, date('from'), date('to')]) },
