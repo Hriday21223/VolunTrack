@@ -20,6 +20,9 @@ const ENDPOINTS = [
   ['GET', '/v1/students/:id', 'students:read', 'One student.'],
   ['GET', '/v1/hours', 'hours:read', 'Hours, newest first. from, to, status (unconfirmed, approved, rejected), studentId, createdSince. Paged.'],
   ['GET', '/v1/students/:id/hours', 'hours:read', "One student's hours."],
+  ['POST', '/v1/hours/:id/approve', 'hours:write', 'Approve an entry that is still waiting. Optional note. 409 already_decided if it was approved or sent back already.'],
+  ['POST', '/v1/hours/:id/reject', 'hours:write', 'Send an entry back to the student. note (why) is required; the student is told and can fix it.'],
+  ['POST', '/v1/hours', 'hours:write', 'Add hours for one of your students, approved: studentId, date, hours, activity, and optional category, place, notes. 409 duplicate (with existingId) for the same student, date and activity.'],
   ['GET', '/v1/progress', 'progress:read', 'Per student: hours, requirement target, hours remaining, met, award level.'],
   ['GET', '/v1/progress/summary', 'progress:read', 'Counts: students, with a requirement, met, behind.'],
   ['GET', '/v1/reports/impact', 'reports:read', 'Impact report numbers for period=year|all, or from and to. Organizations also get per-school totals.'],
@@ -41,6 +44,10 @@ const EVENTS = [
 
 const CURL = `curl ${API}/api/v1/hours?from=2026-08-01&status=approved \\
   -H "Authorization: Bearer vt_live_…"`
+
+const WRITE = `curl -X POST ${API}/api/v1/hours/log_123/reject \\
+  -H "Authorization: Bearer vt_live_…" -H "Content-Type: application/json" \\
+  -d '{"note": "Please add who supervised you."}'`
 
 const PAGING = `let cursor = null
 do {
@@ -157,7 +164,7 @@ function Section({ icon: Icon, title, children, id }) {
 export default function Developers() {
   useSeo({
     title: 'VolunTrack API and webhooks for schools and districts',
-    description: 'Connect VolunTrack to your student information system, spreadsheets or dashboards: read-only API keys, students, hours, progress and impact reports, and signed webhooks.',
+    description: 'Connect VolunTrack to your student information system, spreadsheets or dashboards: API keys for students, hours, progress and impact reports, approving and adding hours, and signed webhooks.',
     path: '/developers',
   })
   return (
@@ -168,7 +175,7 @@ export default function Developers() {
         <h1 className="font-display text-3xl sm:text-4xl font-bold mt-1">The VolunTrack API</h1>
         <p className="mt-4 text-earth-600 dark:text-earth-300 max-w-2xl">
           Schools, districts and event organizers can connect VolunTrack to the systems they already use: a student information system,
-          a spreadsheet, a dashboard or a tool like Zapier. The API is read-only, and webhooks tell your system the moment something happens.
+          a spreadsheet, a dashboard or a tool like Zapier. Read students, hours and progress, approve or add hours if you allow it, and get webhooks the moment something happens.
         </p>
         <nav className="mt-6 flex flex-wrap gap-2 text-sm">
           {[['#keys', 'API keys'], ['#try', 'Try it'], ['#endpoints', 'Endpoints'], ['#paging', 'Paging and limits'], ['#webhooks', 'Webhooks'], ['#privacy', 'Privacy'], ['#examples', 'Examples']].map(([h, t]) => (
@@ -179,8 +186,10 @@ export default function Developers() {
         <Section id="keys" icon={KeyRound} title="API keys">
           <p>A school&apos;s main admin, an organization, or a Volunteer Task Maker makes keys in VolunTrack under <strong>Settings → API keys</strong>. Name the key, tick what it may read, and copy it: it is shown once. Revoke it there at any time; it stops working at once.</p>
           <p>Send the key on every request as <code>Authorization: Bearer vt_live_…</code>. A <strong>test key</strong> (<code>vt_test_…</code>) answers every endpoint with sample data, so you can build before touching real students.</p>
-          <p>Permissions: <code>students:read</code>, <code>hours:read</code>, <code>progress:read</code>, <code>reports:read</code> (schools and organizations) and <code>events:read</code> (organizers). An organization&apos;s key covers all its schools; add <code>?schoolId=</code> to look at one.</p>
+          <p>Permissions: <code>students:read</code>, <code>hours:read</code>, <code>progress:read</code>, <code>reports:read</code>, <code>hours:write</code> (schools and organizations) and <code>events:read</code> (organizers). Only a key with <code>hours:write</code> can change anything: it approves or sends back hours still waiting, and adds approved hours. An organization&apos;s key covers all its schools; add <code>?schoolId=</code> to look at one.</p>
           <Code>{CURL}</Code>
+          <p>Changes send JSON. Each key may make 120 changes every 15 minutes; they stop while the school&apos;s account isn&apos;t active or a payment is pending at the bank (403 <code>view_only</code>).</p>
+          <Code>{WRITE}</Code>
         </Section>
 
         <Section id="try" icon={Play} title="Try it">
@@ -229,11 +238,11 @@ export default function Developers() {
         <Section id="privacy" icon={ShieldCheck} title="Privacy">
           <p>Most VolunTrack students are minors, so the API shares less than the dashboard:</p>
           <ul className="list-disc pl-5 space-y-1">
-            <li>Keys are read-only, and each reads only its own school, organization or events.</li>
+            <li>Each key reaches only its own school, organization or events. Keys only read unless you tick <code>hours:write</code>, and even then they can only approve, send back or add hours.</li>
             <li>A student&apos;s reflections, skills, notes, proof files and signatures never leave through the API or webhooks.</li>
             <li>Students under 13 still waiting for a parent&apos;s approval are never included.</li>
             <li>Event volunteers appear as first name and last initial.</li>
-            <li>Every read of students&apos; records is in the school&apos;s audit trail, against the person who made the key.</li>
+            <li>Every read of students&apos; records, and every change to hours, is in the school&apos;s audit trail, against the person who made the key. The student is told when hours are approved or sent back, as when the school does it.</li>
           </ul>
           <p>The school decides where it sends its students&apos; data. See the <Link to="/privacy" className="text-brand-700 dark:text-brand-300 underline">privacy policy</Link>.</p>
         </Section>

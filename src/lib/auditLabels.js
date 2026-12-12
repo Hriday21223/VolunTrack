@@ -51,6 +51,8 @@ export const AUDIT_LABELS = {
   'api_key.revoked': 'Revoked an API key',
   'api.students_read': 'Read students through the API',
   'api.hours_read': 'Read hours through the API',
+  'api.hours_reviewed': 'Approved or sent back hours through the API',
+  'api.hours_added': 'Added hours through the API',
   'email.provider_changed': 'Changed an email provider key',
   'emergency_contact.read': 'Saw students’ emergency contacts',
   'emergency_contact.changed': 'Changed an emergency contact',

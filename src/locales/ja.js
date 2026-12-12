@@ -4543,4 +4543,7 @@ export default {
   "The request was declined and the account has been deleted.": "リクエストは拒否され、アカウントは削除されました。",
   "This link is invalid or has expired. If the request was declined or left unanswered for 14 days, the account was deleted.": "このリンクは無効か期限切れです。リクエストが拒否されたか14日以内に回答がなかった場合、アカウントは削除されています。",
   "Go to VolunTrack": "VolunTrack へ移動",
+  "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "自分のシステム（生徒情報システム、スプレッドシート、ダッシュボード）が VolunTrack のデータを読み取り、許可した場合は時間を承認または追加できるようにします。キーはパスワードと同じように扱ってください。持っている人は誰でも、そのキーで許可されたことができます。",
+  "What it can do": "できること",
+  "Approve, send back and add hours": "時間の承認・差し戻し・追加",
 }

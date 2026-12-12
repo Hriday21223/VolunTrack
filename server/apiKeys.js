@@ -19,10 +19,11 @@ import { schoolIsActive, schoolActiveCols } from './plans.js'
 export const MAX_KEYS_PER_OWNER = 10
 export const OWNER_TYPES = ['school', 'organization', 'organizer']
 
-// What each kind of owner may give a key. Read-only for now (#622 part 2+).
+// What each kind of owner may give a key. hours:write (#1382) approves, sends
+// back and adds hours; everything else reads.
 export const SCOPES_BY_OWNER = {
-  school: ['students:read', 'hours:read', 'progress:read', 'reports:read'],
-  organization: ['students:read', 'hours:read', 'progress:read', 'reports:read'],
+  school: ['students:read', 'hours:read', 'progress:read', 'reports:read', 'hours:write'],
+  organization: ['students:read', 'hours:read', 'progress:read', 'reports:read', 'hours:write'],
   organizer: ['events:read'],
 }
 export const ALL_SCOPES = [...new Set(Object.values(SCOPES_BY_OWNER).flat())]

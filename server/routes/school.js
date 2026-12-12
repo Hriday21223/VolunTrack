@@ -1932,7 +1932,7 @@ router.post('/hours-review-approve', limiter, requireDb, requireAuth('school', '
 
 // The student hears what their school decided: a bell, and an email when an
 // entry is sent back (an approval isn't worth an email). Fire-and-forget.
-async function tellStudentHoursReviewed({ userId, schoolId, approved, entries, note = null }) {
+export async function tellStudentHoursReviewed({ userId, schoolId, approved, entries, note = null }) {
   try {
     const { rows } = await query(
       'SELECT u.email, u.name, u.language, s.name AS school_name FROM users u JOIN schools s ON s.id = $2 WHERE u.id = $1',

@@ -4543,4 +4543,7 @@ export default {
   "The request was declined and the account has been deleted.": "تم رفض الطلب وحذف الحساب.",
   "This link is invalid or has expired. If the request was declined or left unanswered for 14 days, the account was deleted.": "هذا الرابط غير صالح أو منتهي الصلاحية. إذا رُفض الطلب أو لم يُرد عليه خلال 14 يومًا، فقد حُذف الحساب.",
   "Go to VolunTrack": "اذهب إلى VolunTrack",
+  "Let your own systems (a student information system, a spreadsheet, a dashboard) read your VolunTrack data, and approve or add hours if you allow it. Treat a key like a password: anyone who has it can do what it allows.": "دع أنظمتك الخاصة (نظام معلومات الطلاب، جدول بيانات، لوحة معلومات) تقرأ بيانات VolunTrack الخاصة بك، وتوافق على الساعات أو تضيفها إذا سمحت بذلك. تعامل مع المفتاح مثل كلمة المرور: أي شخص يملكه يمكنه فعل ما يسمح به.",
+  "What it can do": "ما الذي يمكنه فعله",
+  "Approve, send back and add hours": "الموافقة على الساعات وإعادتها وإضافتها",
 }

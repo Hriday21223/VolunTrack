@@ -11,6 +11,8 @@ import { openApiSpec } from '../openapi.js'
 import { emailApiBase } from '../email.js'
 import { rangeFromQuery, PERIODS } from '../impact.js'
 import { taskClosedOut } from '../taskCohosts.js'
+import { tellStudentHoursReviewed } from './school.js'
+import { readDecision, readNewHours, decideHours, addHours, WriteError } from '../apiV1Write.js'
 import {
   schoolIdsFor, pageSize, isDate, listStudents, getStudent, listHours, progress, progressSummary,
   impact, schoolTotals, schoolsFor, listEvents, ownsEvent, eventSignups, SAMPLE,
@@ -108,7 +110,7 @@ const forOrganizers = (req, res, next) => {
 }
 // Every read of students' records goes in the audit trail (#146), against the
 // person who made the key; never awaited.
-function audit(req, action, meta) {
+function audit(req, action, meta, extra = {}) {
   recordAudit(req, {
     action,
     schoolId: req.apiKey.ownerType === 'school' ? req.apiKey.ownerId : null,
@@ -116,6 +118,7 @@ function audit(req, action, meta) {
     objectType: 'api_key',
     objectId: req.apiKey.id,
     meta,
+    ...extra,
   })
 }
 // ?schoolId= narrows an organization's request to one of its schools.
@@ -185,6 +188,44 @@ async function hoursHandler(req, res, studentId) {
 // GET /v1/hours?from=&to=&status=&studentId=&createdSince=&limit=&cursor=&schoolId=
 router.get('/hours', forSchools, requireScope('hours:read'), wrap((req, res) => hoursHandler(req, res, req.query.studentId ? String(req.query.studentId) : null)))
 router.get('/students/:id/hours', forSchools, requireScope('hours:read'), wrap((req, res) => hoursHandler(req, res, req.params.id)))
+
+// Writes (#1382, hours:write): at most 120 a key every 15 minutes, on top of
+// the per-key limit. The sandbox is GET-only, so it never gets here.
+const writeLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: false,
+  legacyHeaders: false,
+  keyGenerator: (req) => `w:${req.apiKey.id}`,
+  handler: (req, res) => apiError(res, 429, 'rate_limited', 'Too many changes for this key. Slow down and try again shortly.'),
+})
+const writeWrap = (fn) => wrap(async (req, res) => {
+  try { await fn(req, res) } catch (error) {
+    if (!(error instanceof WriteError)) throw error
+    return res.status(error.status).json({ error: { code: error.code, message: error.message, ...(error.existingId ? { existingId: error.existingId } : {}) } })
+  }
+})
+function decide(decision) {
+  return writeWrap(async (req, res) => {
+    const note = readDecision(decision, req.body)
+    const out = await decideHours(req.apiKey, await schoolIdsFor(req.apiKey), req.params.id, decision, note, req.auth?.sub || null)
+    if (out.userId) {
+      audit(req, AUDIT.API_HOURS_REVIEWED, { decision, logId: req.params.id }, { subjectUserId: out.userId, schoolId: out.schoolId })
+      tellStudentHoursReviewed({ userId: out.userId, schoolId: out.schoolId, approved: decision === 'approve', entries: [out.entry], note })
+    }
+    return res.json({ data: out.data })
+  })
+}
+// POST /v1/hours/:id/approve { note? } and /reject { note } — waiting entries only.
+router.post('/hours/:id/approve', forSchools, requireScope('hours:write'), writeLimit, decide('approve'))
+router.post('/hours/:id/reject', forSchools, requireScope('hours:write'), writeLimit, decide('reject'))
+// POST /v1/hours { studentId, date, hours, activity, category?, place?, notes? } — added approved.
+router.post('/hours', forSchools, requireScope('hours:write'), writeLimit, writeWrap(async (req, res) => {
+  const entry = readNewHours(req.body)
+  const out = await addHours(req.apiKey, await schoolIdsFor(req.apiKey), entry, req.auth?.sub || null)
+  if (out.schoolId) audit(req, AUDIT.API_HOURS_ADDED, { logId: out.data.id, hours: entry.hours }, { subjectUserId: entry.studentId, schoolId: out.schoolId })
+  return res.status(201).json({ data: out.data })
+}))
 
 // GET /v1/progress?schoolId= — per student, toward the school's requirement.
 router.get('/progress', forSchools, requireScope('progress:read'), wrap(async (req, res) => {

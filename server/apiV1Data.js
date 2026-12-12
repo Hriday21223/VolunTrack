@@ -76,7 +76,7 @@ const hourOut = (r) => ({
   id: r.id, studentId: r.user_id, date: r.date, activity: r.activity, category: r.category || null,
   hours: Number(r.hours), place: r.org_name || null, location: r.location || null,
   status: r.verification_status === 'none' || !r.verification_status ? 'unconfirmed' : r.verification_status,
-  verifiedBy: r.verifier_role === 'school' || r.verifier_role === 'school_staff' ? 'school' : r.verified_by ? 'organizer' : r.verification_status === 'approved' ? 'supervisor' : null,
+  verifiedBy: ['school', 'school_staff', 'org'].includes(r.verifier_role) ? 'school' : r.verified_by ? 'organizer' : r.verification_status === 'approved' ? 'supervisor' : null,
   reviewNote: r.review_note || null, eventId: r.task_id || null, createdAt: r.created_at,
 })
 
