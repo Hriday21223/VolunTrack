@@ -202,7 +202,7 @@ export default function Privacy() {
                     ['Neon', 'Account and hours data', 'Our database'],
                     ['Brevo', 'Email address and the email we send', 'Sending email'],
                     ['Cloudflare Turnstile', 'Technical signals from your browser on sign-in and public forms', 'Stopping bots'],
-                    ['OpenStreetMap and Photon (komoot)', 'Map tiles your browser loads; the text you type in a place search and an approximate position', 'Maps and place search'],
+                    ['OpenStreetMap and Photon (komoot)', 'Map tiles your browser loads; the text you type in a place search and an approximate position (if your browser can’t reach Photon, the search goes through our server, which asks Photon for you and doesn’t keep what you typed)', 'Maps and place search'],
                     ['Open-Meteo', 'A task’s rounded map position and date, from our server', 'Weather on outdoor tasks'],
                     ['Google Forms', 'What you enter in your school’s form, if it uses one', 'Your school’s own sign-off form'],
                     ['Anthropic or OpenRouter', 'A photo of a paper hours log, only if the AI reader is turned on; not stored', 'Reading handwriting'],

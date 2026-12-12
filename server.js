@@ -72,6 +72,7 @@ import reportsRoutes from './server/routes/reports.js'
 import clientErrorsRoutes from './server/routes/clientErrors.js'
 import siteInsightsRoutes from './server/routes/siteInsights.js'
 import helpFeedbackRoutes from './server/routes/helpFeedback.js'
+import geoRoutes from './server/routes/geo.js'
 import auditRoutes from './server/routes/audit.js'
 import { isAllowedTenantOrigin } from './server/tenantOrigins.js'
 import storageRoutes from './server/routes/storage.js'
@@ -292,6 +293,7 @@ app.use('/api/reports', reportsRoutes)
 app.use('/api/client-errors', clientErrorsRoutes)
 app.use('/api/insights', siteInsightsRoutes)
 app.use('/api/help-feedback', helpFeedbackRoutes)
+app.use('/api/geo', geoRoutes)
 app.use('/api/audit', auditRoutes)
 app.use('/api/storage', storageRoutes)
 app.use('/api/transcript', transcriptRoutes)
