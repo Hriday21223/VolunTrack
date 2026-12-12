@@ -96,7 +96,23 @@ jobs:
         # deploy but is why previews should not be promoted by hand.
         run: vercel pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
 
+      - name: Set the website's API address
+        # The website always calls its own /api (middleware.js passes it on,
+        # #1388), so the value isn't a secret. On Dec 12, 2026 VITE_API_URL
+        # was made a Sensitive variable on Vercel, and `vercel pull` writes a
+        # Sensitive value as the literal text [SENSITIVE], which went into the
+        # bundle and broke every API call on the live site. Set it here so the
+        # build never depends on how the variable is stored.
+        run: |
+          for f in .vercel/.env.*.local; do
+            [ -f "$f" ] || continue
+            grep -v '^VITE_API_URL=' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            echo 'VITE_API_URL="/api"' >> "$f"
+          done
+
       - name: Build
+        env:
+          VITE_API_URL: /api
         run: |
           if [ "$TARGET" = production ]; then
             vercel build --prod --token="$VERCEL_TOKEN"
@@ -131,6 +147,16 @@ jobs:
             exit 1
           }
           echo "Prerendered $(ls "$static"/*.html "$static"/**/*.html 2>/dev/null | wc -l | tr -d ' ') HTML files."
+
+      - name: Check no placeholder reached the bundle
+        # A Sensitive Vercel variable comes back from `vercel pull` as the text
+        # [SENSITIVE]; built into the site it silently breaks what it names.
+        run: |
+          if grep -rlF '[SENSITIVE]' .vercel/output/static/assets >/dev/null 2>&1; then
+            echo "::error::The bundle contains [SENSITIVE]: a VITE_ variable on Vercel is marked Sensitive, so its real value can't be built in. Make it a plain variable (VITE_ values are public anyway) or set it in this workflow."
+            grep -rlF '[SENSITIVE]' .vercel/output/static/assets | head -5
+            exit 1
+          fi
 
       - name: Deploy
         id: deploy
