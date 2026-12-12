@@ -2,6 +2,7 @@
 // Settings, and the email's public two-step unsubscribe. Same shape as
 // server/routes/comeback.js — the unsubscribe reuses users.digest_unsub_token,
 // and the route decides which list it leaves.
+import { runProgressWebhooks } from '../progressEvents.js'
 import express from 'express'
 import rateLimit from 'express-rate-limit'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
@@ -67,12 +68,15 @@ router.post('/internal/run', cronLimiter(), requireCronKey, requireDb, async (re
   }
 })
 
-// POST /api/progress/internal/run-deadline { dryRun? } — deadline reminders (#533).
+// POST /api/progress/internal/run-deadline { dryRun? } — deadline reminders (#533),
+// then the award.reached / student.behind_pace webhooks (#1386).
 router.post('/internal/run-deadline', cronLimiter(), requireCronKey, requireDb, async (req, res) => {
   const dryRun = req.body?.dryRun === true
   try {
     const out = await runDeadlineReminders({ dryRun })
-    return res.json({ ok: true, dryRun, ...out, emailConfigured: hasEmail() })
+    // The daily progress webhooks (#1386) ride on the same run.
+    const webhooks = dryRun ? null : await runProgressWebhooks().catch((error) => { console.error('progress webhooks failed:', error.message); return null })
+    return res.json({ ok: true, dryRun, ...out, ...(webhooks ? { webhooks } : {}), emailConfigured: hasEmail() })
   } catch (error) {
     console.error('deadline reminder run failed:', error)
     return res.status(500).json({ error: 'Could not run the deadline reminders.' })

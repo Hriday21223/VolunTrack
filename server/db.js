@@ -3351,6 +3351,22 @@ export async function initSchema() {
     await query('CREATE TRIGGER users_api_removed BEFORE DELETE ON users FOR EACH ROW EXECUTE FUNCTION vt_users_api_removed()')
   } catch (error) { console.error('api sync setup failed:', error.message) }
 
+  // Progress webhooks (#1386): what each student was at the last daily check,
+  // so award.reached / student.behind_pace fire on a change.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS api_progress_state (
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        school_id  TEXT NOT NULL,
+        behind     BOOLEAN NOT NULL DEFAULT false,
+        award      TEXT,
+        hours      NUMERIC NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, school_id)
+      )
+    `)
+  } catch (error) { console.error('api_progress_state setup failed:', error.message) }
+
   // Admins' private notes about an account (#1158). Kept if the writer is
   // removed (admin_id goes NULL); deleted with the account.
   try {

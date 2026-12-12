@@ -435,12 +435,18 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
          -- An imported log's signed attestation described the old facts too.
          import_attestation  = CASE WHEN ${VERIFICATION_STALE} THEN NULL ELSE import_attestation END
        WHERE id = $11
-       RETURNING verification_status`,
+       RETURNING verification_status, to_char(date, 'YYYY-MM-DD') AS date, activity, category, hours, location, org_name, task_id`,
       [date || null, activity || null, category || null, hoursNum, notes || null, location || null, orgName || null, supervisorName || null, emailHash(supervisorEmail), taskId || null, req.params.id, customFields !== undefined, customFieldValues ? JSON.stringify(customFieldValues) : null, signoff.hasStudentSignature, signoff.formSubmitted, signoff.supervisorSignedInPerson, cleared, String(reflection || '').trim() || null, Object.hasOwn(req.body, 'skills'), patchSkills.length ? patchSkills : null, proofLinkSent, proofLink.url],
     )
     // An edit that undid an approval or a send-back goes in the history (#638).
     if (['approved', 'rejected'].includes(existing.verification_status) && updated[0]?.verification_status === 'none') {
       recordLogEvent({ logId: req.params.id, event: 'reset', byKind: 'student', byUserId: req.auth.sub })
+    }
+    // Webhooks (#1386): hours.updated when something the API shows changed.
+    const after = updated[0]
+    if (after && ['date', 'activity', 'category', 'location', 'org_name', 'task_id', 'verification_status'].some((k) => (after[k] ?? null) !== (existing[k] ?? null))
+      || (after && Number(after.hours) !== Number(existing.hours))) {
+      emitHours('hours.updated', req.params.id)
     }
     // An edit can bring an entry under an auto-approve rule too (#706).
     let autoApproved = false
@@ -465,8 +471,10 @@ router.delete('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
       return res.status(403).json({ error: lockedMessage(resolved.policy), locked: true })
     }
 
-    // Before the delete: the history row copies the entry's details from it.
+    // Before the delete: the history row copies the entry's details from it,
+    // and so does the hours.deleted webhook (#1386).
     await recordLogEvent({ logId: req.params.id, event: 'deleted', byKind: 'student', byUserId: req.auth.sub })
+    await emitHours('hours.deleted', req.params.id)
     await query('DELETE FROM logs WHERE id = $1', [req.params.id])
     return res.json({ ok: true })
   } catch (error) {
