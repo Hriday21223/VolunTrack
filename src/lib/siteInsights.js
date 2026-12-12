@@ -37,9 +37,17 @@ const signedIn = () => {
 }
 const device = () => (window.innerWidth < 768 ? 'mobile' : 'desktop')
 
+// A plain word for the element: h1–h6 would lose their digit to cleanLabel().
+const kindOf = (el) => {
+  const role = el.getAttribute?.('role')
+  if (role) return role
+  const tag = el.tagName?.toLowerCase() || 'element'
+  return /^h[1-6]$/.test(tag) ? 'heading' : tag
+}
+
 export function labelFor(el, isSignedIn) {
   if (!el) return 'unlabelled'
-  const tag = el.getAttribute?.('role') || el.tagName?.toLowerCase() || 'element'
+  const tag = kindOf(el)
   const builtIn = cleanLabel(el.dataset?.insight || el.getAttribute?.('aria-label') || '')
   const text = isSignedIn ? '' : cleanLabel(el.innerText || el.textContent || el.value || '')
   const name = builtIn || text
@@ -140,7 +148,7 @@ function onClick(e) {
   if (recent.length >= RAGE_CLICKS) {
     recent = []
     // Text that isn't a button (a heading, a paragraph) is named by its tag only.
-    push({ kind: 'rage', path, target: clickable ? labelFor(clickable, signedIn()) : (target.tagName?.toLowerCase() || 'element') })
+    push({ kind: 'rage', path, target: clickable ? labelFor(clickable, signedIn()) : kindOf(target) })
     return
   }
 

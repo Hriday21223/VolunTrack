@@ -55,12 +55,12 @@ export default function SiteInsightsCard() {
       ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-2">
-            <select value={country} onChange={(e) => setCountry(e.target.value)} className="input-field w-auto text-sm" aria-label="Country">
+            <select value={country} onChange={(e) => setCountry(e.target.value)} className="input py-1 text-sm w-auto" aria-label="Country">
               <option value="">All countries</option>
               {data.options.countries.map((c) => <option key={c.code} value={c.code}>{countryName(c.code)} ({c.count})</option>)}
               {country && !data.options.countries.some((c) => c.code === country) && <option value={country}>{countryName(country)}</option>}
             </select>
-            <select value={browser} onChange={(e) => setBrowser(e.target.value)} className="input-field w-auto text-sm" aria-label="Browser">
+            <select value={browser} onChange={(e) => setBrowser(e.target.value)} className="input py-1 text-sm w-auto" aria-label="Browser">
               <option value="">All browsers</option>
               {data.options.browsers.map((b) => <option key={b.name} value={b.name}>{b.name} ({b.count})</option>)}
               {browser && !data.options.browsers.some((b) => b.name === browser) && <option value={browser}>{browser}</option>}
@@ -204,10 +204,10 @@ function Heatmap({ pages, days, filters }) {
       <h4 className="text-sm font-semibold flex items-center gap-2 mb-1"><Flame className="w-4 h-4 text-brand-600" /> Click heat map</h4>
       <p className="text-xs text-earth-500 mb-2">Where visitors who aren&apos;t signed in click. Across is the width of their screen (shaped like a typical computer or phone screen); each row is 100 pixels further down the page. Brighter means more clicks.</p>
       <div className="flex flex-wrap gap-2 mb-3">
-        <select value={path} onChange={(e) => setPath(e.target.value)} className="input-field w-auto text-sm" aria-label="Page">
+        <select value={path} onChange={(e) => setPath(e.target.value)} className="input py-1 text-sm w-auto" aria-label="Page">
           {pages.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
-        <select value={device} onChange={(e) => setDevice(e.target.value)} className="input-field w-auto text-sm" aria-label="Screen">
+        <select value={device} onChange={(e) => setDevice(e.target.value)} className="input py-1 text-sm w-auto" aria-label="Screen">
           <option value="desktop">Computer</option>
           <option value="mobile">Phone</option>
         </select>
