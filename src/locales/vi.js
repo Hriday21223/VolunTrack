@@ -4562,4 +4562,9 @@ export default {
   "This device": "Thiết bị này",
   "Last sign-in {date}": "Lần đăng nhập gần nhất: {date}",
   "Use “Sign out of all other devices” for this one.": "Với thiết bị này, hãy dùng “Đăng xuất khỏi mọi thiết bị khác”.",
+  "Quick search": "Tìm nhanh",
+  "Go to a page or setting…": "Đi đến một trang hoặc cài đặt…",
+  "In {page}": "Trong {page}",
+  "Nothing matches “{q}”.": "Không có kết quả cho “{q}”.",
+  "Press {keys} anywhere to open this.": "Nhấn {keys} ở bất kỳ đâu để mở mục này.",
 }

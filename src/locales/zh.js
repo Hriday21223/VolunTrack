@@ -4562,4 +4562,9 @@ export default {
   "This device": "此设备",
   "Last sign-in {date}": "上次登录：{date}",
   "Use “Sign out of all other devices” for this one.": "此设备请使用“退出所有其他设备”。",
+  "Quick search": "快速搜索",
+  "Go to a page or setting…": "前往某个页面或设置…",
+  "In {page}": "位于{page}",
+  "Nothing matches “{q}”.": "没有与“{q}”匹配的结果。",
+  "Press {keys} anywhere to open this.": "在任意位置按 {keys} 即可打开。",
 }
