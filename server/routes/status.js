@@ -422,7 +422,7 @@ const LIVE_CHECK_FAILURES_BEFORE_ALERT = 2
 const LIVE_CHECK_RUNS_KEPT = 200
 
 function cleanLiveResults(input) {
-  if (!Array.isArray(input) || input.length === 0 || input.length > 50) return null
+  if (!Array.isArray(input) || input.length === 0 || input.length > 100) return null
   const results = []
   for (const r of input) {
     const name = String(r?.name || '').trim().slice(0, 80)

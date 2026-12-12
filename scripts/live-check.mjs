@@ -292,9 +292,17 @@ try {
           .catch(() => { throw new Error('the location search box never appeared') })
         let vectorTiles = 0
         page.on('response', (r) => { if (/tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok()) vectorTiles += 1 })
+        // What the place search service answered, so a failure says whether
+        // it refused us (it rate-limits shared addresses) or our page did.
+        const searches = []
+        page.on('response', (r) => { if (/photon\.komoot\.io\/api/.test(r.url())) searches.push(String(r.status())) })
+        page.on('requestfailed', (r) => { if (/photon\.komoot\.io\/api/.test(r.url())) searches.push(r.failure()?.errorText || 'failed') })
         await input.type('Austin Central Library', { delay: 40 })
         const suggestion = await page.waitForSelector('ul[class*="z-[1000]"] li button', { timeout: 20_000 })
-          .catch(() => { throw new Error('place search returned no suggestions') })
+          .catch(() => {
+            const answered = searches.length ? `the search service answered ${[...new Set(searches)].join(', ')}` : 'no search request was sent'
+            throw new Error(`place search returned no suggestions (${answered})`)
+          })
         await suggestion.click()
         // Maps draw with OpenFreeMap vector tiles on a MapLibre canvas (#1155),
         // or with picture tiles when a browser has no WebGL (MapTiles.jsx).
