@@ -3,10 +3,12 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
-    id: '2026-12-12',
+    // A new id brings the menu dot back for admins who already read the first line.
+    id: '2026-12-12-2',
     date: '2026-12-12',
     items: [
       { text: "Site insights in Site health: rage clicks, dead clicks, how far people scroll, a click heat map for the public pages and visitors from AI assistants like ChatGPT. Counts only, with no recordings and nothing about any one person.", for: ["admin"] },
+      { text: "Filter site insights by country and browser, to see where people from one country, or on one browser, get stuck.", for: ["admin"] },
     ],
   },
   {
