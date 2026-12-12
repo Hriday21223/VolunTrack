@@ -21,6 +21,7 @@ import * as oidc from 'openid-client'
 import { SignJWT, importPKCS8 } from 'jose'
 import { query, hasDatabase } from '../db.js'
 import { uid, generateToken } from '../ids.js'
+import { requestApiBase } from '../email.js'
 
 const router = express.Router()
 router.use(express.urlencoded({ extended: false, limit: '20kb' }))
@@ -42,7 +43,7 @@ export function socialProviders() {
 }
 
 function apiBase(req) {
-  return (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')
+  return requestApiBase(req)
 }
 function frontendUrl() {
   const first = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).find(Boolean)

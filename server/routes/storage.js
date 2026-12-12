@@ -361,7 +361,7 @@ router.get('/microsoft/callback', limiter, (req, res) => {
   let page = '/school/dashboard/setup/storage'
   const back = (q) => res.redirect(302, `${siteBase()}${page}?${new URLSearchParams(q)}`)
   try {
-    const st = jwt.verify(String(req.query.state || ''), process.env.JWT_SECRET)
+    const st = jwt.verify(String(req.query.state || ''), process.env.JWT_SECRET, { algorithms: ['HS256'] })
     if (st?.purpose !== 'ms_storage_consent') throw new Error('bad state')
     if (st.owner?.column === 'organization_id') page = '/organization/dashboard/requirements'
   } catch { return back({ msError: 'expired' }) }
@@ -397,7 +397,7 @@ router.get('/google/callback', limiter, async (req, res) => {
   const back = (q) => res.redirect(302, `${siteBase()}${page}?${new URLSearchParams(q)}`)
   let st
   try {
-    st = jwt.verify(String(req.query.state || ''), process.env.JWT_SECRET)
+    st = jwt.verify(String(req.query.state || ''), process.env.JWT_SECRET, { algorithms: ['HS256'] })
     if (st?.purpose !== 'gdrive_connect' || !st.owner?.id) throw new Error('bad state')
     page = storagePage(st.owner.column)
   } catch { return back({ gdError: 'expired' }) }
@@ -641,7 +641,7 @@ router.get('/download-url/:logId', mintLimiter, requireDb, requireKey, requireAu
 router.get('/gdrive/file', mintLimiter, requireDb, requireKey, async (req, res) => {
   let t
   try {
-    t = jwt.verify(String(req.query.t || ''), process.env.JWT_SECRET)
+    t = jwt.verify(String(req.query.t || ''), process.env.JWT_SECRET, { algorithms: ['HS256'] })
     if (t?.purpose !== 'gdrive_view' || !t.sid || !t.key) throw new Error('bad token')
   } catch { return res.status(403).type('text/plain').send('This link has expired. Open the file again from VolunTrack.') }
   try {

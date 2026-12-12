@@ -128,12 +128,11 @@ function actorHash(actorId) {
   return createHmac('sha256', key).update(String(actorId)).digest('hex').slice(0, 32)
 }
 
-// Proxied requests put the real client first in X-Forwarded-For. Render sits
-// behind a proxy, so req.ip alone is the load balancer.
+// req.ip, never the first entry of X-Forwarded-For (#1398): that one is
+// whatever a direct caller typed. Behind the website, trust proxy plus
+// server/siteProxy.js make req.ip the person's own address.
 function clientIp(req) {
-  const forwarded = req?.headers?.['x-forwarded-for']
-  if (typeof forwarded === 'string' && forwarded) return forwarded.split(',')[0].trim().slice(0, 64)
-  return (req?.ip || '').slice(0, 64) || null
+  return String(req?.ip || '').slice(0, 64) || null
 }
 
 /**

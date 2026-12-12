@@ -46,7 +46,7 @@ export function verifyTurnstile() {
       form.append('secret', SECRET)
       form.append('response', token)
       // Trust proxy is set (see server.js), so req.ip is the real client IP.
-      const ip = req.headers['cf-connecting-ip'] || req.ip
+      const ip = req.ip // never a header the caller can set (#1398)
       if (ip) form.append('remoteip', String(ip))
 
       const response = await fetch(VERIFY_URL, {

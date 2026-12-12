@@ -17,7 +17,8 @@ export function readRecent(item) {
   const to = String(item?.to || '')
   if (!RECENT_KIND_AREA[kind] || !id || !title) return null
   // Only a page in the admin panel, never somewhere else.
-  if (!/^\/admin\/[a-z-]+(\?[\w=%.@+-]*(&[\w=%.@+-]*)*)?$/i.test(to) || to.length > 300) return null
+  // Length first, so the pattern never runs on a huge string (#1398).
+  if (to.length > 300 || !/^\/admin\/[a-z-]+(\?[\w=%.@+-]*(&[\w=%.@+-]*)*)?$/i.test(to)) return null
   return { kind, id, title, detail: clip(item?.detail, 200), to }
 }
 

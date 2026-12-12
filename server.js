@@ -107,6 +107,7 @@ import { runTrialJob } from './server/trials.js'
 import { isSignatureImage } from './server/signature.js'
 import { recordLogEvent } from './server/logHistory.js'
 import { isChildEmail } from './server/childAccounts.js'
+import { dropPrototypeKeys } from './server/inputSafety.js'
 
 dotenv.config()
 
@@ -203,7 +204,7 @@ app.post('/api/status/github-webhook', webhookLimiter, express.raw({ type: 'appl
 // Stripe card payments (#899): the signature covers the raw body too.
 app.post('/api/invoices/stripe-webhook', webhookLimiter, express.raw({ type: 'application/json' }), handleStripeWebhook)
 
-app.use(express.json({ limit: '1mb' }))
+app.use(express.json({ limit: '1mb', reviver: dropPrototypeKeys }))
 // Error messages in the app's language (#604): rewrites `error` in JSON
 // responses for callers whose Accept-Language is Spanish.
 app.use(translateErrors)
@@ -475,11 +476,15 @@ app.post('/api/send-reset-email', emailLimiter, async (req, res) => {
   let code = typeof req.body.code === 'string' ? req.body.code : ''
   let serverGenerated = false
   const normalizedEmail = email.trim().toLowerCase()
+  let sendTo = email.trim()
 
   if (type === 'password' && hasDatabase()) {
     try {
-      const { rows } = await query('SELECT id FROM users WHERE email = $1', [normalizedEmail])
+      const { rows } = await query('SELECT id, email FROM users WHERE email = $1', [normalizedEmail])
       if (rows.length > 0) {
+        // The code goes to the address on the account, never to what was
+        // typed (#1398): a look-alike address can lower-case to someone else's.
+        sendTo = rows[0].email
         code = generateNumericCode(6)
         const codeHash = await hashPassword(code)
         await query(
@@ -512,7 +517,7 @@ app.post('/api/send-reset-email', emailLimiter, async (req, res) => {
     return res.status(400).json({ error: 'Invalid code.' })
   }
 
-  logDevCode({ email: email.trim(), code, type, at: new Date().toISOString() })
+  logDevCode({ email: sendTo, code, type, at: new Date().toISOString() })
 
   if (!hasEmail()) {
     return res.status(503).json({
@@ -530,7 +535,7 @@ app.post('/api/send-reset-email', emailLimiter, async (req, res) => {
   // Through sendEmail (#775): Brevo first, SMTP only as the local fallback —
   // Render's free plan blocks SMTP, so a direct SMTP send could never arrive.
   // High priority: it may use the reserve of the daily email budget.
-  const result = await sendEmail({ to: email, subject, html, priority: 'high' })
+  const result = await sendEmail({ to: sendTo, subject, html, priority: 'high' })
   if (!result.sent) {
     console.error('Recovery email send failed:', result.error || 'not sent')
     return res.status(500).json({ error: 'Failed to send email.', serverGenerated })

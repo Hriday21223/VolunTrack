@@ -2,6 +2,10 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { query, hasDatabase } from './db.js'
 
+// Only the algorithm we sign with (#1398): a token naming another (none,
+// RS256 with our secret as a 'public key') is refused outright.
+const VERIFY = { algorithms: ['HS256'] }
+
 const SALT_ROUNDS = 10
 const TOKEN_TTL = '30d'
 
@@ -74,7 +78,7 @@ export function signParentHelpToken(userId) {
 }
 export function verifyParentHelpToken(token, userId) {
   try {
-    const payload = jwt.verify(String(token || ''), secret())
+    const payload = jwt.verify(String(token || ''), secret(), VERIFY)
     return payload.purpose === 'parent-help' && payload.sub === userId ? payload : null
   } catch {
     return null
@@ -83,7 +87,7 @@ export function verifyParentHelpToken(token, userId) {
 
 export function verifyTempToken(token) {
   try {
-    const payload = jwt.verify(token, secret())
+    const payload = jwt.verify(token, secret(), VERIFY)
     if (payload.purpose !== 'totp') return null
     return payload
   } catch {
@@ -101,7 +105,7 @@ export function signSchoolChatToken(user) {
 
 export function verifySchoolChatToken(token) {
   try {
-    const payload = jwt.verify(String(token || ''), secret())
+    const payload = jwt.verify(String(token || ''), secret(), VERIFY)
     return payload.purpose === 'school-chat' ? payload : null
   } catch {
     return null
@@ -119,7 +123,7 @@ export function signKioskDeviceToken({ userId, role, taskId, version }, expiresI
 
 export function verifyKioskDeviceToken(token) {
   try {
-    const payload = jwt.verify(String(token || ''), secret())
+    const payload = jwt.verify(String(token || ''), secret(), VERIFY)
     return payload.purpose === 'task-kiosk' && payload.task && payload.sub ? payload : null
   } catch {
     return null
@@ -140,7 +144,7 @@ export function signEnrollmentToken(user) {
 
 export function verifyEnrollmentToken(token) {
   try {
-    const payload = jwt.verify(token, secret())
+    const payload = jwt.verify(token, secret(), VERIFY)
     if (payload.purpose !== 'mfa_enroll') return null
     return payload
   } catch {
@@ -173,7 +177,7 @@ export function mfaRequiredForRole(role) {
 
 export function verifyToken(token) {
   try {
-    return jwt.verify(token, secret())
+    return jwt.verify(token, secret(), VERIFY)
   } catch {
     return null
   }
