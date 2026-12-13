@@ -2135,6 +2135,11 @@ export default function Admin() {
                             Says paid ({s.claims_waiting})
                           </button>
                         )}
+                        {s.founding_number && (
+                          <span data-testid="founding-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-400/15 text-amber-300" title={s.founding_listed ? 'Founding club, listed on /founding-clubs' : 'Founding club, not listed on /founding-clubs'}>
+                            Founding #{s.founding_number}{s.founding_listed ? ' · listed' : ''}
+                          </span>
+                        )}
                         {s.plan === 'club' && (
                           <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-brand-500/15 text-brand-300" title="Free club plan: up to 50 students, never payment-locked">Free club</span>
                         )}
