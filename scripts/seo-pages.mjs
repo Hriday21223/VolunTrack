@@ -88,6 +88,8 @@ export const SITEMAP_ENTRIES = [
   { path: '/terms', src: ['src/pages/Terms.jsx'], changefreq: 'monthly', priority: '0.4' },
   { path: '/refunds', src: ['src/pages/Refunds.jsx'], changefreq: 'monthly', priority: '0.3' },
   // Try it without an account (#1438).
+  // Press and launch kit (#1455).
+  { path: '/press', src: ['src/pages/Press.jsx'], changefreq: 'monthly', priority: '0.5' },
   { path: '/demo', src: ['src/pages/Demo.jsx'], changefreq: 'monthly', priority: '0.8' },
   // Free tools (#1434): no account needed.
   { path: '/tools', src: ['src/pages/tools/ToolsIndex.jsx'], changefreq: 'monthly', priority: '0.7' },
