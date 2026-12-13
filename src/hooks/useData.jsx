@@ -133,6 +133,15 @@ export function DataProvider({ children }) {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [loadInvite])
 
+  // A badge earned by something other than logs (the first-week checklist,
+  // #1457): saved and toasted like the rest.
+  const earnBadge = useCallback((id) => {
+    if (getEarned().includes(id)) return
+    markEarned(id)
+    setEarned((prev) => [...new Set([...prev, id])])
+    setPendingBadges([id])
+  }, [])
+
   // Re-evaluate achievements whenever logs/goals change.
   useEffect(() => {
     const { newly } = evaluateAchievements(logs, goals, earned, { friendsInvited })
@@ -352,7 +361,7 @@ export function DataProvider({ children }) {
   return (
     <DataContext.Provider
       value={{
-        logs, goals, earned, pendingBadges, dismissBadges, invite, friendsInvited, loadInvite,
+        logs, goals, earned, earnBadge, pendingBadges, dismissBadges, invite, friendsInvited, loadInvite,
         addLog, editLog, removeLog, refreshLogs, sendPendingNow,
         saveGoal, removeGoal,
         showReview, reviewSubmitted, submitReview, dismissReview, totalHours,

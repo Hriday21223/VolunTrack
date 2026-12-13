@@ -135,6 +135,16 @@ export const BADGES = [
     isEarned: ({ friendsInvited }) => friendsInvited >= 5,
     target: { metric: 'friendsInvited', value: 5, unit: ' friends' },
   },
+  {
+    // Earned from the dashboard's first-week checklist (#1457), not from
+    // logs: FirstWeekCard calls earnBadge() when every step is done.
+    id: 'first-week',
+    title: tr('Off to a Great Start'),
+    description: tr('Finished your first-week checklist.'),
+    icon: 'Rocket',
+    color: 'brand',
+    isEarned: () => false,
+  },
 ]
 
 /** The badges this account can earn: no invite badges for under-13s. */

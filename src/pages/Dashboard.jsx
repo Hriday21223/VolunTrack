@@ -18,6 +18,8 @@ import InviteFriendsCard from '@/components/InviteFriendsCard.jsx'
 import InviteClubCard from '@/components/InviteClubCard.jsx'
 import VolunteerWithReminder from '@/components/VolunteerWithReminder.jsx'
 import StarterGoalCard from '@/components/StarterGoalCard.jsx'
+import FirstWeekCard from '@/components/FirstWeekCard.jsx'
+import { isNewAccount } from '@/lib/firstWeek.js'
 import { yearsWithLogs, defaultReviewYear, isReviewSeason } from '@/lib/yearInReview.js'
 import { listReminders } from '@/api/index.js'
 import BarChart from '@/components/BarChart.jsx'
@@ -676,6 +678,11 @@ export default function Dashboard() {
       )}
 
       {dashTab === 'home' && user?.role === 'student' && <VolunteerWithReminder />}
+
+      {/* First-week checklist (#1457): new students only. */}
+      {dashTab === 'home' && user?.role === 'student' && !isYoungStudent(user) && isNewAccount(user?.createdAt) && !requirements.loading && (
+        <FirstWeekCard user={user} schoolGoalHours={Number(requirements.goalHours) || 0} />
+      )}
 
       {/* Starter goals (#1447): no goal of their own and none from the school. */}
       {dashTab === 'home' && user?.role === 'student' && !isYoungStudent(user) && goals.length === 0 && !requirements.loading && !(Number(requirements.goalHours) > 0) && (

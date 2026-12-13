@@ -1,5 +1,5 @@
 import {
-  Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users,
+  Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { useData } from '@/hooks/useData.jsx'
@@ -9,7 +9,7 @@ import Card from '@/components/Card.jsx'
 import { cn } from '@/utils/cn.js'
 import { tr } from '@/lib/i18n.js'
 
-const ICONS = { Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users }
+const ICONS = { Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket }
 
 const COLOR_CLASS = {
   brand:   { ring: 'ring-brand-500/30',   text: 'text-brand-700',   bg: 'bg-brand-100',   dark: 'dark:bg-brand-900/30 dark:text-brand-300' },
