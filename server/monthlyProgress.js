@@ -13,7 +13,9 @@
 // student's own primary goal, else none (the email just reports the month).
 //
 // Once per student per month: monthly_progress_sends (user_id, month) is
-// claimed before sending. Skips monthly_progress_opt_out, @test.com, and an
+// claimed before sending, and handed back when the email couldn't go out (the
+// daily email budget ran out, or the provider failed), so the next day's run
+// sends it: the workflow runs on the 1st to the 7th (#1449). Skips monthly_progress_opt_out, @test.com, and an
 // under-13 account still waiting on its parent's consent.
 import { query } from './db.js'
 import { sendEmail, emailFooterHtml, emailApiBase } from './email.js'
@@ -152,6 +154,21 @@ async function claim(userId, month) {
   return rowCount === 1
 }
 
+// What a send's result means for the claim (#1449): 'sent'; 'keep' for an
+// address we never email (a child's, or one the provider can't take), so it
+// isn't retried; 'retry' for a failure worth another try tomorrow; 'stop'
+// when the day's email budget is used up, which ends this run.
+export function sendOutcome(result) {
+  if (result?.sent === true) return 'sent'
+  if (result?.deferred) return 'stop'
+  if (result?.skipped) return 'keep'
+  return 'retry'
+}
+
+async function release(userId, month) {
+  await query('DELETE FROM monthly_progress_sends WHERE user_id = $1 AND month = $2', [userId, month])
+}
+
 async function sendOne(s, month) {
   if (!(await claim(s.id, month))) return { status: 'skipped' }
   const goal = await goalFor(s.id)
@@ -161,7 +178,12 @@ async function sendOne(s, month) {
   })
   const unsubscribeUrl = `${emailApiBase()}/api/progress/unsubscribe/${unsubToken}`
   const result = await sendEmail({ priority: 'low', to: s.email, subject, html, unsubscribeUrl }).catch(() => ({ sent: false }))
-  return { status: 'sent', emailed: result.sent === true }
+  const outcome = sendOutcome(result)
+  if (outcome === 'retry' || outcome === 'stop') {
+    await release(s.id, month).catch((error) => console.error('monthly progress hand-back failed:', error.message))
+    return { status: outcome === 'stop' ? 'deferred' : 'failed' }
+  }
+  return { status: 'sent', emailed: outcome === 'sent' }
 }
 
 /**
@@ -174,15 +196,21 @@ export async function runMonthlyProgress({ dryRun = false, only = null, month = 
   let sent = 0
   let emailed = 0
   let skipped = 0
-  for (let i = 0; i < students.length; i += SEND_BATCH) {
+  let failed = 0
+  let deferred = 0
+  for (let i = 0; i < students.length && deferred === 0; i += SEND_BATCH) {
     const batch = students.slice(i, i + SEND_BATCH)
-    const results = await Promise.all(batch.map((s) => sendOne(s, month).catch((error) => {
+    const results = await Promise.all(batch.map((s) => sendOne(s, month).catch(async (error) => {
       console.error('monthly progress email failed:', error.message)
+      await release(s.id, month).catch(() => {})
       return { status: 'failed' }
     })))
     for (const r of results) {
-      if (r.status === 'sent') { sent += 1; if (r.emailed) emailed += 1 } else skipped += 1
+      if (r.status === 'sent') { sent += 1; if (r.emailed) emailed += 1 } else if (r.status === 'deferred') deferred += 1
+      else if (r.status === 'failed') failed += 1
+      else skipped += 1
     }
   }
-  return { month, eligible: students.length, sent, emailed, skipped }
+  // Out of email budget for today: the rest wait for tomorrow's run.
+  return { month, eligible: students.length, sent, emailed, skipped, failed, deferred, leftForTomorrow: students.length - sent - skipped }
 }
