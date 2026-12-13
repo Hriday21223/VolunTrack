@@ -15,8 +15,10 @@ name: Monthly progress email
 
 on:
   schedule:
-    # The 1st at 15:30 UTC (~11:30 US Eastern): last month is over everywhere.
-    - cron: '30 15 1 * *'
+    # The 1st to the 7th at 15:30 UTC (~11:30 US Eastern): last month is over
+    # everywhere. Each student is sent once; the later days only send what
+    # the daily email budget or a failed send held back (#1449).
+    - cron: '30 15 1-7 * *'
   workflow_dispatch:
     inputs:
       dry_run:
