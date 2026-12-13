@@ -9,7 +9,7 @@ import express from 'express'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { escapeHtml } from '../html.js'
-import { inviterForCode } from './invites.js'
+import { inviterForCode, inviterGoingTo } from './invites.js'
 import { sanitizeOptions, displayName } from './portfolio.js'
 import { publicYearShare } from './yearShare.js'
 
@@ -83,6 +83,24 @@ router.get('/invite/:code', limiter, safe(async (req, res) => {
     title: `${first} invited you to VolunTrack`,
     description: 'Track your volunteer hours, find events near you and earn badges. Free for students and volunteers.',
     path,
+  })
+}))
+
+// "Volunteer with me": /with/<code>/<task> (#1445). First name and the task
+// title only, and only while the inviter is still going.
+router.get('/with/:code/:taskId', limiter, safe(async (req, res) => {
+  const code = String(req.params.code || '').slice(0, 32)
+  const taskId = String(req.params.taskId || '').slice(0, 100)
+  const path = `/with/${encodeURIComponent(code)}/${encodeURIComponent(taskId)}`
+  const going = await inviterGoingTo({ query }, code, taskId)
+  if (!going) return page(res, { ...DEFAULT, path })
+  const { rows } = await query('SELECT title FROM public_tasks WHERE id = $1', [taskId])
+  const first = String(going.name || '').trim().split(/\s+/)[0] || 'A friend'
+  return page(res, {
+    title: `Volunteer with ${first}: ${rows[0]?.title || 'a volunteer event'}`,
+    description: `${first} is volunteering and invited you to come along. Sign up free on VolunTrack.`,
+    path,
+    maxAge: 300,
   })
 }))
 

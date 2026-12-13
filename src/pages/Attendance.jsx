@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { fmtClock, fmtDate } from '@/utils/date.js'
 import CancelSignup from '@/components/CancelSignup.jsx'
 import InviteFriends from '@/components/InviteFriends.jsx'
+import VolunteerWithMe from '@/components/VolunteerWithMe.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import Toast from '@/components/Toast.jsx'
 import AddToCalendar from '@/components/AddToCalendar.jsx'
@@ -152,6 +153,9 @@ function SignupRow({ s, onChanged, canRate }) {
           )}
           {canInvite && s.task_status === 'open' && !isPast && ['pending', 'approved'].includes(s.signup_status) && (
             <InviteFriends task={s} className="mt-2" />
+          )}
+          {canInvite && !user?.under13 && s.task_status === 'open' && !isPast && ['pending', 'approved'].includes(s.signup_status) && (
+            <VolunteerWithMe task={s} className="mt-2" />
           )}
         </div>
         <div className="shrink-0 flex flex-col items-end gap-1.5">

@@ -48,6 +48,7 @@ const Developers = lazy(() => import('@/pages/Developers.jsx'))
 const JoinSchool = lazy(() => import('@/pages/JoinSchool.jsx'))
 const SchoolFlyer = lazy(() => import('@/pages/SchoolFlyer.jsx'))
 const InviteLanding = lazy(() => import('@/pages/InviteLanding.jsx'))
+const VolunteerWith = lazy(() => import('@/pages/VolunteerWith.jsx'))
 const Terms = lazy(() => import('@/pages/Terms.jsx'))
 const Refunds = lazy(() => import('@/pages/Refunds.jsx'))
 const PublicOpportunities = lazy(() => import('@/pages/PublicOpportunities.jsx'))
@@ -206,6 +207,7 @@ function Shell() {
           <Route path="/developers"      element={<Developers />} />
           <Route path="/join/:code"      element={<JoinSchool />} />
           <Route path="/invite/:code"    element={<InviteLanding />} />
+          <Route path="/with/:code/:taskId" element={<VolunteerWith />} />
           <Route path="/terms"           element={<Terms />} />
           <Route path="/refunds"         element={<Refunds />} />
           <Route path="/guides"          element={<GuidesIndex />} />
