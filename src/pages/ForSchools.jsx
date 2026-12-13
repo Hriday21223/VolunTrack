@@ -81,6 +81,7 @@ export default function ForSchools() {
           </p>
           <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
             <Link to={START_CLUB} className="btn-primary">Start a free club <ArrowRight className="w-4 h-4" /></Link>
+            <Link to="/demo?as=adviser" className="btn-secondary">Try the adviser demo</Link>
             <Link to={CONTACT} className="btn-secondary">Get a quote for your school</Link>
           </div>
           <p className="mt-3 text-sm text-earth-500 dark:text-earth-400">Free for one club with up to 50 students. Always free for students and families.</p>
