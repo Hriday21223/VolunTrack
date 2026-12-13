@@ -95,6 +95,7 @@ export const SITEMAP_ENTRIES = [
   { path: '/tools', src: ['src/pages/tools/ToolsIndex.jsx'], changefreq: 'monthly', priority: '0.7' },
   { path: '/tools/volunteer-hours-calculator', src: ['src/pages/tools/HoursCalculator.jsx', 'src/lib/freeTools.js'], changefreq: 'monthly', priority: '0.8' },
   { path: '/tools/pvsa-checker', src: ['src/pages/tools/PvsaChecker.jsx', 'src/lib/freeTools.js'], changefreq: 'monthly', priority: '0.8' },
+  { path: '/tools/activity-description', src: ['src/pages/tools/ActivityWriter.jsx', 'src/lib/activityWriter.js'], changefreq: 'monthly', priority: '0.8' },
   // Guides (src/lib/guides.js) are what students and parents search for.
   { path: '/guides', src: ['src/pages/Guides.jsx', 'src/lib/guides.js'], changefreq: 'monthly', priority: '0.6' },
   ...GUIDES.map((g) => ({ path: `/guides/${g.slug}`, src: ['src/pages/Guides.jsx', 'src/lib/guides.js'], changefreq: 'monthly', priority: '0.7' })),

@@ -24,7 +24,7 @@ const API = (process.env.API_URL || 'https://voluntrack-backend-frrh.onrender.co
 // which only works mid sign-in. The verify pages load without a token and
 // show their own "link missing" message, which is still a working page.
 const PAGES = [
-  '/', '/about', '/help', '/contact', '/terms', '/privacy', '/for-schools', '/for-nhs-advisers', '/press', '/demo', '/tools', '/tools/volunteer-hours-calculator', '/tools/pvsa-checker', '/developers',
+  '/', '/about', '/help', '/contact', '/terms', '/privacy', '/for-schools', '/for-nhs-advisers', '/press', '/demo', '/tools', '/tools/volunteer-hours-calculator', '/tools/pvsa-checker', '/tools/activity-description', '/developers',
   '/volunteer-opportunities',
   // Every guide (src/lib/guides.js), so a broken one is noticed.
   '/guides', ...GUIDES.map((g) => `/guides/${g.slug}`),

@@ -95,6 +95,7 @@ const llmsTxt = `# VolunTrack
 - [Free tools](${SITE_URL}/tools): free, no-account tools for students
 - [Volunteer hours calculator](${SITE_URL}/tools/volunteer-hours-calculator): how many volunteer hours a week a student needs to reach a goal by a deadline
 - [PVSA checker](${SITE_URL}/tools/pvsa-checker): which President’s Volunteer Service Award level (Bronze, Silver, Gold) an age and 12 months of hours reach
+- [Activity description writer](${SITE_URL}/tools/activity-description): turns a student's notes into Common App activity descriptions of 150 characters or fewer (a template, not AI; nothing is sent)
 - [Guides](${SITE_URL}/guides): practical articles on logging service hours
 ${GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.description}`).join('\n')}
 - [Developers](${SITE_URL}/developers): the read-only API and webhooks for schools, districts and event organizers
