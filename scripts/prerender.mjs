@@ -61,6 +61,7 @@ const ROUTES = [
   '/tools',
   '/tools/volunteer-hours-calculator',
   '/tools/pvsa-checker',
+  '/tools/activity-description',
   // The public API docs (#622).
   '/developers',
   // Open opportunities anyone can browse (the list loads in the browser).

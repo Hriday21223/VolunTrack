@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Award, Calculator } from 'lucide-react'
+import { ArrowRight, Award, Calculator, PenLine } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import ToolShell from './ToolShell.jsx'
@@ -7,12 +7,13 @@ import ToolShell from './ToolShell.jsx'
 const TOOLS = [
   { to: '/tools/volunteer-hours-calculator', icon: Calculator, title: 'Volunteer hours calculator', text: 'How many hours a week you need to reach your goal by your deadline.' },
   { to: '/tools/pvsa-checker', icon: Award, title: 'President’s Volunteer Service Award checker', text: 'Which PVSA level your hours reach, and how many more for the next one.' },
+  { to: '/tools/activity-description', icon: PenLine, title: 'Activity description writer', text: 'Turn your notes into Common App activity descriptions of 150 characters or fewer.' },
 ]
 
 export default function ToolsIndex() {
   useSeo({
     title: 'Free Volunteer Hour Tools for Students',
-    description: 'Free tools for students who volunteer: a volunteer hours calculator and a President’s Volunteer Service Award level checker. No account needed.',
+    description: 'Free tools for students who volunteer: a volunteer hours calculator, a President’s Volunteer Service Award level checker and a Common App activity description writer. No account needed.',
     path: '/tools',
   })
   return (

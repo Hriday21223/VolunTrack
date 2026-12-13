@@ -41,6 +41,7 @@ const Demo = lazy(() => import('@/pages/Demo.jsx'))
 const ToolsIndex = lazy(() => import('@/pages/tools/ToolsIndex.jsx'))
 const HoursCalculator = lazy(() => import('@/pages/tools/HoursCalculator.jsx'))
 const PvsaChecker = lazy(() => import('@/pages/tools/PvsaChecker.jsx'))
+const ActivityWriter = lazy(() => import('@/pages/tools/ActivityWriter.jsx'))
 const SchoolEvent = lazy(() => import('@/pages/SchoolEvent.jsx'))
 const EventTicket = lazy(() => import('@/pages/EventTicket.jsx'))
 const EventCheckinDesk = lazy(() => import('@/pages/EventCheckinDesk.jsx'))
@@ -202,6 +203,7 @@ function Shell() {
           <Route path="/tools"           element={<ToolsIndex />} />
           <Route path="/tools/volunteer-hours-calculator" element={<HoursCalculator />} />
           <Route path="/tools/pvsa-checker" element={<PvsaChecker />} />
+          <Route path="/tools/activity-description" element={<ActivityWriter />} />
           <Route path="/events"          element={<SchoolEvent />} />
           <Route path="/events/ticket"   element={<EventTicket />} />
           <Route path="/events/checkin/:id" element={<AdminProtected><EventCheckinDesk /></AdminProtected>} />
