@@ -9,9 +9,12 @@ import useGrowIn from '@/hooks/useGrowIn.js'
 // name off, and Share (the phone's sheet) or Download. The picture is made on
 // this device; nothing is uploaded. In the apps, where a web view may not
 // share or download files, pressing and holding the preview saves it.
-export default function ShareHoursModal({ name, totalHours, approvedHours, sessions, causes, onClose }) {
+// A Post (4:5, for the feed) or a Story (9:16, #1443); `milestone` makes it
+// announce one ("I just hit 50 volunteer hours") and starts on Story.
+export default function ShareHoursModal({ name, totalHours, approvedHours, sessions, causes, milestone = null, onClose }) {
   const grow = useGrowIn()
   const [showName, setShowName] = useState(Boolean(name))
+  const [format, setFormat] = useState(milestone ? 'story' : 'post')
   const [image, setImage] = useState(null) // { url, blob }
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -20,7 +23,7 @@ export default function ShareHoursModal({ name, totalHours, approvedHours, sessi
   useEffect(() => {
     let cancelled = false
     let url = null
-    drawHoursCard({ name: showName ? name : '', totalHours, approvedHours, sessions, causes })
+    drawHoursCard({ name: showName ? name : '', totalHours, approvedHours, sessions, causes, format, milestone })
       .then(canvasToBlob)
       .then((blob) => {
         if (cancelled) return
@@ -32,7 +35,7 @@ export default function ShareHoursModal({ name, totalHours, approvedHours, sessi
       cancelled = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [showName, name, totalHours, approvedHours, sessions, causes])
+  }, [showName, name, totalHours, approvedHours, sessions, causes, format, milestone])
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
@@ -60,13 +63,19 @@ export default function ShareHoursModal({ name, totalHours, approvedHours, sessi
       <div ref={grow} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft max-h-[95vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="share-hours-title" className="font-display font-semibold text-lg flex items-center gap-2"><ImageIcon className="w-5 h-5 text-brand-400" /> {tr('Share my hours')}</h2>
+            <h2 id="share-hours-title" className="font-display font-semibold text-lg flex items-center gap-2"><ImageIcon className="w-5 h-5 text-brand-400" /> {milestone ? tr('You hit {n} hours!', { n: milestone }) : tr('Share my hours')}</h2>
             <p className="text-sm text-earth-400">{tr('A picture of your hours for Instagram, a story, or a college application.')}</p>
           </div>
           <button onClick={onClose} className="btn-ghost p-1" aria-label={tr('Close')}><X className="w-5 h-5" /></button>
         </div>
 
-        <div className="mt-4 rounded-xl overflow-hidden border border-white/10 bg-black/30 aspect-[4/5] grid place-items-center">
+        <div className="mt-4 inline-flex rounded-lg border border-white/10 p-0.5 text-sm" role="group" aria-label={tr('Picture size')}>
+          {[['post', tr('Post')], ['story', tr('Story')]].map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={format === id} onClick={() => setFormat(id)} className={`px-3 py-1 rounded-md ${format === id ? 'bg-brand-600 text-white' : 'text-earth-300'}`}>{label}</button>
+          ))}
+        </div>
+
+        <div className={`mt-3 rounded-xl overflow-hidden border border-white/10 bg-black/30 grid place-items-center mx-auto ${format === 'story' ? 'aspect-[9/16] max-h-[60vh]' : 'aspect-[4/5]'}`}>
           {image
             ? <img src={image.url} alt={tr('Your volunteer hours: {n} hours of service', { n: Math.round(totalHours * 10) / 10 })} className="w-full h-full object-contain" />
             : <span className="text-sm text-earth-400">{tr('Making your picture…')}</span>}

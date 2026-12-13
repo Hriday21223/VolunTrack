@@ -41,6 +41,8 @@ import TaskDetailBadges from '@/components/TaskDetailBadges.jsx'
 import GoalCelebration from '@/components/GoalCelebration.jsx'
 import CountUp from '@/components/CountUp.jsx'
 import ShareHoursModal from '@/components/ShareHoursModal.jsx'
+import MilestoneShareCard from '@/components/MilestoneShareCard.jsx'
+import { milestoneToShare, markMilestoneSeen } from '@/lib/milestones.js'
 import { nextCelebration, markCelebrated } from '@/lib/celebrations.js'
 import { printCertificate } from '@/lib/export.js'
 import MyClubsCard from '@/components/MyClubsCard.jsx'
@@ -399,6 +401,20 @@ export default function Dashboard() {
     return () => { live = false }
   }, [celebration, requirements.loading, requirements.schoolName, user?.role, user?.schoolId, shortfall.target, shortfall.remaining, total, primary, target, primaryHours])
 
+  // Hour milestones (#1443): offer a Story picture once per milestone.
+  // Not for under-13 accounts, who aren't asked to post anywhere.
+  const [milestone, setMilestone] = useState(null)
+  const [sharingMilestone, setSharingMilestone] = useState(null)
+  useEffect(() => {
+    if (!user?.id || user?.under13 || isYoungStudent(user)) return
+    if (user.role !== 'student' && user.role !== 'volunteer') return
+    setMilestone(milestoneToShare({ userId: user.id, hours: total }))
+  }, [user, total])
+  const dismissMilestone = () => {
+    markMilestoneSeen({ userId: user?.id, milestone })
+    setMilestone(null)
+  }
+
   const closeCelebration = () => {
     if (celebration) markCelebrated(celebration.key)
     setCelebration(null)
@@ -655,6 +671,14 @@ export default function Dashboard() {
             </Card>
           )}
         </>
+      )}
+
+      {dashTab === 'home' && milestone && !celebration && (
+        <MilestoneShareCard
+          milestone={milestone}
+          onShare={() => { setSharingMilestone(milestone); setSharing(true); dismissMilestone() }}
+          onDismiss={dismissMilestone}
+        />
       )}
 
       {dashTab === 'home' && isYoungStudent(user) && (
@@ -1121,7 +1145,8 @@ export default function Dashboard() {
           approvedHours={shareStats.approvedHours}
           sessions={shareStats.sessions}
           causes={shareStats.causes}
-          onClose={() => { setSharing(false); closeCelebration() }}
+          milestone={sharingMilestone}
+          onClose={() => { setSharing(false); setSharingMilestone(null); closeCelebration() }}
         />
       )}
     </AppLayout>

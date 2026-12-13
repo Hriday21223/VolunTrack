@@ -3,6 +3,13 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-13',
+    date: '2026-12-13',
+    items: [
+      { text: "Hit 10, 25, 50, 100 hours or more? Your dashboard now offers a ready-made Instagram Story picture to celebrate, and Share my hours can make a Story-size picture any time.", for: ["student", "volunteer"] },
+    ],
+  },
+  {
     // A new id brings the menu dot back for people who already read today's lines.
     id: '2026-12-12-5',
     date: '2026-12-12',
