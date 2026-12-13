@@ -4583,4 +4583,7 @@ export default {
   "Work out your weekly pace": "Рассчитайте темп на неделю",
   "Check your PVSA level": "Проверьте свой уровень PVSA",
   "Not sure yet? Try the demo, no account needed": "Ещё не уверены? Попробуйте демо, без аккаунта",
+  "Try the demo": "Попробовать демо",
+  "Not ready yet?": "Ещё не готовы?",
+  "Try the demo first": "Сначала попробуйте демо",
 }

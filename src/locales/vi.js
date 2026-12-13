@@ -4584,4 +4584,7 @@ export default {
   "Work out your weekly pace": "Tính nhịp độ hằng tuần",
   "Check your PVSA level": "Kiểm tra cấp PVSA của bạn",
   "Not sure yet? Try the demo, no account needed": "Chưa chắc? Dùng thử bản demo, không cần tài khoản",
+  "Try the demo": "Dùng thử demo",
+  "Not ready yet?": "Chưa sẵn sàng?",
+  "Try the demo first": "Dùng thử demo trước",
 }

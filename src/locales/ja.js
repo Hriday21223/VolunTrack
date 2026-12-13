@@ -4583,4 +4583,7 @@ export default {
   "Work out your weekly pace": "週あたりのペースを計算",
   "Check your PVSA level": "PVSAのレベルを確認",
   "Not sure yet? Try the demo, no account needed": "迷っていますか？アカウント不要でデモを試せます",
+  "Try the demo": "デモを試す",
+  "Not ready yet?": "まだ迷っていますか？",
+  "Try the demo first": "まずデモを試す",
 }

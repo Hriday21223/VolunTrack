@@ -4583,4 +4583,7 @@ export default {
   "Work out your weekly pace": "احسب وتيرتك الأسبوعية",
   "Check your PVSA level": "تحقق من مستواك في PVSA",
   "Not sure yet? Try the demo, no account needed": "لست متأكدًا بعد؟ جرّب العرض التوضيحي دون حساب",
+  "Try the demo": "جرّب العرض التوضيحي",
+  "Not ready yet?": "لست مستعدًا بعد؟",
+  "Try the demo first": "جرّب العرض التوضيحي أولًا",
 }
