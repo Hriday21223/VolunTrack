@@ -4,7 +4,7 @@ import { ArrowRight, Calculator } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import { todayLocal } from '@/utils/date.js'
-import { hoursPace, paceAdvice } from '@/lib/freeTools.js'
+import { COMMON_GOALS, hoursPace, paceAdvice } from '@/lib/freeTools.js'
 import { toolJsonLd } from '@/lib/toolSeo.js'
 import ToolShell from './ToolShell.jsx'
 
@@ -27,6 +27,7 @@ export default function HoursCalculator() {
   const [goal, setGoal] = useState('40')
   const [done, setDone] = useState('0')
   const [deadline, setDeadline] = useState(() => defaultDeadline(today))
+  const [preset, setPreset] = useState('')
   const r = useMemo(() => hoursPace({ goal, done, deadline, today }), [goal, done, deadline, today])
 
   return (
@@ -38,10 +39,25 @@ export default function HoursCalculator() {
       </section>
 
       <Card className="mt-8">
+        <label className="block text-sm mb-4">
+          <span className="font-medium">Start from a common goal (optional)</span>
+          <select
+            className="input mt-1"
+            value={preset}
+            onChange={(e) => {
+              setPreset(e.target.value)
+              const g = COMMON_GOALS.find((x) => x.id === e.target.value)
+              if (g) setGoal(String(g.hours))
+            }}
+          >
+            <option value="">My own number</option>
+            {COMMON_GOALS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+        </label>
         <form className="grid gap-4 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
           <label className="block text-sm">
             <span className="font-medium">Hours you need</span>
-            <input className="input mt-1" type="number" inputMode="decimal" min="1" step="0.5" value={goal} onChange={(e) => setGoal(e.target.value)} />
+            <input className="input mt-1" type="number" inputMode="decimal" min="1" step="0.5" value={goal} onChange={(e) => { setGoal(e.target.value); setPreset('') }} />
           </label>
           <label className="block text-sm">
             <span className="font-medium">Hours you have</span>
@@ -77,7 +93,7 @@ export default function HoursCalculator() {
         <h2 className="text-lg font-semibold text-earth-900 dark:text-earth-100">How the calculator works</h2>
         <p>It takes the hours you still need and spreads them evenly over the days left, counting the deadline day. A month is counted as about 30 days. Round up a little: shifts get cancelled, and some hours may not be approved.</p>
         <p>
-          Not sure what your goal is? Read <Link to="/guides/how-many-volunteer-hours" className="text-brand-600 dark:text-brand-400 hover:underline">how many volunteer hours you need</Link>, or check your level with the <Link to="/tools/pvsa-checker" className="text-brand-600 dark:text-brand-400 hover:underline">President’s Volunteer Service Award checker</Link>.
+          Not sure what your goal is? Read <Link to="/guides/how-many-volunteer-hours" className="text-brand-600 dark:text-brand-400 hover:underline">how many volunteer hours you need</Link>, see <Link to="/guides/volunteer-hour-requirements-by-state" className="text-brand-600 dark:text-brand-400 hover:underline">requirements by state</Link>, or check your level with the <Link to="/tools/pvsa-checker" className="text-brand-600 dark:text-brand-400 hover:underline">President’s Volunteer Service Award checker</Link>.
         </p>
       </section>
     </ToolShell>

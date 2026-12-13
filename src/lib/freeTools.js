@@ -83,3 +83,17 @@ export function pvsaLevel(age, hours) {
     toNext: nextName ? Math.round((group.levels[nextName] - h) * 100) / 100 : 0,
   }
 }
+
+// Common goals for the calculator's "Start from a common goal" picker. Only
+// rules with one published number; keep in step with the by-state guide.
+export const COMMON_GOALS = [
+  { id: 'ar', label: 'Arkansas diploma (class of 2027 on): 75 hours', hours: 75 },
+  { id: 'md', label: 'Maryland diploma: 75 hours', hours: 75 },
+  { id: 'dc', label: 'Washington, D.C. diploma: 100 hours', hours: 100 },
+  { id: 'fl-fas', label: 'Florida Bright Futures, Academic (FAS): 100 hours', hours: 100 },
+  { id: 'fl-fms', label: 'Florida Bright Futures, Medallion (FMS): 75 hours', hours: 75 },
+  { id: 'mo-a', label: 'Missouri A+ Scholarship: 50 hours of tutoring or mentoring', hours: 50 },
+  { id: 'key-club', label: 'Key Club guideline: 50 hours a year', hours: 50 },
+  { id: 'pvsa-teen', label: 'PVSA Bronze, ages 11–15: 50 hours in 12 months', hours: 50 },
+  { id: 'pvsa-young', label: 'PVSA Bronze, ages 16–25: 100 hours in 12 months', hours: 100 },
+]

@@ -47,3 +47,9 @@ test('PVSA levels by age group', () => {
   assert.equal(pvsaLevel('', 50).status, 'invalid')
   assert.equal(pvsaLevel(14, -1).status, 'invalid')
 })
+
+test('common goals are whole positive hours with unique ids', async () => {
+  const { COMMON_GOALS } = await import('../src/lib/freeTools.js')
+  assert.equal(new Set(COMMON_GOALS.map((g) => g.id)).size, COMMON_GOALS.length)
+  for (const g of COMMON_GOALS) assert.ok(Number.isInteger(g.hours) && g.hours > 0 && g.label.includes(String(g.hours)))
+})
