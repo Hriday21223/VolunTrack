@@ -91,7 +91,7 @@ const llmsTxt = `# VolunTrack
 - [For schools](${SITE_URL}/for-schools): for NHS, Key Club and service-club advisers — approving hours, requirements, QR check-in, reports, and the starter kit (join link, QR flyer, ready-to-send messages)
 - [For NHS advisers](${SITE_URL}/for-nhs-advisers): for National Honor Society chapter advisers — members log service hours on their phones, supervisors confirm by email, the adviser sees who is behind; free for one chapter up to 50 members
 - [Press kit](${SITE_URL}/press): a short description of VolunTrack, quick facts, the founder, and logos and screenshots to download; launches January 30, 2027
-- [Demo](${SITE_URL}/demo): try a sample student dashboard without an account — goal progress, weekly pace, verified hours, badges and a practice log entry (nothing is saved)
+- [Demo](${SITE_URL}/demo): try sample dashboards without an account — a student (goal progress, weekly pace, verified hours, badges, a practice log entry), a club adviser (members' progress, approving hours), a parent (a child's hours, read only) and an event host (sign-ups, waitlist, check-in); nothing is saved
 - [Free tools](${SITE_URL}/tools): free, no-account tools for students
 - [Volunteer hours calculator](${SITE_URL}/tools/volunteer-hours-calculator): how many volunteer hours a week a student needs to reach a goal by a deadline
 - [PVSA checker](${SITE_URL}/tools/pvsa-checker): which President’s Volunteer Service Award level (Bronze, Silver, Gold) an age and 12 months of hours reach

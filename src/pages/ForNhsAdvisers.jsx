@@ -77,7 +77,8 @@ export default function ForNhsAdvisers() {
           </p>
           <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
             <Link to={START_CLUB} className="btn-primary">Start your chapter free <ArrowRight className="w-4 h-4" /></Link>
-            <Link to="/contact?topic=school" className="btn-secondary">Ask us a question</Link>
+            <Link to="/demo?as=adviser" className="btn-secondary">Try the adviser demo</Link>
+            <Link to="/contact?topic=school" className="btn-ghost">Ask us a question</Link>
           </div>
           <p className="mt-3 text-sm text-earth-500 dark:text-earth-400">Free for one adviser and up to 50 members. Set up in about five minutes.</p>
         </section>

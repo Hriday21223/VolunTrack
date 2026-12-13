@@ -90,7 +90,7 @@ export const SITEMAP_ENTRIES = [
   // Try it without an account (#1438).
   // Press and launch kit (#1455).
   { path: '/press', src: ['src/pages/Press.jsx'], changefreq: 'monthly', priority: '0.5' },
-  { path: '/demo', src: ['src/pages/Demo.jsx'], changefreq: 'monthly', priority: '0.8' },
+  { path: '/demo', src: ['src/pages/Demo.jsx', 'src/components/demo/StudentDemo.jsx', 'src/components/demo/AdviserDemo.jsx', 'src/components/demo/ParentDemo.jsx', 'src/components/demo/HostDemo.jsx'], changefreq: 'monthly', priority: '0.8' },
   // Free tools (#1434): no account needed.
   { path: '/tools', src: ['src/pages/tools/ToolsIndex.jsx'], changefreq: 'monthly', priority: '0.7' },
   { path: '/tools/volunteer-hours-calculator', src: ['src/pages/tools/HoursCalculator.jsx', 'src/lib/freeTools.js'], changefreq: 'monthly', priority: '0.8' },
