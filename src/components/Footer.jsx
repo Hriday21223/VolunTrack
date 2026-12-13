@@ -12,6 +12,7 @@ const LINKS = [
   { to: '/tools', label: 'Free tools' },
   { to: '/demo', label: 'Try the demo' },
   { to: '/for-schools', label: 'For schools' },
+  { to: '/press', label: 'Press' },
   { to: '/terms', label: 'Terms' },
   { to: '/refunds', label: 'Refunds' },
   { to: '/privacy', label: 'Privacy' },

@@ -36,6 +36,7 @@ const SsoReturn = lazy(() => import('@/pages/SsoReturn.jsx'))
 const Contact = lazy(() => import('@/pages/Contact.jsx'))
 const ForSchools = lazy(() => import('@/pages/ForSchools.jsx'))
 const ForNhsAdvisers = lazy(() => import('@/pages/ForNhsAdvisers.jsx'))
+const Press = lazy(() => import('@/pages/Press.jsx'))
 const Demo = lazy(() => import('@/pages/Demo.jsx'))
 const ToolsIndex = lazy(() => import('@/pages/tools/ToolsIndex.jsx'))
 const HoursCalculator = lazy(() => import('@/pages/tools/HoursCalculator.jsx'))
@@ -196,6 +197,7 @@ function Shell() {
           <Route path="/contact"         element={<Contact />} />
           <Route path="/for-schools"     element={<ForSchools />} />
           <Route path="/for-nhs-advisers" element={<ForNhsAdvisers />} />
+          <Route path="/press" element={<Press />} />
           <Route path="/demo"            element={<Demo />} />
           <Route path="/tools"           element={<ToolsIndex />} />
           <Route path="/tools/volunteer-hours-calculator" element={<HoursCalculator />} />
