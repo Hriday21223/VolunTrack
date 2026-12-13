@@ -15,7 +15,7 @@
 // (deleted on their own), and the live-check robot. @test.com accounts go
 // through the steps but are never emailed.
 import { query } from './db.js'
-import bcrypt from 'bcryptjs'
+import bcrypt from './bcrypt.js'
 import { sendEmail, emailFooterHtml, hasEmail } from './email.js'
 import { generateNumericCode } from './ids.js'
 import { escapeHtml } from './html.js'

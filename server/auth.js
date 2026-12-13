@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs'
+import bcrypt from './bcrypt.js'
 import jwt from 'jsonwebtoken'
 import { query, hasDatabase } from './db.js'
 

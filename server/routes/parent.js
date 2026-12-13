@@ -18,7 +18,7 @@ import { recordAudit, AUDIT } from '../audit.js'
 import { WAITLIST_POSITION_SQL, decideParentOk } from './school.js'
 import { notify } from '../notifications.js'
 import { cleanPhone, saveEmergencyContact, deleteEmergencyContact, emergencyContactsFor } from '../emergencyContacts.js'
-import bcrypt from 'bcryptjs'
+import bcrypt from '../bcrypt.js'
 import { latestUsDate, checkSignupAge, turns13On } from '../ageRules.js'
 
 const router = express.Router()
