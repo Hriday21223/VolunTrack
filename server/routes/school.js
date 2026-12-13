@@ -7,6 +7,7 @@ import validator from 'validator'
 import { query, hasDatabase, getPool, nextAccountCode, assignReferralCode, settleSingleOpenInvoice } from '../db.js'
 import { createHash, createHmac, timingSafeEqual, randomInt } from 'crypto'
 import { uid, generateToken } from '../ids.js'
+import { inviterGoingTo } from './invites.js'
 import { loadBadge } from '../badge.js'
 import { registerTaskJobRoutes, checkinJobs } from '../taskJobs.js'
 import { joinAsWalkIn } from '../walkIns.js'
@@ -4220,7 +4221,13 @@ router.post('/public-tasks/:id/signup', limiter, requireDb, requireAuth(), async
     // Came from a friend's invite link: kept only when that friend really
     // invited this address to this task and is still going. Anything else is
     // ignored, never an error — the link is shareable and can go stale.
-    const invitedBy = await verifiedInviter(client, req.params.id, req.auth.sub, req.body?.invitedBy)
+    // Or from a friend's "Volunteer with me" link (#1445): their personal
+    // invite code, kept only while they're still going to this task.
+    let invitedBy = await verifiedInviter(client, req.params.id, req.auth.sub, req.body?.invitedBy)
+    if (!invitedBy && req.body?.withCode) {
+      const going = await inviterGoingTo(client, req.body.withCode, req.params.id).catch(() => null)
+      if (going && going.id !== req.auth.sub) invitedBy = going.id
+    }
 
     // Already signed up: return the existing row instead of reporting "full".
     // A parent's earlier no is the exception: signing up again asks again.

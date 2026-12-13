@@ -16,6 +16,7 @@ import { weekStreak } from '@/lib/streak.js'
 import { BADGES, nextBadgeProgress, countedLogs, visibleBadges } from '@/lib/achievements.js'
 import InviteFriendsCard from '@/components/InviteFriendsCard.jsx'
 import InviteClubCard from '@/components/InviteClubCard.jsx'
+import VolunteerWithReminder from '@/components/VolunteerWithReminder.jsx'
 import { yearsWithLogs, defaultReviewYear, isReviewSeason } from '@/lib/yearInReview.js'
 import { listReminders } from '@/api/index.js'
 import BarChart from '@/components/BarChart.jsx'
@@ -672,6 +673,8 @@ export default function Dashboard() {
           )}
         </>
       )}
+
+      {dashTab === 'home' && user?.role === 'student' && <VolunteerWithReminder />}
 
       {dashTab === 'home' && milestone && !celebration && (
         <MilestoneShareCard

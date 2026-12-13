@@ -12,6 +12,7 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { generateInviteCode } from '../ids.js'
+import { SPOTS_USED_SQL } from '../spots.js'
 
 const router = express.Router()
 
@@ -87,6 +88,69 @@ router.get('/mine', limiter, requireDb, requireAuth(...INVITE_ROLES), async (req
   } catch (error) {
     console.error('invite lookup failed:', error)
     return res.status(500).json({ error: 'Could not load your invite link.' })
+  }
+})
+
+// "Volunteer with me" (#1445): an inviter's personal code plus a task they
+// are going to. The task counts only while they still hold a live sign-up
+// (pending or approved) and it is open, not past, and its organizer isn't
+// suspended. Shared with the sign-up route, which stores the inviter on the
+// friend's sign-up (public_task_signups.invited_by) when this holds.
+export const LIVE_TASK_SQL = `t.status = 'open' AND t.date >= CURRENT_DATE - 1
+  AND NOT EXISTS (SELECT 1 FROM users cu WHERE cu.id = t.created_by AND cu.posting_suspended_at IS NOT NULL)`
+
+export async function inviterGoingTo(db, rawCode, taskId) {
+  const code = normalizeInviteCode(rawCode)
+  if (!code || typeof taskId !== 'string' || !taskId || taskId.length > 100) return null
+  const { rows } = await db.query(
+    `SELECT u.id, u.name FROM users u
+       JOIN public_task_signups s ON s.user_id = u.id AND s.task_id = $2 AND s.status IN ('pending', 'approved')
+       JOIN public_tasks t ON t.id = s.task_id
+      WHERE u.invite_code = $1 AND u.role = ANY($3) AND NOT COALESCE(u.under_13, false)
+        AND ${LIVE_TASK_SQL}`,
+    [code, taskId, INVITE_ROLES],
+  )
+  return rows[0] || null
+}
+
+// GET /api/invites/:code/task/:taskId → { firstName, task } for the
+// /with/:code/:taskId page. task is null when the inviter isn't going any
+// more or the task has ended; the page then offers the rest of the list.
+// Only what the public opportunities list already shows about a task.
+router.get('/:code/task/:taskId', limiter, requireDb, async (req, res) => {
+  try {
+    const inviter = await inviterForCode(req.params.code)
+    if (!inviter) return res.status(404).json({ error: 'Invite not found.' })
+    const going = await inviterGoingTo({ query }, req.params.code, req.params.taskId)
+    let task = null
+    if (going) {
+      const { rows } = await query(
+        `SELECT t.id, t.title, t.description, t.category, to_char(t.date, 'YYYY-MM-DD') AS date, t.time,
+                t.is_online, CASE WHEN t.is_online THEN NULL ELSE t.location END AS location,
+                t.creator_name, t.slots_total, ${SPOTS_USED_SQL('t.id')} AS slots_filled
+           FROM public_tasks t WHERE t.id = $1`,
+        [req.params.taskId],
+      )
+      if (rows[0]) {
+        const r = rows[0]
+        task = {
+          id: r.id,
+          title: r.title,
+          description: String(r.description || '').slice(0, 500),
+          category: r.category,
+          date: r.date,
+          time: r.time,
+          isOnline: r.is_online,
+          location: r.location,
+          organizer: r.creator_name,
+          spotsLeft: Math.max(0, Number(r.slots_total || 0) - Number(r.slots_filled || 0)),
+        }
+      }
+    }
+    return res.json({ firstName: firstName(inviter.name), task })
+  } catch (error) {
+    console.error('volunteer-with lookup failed:', error)
+    return res.status(500).json({ error: 'Could not look up that invite.' })
   }
 })
 

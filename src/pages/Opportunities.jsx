@@ -13,6 +13,8 @@ import { fmtClock, fmtDate } from '@/utils/date.js'
 import ReportTaskDialog from '@/components/ReportTaskDialog.jsx'
 import CancelSignup from '@/components/CancelSignup.jsx'
 import InviteFriends from '@/components/InviteFriends.jsx'
+import VolunteerWithMe from '@/components/VolunteerWithMe.jsx'
+import { clearVolunteerWith } from '@/lib/volunteerWith.js'
 import GuestSignup from '@/components/GuestSignup.jsx'
 import VolunteerBadge from '@/components/VolunteerBadge.jsx'
 import WaiverDialog from '@/components/WaiverDialog.jsx'
@@ -165,9 +167,11 @@ export default function Opportunities() {
   const openTaskFromMap = (id) => {
     setView('list')
     scrolledTo.current = false
-    setSearchParams((p) => { const n = new URLSearchParams(p); n.set('task', id); n.delete('from'); return n }, { replace: true })
+    setSearchParams((p) => { const n = new URLSearchParams(p); n.set('task', id); n.delete('from'); n.delete('with'); return n }, { replace: true })
   }
   const invitedFrom = searchParams.get('from')
+  // A friend's "Volunteer with me" link (#1445): ?with=<their invite code>.
+  const withCode = searchParams.get('with')
   // Search: what's typed shows at once; the list (and ?q= in the address, so
   // it survives a reload) follows 250 ms after the last keystroke.
   const [searchInput, setSearchInput] = useState(() => cleanSearch(searchParams.get('q')))
@@ -267,12 +271,14 @@ export default function Opportunities() {
           ...(t.min_age != null ? { ageConfirmed: true } : {}),
           ...parentPart,
           ...(invitedFrom && t.id === linkedTask ? { invitedBy: invitedFrom } : {}),
+          ...(withCode && t.id === linkedTask ? { withCode } : {}),
           ...extra,
         }),
       })
       d = await res.json().catch(() => ({}))
     } catch (e) { patchTask(t.id, before); throw e }
     if (!res.ok) { patchTask(t.id, before); throw new Error(d.error || 'Failed') }
+    clearVolunteerWith(t.id)
     if (d.parentPin) { setPinFor(t.id); reload(); return }
     // Under 13: a parent says yes first (server/routes/school.js,
     // requestParentOk). parentAsked says who was asked.
@@ -662,7 +668,7 @@ export default function Opportunities() {
                       </span>
                     )}
                   </div>
-                  {t.id === linkedTask && invitedFrom && !t.my_signup_status && (
+                  {t.id === linkedTask && (invitedFrom || withCode) && !t.my_signup_status && (
                     <p className="text-xs text-brand-400 mt-1">{tr('A friend invited you to this one.')}</p>
                   )}
                   {t.category && <span className={`chip mt-1 ${categoryColor(t.category)}`}>{tr(t.category)}</span>}
@@ -757,6 +763,7 @@ export default function Opportunities() {
                   <ShiftPicker task={t} onSignUp={signUp} onDone={(msg) => { setToastMsg(msg); setToast(true); reload() }} onError={(msg) => { setToastMsg(msg); setToast(true) }} className="mt-3" />
                   <GuestSignup task={t} user={user} onSignUp={signUp} onDone={(msg) => { setToastMsg(msg); setToast(true); reload() }} onError={(msg) => { setToastMsg(msg); setToast(true) }} />
                   {(approved || t.my_signup_status === 'pending') && <AddToCalendar task={t} className="mt-2" />}
+                  {canInvite && !user?.under13 && (approved || t.my_signup_status === 'pending') && <VolunteerWithMe task={t} className="mt-2" />}
                   {canInvite && (approved || t.my_signup_status === 'pending') && <InviteFriends task={t} className="mt-2" />}
                   {approved && String(t.date).slice(0, 10) === format(new Date(), 'yyyy-MM-dd') && (
                     <div className="mt-2"><ScanCheckinButton className="btn-secondary text-sm" /></div>

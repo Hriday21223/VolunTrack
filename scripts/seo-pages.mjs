@@ -23,6 +23,8 @@ export const DISALLOWED_PATHS = [
   '/join/',
   // A student's personal invite link (#493).
   '/invite/',
+  // A friend's "Volunteer with me" link for one task (#1445).
+  '/with/',
   // A student's Year in review share link (#1005).
   '/y/',
   // An event ticket (#1071): the link is the ticket.

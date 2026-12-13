@@ -10,7 +10,8 @@
 // vercel.json has the same /api rewrite as a fallback.
 //
 // Link previews go through here too: when a chat app or social site fetches
-// /join/<code>, /invite/<code>, /p/<slug>, /y/<slug> or /opportunities?task=,
+// /join/<code>, /invite/<code>, /p/<slug>, /y/<slug>, /with/<code>/<task>
+// or /opportunities?task=,
 // it gets the backend's preview page (/api/og/…) with the same two headers,
 // so its address counts and the backend's address never appears. Everyone
 // else carries on to the app.
@@ -19,7 +20,7 @@ import { next, rewrite } from '@vercel/functions'
 const BACKEND = 'https://voluntrack-backend-frrh.onrender.com'
 
 export const config = {
-  matcher: ['/api/:path*', '/join/:path*', '/invite/:path*', '/p/:path*', '/y/:path*', '/opportunities'],
+  matcher: ['/api/:path*', '/join/:path*', '/invite/:path*', '/p/:path*', '/y/:path*', '/with/:path*', '/opportunities'],
   runtime: 'nodejs',
 }
 
@@ -41,6 +42,9 @@ export function previewUrl(requestUrl, userAgent) {
     const m = re.exec(url.pathname)
     if (m) path = `/api/og/${kind}/${encodeURIComponent(decodeURIComponentSafe(m[1]))}`
   }
+  // "Volunteer with me" (#1445): /with/<invite code>/<task id>.
+  const withLink = /^\/with\/([a-z2-9]{10})\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname)
+  if (withLink) path = `/api/og/with/${withLink[1]}/${withLink[2]}`
   if (url.pathname === '/opportunities') {
     const task = url.searchParams.get('task') || ''
     if (/^[A-Za-z0-9_-]+$/.test(task)) path = `/api/og/event/${task}`
