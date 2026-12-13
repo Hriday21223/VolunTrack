@@ -3,6 +3,13 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-13-4',
+    date: '2026-12-13',
+    items: [
+      { text: "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.", for: ["student"] },
+    ],
+  },
+  {
     id: '2026-12-13-3',
     date: '2026-12-13',
     items: [

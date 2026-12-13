@@ -4645,4 +4645,8 @@ export default {
   "President's Volunteer Service Award (Bronze)": "جائزة الرئيس للخدمة التطوعية (البرونزية)",
   "Scholarship service hours": "ساعات الخدمة للمنحة",
   "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.": "جديد هنا؟ اختر هدفًا بلمسة واحدة، مثل NHS أو Key Club أو التخرج أو جائزة الرئيس للخدمة التطوعية، وستعرض لوحتك فورًا مدى اقترابك.",
+  "Verified volunteer hours": "ساعات تطوع موثّقة",
+  "Add to LinkedIn": "أضِف إلى LinkedIn",
+  "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "يضيف ساعاتك الموثّقة إلى ملفك في LinkedIn ضمن التراخيص والشهادات، مع رابط إلى هذه الصفحة. LinkedIn لمن هم في سن 16 عامًا فأكثر.",
+  "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "أضِف ساعات تطوعك الموثّقة إلى LinkedIn: فعّل ملف التطوع الخاص بك من الإعدادات واضغط أضِف إلى LinkedIn.",
 }

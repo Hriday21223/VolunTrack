@@ -1,3 +1,4 @@
+import OrganizerPitch from '@/components/OrganizerPitch.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, XCircle, ShieldCheck, AlertTriangle, FileSignature, Smartphone } from 'lucide-react'
@@ -240,6 +241,7 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApprova
           {thanksNote}
         </p>
         <CloseTabNote />
+        <OrganizerPitch className="mt-6" />
       </div>
     )
   }

@@ -4645,4 +4645,8 @@ export default {
   "President's Volunteer Service Award (Bronze)": "Президентская награда за волонтёрство (бронза)",
   "Scholarship service hours": "Часы службы для стипендии",
   "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.": "Вы новенький? Выберите цель одним нажатием: NHS, Key Club, выпуск или Президентская награда за волонтёрство, и на главной сразу будет видно, сколько осталось.",
+  "Verified volunteer hours": "Подтверждённые волонтёрские часы",
+  "Add to LinkedIn": "Добавить в LinkedIn",
+  "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "Добавляет ваши подтверждённые часы в профиль LinkedIn в раздел «Лицензии и сертификаты» со ссылкой на эту страницу. LinkedIn доступен с 16 лет.",
+  "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "Добавьте подтверждённые волонтёрские часы в LinkedIn: включите волонтёрское портфолио в настройках и нажмите «Добавить в LinkedIn».",
 }

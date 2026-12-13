@@ -4646,4 +4646,8 @@ export default {
   "President's Volunteer Service Award (Bronze)": "总统志愿服务奖（铜奖）",
   "Scholarship service hours": "奖学金服务时数",
   "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.": "新用户？点一下就能选目标，比如 NHS、Key Club、毕业要求或总统志愿服务奖，主页马上显示你离目标还有多远。",
+  "Verified volunteer hours": "已核实的志愿服务时数",
+  "Add to LinkedIn": "添加到 LinkedIn",
+  "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "把你已核实的时数添加到 LinkedIn 个人资料的“执照和认证”中，并附上此页面的链接。LinkedIn 仅限 16 岁及以上使用。",
+  "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "把已核实的志愿时数加到 LinkedIn：在设置中打开志愿作品集，然后点“添加到 LinkedIn”。",
 }

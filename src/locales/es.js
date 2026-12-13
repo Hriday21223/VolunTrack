@@ -4646,4 +4646,8 @@ export default {
   "President's Volunteer Service Award (Bronze)": "President's Volunteer Service Award (Bronce)",
   "Scholarship service hours": "Horas de servicio para la beca",
   "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.": "¿Eres nuevo? Elige una meta con un toque, como NHS, Key Club, graduación o el President's Volunteer Service Award, y tu panel mostrará al momento cuánto te falta.",
+  "Verified volunteer hours": "Horas de voluntariado verificadas",
+  "Add to LinkedIn": "Añadir a LinkedIn",
+  "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "Añade tus horas verificadas a tu perfil de LinkedIn en Licencias y certificaciones, con un enlace a esta página. LinkedIn es para mayores de 16 años.",
+  "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "Añade tus horas de voluntariado verificadas a LinkedIn: activa tu portafolio de voluntariado en Ajustes y pulsa Añadir a LinkedIn.",
 }
