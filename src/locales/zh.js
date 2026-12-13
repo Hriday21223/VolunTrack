@@ -4583,4 +4583,5 @@ export default {
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "邀请你的社团：如果你的社团还在用纸记录时长，可以在仪表板上给指导老师发送一条关于免费社团方案的现成消息。",
   "Work out your weekly pace": "算出每周进度",
   "Check your PVSA level": "查看你的 PVSA 等级",
+  "Not sure yet? Try the demo, no account needed": "还不确定？试试演示，无需账户",
 }

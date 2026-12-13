@@ -4583,4 +4583,5 @@ export default {
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Mời câu lạc bộ của bạn: nếu câu lạc bộ vẫn ghi giờ trên giấy, hãy gửi cho người cố vấn một tin nhắn soạn sẵn về gói miễn phí cho câu lạc bộ ngay từ bảng điều khiển.",
   "Work out your weekly pace": "Tính nhịp độ hằng tuần",
   "Check your PVSA level": "Kiểm tra cấp PVSA của bạn",
+  "Not sure yet? Try the demo, no account needed": "Chưa chắc? Dùng thử bản demo, không cần tài khoản",
 }

@@ -4582,4 +4582,5 @@ export default {
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "अपने क्लब को आमंत्रित करें: अगर आपका क्लब अब भी कागज़ पर घंटे रखता है, तो अपने डैशबोर्ड से सलाहकार को मुफ़्त क्लब प्लान के बारे में तैयार संदेश भेजें।",
   "Work out your weekly pace": "अपनी साप्ताहिक रफ़्तार निकालें",
   "Check your PVSA level": "अपना PVSA स्तर देखें",
+  "Not sure yet? Try the demo, no account needed": "अभी पक्का नहीं? डेमो आज़माएँ, खाते की ज़रूरत नहीं",
 }

@@ -310,6 +310,9 @@ export default function About() {
                 {tr('Sign in')}
               </Link>
             </div>
+            <p className="mt-4 text-sm">
+              <Link to="/demo" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Not sure yet? Try the demo, no account needed')}</Link>
+            </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-5 text-sm text-earth-400">
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('No credit card')}</span>
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('Private by design')}</span>

@@ -4583,4 +4583,5 @@ export default {
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "Invita a tu club: si tu club todavía registra las horas en papel, envía a tu asesor desde tu panel un mensaje listo sobre el plan gratuito para clubes.",
   "Work out your weekly pace": "Calcula tu ritmo semanal",
   "Check your PVSA level": "Comprueba tu nivel PVSA",
+  "Not sure yet? Try the demo, no account needed": "¿Aún no estás seguro? Prueba la demo, sin cuenta",
 }

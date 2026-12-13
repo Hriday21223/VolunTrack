@@ -4582,4 +4582,5 @@ export default {
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "ادعُ ناديك: إذا كان ناديك لا يزال يسجل الساعات على الورق، فأرسل إلى مشرفك من لوحتك رسالة جاهزة عن خطة الأندية المجانية.",
   "Work out your weekly pace": "احسب وتيرتك الأسبوعية",
   "Check your PVSA level": "تحقق من مستواك في PVSA",
+  "Not sure yet? Try the demo, no account needed": "لست متأكدًا بعد؟ جرّب العرض التوضيحي دون حساب",
 }

@@ -4582,4 +4582,5 @@ export default {
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "আপনার ক্লাবকে আমন্ত্রণ জানান: আপনার ক্লাব যদি এখনও কাগজে ঘণ্টা রাখে, তাহলে ড্যাশবোর্ড থেকে উপদেষ্টাকে বিনামূল্যের ক্লাব প্ল্যান সম্পর্কে একটি তৈরি বার্তা পাঠান।",
   "Work out your weekly pace": "আপনার সাপ্তাহিক গতি বের করুন",
   "Check your PVSA level": "আপনার PVSA স্তর দেখুন",
+  "Not sure yet? Try the demo, no account needed": "এখনও নিশ্চিত নন? ডেমো চেষ্টা করুন, অ্যাকাউন্ট লাগবে না",
 }
