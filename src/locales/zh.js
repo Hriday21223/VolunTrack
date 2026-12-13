@@ -4663,4 +4663,10 @@ export default {
   "Off to a Great Start": "好的开始",
   "Finished your first-week checklist.": "完成了第一周清单。",
   "New accounts get a first-week checklist on the dashboard: set a goal, log your first hour, join your school and invite a friend to earn the Off to a Great Start badge.": "新账户的主页上会有第一周清单：设定目标、记录第一个小时、加入学校并邀请一位朋友，即可获得“好的开始”徽章。",
+  "Founding club #{n}": "创始社团 #{n}",
+  "You’re one of the first 50 clubs and schools on VolunTrack. Thank you for helping us start!": "你是 VolunTrack 最早的 50 个社团和学校之一。感谢你帮助我们起步！",
+  "List our name on the Founding clubs page": "在创始社团页面列出我们的名字",
+  "See the page": "查看页面",
+  "Your name is on the Founding clubs page.": "你们的名字已列在创始社团页面上。",
+  "The first 50 clubs and schools are Founding clubs, with a numbered badge on the dashboard. Your school's main account can list your name on the Founding clubs page.": "最早的 50 个社团和学校成为创始社团，主页上会有带编号的徽章。学校的主账户可以把名字列在创始社团页面上。",
 }

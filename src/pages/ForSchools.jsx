@@ -9,6 +9,7 @@ import Card from '@/components/Card.jsx'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import UpcomingEventBanner from '@/components/UpcomingEventBanner.jsx'
+import FoundingOffer from '@/components/FoundingOffer.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || 'http://localhost:5173').replace(/\/$/, '')
@@ -83,6 +84,7 @@ export default function ForSchools() {
             <Link to={CONTACT} className="btn-secondary">Get a quote for your school</Link>
           </div>
           <p className="mt-3 text-sm text-earth-500 dark:text-earth-400">Free for one club with up to 50 students. Always free for students and families.</p>
+          <FoundingOffer className="mt-4" />
         </section>
 
         <section className="mt-16" aria-labelledby="features">

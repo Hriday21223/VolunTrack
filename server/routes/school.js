@@ -37,6 +37,7 @@ import { recordReferral } from './referral.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { claimCode, releaseCode, markCodeUser, CODE_REQUIRED_MESSAGE, CODE_REJECTED_MESSAGE } from '../registrationCodes.js'
 import { startTrial, trialDaysOfRegistrationCode, runTrialJob } from '../trials.js'
+import { fillFoundingNumbers, foundingOpen, listedFoundingClubs } from '../foundingClubs.js'
 import { claimUpgradeCode, releaseUpgradeCode, upgradeCodeTrialDays } from '../upgradeCodes.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse, findEventCode } from '../eventCodes.js'
 import { isSignatureImage } from '../signature.js'
@@ -329,6 +330,8 @@ async function registerSchool(req, res, { club }) {
     if (invite) {
       await query(`UPDATE school_invites SET status = 'completed' WHERE id = $1`, [invite.id])
     }
+    // One of the first 50? (#1461) Never fails the registration.
+    await fillFoundingNumbers().catch((e) => console.error('founding club number failed:', e.message))
 
     let referral = null
     if (referralCode) {
@@ -2854,6 +2857,36 @@ router.patch('/pdf/:id/review', limiter, requireDb, requireAuth('school', 'schoo
 })
 
 // Get school info by pin or id
+// Founding clubs (#1461): public list of the founding clubs that chose to be
+// listed, and whether spots are still open (yes/no, never a count).
+router.get('/founding-clubs', limiter, requireDb, async (_req, res) => {
+  try {
+    const [open, clubs] = await Promise.all([foundingOpen(), listedFoundingClubs()])
+    return res.json({ open, clubs })
+  } catch (error) {
+    console.error('founding clubs failed:', error.message)
+    return res.status(500).json({ error: 'Could not load the founding clubs.' })
+  }
+})
+
+// The school's main account turns its name on the /founding-clubs page on or off.
+router.put('/founding', limiter, requireDb, requireAuth('school'), async (req, res) => {
+  if (typeof req.body?.listed !== 'boolean') return res.status(400).json({ error: 'Say whether to list the club.' })
+  try {
+    const { rows } = await query(
+      `UPDATE schools SET founding_listed = $1
+        WHERE id = (SELECT school_id FROM users WHERE id = $2) AND founding_number IS NOT NULL
+        RETURNING founding_listed`,
+      [req.body.listed, req.auth.sub],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Your club isn\'t a founding club.' })
+    return res.json({ listed: rows[0].founding_listed })
+  } catch (error) {
+    console.error('founding listing failed:', error.message)
+    return res.status(500).json({ error: 'Could not save that.' })
+  }
+})
+
 router.get('/info', limiter, requireDb, async (req, res) => {
   const pin = String(req.query.pin || '').trim().toLowerCase()
   const id = String(req.query.id || '').trim()
@@ -2863,7 +2896,7 @@ router.get('/info', limiter, requireDb, async (req, res) => {
     // not expose the bank/payment confirmation reference the school submitted.
     // payment_notes is kept — the school's own dashboard shows it as the
     // "confirmation could not be verified" message (SchoolDashboard.jsx).
-    const cols = 'id, name, pin, plan, payment_status, payment_notes, paid_at, payment_due_date, trial_ends_at, trial_from_club'
+    const cols = 'id, name, pin, plan, payment_status, payment_notes, paid_at, payment_due_date, trial_ends_at, trial_from_club, founding_number, founding_listed'
     let rows
     if (pin) {
       const r = await query(`SELECT ${cols} FROM schools WHERE pin = $1`, [pin])
@@ -2894,7 +2927,7 @@ router.get('/info', limiter, requireDb, async (req, res) => {
     if (school.plan === 'club' || school.trial_from_club) {
       studentCount = await clubStudentCount(school.id)
     }
-    return res.json({ school: { id: school.id, name: school.name, grades: ownGrades, pin: school.pin, plan: school.plan, studentCount, studentLimit: school.plan === 'club' ? CLUB_STUDENT_LIMIT : null, paymentStatus: school.payment_status, paymentNotes: school.payment_notes, paidAt: school.paid_at, paymentDueDate: school.payment_due_date, trialEndsAt: school.trial_ends_at || null, trialBackToClub: Boolean(school.trial_from_club) && studentCount <= CLUB_STUDENT_LIMIT } })
+    return res.json({ school: { id: school.id, name: school.name, grades: ownGrades, pin: school.pin, plan: school.plan, studentCount, studentLimit: school.plan === 'club' ? CLUB_STUDENT_LIMIT : null, paymentStatus: school.payment_status, paymentNotes: school.payment_notes, paidAt: school.paid_at, paymentDueDate: school.payment_due_date, trialEndsAt: school.trial_ends_at || null, trialBackToClub: Boolean(school.trial_from_club) && studentCount <= CLUB_STUDENT_LIMIT, foundingNumber: school.founding_number || null, foundingListed: Boolean(school.founding_listed) } })
   } catch (error) {
     return res.status(500).json({ error: 'Could not fetch school.' })
   }

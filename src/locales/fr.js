@@ -4662,4 +4662,10 @@ export default {
   "Off to a Great Start": "Bien parti",
   "Finished your first-week checklist.": "Vous avez terminé votre liste de la première semaine.",
   "New accounts get a first-week checklist on the dashboard: set a goal, log your first hour, join your school and invite a friend to earn the Off to a Great Start badge.": "Les nouveaux comptes ont une liste de la première semaine sur le tableau de bord : fixez un objectif, enregistrez votre première heure, rejoignez votre école et invitez un ami pour obtenir le badge Bien parti.",
+  "Founding club #{n}": "Club fondateur nº {n}",
+  "You’re one of the first 50 clubs and schools on VolunTrack. Thank you for helping us start!": "Vous faites partie des 50 premiers clubs et écoles sur VolunTrack. Merci de nous aider à démarrer !",
+  "List our name on the Founding clubs page": "Afficher notre nom sur la page des clubs fondateurs",
+  "See the page": "Voir la page",
+  "Your name is on the Founding clubs page.": "Votre nom figure sur la page des clubs fondateurs.",
+  "The first 50 clubs and schools are Founding clubs, with a numbered badge on the dashboard. Your school's main account can list your name on the Founding clubs page.": "Les 50 premiers clubs et écoles sont des clubs fondateurs, avec un badge numéroté sur le tableau de bord. Le compte principal de votre école peut afficher son nom sur la page des clubs fondateurs.",
 }

@@ -4662,4 +4662,10 @@ export default {
   "Off to a Great Start": "好スタート",
   "Finished your first-week checklist.": "最初の1週間のチェックリストを完了しました。",
   "New accounts get a first-week checklist on the dashboard: set a goal, log your first hour, join your school and invite a friend to earn the Off to a Great Start badge.": "新しいアカウントのダッシュボードに最初の1週間のチェックリストが出ます。目標を決め、最初の1時間を記録し、学校に参加し、友だちを招待すると「好スタート」バッジがもらえます。",
+  "Founding club #{n}": "創設クラブ #{n}",
+  "You’re one of the first 50 clubs and schools on VolunTrack. Thank you for helping us start!": "VolunTrack の最初の50のクラブ・学校のひとつです。立ち上げを支えてくれてありがとうございます！",
+  "List our name on the Founding clubs page": "創設クラブのページに名前を載せる",
+  "See the page": "ページを見る",
+  "Your name is on the Founding clubs page.": "創設クラブのページに名前が載っています。",
+  "The first 50 clubs and schools are Founding clubs, with a numbered badge on the dashboard. Your school's main account can list your name on the Founding clubs page.": "最初の50のクラブ・学校は「創設クラブ」になり、ダッシュボードに番号付きバッジが付きます。学校のメインアカウントは創設クラブのページに名前を載せられます。",
 }

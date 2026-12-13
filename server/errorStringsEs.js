@@ -2,6 +2,9 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "Say whether to list the club.": "Indica si quieres que aparezca el club.",
+  "Your club isn't a founding club.": "Tu club no es un club fundador.",
+  "Could not load the founding clubs.": "No se pudieron cargar los clubes fundadores.",
   "Device not found.": "No se encontró el dispositivo.",
   "This is the device you’re using. Use Sign out instead.": "Este es el dispositivo que estás usando. Usa Cerrar sesión.",
   "Could not load your devices.": "No se pudieron cargar tus dispositivos.",

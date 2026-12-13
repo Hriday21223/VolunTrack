@@ -4662,4 +4662,10 @@ export default {
   "Off to a Great Start": "দারুণ শুরু",
   "Finished your first-week checklist.": "প্রথম সপ্তাহের তালিকা শেষ করেছেন।",
   "New accounts get a first-week checklist on the dashboard: set a goal, log your first hour, join your school and invite a friend to earn the Off to a Great Start badge.": "নতুন অ্যাকাউন্টের ড্যাশবোর্ডে প্রথম সপ্তাহের তালিকা থাকে: লক্ষ্য ঠিক করুন, প্রথম ঘণ্টা লিখুন, স্কুলে যোগ দিন এবং একজন বন্ধুকে আমন্ত্রণ জানিয়ে দারুণ শুরু ব্যাজ পান।",
+  "Founding club #{n}": "প্রতিষ্ঠাতা ক্লাব #{n}",
+  "You’re one of the first 50 clubs and schools on VolunTrack. Thank you for helping us start!": "আপনি VolunTrack-এর প্রথম ৫০টি ক্লাব ও স্কুলের একটি। শুরুতে আমাদের সাহায্য করার জন্য ধন্যবাদ!",
+  "List our name on the Founding clubs page": "প্রতিষ্ঠাতা ক্লাব পেজে আমাদের নাম দেখান",
+  "See the page": "পেজটি দেখুন",
+  "Your name is on the Founding clubs page.": "আপনার নাম প্রতিষ্ঠাতা ক্লাব পেজে আছে।",
+  "The first 50 clubs and schools are Founding clubs, with a numbered badge on the dashboard. Your school's main account can list your name on the Founding clubs page.": "প্রথম ৫০টি ক্লাব ও স্কুল প্রতিষ্ঠাতা ক্লাব, ড্যাশবোর্ডে নম্বরসহ ব্যাজ পায়। আপনার স্কুলের মূল অ্যাকাউন্ট প্রতিষ্ঠাতা ক্লাব পেজে নাম দেখাতে পারে।",
 }

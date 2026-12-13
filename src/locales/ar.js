@@ -4662,4 +4662,10 @@ export default {
   "Off to a Great Start": "بداية رائعة",
   "Finished your first-week checklist.": "أكملت قائمة أسبوعك الأول.",
   "New accounts get a first-week checklist on the dashboard: set a goal, log your first hour, join your school and invite a friend to earn the Off to a Great Start badge.": "تحصل الحسابات الجديدة على قائمة الأسبوع الأول في لوحة التحكم: حدّد هدفًا، وسجّل ساعتك الأولى، وانضم إلى مدرستك، وادعُ صديقًا لتحصل على شارة بداية رائعة.",
+  "Founding club #{n}": "نادٍ مؤسس رقم {n}",
+  "You’re one of the first 50 clubs and schools on VolunTrack. Thank you for helping us start!": "أنت من أول 50 ناديًا ومدرسة على VolunTrack. شكرًا لمساعدتنا في البداية!",
+  "List our name on the Founding clubs page": "اعرض اسمنا في صفحة الأندية المؤسسة",
+  "See the page": "اطّلع على الصفحة",
+  "Your name is on the Founding clubs page.": "اسمكم موجود في صفحة الأندية المؤسسة.",
+  "The first 50 clubs and schools are Founding clubs, with a numbered badge on the dashboard. Your school's main account can list your name on the Founding clubs page.": "أول 50 ناديًا ومدرسة هي أندية مؤسسة، مع شارة مرقّمة في لوحة التحكم. يمكن للحساب الرئيسي لمدرستك عرض اسمها في صفحة الأندية المؤسسة.",
 }

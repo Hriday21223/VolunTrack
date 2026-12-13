@@ -8,6 +8,7 @@ import { useSlideDirection } from '@/hooks/useMotion.js'
 import { HardDrive, Trophy, ArrowLeft, Upload, CheckCircle, XCircle, Clock, FileText, Download, Eye, Search, Users, MapPin, Calendar, MessageSquare, Bell, ShieldCheck, Trash2, Receipt, KeyRound, Globe, Palette, Hash, Copy, Check, ClipboardList, GraduationCap, UserCog, History } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
+import FoundingClubCard from '@/components/FoundingClubCard.jsx'
 import Toast from '@/components/Toast.jsx'
 import PendingLimitedNotice from '@/components/PendingLimitedNotice.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
@@ -1172,6 +1173,8 @@ export default function SchoolDashboard() {
                   )}
                 </Card>
               )}
+
+              <FoundingClubCard number={schoolInfo?.foundingNumber} listed={schoolInfo?.foundingListed} canChange={user?.role === 'school'} />
 
               {schoolInfo?.plan === 'club' && <ClubPlanCard count={schoolInfo.studentCount} limit={schoolInfo.studentLimit} canUpgrade={user?.role === 'school'} onUpgraded={() => { refreshUser?.(); loadData() }} />}
 
