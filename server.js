@@ -107,6 +107,7 @@ import { isLocalDatabaseUrl } from './server/localDb.js'
 import { seedMonitor } from './server/monitor.js'
 import { startKeepAwake, noteActivity } from './server/keepAwake.js'
 import { runTrialJob } from './server/trials.js'
+import { fillFoundingNumbers } from './server/foundingClubs.js'
 import { isSignatureImage } from './server/signature.js'
 import { recordLogEvent } from './server/logHistory.js'
 import { isChildEmail } from './server/childAccounts.js'
@@ -1063,6 +1064,8 @@ async function start() {
         await seedAdmin()
         await seedMonitor()
         await loadEmailOverrides()
+        // Founding club numbers (#1461) for schools that joined before this ran.
+        await fillFoundingNumbers().catch((e) => console.error('founding club numbers failed:', e.message))
       },
       // Start-up jobs that failed while the database was down.
       onReady: async () => {

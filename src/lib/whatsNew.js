@@ -3,6 +3,13 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-13-6',
+    date: '2026-12-13',
+    items: [
+      { text: "The first 50 clubs and schools are Founding clubs, with a numbered badge on the dashboard. Your school's main account can list your name on the Founding clubs page.", for: ["school", "school_staff"] },
+    ],
+  },
+  {
     id: '2026-12-13-5',
     date: '2026-12-13',
     items: [

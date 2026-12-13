@@ -4663,4 +4663,10 @@ export default {
   "Off to a Great Start": "Khởi đầu tuyệt vời",
   "Finished your first-week checklist.": "Đã hoàn thành danh sách việc tuần đầu tiên.",
   "New accounts get a first-week checklist on the dashboard: set a goal, log your first hour, join your school and invite a friend to earn the Off to a Great Start badge.": "Tài khoản mới có danh sách việc tuần đầu trên bảng điều khiển: đặt mục tiêu, ghi giờ đầu tiên, tham gia trường và mời một người bạn để nhận huy hiệu Khởi đầu tuyệt vời.",
+  "Founding club #{n}": "Câu lạc bộ sáng lập #{n}",
+  "You’re one of the first 50 clubs and schools on VolunTrack. Thank you for helping us start!": "Bạn là một trong 50 câu lạc bộ và trường học đầu tiên trên VolunTrack. Cảm ơn bạn đã giúp chúng tôi khởi đầu!",
+  "List our name on the Founding clubs page": "Hiển thị tên chúng tôi trên trang Câu lạc bộ sáng lập",
+  "See the page": "Xem trang",
+  "Your name is on the Founding clubs page.": "Tên của bạn có trên trang Câu lạc bộ sáng lập.",
+  "The first 50 clubs and schools are Founding clubs, with a numbered badge on the dashboard. Your school's main account can list your name on the Founding clubs page.": "50 câu lạc bộ và trường học đầu tiên là Câu lạc bộ sáng lập, có huy hiệu đánh số trên bảng điều khiển. Tài khoản chính của trường có thể hiển thị tên trên trang Câu lạc bộ sáng lập.",
 }

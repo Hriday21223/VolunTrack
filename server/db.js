@@ -2993,6 +2993,10 @@ export async function initSchema() {
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS trial_reminder_days INT') } catch {}
   try { await query('ALTER TABLE organizations ADD COLUMN IF NOT EXISTS trial_reminder_days INT') } catch {}
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS trial_from_club BOOLEAN NOT NULL DEFAULT false') } catch {}
+  // Founding clubs (#1461): the first 50 clubs and schools get a number;
+  // listing the name on /founding-clubs is the school's own choice.
+  try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS founding_number INT UNIQUE') } catch {}
+  try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS founding_listed BOOLEAN NOT NULL DEFAULT false') } catch {}
   // One free trial per school (#894): when its first trial started.
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS had_trial_at TIMESTAMPTZ') } catch {}
   try { await query('UPDATE schools SET had_trial_at = COALESCE(paid_at, now()) WHERE trial_ends_at IS NOT NULL AND had_trial_at IS NULL') } catch {}
