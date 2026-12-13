@@ -4649,4 +4649,5 @@ export default {
   "Add to LinkedIn": "LinkedIn-এ যোগ করুন",
   "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "আপনার যাচাই করা ঘণ্টা LinkedIn প্রোফাইলের লাইসেন্স ও সার্টিফিকেশন অংশে এই পেজের লিঙ্কসহ যোগ করে। LinkedIn ১৬ বছর ও তার বেশি বয়সীদের জন্য।",
   "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "আপনার যাচাই করা স্বেচ্ছাসেবার ঘণ্টা LinkedIn-এ যোগ করুন: সেটিংসে স্বেচ্ছাসেবা পোর্টফোলিও চালু করে LinkedIn-এ যোগ করুন চাপুন।",
+  "See requirements by state": "রাজ্য অনুযায়ী প্রয়োজনীয়তা দেখুন",
 }

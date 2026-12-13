@@ -664,6 +664,184 @@ export const GUIDES = [
       },
     ],
   },
+  {
+    slug: 'beta-club-service-hours',
+    link: { to: '/tools/volunteer-hours-calculator', label: 'Work out your weekly pace' },
+    title: 'Beta Club Service Hours: How Many You Need and How to Track Them',
+    short: 'Beta Club service hours',
+    description: 'How service hours work in the National Beta Club: why each chapter sets its own number, common requirements like 20 or 25 hours a year, what to ask your sponsor, and how to log and verify your hours.',
+    updated: '2026-12-13',
+    intro: 'The National Beta Club is an honor society for students with strong grades, character and service. Service hours are part of staying a member, but the number isn’t the same everywhere. Here is how it usually works and how to keep your hours ready to show.',
+    sections: [
+      {
+        heading: 'Your chapter sets the number',
+        body: [
+          'National Beta doesn’t set one service-hour number for every member. Each school’s chapter decides its own rule in its bylaws, so two schools nearby can ask for very different things.',
+          'Common rules are 20 or 25 hours a year, or 10 hours a semester, often with a checkpoint partway through the year. Many chapters also ask you to take part in one or more club service projects each semester.',
+        ],
+      },
+      {
+        heading: 'Ask your sponsor these questions',
+        body: [
+          [
+            'How many hours you need, and whether it is per semester or per year.',
+            'Whether there is a checkpoint date before the final deadline.',
+            'How many hours must come from Beta Club projects.',
+            'What counts. Many chapters don’t count paid work or helping relatives.',
+            'What proof they want: a signed form, a supervisor’s contact, or a photo.',
+          ],
+        ],
+      },
+      {
+        heading: 'Log hours the same day',
+        body: [
+          'Write down the date, the hours, where you served, what you did and who supervised you. A record made the same day is easy for a sponsor to approve; one rebuilt in May is not.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Set your chapter’s goal and deadline, and the dashboard shows hours to go and your weekly pace.',
+            'Log an event in about a minute, and a supervisor can confirm it from an email link.',
+            'If your sponsor uses VolunTrack, they approve hours in one place instead of collecting paper forms.',
+            'A club with one adviser and up to 50 students is free.',
+          ],
+          'VolunTrack isn’t affiliated with the National Beta Club.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'njhs-service-hours',
+    link: { to: '/tools/volunteer-hours-calculator', label: 'Work out your weekly pace' },
+    title: 'NJHS Service Hours: What National Junior Honor Society Members Need',
+    short: 'NJHS service hours',
+    description: 'How service hours work in the National Junior Honor Society: each chapter sets its own requirement, common examples, what to ask your adviser, and how middle schoolers can log and verify hours.',
+    updated: '2026-12-13',
+    intro: 'The National Junior Honor Society (NJHS) is the middle school honor society that sits alongside NHS. Service is one of its five pillars, and most chapters ask members to log service hours. Here is how the requirement works and how to keep track.',
+    sections: [
+      {
+        heading: 'Each chapter sets its own requirement',
+        body: [
+          'NJHS lets each chapter decide what service it requires, so there is no single national number. Some chapters ask for 10 hours to join, others for 20 hours each school year, and some set a few hours every grading period.',
+          'Some chapters split the hours, for example asking for part of them at school and part in the community, or for one leadership project. Your chapter’s bylaws or adviser have the exact rule.',
+        ],
+      },
+      {
+        heading: 'Ask your adviser these questions',
+        body: [
+          [
+            'How many hours you need, and by when.',
+            'Whether hours at school, like helping at events, count.',
+            'Whether you need a chapter project as well as your own hours.',
+            'What proof they accept.',
+          ],
+        ],
+      },
+      {
+        heading: 'Good service for middle schoolers',
+        body: [
+          'Many places have age limits, so look for things you can do with a parent or at school: library helper, school events, food drives, park clean-ups, animal shelter supply drives and reading buddies. Check the age rules before you sign up.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Set your chapter’s goal and see how close you are.',
+            'Log hours in about a minute and have a supervisor confirm them.',
+            'Students under 13 need a parent or guardian to approve their account, and they can see their child’s hours.',
+            'The same record carries on into high school for NHS.',
+          ],
+          'VolunTrack isn’t affiliated with NJHS or the National Association of Secondary School Principals.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'girl-scout-gold-award-hours',
+    link: { to: '/tools/volunteer-hours-calculator', label: 'Work out your weekly pace' },
+    title: 'Girl Scout Gold Award Hours: The 80-Hour Guideline and How to Track It',
+    short: 'Girl Scout Gold Award hours',
+    description: 'How many hours the Girl Scout Gold Award project takes (a suggested 80 hours), how that compares with the Bronze and Silver Awards, and how to log your project hours as you go.',
+    updated: '2026-12-13',
+    intro: 'The Gold Award is the highest award in Girl Scouts. It is earned with a project that makes a lasting difference in your community, and keeping track of your time is part of it. Here is what the hour guideline means and how to log it.',
+    sections: [
+      {
+        heading: 'The hour guidelines',
+        body: [
+          [
+            'Bronze Award: a suggested 20 hours.',
+            'Silver Award: a suggested 50 hours.',
+            'Gold Award: a suggested 80 hours.',
+          ],
+          'These are guides to help you plan, not a fixed rule: what matters is that your project meets the award’s requirements. Your hours must be your own, not a team total. Your Girl Scout council has the current requirements and forms.',
+        ],
+      },
+      {
+        heading: 'What to record',
+        body: [
+          'Write down each session as you go: the date, how long, what you did (research, planning, meetings, building, teaching) and who you worked with. Your council will ask about your project’s progress, and a running log makes that easy.',
+        ],
+      },
+      {
+        heading: 'Stay on pace',
+        body: [
+          '80 hours over six months is about 3 hours a week. Use the volunteer hours calculator to set a pace that fits around school.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Set an 80-hour goal with your own deadline.',
+            'Log each work session in about a minute, with a note and a photo.',
+            'Download a report of your hours when your council asks for it.',
+          ],
+          'VolunTrack isn’t affiliated with Girl Scouts of the USA.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'civics-seal-volunteer-hours',
+    link: { to: '/guides/volunteer-hour-requirements-by-state', label: 'See requirements by state' },
+    title: 'Civics Diploma Seals That Count Volunteer Hours',
+    short: 'Civics seals and volunteer hours',
+    description: 'Some states give a civics seal on the diploma for students who do community service. What Oklahoma, Idaho and New York ask for, and how to keep a record of your service hours.',
+    updated: '2026-12-13',
+    intro: 'Several states now offer a civics seal: an extra mark on your diploma that shows you learned how government works and took part in your community. Some of them ask for volunteer hours. These seals are optional, but they look good on college applications.',
+    sections: [
+      {
+        heading: 'Examples',
+        body: [
+          [
+            'Oklahoma’s Civics Seal (from the 2024–25 school year) includes 75 hours of community service with a reflection on that service, plus taking part in civic engagement programs.',
+            'Idaho’s civics seal includes at least 50 hours of voluntary service.',
+            'New York’s Seal of Civic Readiness counts civic participation such as a civic project or service learning, alongside coursework, rather than a fixed number of hours.',
+          ],
+          'Rules change, and districts decide how they check them. Your school counselor has the current requirements for your state.',
+        ],
+      },
+      {
+        heading: 'Keep proof as you go',
+        body: [
+          'Seals that count hours usually want them signed or confirmed by the place you served. Log each session the same day, with who supervised you, so the proof is ready when your counselor asks.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Set the seal’s hour goal and deadline and see your weekly pace.',
+            'Have supervisors confirm your hours from an email link.',
+            'Download a report of your hours for your counselor.',
+          ],
+        ],
+      },
+    ],
+  },
 ]
 
 export function guideBySlug(slug) {

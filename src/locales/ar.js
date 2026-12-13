@@ -4649,4 +4649,5 @@ export default {
   "Add to LinkedIn": "أضِف إلى LinkedIn",
   "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "يضيف ساعاتك الموثّقة إلى ملفك في LinkedIn ضمن التراخيص والشهادات، مع رابط إلى هذه الصفحة. LinkedIn لمن هم في سن 16 عامًا فأكثر.",
   "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "أضِف ساعات تطوعك الموثّقة إلى LinkedIn: فعّل ملف التطوع الخاص بك من الإعدادات واضغط أضِف إلى LinkedIn.",
+  "See requirements by state": "اطّلع على المتطلبات حسب الولاية",
 }

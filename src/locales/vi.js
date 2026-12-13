@@ -4650,4 +4650,5 @@ export default {
   "Add to LinkedIn": "Thêm vào LinkedIn",
   "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "Thêm số giờ đã xác minh vào hồ sơ LinkedIn của bạn trong mục Giấy phép và chứng chỉ, kèm liên kết đến trang này. LinkedIn dành cho người từ 16 tuổi trở lên.",
   "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "Thêm giờ tình nguyện đã xác minh vào LinkedIn: bật hồ sơ tình nguyện trong Cài đặt và nhấn Thêm vào LinkedIn.",
+  "See requirements by state": "Xem yêu cầu theo từng bang",
 }

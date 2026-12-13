@@ -4649,4 +4649,5 @@ export default {
   "Add to LinkedIn": "LinkedIn に追加",
   "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "認証済みの時間を、このページへのリンク付きで LinkedIn プロフィールの「ライセンスと認定資格」に追加します。LinkedIn は16歳以上が対象です。",
   "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "認証済みのボランティア時間を LinkedIn に追加できます。設定でボランティア・ポートフォリオをオンにして「LinkedIn に追加」を押してください。",
+  "See requirements by state": "州ごとの条件を見る",
 }
