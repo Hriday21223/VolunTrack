@@ -2330,6 +2330,7 @@ export default function Admin() {
                 <History className="w-3.5 h-3.5 mr-1" /> Sent notices
               </button>
               <PayAheadDiscountButton className="shrink-0" />
+              <BankStatementMatcher onPaid={() => { loadSchools(); loadOrganizations() }} />
               <button onClick={() => setAnnounceAudience('orgs')} className="btn-sm btn-ghost shrink-0">
                 <Megaphone className="w-3.5 h-3.5 mr-1" /> Announcement
               </button>
