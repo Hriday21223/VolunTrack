@@ -317,14 +317,26 @@ export default function Login() {
     }
   }
 
-  const startPasskey = async (token, { auto = false } = {}) => {
+  const startPasskey = async (token, { auto = false, retry = true } = {}) => {
     setErr('')
     setBusy(true)
+    const started = Date.now()
     try {
       await verifyPasskey(token)
       setToast(true)
       setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
     } catch (e) {
+      // Refused faster than anyone could close it: the page didn't have focus
+      // (Chrome's "Save password?" bubble opens as the password form goes
+      // away) or the browser wanted a tap. Try once more when the page has
+      // focus again (#1469).
+      if (auto && retry && isPasskeyCancel(e) && Date.now() - started < 1500) {
+        setBusy(false)
+        const again = () => startPasskey(token, { auto: true, retry: false })
+        if (document.hasFocus()) setTimeout(again, 500)
+        else window.addEventListener('focus', again, { once: true })
+        return
+      }
       // The automatic prompt can be closed, or refused by a browser that only
       // shows it after a tap (Safari): then just leave the Use passkey button,
       // without an error.
