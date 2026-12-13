@@ -4646,4 +4646,8 @@ export default {
   "President's Volunteer Service Award (Bronze)": "Giải thưởng Phục vụ Tình nguyện của Tổng thống (Đồng)",
   "Scholarship service hours": "Giờ phục vụ cho học bổng",
   "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.": "Bạn mới tham gia? Chọn một mục tiêu chỉ với một chạm, như NHS, Key Club, tốt nghiệp hoặc Giải thưởng Phục vụ Tình nguyện của Tổng thống, và bảng điều khiển sẽ cho thấy ngay bạn còn bao xa.",
+  "Verified volunteer hours": "Giờ tình nguyện đã xác minh",
+  "Add to LinkedIn": "Thêm vào LinkedIn",
+  "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "Thêm số giờ đã xác minh vào hồ sơ LinkedIn của bạn trong mục Giấy phép và chứng chỉ, kèm liên kết đến trang này. LinkedIn dành cho người từ 16 tuổi trở lên.",
+  "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "Thêm giờ tình nguyện đã xác minh vào LinkedIn: bật hồ sơ tình nguyện trong Cài đặt và nhấn Thêm vào LinkedIn.",
 }

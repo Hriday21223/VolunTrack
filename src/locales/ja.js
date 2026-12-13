@@ -4645,4 +4645,8 @@ export default {
   "President's Volunteer Service Award (Bronze)": "大統領ボランティア奉仕賞（ブロンズ）",
   "Scholarship service hours": "奨学金のための奉仕時間",
   "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.": "はじめての方へ：NHS、Key Club、卒業要件、大統領ボランティア奉仕賞などの目標をワンタップで選ぶと、すぐにダッシュボードに達成状況が表示されます。",
+  "Verified volunteer hours": "認証済みのボランティア時間",
+  "Add to LinkedIn": "LinkedIn に追加",
+  "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "認証済みの時間を、このページへのリンク付きで LinkedIn プロフィールの「ライセンスと認定資格」に追加します。LinkedIn は16歳以上が対象です。",
+  "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "認証済みのボランティア時間を LinkedIn に追加できます。設定でボランティア・ポートフォリオをオンにして「LinkedIn に追加」を押してください。",
 }

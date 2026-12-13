@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Globe, Copy, CheckCircle2, RefreshCw, ExternalLink } from 'lucide-react'
+import { Globe, Copy, CheckCircle2, RefreshCw, ExternalLink, Linkedin } from 'lucide-react'
+import { linkedinAddUrl } from '@/lib/linkedin.js'
 import Card from '@/components/Card.jsx'
 import { tr } from '@/lib/i18n.js'
 import {
@@ -109,9 +110,22 @@ export default function PortfolioCard() {
                   {copied ? tr('Copied') : tr('Copy link')}
                 </button>
               </div>
-              <a href={url} target="_blank" rel="noopener noreferrer" className="btn-primary inline-flex items-center gap-2 text-sm">
-                <ExternalLink className="w-4 h-4" /> {tr('Open my page')}
-              </a>
+              <div className="flex flex-wrap gap-2">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="btn-primary inline-flex items-center gap-2 text-sm">
+                  <ExternalLink className="w-4 h-4" /> {tr('Open my page')}
+                </a>
+                {/* Add to LinkedIn (#1451): LinkedIn's own add-to-profile page,
+                    filled in with this link. Nothing is sent to LinkedIn by us. */}
+                <a
+                  href={linkedinAddUrl({ name: tr('Verified volunteer hours'), certUrl: url })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary inline-flex items-center gap-2 text-sm"
+                >
+                  <Linkedin className="w-4 h-4" aria-hidden="true" /> {tr('Add to LinkedIn')}
+                </a>
+              </div>
+              <p className="text-xs text-earth-500 dark:text-earth-400">{tr('Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.')}</p>
             </div>
           )}
 

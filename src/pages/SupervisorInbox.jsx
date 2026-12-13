@@ -1,3 +1,4 @@
+import OrganizerPitch from '@/components/OrganizerPitch.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
@@ -70,6 +71,7 @@ export default function SupervisorInbox() {
               <CheckCircle2 className="w-10 h-10 text-brand-500 mx-auto mb-3" />
               <p className="font-semibold">Thank you!</p>
               <p className="text-sm text-earth-500 dark:text-earth-400 mt-1">{done.approved} approved{done.rejected ? ` · ${done.rejected} rejected` : ''}. The students have been told.</p>
+              <OrganizerPitch className="mt-6" />
             </div>
           ) : list.length === 0 ? (
             <p className="text-sm text-center text-earth-500">Nothing is waiting for you right now. Thanks!</p>

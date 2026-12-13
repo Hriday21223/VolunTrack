@@ -4645,4 +4645,8 @@ export default {
   "President's Volunteer Service Award (Bronze)": "प्रेसिडेंट्स वॉलंटियर सर्विस अवॉर्ड (ब्रॉन्ज़)",
   "Scholarship service hours": "छात्रवृत्ति के लिए सेवा घंटे",
   "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.": "नए हैं? एक टैप में लक्ष्य चुनें, जैसे NHS, Key Club, ग्रेजुएशन या प्रेसिडेंट्स वॉलंटियर सर्विस अवॉर्ड, और आपका डैशबोर्ड तुरंत दिखाएगा कि आप कितने करीब हैं।",
+  "Verified volunteer hours": "सत्यापित स्वयंसेवा घंटे",
+  "Add to LinkedIn": "LinkedIn में जोड़ें",
+  "Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.": "आपके सत्यापित घंटे LinkedIn प्रोफ़ाइल में लाइसेंस और प्रमाणपत्र के अंतर्गत इस पेज के लिंक के साथ जुड़ जाते हैं। LinkedIn 16 वर्ष और उससे अधिक उम्र के लिए है।",
+  "Add your verified volunteer hours to LinkedIn: turn on your volunteer portfolio in Settings and press Add to LinkedIn.": "अपने सत्यापित स्वयंसेवा घंटे LinkedIn में जोड़ें: सेटिंग्स में अपना स्वयंसेवा पोर्टफ़ोलियो चालू करें और LinkedIn में जोड़ें दबाएँ।",
 }
