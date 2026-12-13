@@ -32,6 +32,7 @@ import { upcomingEventsFor, notifyEventsCancelledByDeletion } from './school.js'
 import { legalVersionFor } from '../legal.js'
 const router = express.Router()
 import { asciiAddress } from '../inputSafety.js'
+import { signInPasskeyOptions } from './passkeys.js'
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
 const TOTP_MAX_ATTEMPTS = 8
@@ -401,7 +402,13 @@ async function secondFactorChallenge(row) {
   // authenticator or passkey their role requires.
   if (row.email_otp_enabled && emailOtpAllowed(row)) methods.push('email')
   if (methods.length === 0) return null
-  return { requiresTotp: true, methods, tempToken: signTempToken(publicUser(row)) }
+  const challenge = { requiresTotp: true, methods, tempToken: signTempToken(publicUser(row)) }
+  // The passkey challenge comes along (#1471), saving the page a round trip
+  // before the prompt. If making it fails, the page asks for it as before.
+  if (methods.includes('passkey')) {
+    try { challenge.passkeyOptions = await signInPasskeyOptions(row.id) } catch (e) { console.error('passkey options with sign-in failed:', e.message) }
+  }
+  return challenge
 }
 
 // --- Two-step sign-in by emailed code (#470) --------------------------------

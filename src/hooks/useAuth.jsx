@@ -125,7 +125,7 @@ export function AuthProvider({ children }) {
       // 2FA required — return the temp token and which second steps the
       // account can answer with (a TOTP code, a passkey, or either).
       if (data.requiresTotp) {
-        return { requiresTotp: true, tempToken: data.tempToken, methods: data.methods || ['totp'] }
+        return { requiresTotp: true, tempToken: data.tempToken, methods: data.methods || ['totp'], passkeyOptions: data.passkeyOptions || null }
       }
 
       // Privileged account past its MFA deadline. There is deliberately no
@@ -238,8 +238,8 @@ export function AuthProvider({ children }) {
     return { ok: true }
   }, [])
 
-  const verifyPasskey = useCallback(async (tempToken) => {
-    const data = await signInWithPasskey(tempToken)
+  const verifyPasskey = useCallback(async (tempToken, ready = null) => {
+    const data = await signInWithPasskey(tempToken, ready)
     localStorage.setItem('voluntrack:auth_token', data.token)
     await syncPullLogs(data.user.id)
     write(SESSION_KEY, data.user)
