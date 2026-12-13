@@ -8482,7 +8482,7 @@ router.post('/submit-payment-confirmation', limiter, requireDb, requireAuth('sch
 router.get('/admin/list', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const { rows } = await query(
-      `SELECT s.id, s.name, s.pin, s.account_code, s.contact_email, s.plan, s.payment_status, s.payment_notes, s.admin_notes, s.paid_at, s.payment_due_date, s.payment_confirmation_ref, s.price_amount, s.price_period, s.created_at, s.trial_ends_at, s.had_trial_at,
+      `SELECT s.id, s.name, s.pin, s.account_code, s.contact_email, s.plan, s.payment_status, s.payment_notes, s.admin_notes, s.paid_at, s.payment_due_date, s.payment_confirmation_ref, s.price_amount, s.price_period, s.created_at, s.trial_ends_at, s.had_trial_at, s.founding_number, s.founding_listed,
         (SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student') AS student_count,
         ${renewalDueSql('s', 'school')} AS renewal_due,
         ${atRiskSql('s', 'school')} AS at_risk, ${lastActiveSql('s', 'school')} AS last_active_at,
