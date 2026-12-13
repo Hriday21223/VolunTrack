@@ -86,7 +86,10 @@ export default function HoursCalculator() {
       <Card className="mt-6 text-center">
         <h2 className="text-xl font-bold">Keep your pace without the math</h2>
         <p className="mt-2 text-sm text-earth-500 dark:text-earth-400">VolunTrack is a free volunteer hour tracker. Set your goal and deadline once, log each shift in about a minute, and your dashboard shows the pace you need as you go. Supervisors can confirm your hours by email.</p>
-        <Link to="/register/student" className="btn-primary mt-4 inline-flex">Track my hours free <ArrowRight className="w-4 h-4" /></Link>
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <Link to="/register/student" className="btn-primary inline-flex">Track my hours free <ArrowRight className="w-4 h-4" /></Link>
+          <Link to="/demo" className="btn-ghost inline-flex">Try the demo first</Link>
+        </div>
       </Card>
 
       <section className="mt-10 text-sm text-earth-500 dark:text-earth-400 space-y-3">

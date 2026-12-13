@@ -639,6 +639,11 @@ export default function Register({ who } = {}) {
           </div>
 
           <div className="text-center text-sm text-earth-500 dark:text-earth-400 mt-2">
+            {tr('Not ready yet?')}{' '}
+            <Link to="/demo" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Try the demo first')}</Link>
+          </div>
+
+          <div className="text-center text-sm text-earth-500 dark:text-earth-400 mt-2">
             {isMobile ? tr('Syncing from laptop?') : tr('Syncing from mobile?')}{' '}
             <Link to="/sync-login" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Use sync PIN')}</Link>
           </div>

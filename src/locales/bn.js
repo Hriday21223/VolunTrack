@@ -4583,4 +4583,7 @@ export default {
   "Work out your weekly pace": "আপনার সাপ্তাহিক গতি বের করুন",
   "Check your PVSA level": "আপনার PVSA স্তর দেখুন",
   "Not sure yet? Try the demo, no account needed": "এখনও নিশ্চিত নন? ডেমো চেষ্টা করুন, অ্যাকাউন্ট লাগবে না",
+  "Try the demo": "ডেমো চেষ্টা করুন",
+  "Not ready yet?": "এখনও প্রস্তুত নন?",
+  "Try the demo first": "আগে ডেমো চেষ্টা করুন",
 }

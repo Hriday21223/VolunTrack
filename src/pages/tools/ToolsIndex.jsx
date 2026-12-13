@@ -34,6 +34,8 @@ export default function ToolsIndex() {
       </div>
       <p className="mt-8 text-center text-sm">
         <Link to="/guides" className="text-brand-600 dark:text-brand-400 hover:underline">Read our guides for students</Link>
+        {' · '}
+        <Link to="/demo" className="text-brand-600 dark:text-brand-400 hover:underline">Try the VolunTrack demo</Link>
       </p>
     </ToolShell>
   )

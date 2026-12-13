@@ -4584,4 +4584,7 @@ export default {
   "Work out your weekly pace": "Calcula tu ritmo semanal",
   "Check your PVSA level": "Comprueba tu nivel PVSA",
   "Not sure yet? Try the demo, no account needed": "¿Aún no estás seguro? Prueba la demo, sin cuenta",
+  "Try the demo": "Prueba la demo",
+  "Not ready yet?": "¿Aún no estás listo?",
+  "Try the demo first": "Prueba primero la demo",
 }

@@ -103,7 +103,10 @@ export default function PvsaChecker() {
       <Card className="mt-8 text-center">
         <h2 className="text-xl font-bold">Have your hours ready when it’s time to certify</h2>
         <p className="mt-2 text-sm text-earth-500 dark:text-earth-400">VolunTrack is a free volunteer hour tracker. Log every shift with the place and a supervisor who can confirm it, then total any 12 months in a report.</p>
-        <Link to="/register/student" className="btn-primary mt-4 inline-flex">Track my hours free <ArrowRight className="w-4 h-4" /></Link>
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <Link to="/register/student" className="btn-primary inline-flex">Track my hours free <ArrowRight className="w-4 h-4" /></Link>
+          <Link to="/demo" className="btn-ghost inline-flex">Try the demo first</Link>
+        </div>
       </Card>
     </ToolShell>
   )

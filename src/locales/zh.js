@@ -4584,4 +4584,7 @@ export default {
   "Work out your weekly pace": "算出每周进度",
   "Check your PVSA level": "查看你的 PVSA 等级",
   "Not sure yet? Try the demo, no account needed": "还不确定？试试演示，无需账户",
+  "Try the demo": "试用演示",
+  "Not ready yet?": "还没准备好？",
+  "Try the demo first": "先试用演示",
 }
