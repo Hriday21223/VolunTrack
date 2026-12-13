@@ -211,7 +211,7 @@ export const GUIDES = [
     title: 'How Many Volunteer Hours Do You Need? NHS, Graduation and College',
     short: 'How many volunteer hours you need',
     description: 'How many volunteer or community service hours students usually need for National Honor Society, high school graduation, scholarships and college applications, and how to find your exact number.',
-    updated: '2026-11-27',
+    updated: '2026-12-13',
     intro: 'There is no single national number. The hours you need depend on what they’re for: your NHS chapter, your school or state, a scholarship, or simply standing out on a college application. Here is how each one usually works and how to find your exact target.',
     sections: [
       {
@@ -223,12 +223,13 @@ export const GUIDES = [
       {
         heading: 'High school graduation',
         body: [
-          'Most states don’t require service hours to graduate, but some states, districts and schools do. Two well-known examples:',
+          'Most states don’t require service hours to graduate, but some states, districts and schools do. The statewide ones:',
           [
+            'Arkansas: public school students complete 75 hours of community service, starting with the class of 2027.',
             'Maryland: public school students complete at least 75 hours of service-learning to earn a diploma.',
             'Washington, D.C.: students complete 100 hours of community service (phased in, reaching 100 from the 2025–26 school year).',
           ],
-          'Other districts and individual schools set their own numbers, often somewhere between 20 and 100 hours. Check your student handbook or ask your counselor, and ask what counts: paid work and helping relatives usually don’t.',
+          'Washington, D.C. is the only other place with a citywide rule; see our guide to service hour requirements by state. Other districts and individual schools set their own numbers, often somewhere between 20 and 100 hours. Check your student handbook or ask your counselor, and ask what counts: paid work and helping relatives usually don’t.',
         ],
       },
       {
@@ -591,6 +592,74 @@ export const GUIDES = [
             'Download a report of all your hours for your counselor.',
           ],
           'VolunTrack doesn’t submit hours to Bright Futures; your school reports them. It isn’t affiliated with the State of Florida.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'volunteer-hour-requirements-by-state',
+    link: { to: '/tools/volunteer-hours-calculator', label: 'Work out your weekly pace' },
+    title: 'Volunteer and Community Service Hour Requirements by State (2026)',
+    short: 'Service hour requirements by state',
+    description: 'Which US states require community service hours to graduate (Arkansas, Maryland, Washington, D.C.), which state scholarships need service hours (Florida, Missouri, Tennessee), and how to find your district’s rule in every other state.',
+    updated: '2026-12-13',
+    intro: 'Most states don’t set a statewide number of service hours. A few do, for a diploma or for a state scholarship, and everywhere else your school district or school decides. Here is every statewide rule we know of, and how to find yours if your state isn’t on the list.',
+    sections: [
+      {
+        heading: 'States that require service hours to graduate',
+        body: [
+          [
+            'Arkansas: 75 hours of community service for public school students, starting with the class of 2027 (the LEARNS Act). Hours can be earned in or outside Arkansas, and hours done for a class, club or honors can count. Your district keeps the record; a student who moves in later in high school needs fewer.',
+            'Maryland: 75 hours of student service-learning for a public school diploma. Many districts let you start in middle school.',
+            'Washington, D.C.: 100 hours of community service for a diploma from a D.C. public or public charter school (phased in, reaching 100 from the 2025–26 school year).',
+          ],
+          'Private schools and homeschool programs usually set their own rules, even in these places.',
+        ],
+      },
+      {
+        heading: 'State scholarships that need service hours',
+        body: [
+          [
+            'Florida Bright Futures: 100 volunteer hours for the Academic Scholarship (FAS), 75 for the Medallion Scholarship (FMS); 100 paid work hours, or a mix, also works. See our Florida Bright Futures guide.',
+            'Missouri A+ Scholarship: at least 50 hours of unpaid tutoring or mentoring before you graduate, up to a quarter of which can be job shadowing. Your school’s A+ coordinator decides what counts and when hours are due.',
+            'Tennessee Promise: community service is required while you use the scholarship in college, reported before each term through tnAchieves. Check the current number and deadline with them.',
+          ],
+          'Rules for scholarships change more often than graduation rules. Check the program’s own site, or your counselor, for your graduating class.',
+        ],
+      },
+      {
+        heading: 'Every other state: your district or school decides',
+        body: [
+          'In the other states we found no statewide service-hour requirement for a diploma as of December 2026. That doesn’t mean you need none: many districts and schools set their own, often between 20 and 100 hours, and honor societies, clubs and local scholarships add theirs. To find your number:',
+          [
+            'Read your school’s student handbook or graduation requirements page; search it for “service” or “community service”.',
+            'Ask your school counselor, who will also know which places and activities count.',
+            'For NHS, Key Club, Beta Club or another club, ask the adviser: they set the club’s rule.',
+            'For a scholarship, read its eligibility rules for the hours and the 12 months or years that count.',
+          ],
+        ],
+      },
+      {
+        heading: 'What usually counts',
+        body: [
+          'Unpaid service for a nonprofit, school, place of worship or public agency usually counts. Paid work, helping your own family and court-ordered service usually don’t. Most programs want a supervisor who can confirm your hours, so write down who it was every time.',
+        ],
+      },
+      {
+        heading: 'Spread the hours out',
+        body: [
+          '75 hours over four years of high school is under 20 hours a year: a few weekends a semester. Waiting until senior year turns it into a scramble. The volunteer hours calculator shows the weekly pace from where you are now, and has these state goals built in.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Set your state, school or club goal and deadline, and see the weekly pace you need.',
+            'Log a shift in about a minute; a supervisor confirms it from an email link.',
+            'Download a report for your counselor, or a signed transcript, when it’s due.',
+          ],
+          'Know a statewide rule we’ve missed, or one that changed? Tell us on the Contact page and we’ll update this guide.',
         ],
       },
     ],
