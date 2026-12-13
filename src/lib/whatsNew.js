@@ -3,9 +3,10 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
-    id: '2026-12-13-2',
+    id: '2026-12-13-3',
     date: '2026-12-13',
     items: [
+      { text: "New here? Pick a goal with one tap, like NHS, Key Club, graduation or the President's Volunteer Service Award, and your dashboard shows how close you are right away.", for: ["student"] },
       { text: "Volunteer with a friend: after you sign up for an event, press Volunteer with me link and send it to friends. They see the event and can sign up for the same one, and the organizer knows you're coming together.", for: ["student"] },
       { text: "Hit 10, 25, 50, 100 hours or more? Your dashboard now offers a ready-made Instagram Story picture to celebrate, and Share my hours can make a Story-size picture any time.", for: ["student", "volunteer"] },
     ],
