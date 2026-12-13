@@ -17,6 +17,7 @@ import { BADGES, nextBadgeProgress, countedLogs, visibleBadges } from '@/lib/ach
 import InviteFriendsCard from '@/components/InviteFriendsCard.jsx'
 import InviteClubCard from '@/components/InviteClubCard.jsx'
 import VolunteerWithReminder from '@/components/VolunteerWithReminder.jsx'
+import StarterGoalCard from '@/components/StarterGoalCard.jsx'
 import { yearsWithLogs, defaultReviewYear, isReviewSeason } from '@/lib/yearInReview.js'
 import { listReminders } from '@/api/index.js'
 import BarChart from '@/components/BarChart.jsx'
@@ -115,7 +116,7 @@ function badgeLeft({ remaining, unit }) {
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { logs, goals, earned } = useData()
+  const { logs, goals, earned, saveGoal } = useData()
   // Out of the badges this account can earn (no invite badges under 13, #493).
   const badgeTotal = visibleBadges(user).length
   const [searchParams] = useSearchParams()
@@ -675,6 +676,11 @@ export default function Dashboard() {
       )}
 
       {dashTab === 'home' && user?.role === 'student' && <VolunteerWithReminder />}
+
+      {/* Starter goals (#1447): no goal of their own and none from the school. */}
+      {dashTab === 'home' && user?.role === 'student' && !isYoungStudent(user) && goals.length === 0 && !requirements.loading && !(Number(requirements.goalHours) > 0) && (
+        <StarterGoalCard onSave={saveGoal} />
+      )}
 
       {dashTab === 'home' && milestone && !celebration && (
         <MilestoneShareCard

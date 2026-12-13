@@ -2,21 +2,15 @@ import GradePicker from '@/components/GradePicker.jsx'
 import { joinExtras } from '@/lib/joinExtras.js'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ArrowRight, Award, CalendarDays, Check, GraduationCap, Hash, School, Sparkles, Target } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, Hash, School } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { useData } from '@/hooks/useData.jsx'
 import Card from '@/components/Card.jsx'
 import { clearWelcomePending, readWelcomePending } from '@/lib/welcome.js'
 import { tr } from '@/lib/i18n.js'
-
-// Starting points, not rules — every school and society sets its own number,
-// so the hours stay editable and the copy says "a common target".
-const PRESETS = [
-  { id: 'honor', icon: Award, label: 'NHS or honor society', title: 'Honor society service hours', hours: 40 },
-  { id: 'graduation', icon: GraduationCap, label: 'Graduation requirement', title: 'Graduation service hours', hours: 40 },
-  { id: 'award', icon: Sparkles, label: 'Scholarship or award', title: 'Scholarship service hours', hours: 100 },
-  { id: 'custom', icon: Target, label: 'My own goal', title: '', hours: 25 },
-]
+import { todayLocal } from '@/utils/date.js'
+import { STARTER_GOALS, starterGoal } from '@/lib/starterGoals.js'
+import StarterGoalChips from '@/components/StarterGoalChips.jsx'
 
 // One-time setup after sign-up (#284): a goal so the dashboard ring means
 // something on day one, and — for students with a server account — the result
@@ -42,8 +36,10 @@ export default function Welcome() {
   const steps = showSchool ? ['goal', 'school'] : ['goal']
   const [step, setStep] = useState(0)
 
-  const [preset, setPreset] = useState('')
-  const [goal, setGoal] = useState({ title: '', targetHours: '', deadline: '' })
+  // Starter goals (#1447): one tap on a common goal saves it and moves on;
+  // only "My own goal" opens the form.
+  const [custom, setCustom] = useState(false)
+  const [goal, setGoal] = useState({ title: '', targetHours: '25', deadline: '' })
   const [goalErr, setGoalErr] = useState('')
 
   const [schoolCode, setSchoolCode] = useState(pending?.schoolCode || '')
@@ -69,7 +65,7 @@ export default function Welcome() {
       // 409 means this account is already on that school's roster — the
       // outcome the student wanted, so it reads as success.
       if (res.status === 409) { setJoin({ status: 'linked', message: '', schoolName: data.schoolName || '' }); return }
-      if (!res.ok) throw new Error(data.error || 'Could not join that school.')
+      if (!res.ok) throw new Error(data.error || tr('Could not join that school.'))
       if (data.pending) { setJoin({ status: 'transfer', message: data.message || '' }); return }
       setJoin({ status: 'linked', message: '', schoolName: data.schoolName || '' })
       refreshUser()
@@ -92,17 +88,20 @@ export default function Welcome() {
   const finish = () => nav('/', { replace: true })
   const next = () => (step + 1 < steps.length ? setStep(step + 1) : finish())
 
-  const choosePreset = (p) => {
-    setPreset(p.id)
-    setGoalErr('')
-    setGoal((g) => ({ ...g, title: p.title, targetHours: String(p.hours) }))
+  // Don't take the dashboard ring away from a goal that already has it.
+  const pickStarter = (id) => {
+    const s = STARTER_GOALS.find((g) => g.id === id)
+    const g = starterGoal(id, { today: todayLocal(), title: s ? tr(s.title) : '' })
+    if (!g) return
+    saveGoal({ ...g, primary: !goals.some((x) => x.primary) })
+    next()
   }
 
   const saveAndContinue = (e) => {
     e.preventDefault()
     const hours = Number(goal.targetHours)
-    if (!goal.title.trim()) { setGoalErr('Give your goal a name.'); return }
-    if (!(hours > 0) || hours > 10000) { setGoalErr('Enter how many hours you are aiming for.'); return }
+    if (!goal.title.trim()) { setGoalErr(tr('Give your goal a name.')); return }
+    if (!(hours > 0) || hours > 10000) { setGoalErr(tr('Enter how many hours you are aiming for.')); return }
     saveGoal({
       title: goal.title.trim(),
       targetHours: hours,
@@ -125,7 +124,7 @@ export default function Welcome() {
 
         <Card padded={false} className="p-7 animate-fade-in-up">
           {steps.length > 1 && (
-            <div className="flex items-center gap-2 mb-5" aria-label={`Step ${step + 1} of ${steps.length}`}>
+            <div className="flex items-center gap-2 mb-5" aria-label={tr('Step {n} of {total}', { n: step + 1, total: steps.length })}>
               {steps.map((s, i) => (
                 <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-brand-500' : 'bg-earth-200 dark:bg-earth-800'}`} />
               ))}
@@ -135,36 +134,19 @@ export default function Welcome() {
           {steps[step] === 'goal' && (
             <form onSubmit={saveAndContinue} className="space-y-5">
               <div>
-                <h1 className="text-2xl font-bold mb-1">Welcome{firstName ? `, ${firstName}` : ''}! What are you working toward?</h1>
+                <h1 className="text-2xl font-bold mb-1">{firstName ? tr('Welcome, {name}! What are you working toward?', { name: firstName }) : tr('Welcome! What are you working toward?')}</h1>
                 <p className="text-sm text-earth-500 dark:text-earth-400">
-                  {tr('Set a goal and your dashboard will show how close you are. You can change it any time in Settings.')}
+                  {tr('Tap one and your dashboard will show how close you are. These are common targets: check the number your school or program asks for, and change it any time in Settings.')}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                {PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => choosePreset(p)}
-                    aria-pressed={preset === p.id}
-                    className={`flex items-start gap-2.5 p-3 rounded-2xl border-2 text-left text-sm font-medium transition ${
-                      preset === p.id
-                        ? 'border-brand-500 bg-brand-500/10'
-                        : 'border-earth-200 dark:border-earth-800 hover:border-earth-300 dark:hover:border-earth-700'
-                    }`}
-                  >
-                    <p.icon className={`w-4 h-4 mt-0.5 shrink-0 ${preset === p.id ? 'text-brand-500' : 'text-earth-400'}`} />
-                    <span>{p.label}</span>
-                  </button>
-                ))}
-              </div>
+              <StarterGoalChips onPick={pickStarter} onCustom={() => { setCustom(true); setGoalErr('') }} customPressed={custom} />
 
-              {preset && (
+              {custom && (
                 <div className="space-y-4 animate-fade-in-up">
                   <div>
                     <label className="label" htmlFor="welcome-goal-title">{tr('Goal name')}</label>
-                    <input id="welcome-goal-title" className="input" value={goal.title} onChange={(e) => setGoal({ ...goal, title: e.target.value })} placeholder={tr('e.g. Summer service hours')} />
+                    <input id="welcome-goal-title" className="input" value={goal.title} onChange={(e) => setGoal({ ...goal, title: e.target.value })} placeholder={tr('e.g. Summer service hours')} autoFocus />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -179,11 +161,6 @@ export default function Welcome() {
                       </div>
                     </div>
                   </div>
-                  {preset !== 'custom' && (
-                    <p className="text-xs text-earth-500 dark:text-earth-400">
-                      {goal.targetHours || PRESETS.find((p) => p.id === preset)?.hours} hours is a common target — check the number your school or program asks for.
-                    </p>
-                  )}
                 </div>
               )}
 
@@ -191,9 +168,11 @@ export default function Welcome() {
 
               <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-between">
                 <button type="button" className="btn-ghost" onClick={next}>{tr('Skip for now')}</button>
-                <button type="submit" className="btn-primary" disabled={!preset}>
-                  {tr('Save goal')} <ArrowRight className="w-4 h-4" />
-                </button>
+                {custom && (
+                  <button type="submit" className="btn-primary">
+                    {tr('Save goal')} <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </form>
           )}
@@ -203,7 +182,7 @@ export default function Welcome() {
               <div>
                 <h1 className="text-2xl font-bold mb-1">{tr('Link your school')}</h1>
                 <p className="text-sm text-earth-500 dark:text-earth-400">
-                  If your school uses VolunTrack, its code lets your coordinator review and approve your hours. No code? Skip this — you can add one later in Settings.
+                  {tr('If your school uses VolunTrack, its code lets your coordinator review and approve your hours. No code? Skip this: you can add one later in Settings.')}
                 </p>
               </div>
 
@@ -215,7 +194,7 @@ export default function Welcome() {
               ) : join.status === 'transfer' ? (
                 <div className="flex items-start gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
                   <School className="w-5 h-5 text-amber-500 shrink-0" />
-                  <span>{join.message || 'Your school has been asked to accept you.'}</span>
+                  <span>{join.message || tr('Your school has been asked to accept you.')}</span>
                 </div>
               ) : (
                 gradeAsk ? (
@@ -225,7 +204,7 @@ export default function Welcome() {
                   {join.status === 'error' && (
                     <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 px-3 py-2 rounded-lg" role="alert">
                       {pending?.schoolCode && schoolCode === pending.schoolCode
-                        ? <>We couldn&apos;t link the code you entered at sign-up: {join.message} Check it and try again.</>
+                        ? tr("We couldn't link the code you entered at sign-up: {error} Check it and try again.", { error: join.message })
                         : join.message}
                     </div>
                   )}
@@ -237,7 +216,7 @@ export default function Welcome() {
                         <input id="welcome-school-code" className="input pl-9" value={schoolCode} onChange={(e) => setSchoolCode(e.target.value)} placeholder="cisd-12345" autoComplete="off" />
                       </div>
                       <button type="submit" className="btn-secondary" disabled={!schoolCode.trim() || join.status === 'busy'}>
-                        {join.status === 'busy' ? 'Linking…' : 'Link'}
+                        {join.status === 'busy' ? tr('Linking…') : tr('Link')}
                       </button>
                     </div>
                   </div>
