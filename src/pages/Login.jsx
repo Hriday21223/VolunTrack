@@ -223,7 +223,7 @@ export default function Login() {
           setBusy(false)
           // An account with a passkey gets the passkey prompt straight away
           // (#1467), without pressing Use passkey; the button stays for a retry.
-          if (result.methods.includes('passkey')) startPasskey(result.tempToken, { auto: true })
+          if (result.methods.includes('passkey')) startPasskey(result.tempToken, { auto: true, options: result.passkeyOptions })
           return
         }
         if (result?.requiresMfaEnrollment) {
@@ -317,11 +317,11 @@ export default function Login() {
     }
   }
 
-  const startPasskey = async (token, { auto = false } = {}) => {
+  const startPasskey = async (token, { auto = false, options = null } = {}) => {
     setErr('')
     setBusy(true)
     try {
-      await verifyPasskey(token)
+      await verifyPasskey(token, options)
       setToast(true)
       setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
     } catch (e) {

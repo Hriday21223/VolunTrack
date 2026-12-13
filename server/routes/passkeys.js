@@ -220,6 +220,22 @@ router.delete('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
 // Second step of sign-in (tempToken from POST /api/auth/login)
 // ---------------------------------------------------------------------------
 
+// The passkey challenge sent back with the password step (#1471), so the
+// sign-in page can open the passkey prompt without another request. Same
+// options and stored challenge as /challenge/options, which still works (a
+// newer challenge replaces this one). null when the account has no passkey.
+export async function signInPasskeyOptions(userId) {
+  const allow = await listFor(userId)
+  if (allow.length === 0) return null
+  const options = await generateAuthenticationOptions({
+    rpID: rpId(),
+    allowCredentials: allow,
+    userVerification: 'preferred',
+  })
+  await saveChallenge(userId, 'authenticate', options.challenge)
+  return options
+}
+
 router.post('/challenge/options', limiter, requireDb, async (req, res) => {
   const payload = verifyTempToken(req.body?.tempToken)
   if (!payload) return res.status(401).json({ error: 'Session expired. Please sign in again.' })

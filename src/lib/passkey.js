@@ -85,8 +85,10 @@ async function post(path, body, token) {
 }
 
 /** Second step of sign-in: answer the server's challenge with a passkey. */
-export async function signInWithPasskey(tempToken) {
-  const options = await post('/challenge/options', { tempToken })
+// `ready` is the challenge that came back with the password step (#1471);
+// without it (a retry, an older server) the page asks for one.
+export async function signInWithPasskey(tempToken, ready = null) {
+  const options = ready || await post('/challenge/options', { tempToken })
   const response = await getCredential(options)
   return post('/challenge/verify', { tempToken, response }) // { token, user }
 }
