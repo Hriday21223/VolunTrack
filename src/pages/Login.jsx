@@ -13,7 +13,7 @@ import { resolveTenant, forgetTenantCode } from '@/lib/tenant.js'
 import QRCode from 'qrcode'
 import { isNativeApp } from '@/lib/platform.js'
 import { deviceLockAvailable, setKeepSignedIn } from '@/lib/appSession.js'
-import { passkeyErrorMessage } from '@/lib/passkey.js'
+import { passkeyErrorMessage, isPasskeyCancel } from '@/lib/passkey.js'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
@@ -221,6 +221,9 @@ export default function Login() {
           setTotpPending(true)
           if (emailOnly) requestEmailCode(result.tempToken)
           setBusy(false)
+          // An account with a passkey gets the passkey prompt straight away
+          // (#1467), without pressing Use passkey; the button stays for a retry.
+          if (result.methods.includes('passkey')) startPasskey(result.tempToken, { auto: true })
           return
         }
         if (result?.requiresMfaEnrollment) {
@@ -314,19 +317,23 @@ export default function Login() {
     }
   }
 
-  const onPasskey = async () => {
+  const startPasskey = async (token, { auto = false } = {}) => {
     setErr('')
     setBusy(true)
     try {
-      await verifyPasskey(tempToken)
+      await verifyPasskey(token)
       setToast(true)
       setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
     } catch (e) {
-      setErr(passkeyErrorMessage(e))
+      // The automatic prompt can be closed, or refused by a browser that only
+      // shows it after a tap (Safari): then just leave the Use passkey button,
+      // without an error.
+      if (!(auto && isPasskeyCancel(e))) setErr(passkeyErrorMessage(e))
     } finally {
       setBusy(false)
     }
   }
+  const onPasskey = () => startPasskey(tempToken)
 
   const onBackupSubmit = async (e) => {
     e.preventDefault()
