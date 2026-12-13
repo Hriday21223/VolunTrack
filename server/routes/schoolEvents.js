@@ -1,5 +1,5 @@
 import express from 'express'
-import bcrypt from 'bcryptjs'
+import bcrypt from '../bcrypt.js'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { requireAuth } from '../auth.js'

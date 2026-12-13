@@ -2,7 +2,7 @@
 // (routes/auth.js) and free club sign-up (routes/school.js, #817): a 6-digit
 // code, bcrypt-hashed, 10 minutes, 5 tries, a new one once a minute per
 // address, deleted when spent.
-import bcrypt from 'bcryptjs'
+import bcrypt from './bcrypt.js'
 import { query } from './db.js'
 import { generateNumericCode } from './ids.js'
 import { sendSignupCodeEmail, hasEmail, forLog } from './email.js'

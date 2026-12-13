@@ -3,7 +3,7 @@ import { inviterForCode, INVITE_ROLES } from './invites.js'
 import rateLimit from '../limiter.js'
 import { signInKey } from '../rateKey.js'
 import validator from 'validator'
-import bcrypt from 'bcryptjs'
+import bcrypt from '../bcrypt.js'
 import * as OTPAuth from 'otpauth'
 import crypto from 'crypto'
 import { query, hasDatabase } from '../db.js'
@@ -17,7 +17,7 @@ import { hashPassword, verifyPassword, signToken, signTempToken, verifyTempToken
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
 import { signInPolicyForEmail, policyForUser } from '../policy.js'
 import { gradeAllowed } from '../requirements.js'
-import { verifyTurnstile } from '../turnstile.js'
+import { verifyTurnstile, turnstileResult } from '../turnstile.js'
 import { turnstileUnlessMonitor } from '../monitor.js'
 import { recordAuditNow, AUDIT } from '../audit.js'
 import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAccountDeletedEmail,
@@ -396,18 +396,25 @@ async function resendParentConsent(row) {
 async function secondFactorChallenge(row) {
   const methods = []
   if (row.totp_enabled) methods.push('totp')
-  if (await hasPasskeys(row.id)) methods.push('passkey')
+  // The passkey challenge comes along (#1471), saving the page a round trip
+  // before the prompt; making it also tells whether there are passkeys at
+  // all (null = none), so that's not asked separately (#1473). If making it
+  // fails, the page asks for it as before.
+  let passkeyOptions = null
+  try {
+    passkeyOptions = await signInPasskeyOptions(row.id)
+    if (passkeyOptions) methods.push('passkey')
+  } catch (e) {
+    console.error('passkey options with sign-in failed:', e.message)
+    if (await hasPasskeys(row.id)) methods.push('passkey')
+  }
   // Only where an emailed code is allowed at all (emailOtpAllowed): for
   // school, staff, org and admin accounts it must never stand in for the
   // authenticator or passkey their role requires.
   if (row.email_otp_enabled && emailOtpAllowed(row)) methods.push('email')
   if (methods.length === 0) return null
   const challenge = { requiresTotp: true, methods, tempToken: signTempToken(publicUser(row)) }
-  // The passkey challenge comes along (#1471), saving the page a round trip
-  // before the prompt. If making it fails, the page asks for it as before.
-  if (methods.includes('passkey')) {
-    try { challenge.passkeyOptions = await signInPasskeyOptions(row.id) } catch (e) { console.error('passkey options with sign-in failed:', e.message) }
-  }
+  if (passkeyOptions) challenge.passkeyOptions = passkeyOptions
   return challenge
 }
 
@@ -817,7 +824,18 @@ router.post('/reauth', authLimiter, requireDb, requireAuth(), async (req, res) =
 async function quickUnlockMethods(row) {
   const methods = []
   if (row.totp_enabled) methods.push('totp')
-  if (await hasPasskeys(row.id)) methods.push('passkey')
+  // The passkey challenge comes along (#1471), saving the page a round trip
+  // before the prompt; making it also tells whether there are passkeys at
+  // all (null = none), so that's not asked separately (#1473). If making it
+  // fails, the page asks for it as before.
+  let passkeyOptions = null
+  try {
+    passkeyOptions = await signInPasskeyOptions(row.id)
+    if (passkeyOptions) methods.push('passkey')
+  } catch (e) {
+    console.error('passkey options with sign-in failed:', e.message)
+    if (await hasPasskeys(row.id)) methods.push('passkey')
+  }
   return methods
 }
 router.get('/reauth/second-step', authLimiter, requireDb, requireAuth(), async (req, res) => {
@@ -861,7 +879,7 @@ router.post('/reauth/pin', authLimiter, requireDb, requireAuth(), async (req, re
   }
 })
 
-router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (req, res) => {
+router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor({ parallel: true }), async (req, res) => {
   // A username (no @) signs in a parent-made child account (#1372).
   const email = validateEmail(loginEmailFrom(req.body.email))
   const password = validatePassword(req.body.password || '')
@@ -876,8 +894,16 @@ router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (r
   try {
     const { rows } = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.email = $1`, [email])
     const row = rows[0]
+    // A student's school rule (below) is read while the password is checked,
+    // and the CAPTCHA was sent to Cloudflare before either (#1473): the three
+    // waits overlap instead of adding up. Nothing is answered until the
+    // CAPTCHA has passed, so a bot without one learns nothing.
+    const policyCheck = row && row.role === 'student' && row.auth_provider !== 'sso'
+      ? signInPolicyForEmail(email).then((v) => ({ v }), (e) => ({ e }))
+      : null
     // Always verified, even with no such account, so both take as long.
     const ok = (await verifyPassword(password, row?.password_hash)) && Boolean(row)
+    if (!(await turnstileResult(req, res))) return
     if (!ok) {
       return res.status(401).json({ error: 'Invalid email or password.' })
     }
@@ -897,8 +923,10 @@ router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor(), async (r
     // that resolves this policy, and the toggle that sets it lives inside the
     // dashboard they would be locking themselves out of. The rule is about the
     // roster, and the UI says as much.
-    if (row.role === 'student' && row.auth_provider !== 'sso') {
-      const signIn = await signInPolicyForEmail(email)
+    if (policyCheck) {
+      const got = await policyCheck
+      if (got.e) throw got.e
+      const signIn = got.v
       if (signIn?.policy?.signIn?.ssoOnly) {
         return res.status(403).json({
           error: `${signIn.schoolName || 'Your school'} requires you to sign in with your school account. Use the school sign-in option instead of a password.`,

@@ -1,7 +1,7 @@
 import express from 'express'
 import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
-import bcrypt from 'bcryptjs'
+import bcrypt from '../bcrypt.js'
 import { randomInt } from 'crypto'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'

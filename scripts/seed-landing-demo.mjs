@@ -20,7 +20,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import pg from 'pg'
-import bcrypt from 'bcryptjs'
+import bcrypt from '../server/bcrypt.js'
 import { signToken } from '../server/auth.js'
 
 const API = (process.argv[2] || 'http://localhost:10001').replace(/\/$/, '')

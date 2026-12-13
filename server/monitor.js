@@ -35,9 +35,13 @@ function isMonitorLogin(req) {
 }
 
 // verifyTurnstile(), except for the robot's own sign-in.
-export function turnstileUnlessMonitor() {
-  const turnstile = verifyTurnstile()
-  return (req, res, next) => (isMonitorLogin(req) ? next() : turnstile(req, res, next))
+export function turnstileUnlessMonitor(options = {}) {
+  const turnstile = verifyTurnstile(options)
+  return (req, res, next) => {
+    if (!isMonitorLogin(req)) return turnstile(req, res, next)
+    if (options.parallel) req.turnstile = Promise.resolve(null)
+    return next()
+  }
 }
 
 // Creates or refreshes the account on boot, like seedAdmin(). Only ever
