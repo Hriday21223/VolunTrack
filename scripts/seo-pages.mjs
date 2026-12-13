@@ -85,6 +85,8 @@ export const SITEMAP_ENTRIES = [
   { path: '/privacy', src: ['src/pages/Privacy.jsx'], changefreq: 'monthly', priority: '0.4' },
   { path: '/terms', src: ['src/pages/Terms.jsx'], changefreq: 'monthly', priority: '0.4' },
   { path: '/refunds', src: ['src/pages/Refunds.jsx'], changefreq: 'monthly', priority: '0.3' },
+  // Try it without an account (#1438).
+  { path: '/demo', src: ['src/pages/Demo.jsx'], changefreq: 'monthly', priority: '0.8' },
   // Free tools (#1434): no account needed.
   { path: '/tools', src: ['src/pages/tools/ToolsIndex.jsx'], changefreq: 'monthly', priority: '0.7' },
   { path: '/tools/volunteer-hours-calculator', src: ['src/pages/tools/HoursCalculator.jsx', 'src/lib/freeTools.js'], changefreq: 'monthly', priority: '0.8' },

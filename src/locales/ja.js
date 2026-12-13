@@ -4582,4 +4582,5 @@ export default {
   "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.": "クラブを招待：クラブがまだ紙で時間を記録しているなら、ダッシュボードから顧問の先生に無料クラブプランについての文面入りメッセージを送れます。",
   "Work out your weekly pace": "週あたりのペースを計算",
   "Check your PVSA level": "PVSAのレベルを確認",
+  "Not sure yet? Try the demo, no account needed": "迷っていますか？アカウント不要でデモを試せます",
 }
