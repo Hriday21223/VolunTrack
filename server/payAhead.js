@@ -47,10 +47,18 @@ export function shortDate(dateStr) {
   return a ? `${MONTHS[a.mo]} ${a.d}, ${a.y}` : ''
 }
 
-// The discount the owner set, cleaned: { percent, minPeriods }. Off = percent 0.
+// Which invoices of a pay-ahead order get the discount (#1477): every one,
+// or only the last, so the months before it are paid in full first.
+export const DISCOUNT_APPLIES_TO = ['each', 'last']
+
+// The discount the owner set, cleaned: { percent, minPeriods, appliesTo,
+// oncePerCustomer }. Off = percent 0. `oncePerCustomer`: a school or
+// organization gets it on one order only, ever, so it can't keep paying
+// ahead to save every time.
 export function readPayAheadDiscount(body) {
   const percent = Number(body?.percent ?? 0)
   const minPeriods = Number(body?.minPeriods ?? 1)
+  const appliesTo = body?.appliesTo ?? 'each'
   if (!Number.isFinite(percent) || percent < 0 || percent > MAX_DISCOUNT_PERCENT) {
     return { error: `The discount must be 0 to ${MAX_DISCOUNT_PERCENT}%.` }
   }
@@ -58,17 +66,19 @@ export function readPayAheadDiscount(body) {
   if (!Number.isInteger(minPeriods) || minPeriods < 1 || minPeriods > MAX_AHEAD.monthly) {
     return { error: `The minimum must be 1 to ${MAX_AHEAD.monthly} periods.` }
   }
-  return { percent, minPeriods }
+  if (!DISCOUNT_APPLIES_TO.includes(appliesTo)) return { error: 'Pick which invoices get the discount.' }
+  return { percent, minPeriods, appliesTo, oncePerCustomer: body?.oncePerCustomer === true }
 }
 
 // The periods a pay-ahead would bill, before anything is saved.
 //   price, period ('monthly'|'yearly'), perSchool + schoolCount (an
 //   organization priced per school), coveredThrough (last day already on a
 //   non-void invoice), dueDate (the account's next payment date), today,
-//   count, openAhead (pay-ahead invoices already waiting), discount.
+//   count, openAhead (pay-ahead invoices already waiting), discount,
+//   discountUsed (this account already has a discounted pay-ahead order).
 export function payAheadPlan({
   price, period, perSchool = false, schoolCount = 0, coveredThrough = null, dueDate = null,
-  today, count, openAhead = 0, discount = null,
+  today, count, openAhead = 0, discount = null, discountUsed = false,
 }) {
   const each = priceNumber(price)
   if (!each) return { error: 'Your price hasn’t been set yet. Contact us to pay ahead.' }
@@ -90,12 +100,14 @@ export function payAheadPlan({
 
   const months = period === 'yearly' ? 12 : 1
   const listPrice = Math.round(each * units * 100) / 100
-  const percent = discount && discount.percent > 0 && n >= (discount.minPeriods || 1) ? discount.percent : 0
-  const amount = percent ? Math.round(listPrice * (100 - percent)) / 100 : listPrice
+  const earned = discount && discount.percent > 0 && n >= (discount.minPeriods || 1) && !(discount.oncePerCustomer && discountUsed)
+  const onlyLast = discount?.appliesTo === 'last'
   const periods = []
   for (let i = 0; i < n; i++) {
     const start = addMonths(anchor, i * months)
     const end = addDays(addMonths(anchor, (i + 1) * months), -1)
+    const percent = earned && (!onlyLast || i === n - 1) ? discount.percent : 0
+    const amount = percent ? Math.round(listPrice * (100 - percent)) / 100 : listPrice
     periods.push({
       start, end, amount, listPrice, percent,
       // Only on the invoice itself: the discount isn't advertised beforehand.

@@ -51,8 +51,24 @@ test('discount: only from the minimum, on each invoice separately', () => {
   const three = payAheadPlan({ price: '200', period: 'monthly', today: '2026-12-09', count: 3, discount })
   assert.ok(three.periods.every((x) => x.amount === 190 && x.listPrice === 200 && x.percent === 5))
   assert.match(three.periods[0].discountLabel, /paying ahead — 5% off/)
-  assert.deepEqual(readPayAheadDiscount({ percent: 5, minPeriods: 3 }), { percent: 5, minPeriods: 3 })
+  assert.deepEqual(readPayAheadDiscount({ percent: 5, minPeriods: 3 }), { percent: 5, minPeriods: 3, appliesTo: 'each', oncePerCustomer: false })
   assert.ok(readPayAheadDiscount({ percent: 60 }).error)
   assert.ok(readPayAheadDiscount({ percent: 5, minPeriods: 0 }).error)
   assert.ok(readPayAheadDiscount({ percent: 1.234 }).error)
+})
+
+test('discount on the last invoice only, and once per customer (#1477)', () => {
+  const discount = { percent: 20, minPeriods: 3, appliesTo: 'last', oncePerCustomer: true }
+  const p = payAheadPlan({ price: '100', period: 'monthly', today: '2026-12-09', count: 3, discount })
+  assert.deepEqual(p.periods.map((x) => x.amount), [100, 100, 80])
+  assert.deepEqual(p.periods.map((x) => x.percent), [0, 0, 20])
+  assert.equal(p.periods[0].discountLabel, null)
+  assert.match(p.periods[2].discountLabel, /20% off/)
+  const again = payAheadPlan({ price: '100', period: 'monthly', today: '2026-12-09', count: 3, discount, discountUsed: true })
+  assert.ok(again.periods.every((x) => x.amount === 100 && x.percent === 0))
+  // Without once-per-customer, an earlier order doesn't matter.
+  const repeat = payAheadPlan({ price: '100', period: 'monthly', today: '2026-12-09', count: 3, discount: { ...discount, oncePerCustomer: false }, discountUsed: true })
+  assert.equal(repeat.periods[2].amount, 80)
+  assert.equal(readPayAheadDiscount({ percent: 5, appliesTo: 'last', oncePerCustomer: true }).appliesTo, 'last')
+  assert.ok(readPayAheadDiscount({ percent: 5, appliesTo: 'first' }).error)
 })
