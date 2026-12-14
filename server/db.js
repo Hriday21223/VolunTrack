@@ -1798,6 +1798,8 @@ export async function initSchema() {
   try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS period_start DATE`) } catch {}
   try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS period_end DATE`) } catch {}
   try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pay_ahead BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // One pay-ahead order's invoices share this (#1477), so cancelling one can take the discount off the rest.
+  try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS pay_ahead_batch TEXT`) } catch {}
   // Invoice reminders (#1269): each one sent, noted on the invoice; off per customer.
   try {
     await query(`

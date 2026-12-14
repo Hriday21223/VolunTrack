@@ -1120,14 +1120,25 @@ async function payAheadAccount(auth, db = { query }) {
   return { entityType, entityId, entity, coveredThrough: cover[0]?.through || null, openAhead: cover[0]?.open_ahead || 0 }
 }
 
-const planFor = (acct, today, count, discount = null) => payAheadPlan({
+// Whether this account already has a discounted pay-ahead order (#1477):
+// any invoice not voided that carries the pay-ahead discount. Cancelling
+// takes the discount off, which hands the one use back.
+async function payAheadDiscountUsed(acct, db = { query }) {
+  const { rows } = await db.query(
+    `SELECT 1 FROM invoices WHERE entity_type = $1 AND entity_id = $2 AND pay_ahead AND status <> 'void' AND discount_percent > 0 LIMIT 1`,
+    [acct.entityType, acct.entityId],
+  )
+  return rows.length > 0
+}
+
+const planFor = (acct, today, count, discount = null, discountUsed = false) => payAheadPlan({
   price: acct.entity.price_amount,
   period: acct.entity.price_period,
   perSchool: Boolean(acct.entity.price_per_school),
   schoolCount: acct.entity.school_count,
   coveredThrough: acct.coveredThrough,
   dueDate: acct.entity.payment_due_date || null,
-  today, count, openAhead: acct.openAhead, discount,
+  today, count, openAhead: acct.openAhead, discount, discountUsed,
 })
 
 // GET /api/invoices/pay-ahead — what paying ahead would bill, at the list
@@ -1177,7 +1188,10 @@ router.post('/pay-ahead', limiter, requireDb, requireAuth('school', 'org'), asyn
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`pay_ahead:${pre.entityType}:${pre.entityId}`])
     acct = await payAheadAccount(req.auth, client)
     const today = await todayChicago()
-    const plan = planFor(acct, today, req.body?.count, await payAheadDiscount())
+    const discount = await payAheadDiscount()
+    const used = discount.percent > 0 && discount.oncePerCustomer ? await payAheadDiscountUsed(acct, client) : false
+    const plan = planFor(acct, today, req.body?.count, discount, used)
+    const batch = uid('pab')
     if (plan.error) { await client.query('ROLLBACK'); return res.status(400).json({ error: plan.error }) }
     for (const p of plan.periods) {
       const { rows: seq } = await client.query(`SELECT nextval('invoice_number_seq') AS n`)
@@ -1186,10 +1200,10 @@ router.post('/pay-ahead', limiter, requireDb, requireAuth('school', 'org'), asyn
       const dueDate = p.start > today ? p.start : today
       await client.query(
         `INSERT INTO invoices (id, invoice_number, entity_type, entity_id, amount, subtotal, discount_percent, discount_label,
-                               billing_period, description, due_date, status, period_start, period_end, pay_ahead)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'sent', $12, $13, true)`,
+                               billing_period, description, due_date, status, period_start, period_end, pay_ahead, pay_ahead_batch)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'sent', $12, $13, true, $14)`,
         [id, invoiceNumber, acct.entityType, acct.entityId, p.amount, p.percent ? p.listPrice : null, p.percent || null, p.discountLabel,
-          acct.entity.price_period, p.description, dueDate, p.start, p.end],
+          acct.entity.price_period, p.description, dueDate, p.start, p.end, batch],
       )
       await client.query(
         `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_sent', $4, $5, 'Paid ahead by the customer')`,
@@ -1236,7 +1250,7 @@ router.post('/:id/cancel-ahead', limiter, requireDb, requireAuth('school', 'org'
     const { rows } = await query(
       `UPDATE invoices SET status = 'void'
         WHERE id = $1 AND entity_type = $2 AND entity_id = $3 AND pay_ahead AND status = 'sent' AND period_start > $4::date
-        RETURNING id, amount`,
+        RETURNING id, amount, pay_ahead_batch`,
       [req.params.id, acct.entityType, acct.entityId, today],
     )
     if (!rows[0]) return res.status(409).json({ error: 'Only an unpaid pay-ahead invoice whose period hasn’t started can be cancelled.' })
@@ -1244,7 +1258,19 @@ router.post('/:id/cancel-ahead', limiter, requireDb, requireAuth('school', 'org'
       `INSERT INTO payment_events (id, entity_type, entity_id, event_type, amount, invoice_id, notes) VALUES ($1, $2, $3, 'invoice_void', $4, $5, 'Pay-ahead cancelled by the customer')`,
       [uid('pev'), acct.entityType, acct.entityId, rows[0].amount, rows[0].id],
     )
-    return res.json({ ok: true })
+    // The discount was for the whole order (#1477): cancelling part of it
+    // puts the order's other unpaid invoices back to the full price.
+    let repriced = 0
+    if (rows[0].pay_ahead_batch) {
+      const r = await query(
+        `UPDATE invoices SET amount = subtotal, subtotal = NULL, discount_percent = NULL, discount_label = NULL
+          WHERE pay_ahead_batch = $1 AND entity_type = $2 AND entity_id = $3 AND status = 'sent'
+            AND discount_percent > 0 AND subtotal IS NOT NULL AND claimed_at IS NULL`,
+        [rows[0].pay_ahead_batch, acct.entityType, acct.entityId],
+      )
+      repriced = r.rowCount
+    }
+    return res.json({ ok: true, repriced })
   } catch (error) {
     console.error('cancel pay-ahead failed:', error)
     return res.status(500).json({ error: 'Could not cancel the invoice.' })
