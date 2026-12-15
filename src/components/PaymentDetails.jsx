@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CreditCard } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import { paymentReference } from '@/lib/paymentReference.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -36,6 +37,8 @@ export default function PaymentDetails({ accountCode, className = '' }) {
 
   if (!accountCode) return null
 
+  // The reference is their own Account ID, filled in (#1479).
+  const ref = paymentReference(instructions?.reference, accountCode)
   const rows = FIELDS
     .map(([key, label]) => [label, instructions?.[key]])
     .filter(([, value]) => Boolean(value))
@@ -58,7 +61,10 @@ export default function PaymentDetails({ accountCode, className = '' }) {
         ))}
         <div className="flex gap-2">
           <dt className="text-earth-500 w-32 shrink-0">{tr('Reference')}</dt>
-          <dd>{instructions?.reference || `Quote ${accountCode} on your transfer`}</dd>
+          <dd>
+            <span className="font-mono font-semibold">{ref.value}</span>
+            {ref.note && <span className="block text-xs text-earth-500">{ref.note}</span>}
+          </dd>
         </div>
       </dl>
       {instructions?.notes && (
