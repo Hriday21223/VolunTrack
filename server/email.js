@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { paymentReference } from '../src/lib/paymentReference.js'
 import { escapeHtml } from './html.js'
 import { serviceRecordPdf, certificatePdf, twelveHour } from './serviceRecordPdf.js'
 import { et, emailLang, emailDate } from './emailStrings.js'
@@ -231,11 +232,13 @@ export function paymentInstructionsHtml(instructions, accountCode) {
   // account code, which is always set, and would otherwise render a lone
   // "How to pay" heading for an admin who has configured nothing.
   if (rows.length === 0 && !instructions.notes && !instructions.reference) return ''
-  rows.push(['Payment reference', instructions.reference || accountCode])
+  // The customer's own Account ID, filled in (#1479).
+  const ref = paymentReference(instructions.reference, accountCode)
+  rows.push(['Payment reference', ref.value, ref.note])
   return [
     `<h3 style="margin-bottom:4px">How to pay</h3>`,
     rows.length ? `<table cellpadding="4" cellspacing="0">` : '',
-    ...rows.map(([label, value]) => `<tr><td><strong>${escapeHtml(label)}</strong></td><td>${escapeHtml(String(value))}</td></tr>`),
+    ...rows.map(([label, value, note]) => `<tr><td><strong>${escapeHtml(label)}</strong></td><td>${escapeHtml(String(value))}${note ? `<br><span style="font-size:12px;color:#6b7280">${escapeHtml(note)}</span>` : ''}</td></tr>`),
     rows.length ? `</table>` : '',
     instructions.notes ? `<p>${escapeHtml(instructions.notes).replace(/\n/g, '<br>')}</p>` : '',
   ].join('')

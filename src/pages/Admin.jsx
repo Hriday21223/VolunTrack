@@ -2927,9 +2927,10 @@ export default function Admin() {
                   type="text"
                   value={paymentDraft.reference || ''}
                   onChange={(e) => setPaymentDraft({ ...paymentDraft, reference: e.target.value })}
-                  placeholder="Use your Account ID as the reference"
+                  placeholder="{accountId} and the invoice number"
                   className="input mt-1"
                 />
+                <p className="text-xs text-earth-500 mt-1">Each customer sees their own Account ID here, filled in. Write {'{accountId}'} to place it in your own words; other text shows under it as a note.</p>
               </div>
             <div>
               <label className="text-xs font-medium text-earth-500 dark:text-earth-400">Other notes</label>
