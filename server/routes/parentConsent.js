@@ -152,10 +152,11 @@ router.post('/setup/:token', limiter, requireDb, async (req, res) => {
     const { rows } = await query(
       `UPDATE users SET password_hash = $2, setup_token_hash = NULL, setup_expires_at = NULL
         WHERE setup_token_hash = $1 AND setup_expires_at > now()
-        RETURNING email`,
+        RETURNING id, email`,
       [setupHash(String(req.params.token)), await hashPassword(password)],
     )
     if (!rows[0]) return res.status(410).json({ error: SETUP_GONE })
+    emailAccountId(rows[0].id) // #1502: the parent account is theirs now; not awaited
     return res.json({ ok: true, email: rows[0].email })
   } catch (error) {
     console.error('parent setup failed:', error)
