@@ -4729,4 +4729,6 @@ export default {
   "Couldn’t send it. Check you’re online and try again.": "Không gửi được. Hãy kiểm tra kết nối mạng và thử lại.",
   "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "Kiểm tra email của người giám sát. Nếu đã thay đổi, hãy sửa ở đây và mục ghi của bạn cũng được cập nhật.",
   "Enter a valid email address.": "Nhập một địa chỉ email hợp lệ.",
+  "Check your supervisor’s email": "Kiểm tra email người giám sát của bạn",
+  "Your supervisor said this isn’t them. Fix the email and send a new link.": "Người giám sát nói đó không phải họ. Hãy sửa email và gửi liên kết mới.",
 }

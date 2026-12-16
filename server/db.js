@@ -975,7 +975,10 @@ export async function initSchema() {
   // silently flip the organizer's decision. See the verify routes in
   // server/routes/school.js and server.js.
   try { await query(`ALTER TABLE supervisor_verifications DROP CONSTRAINT IF EXISTS supervisor_verifications_status_check`) } catch {}
-  try { await query(`ALTER TABLE supervisor_verifications ADD CONSTRAINT supervisor_verifications_status_check CHECK (status IN ('pending','approved','rejected','superseded'))`) } catch {}
+  try { await query(`ALTER TABLE supervisor_verifications ADD CONSTRAINT supervisor_verifications_status_check CHECK (status IN ('pending','approved','rejected','superseded','wrong_person'))`) } catch {}
+  // 'wrong_person' (#1514): whoever got the email said it isn't them, or they
+  // didn't supervise this. Reminders stop; the entry stays waiting so the
+  // student can fix the address and send a new link.
 
   // Organizations — an entity above schools (e.g. a district or nonprofit
   // running multiple schools/chapters) that can add schools under itself

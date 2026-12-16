@@ -33,3 +33,10 @@ test('the expired-link email is translated and links to the day', async () => {
   assert.match(html, /Food &lt;bank&gt;/)
   assert.match(html, /calendar\?day=2026-10-01/)
 })
+
+test('every reminder lets the wrong person say so; the student email is translated', async () => {
+  const { wrongPersonEmailHtml, NOT_ME_LINE } = await import('../server/supervisorReminders.js')
+  assert.ok(reminderHtml({ ...base, last: false, left: 2 }).includes(NOT_ME_LINE))
+  const html = wrongPersonEmailHtml({ lang: 'fr', supervisorEmail: 'a@b.co', hours: 3, activity: 'Parc', url: 'https://x/calendar' })
+  assert.match(html, /a@b\.co indique ne pas être la bonne personne/)
+})

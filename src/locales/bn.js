@@ -4728,4 +4728,6 @@ export default {
   "Couldn’t send it. Check you’re online and try again.": "পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।",
   "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "তোমার সুপারভাইজারের ইমেল দেখে নাও। বদলে গেলে এখানে ঠিক করো, তোমার এন্ট্রিও আপডেট হবে।",
   "Enter a valid email address.": "একটি সঠিক ইমেল ঠিকানা লেখো।",
+  "Check your supervisor’s email": "তোমার সুপারভাইজারের ইমেল দেখে নাও",
+  "Your supervisor said this isn’t them. Fix the email and send a new link.": "তোমার সুপারভাইজার বলেছেন এটি তিনি নন। ইমেল ঠিক করে নতুন লিংক পাঠাও।",
 }

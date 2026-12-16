@@ -4729,4 +4729,6 @@ export default {
   "Couldn’t send it. Check you’re online and try again.": "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.",
   "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "Revisa el correo de tu supervisor. Si cambió, corrígelo aquí y tu registro también se actualiza.",
   "Enter a valid email address.": "Escribe un correo electrónico válido.",
+  "Check your supervisor’s email": "Revisa el correo de tu supervisor",
+  "Your supervisor said this isn’t them. Fix the email and send a new link.": "Tu supervisor dijo que no es la persona indicada. Corrige el correo y envía un enlace nuevo.",
 }

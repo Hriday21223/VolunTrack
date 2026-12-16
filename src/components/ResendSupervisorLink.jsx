@@ -33,7 +33,7 @@ export default function ResendSupervisorLink({ log, className = '', onSent }) {
     setState('sending')
     const result = await notifySupervisor({ supervisorEmail: to, supervisorName: name.trim(), hours: log.hours, activity: log.activity, logId: log.serverId })
     if (result?.ok && result.statusToken) {
-      const patch = { supervisorEmail: to, supervisorName: name.trim(), verificationStatus: 'pending', verificationToken: result.statusToken, linkExpired: false }
+      const patch = { supervisorEmail: to, supervisorName: name.trim(), verificationStatus: 'pending', verificationToken: result.statusToken, linkExpired: false, wrongPerson: false }
       editLog(log.id, patch)
       onSent?.(patch)
       setSentTo(to)
@@ -50,7 +50,9 @@ export default function ResendSupervisorLink({ log, className = '', onSent }) {
     <div className={`text-xs ${className}`}>
       {!open && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {log.linkExpired && <span className="text-amber-700 dark:text-amber-300">{tr('The link to your supervisor expired.')}</span>}
+          {log.wrongPerson
+            ? <span className="text-amber-700 dark:text-amber-300">{tr('Your supervisor said this isn’t them. Fix the email and send a new link.')}</span>
+            : log.linkExpired && <span className="text-amber-700 dark:text-amber-300">{tr('The link to your supervisor expired.')}</span>}
           <button type="button" className="inline-flex items-center gap-1 font-medium text-brand-700 dark:text-brand-300 hover:underline" onClick={start}>
             <Send className="w-3 h-3" aria-hidden="true" /> {tr('Send a new link')}
           </button>

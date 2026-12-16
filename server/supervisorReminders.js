@@ -46,12 +46,66 @@ function frontendUrl() {
 
 const isTestAddress = (email) => /@test\.com$/i.test(String(email || ''))
 
+// Shown in every supervisor email (#1514): the wrong person can say so.
+export const NOT_ME_LINE = 'Not you, or you didn’t supervise this? Open the link and choose <strong>This isn’t me</strong>, and we’ll stop emailing you about it.'
+
+export function wrongPersonEmailHtml({ lang, supervisorEmail, hours, activity, url }) {
+  const t = (text, vars) => et(lang, text, vars)
+  return `<p>${t('{email} says they aren’t the right person to confirm the {hours} hour(s) you logged for “{activity}”, so we won’t email them about it again.', { email: escapeHtml(supervisorEmail), hours: escapeHtml(String(hours)), activity: escapeHtml(activity) })}</p>
+    <p>${t('Check the email address, fix it, and send a new link.')}</p>
+    <p style="margin-top:24px"><a href="${url}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">${t('Send a new link')}</a></p>
+    ${emailFooterHtml(lang)}`
+}
+
+// The person emailed says it isn't them (#1514). Spends the link in one
+// conditional UPDATE (pending and not expired), tells the student, and
+// answers the request's status.
+export async function markWrongPerson(token) {
+  const { rows } = await query(
+    `UPDATE supervisor_verifications v SET status = 'wrong_person', responded_at = now()
+      WHERE v.token = $1 AND v.status = 'pending' AND v.created_at > now() - make_interval(days => $2)
+      RETURNING v.student_user_id, v.student_email, v.supervisor_email, v.activity, v.hours, v.log_id`,
+    [token, LINK_DAYS],
+  )
+  const r = rows[0]
+  if (!r) {
+    const { rows: now } = await query('SELECT status, created_at FROM supervisor_verifications WHERE token = $1', [token])
+    if (!now[0]) return { error: 'Verification link not found.', code: 404 }
+    if (linkExpired(now[0].status, now[0].created_at)) return { error: LINK_EXPIRED_MESSAGE, code: 410 }
+    return { status: now[0].status }
+  }
+  const { rows: extra } = await query(
+    `SELECT to_char(l.date, 'YYYY-MM-DD') AS log_date, u.language
+       FROM users u LEFT JOIN logs l ON l.id = $2 WHERE u.id = $1`,
+    [r.student_user_id, r.log_id],
+  )
+  const path = extra[0]?.log_date ? `/calendar?day=${extra[0].log_date}` : '/calendar'
+  if (r.student_user_id) {
+    notify(r.student_user_id, {
+      kind: 'supervisor_wrong_person',
+      title: 'Check your supervisor’s email',
+      body: `${r.supervisor_email} says they aren’t the right person for ${Number(r.hours)} hour(s) of “${r.activity}”. Fix the email and send a new link.`,
+      link: path,
+    })
+  }
+  if (r.student_email && hasEmail() && !isTestAddress(r.student_email)) {
+    const lang = emailLang(extra[0]?.language)
+    sendEmail({
+      to: r.student_email,
+      subject: et(lang, 'Check your supervisor’s email'),
+      html: wrongPersonEmailHtml({ lang, supervisorEmail: r.supervisor_email, hours: Number(r.hours), activity: r.activity, url: `${frontendUrl()}${path}` }),
+    }).catch((error) => console.error('wrong person email failed:', error.message))
+  }
+  return { status: 'wrong_person' }
+}
+
 export function reminderHtml({ supervisorName, studentName, hours, activity, loggedOn, verifyUrl, last, left = 0 }) {
   const greeting = supervisorName ? `Hi ${escapeHtml(supervisorName)},` : 'Hi,'
   return `<p>${greeting}</p>
     <p>A quick reminder: <strong>${escapeHtml(studentName)}</strong> is waiting for you to confirm <strong>${escapeHtml(String(hours))}</strong> volunteer hour(s) for “${escapeHtml(activity)}”${loggedOn ? `, logged on ${escapeHtml(loggedOn)}` : ''}.</p>
     <p>It takes a few seconds and you don’t need an account. If these hours aren’t right, you can reject them on the same page.</p>
     <p style="margin-top:24px"><a href="${verifyUrl}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Review these hours</a></p>
+    <p style="font-size:13px;color:#666">${NOT_ME_LINE}</p>
     <p style="font-size:13px;color:#666">${last ? 'This is the last reminder we’ll send about these hours.' : `We’ll remind you once a week until these hours are confirmed or rejected (at most ${left} more ${left === 1 ? 'reminder' : 'reminders'}).`}</p>
     ${emailFooterHtml()}`
 }

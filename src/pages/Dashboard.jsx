@@ -1132,7 +1132,7 @@ export default function Dashboard() {
                   {/* On a phone the badges get their own line under the text, so they never sit on top of it. */}
                   <div className="basis-full sm:basis-auto pl-12 sm:pl-0 flex flex-wrap items-center gap-2 sm:shrink-0">
                     <VerificationBadge status={l.verificationStatus} bySchool={l.reviewedBySchool} note={l.reviewNote} unsent={Boolean(l.syncPending && !l.serverId)} />
-                    {l.linkExpired && <ResendSupervisorLink log={l} />}
+                    {(l.linkExpired || l.wrongPerson) && <ResendSupervisorLink log={l} />}
                     {l.category && (
                       <span className={`chip ${categoryColor(l.category)}`}>{tr(l.category)}</span>
                     )}

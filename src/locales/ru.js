@@ -4728,4 +4728,6 @@ export default {
   "Couldn’t send it. Check you’re online and try again.": "Не удалось отправить. Проверь подключение и попробуй ещё раз.",
   "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "Проверь почту руководителя. Если она изменилась, исправь её здесь — запись тоже обновится.",
   "Enter a valid email address.": "Введи правильный адрес почты.",
+  "Check your supervisor’s email": "Проверь почту руководителя",
+  "Your supervisor said this isn’t them. Fix the email and send a new link.": "Руководитель сообщил, что это не он. Исправь почту и отправь новую ссылку.",
 }

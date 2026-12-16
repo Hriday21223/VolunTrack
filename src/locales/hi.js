@@ -4728,4 +4728,6 @@ export default {
   "Couldn’t send it. Check you’re online and try again.": "भेजा नहीं जा सका। देखें कि आप ऑनलाइन हैं और फिर कोशिश करें।",
   "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "अपने सुपरवाइज़र का ईमेल जाँचें। अगर बदल गया है, तो यहाँ ठीक करें और आपकी एंट्री भी अपडेट हो जाएगी।",
   "Enter a valid email address.": "एक सही ईमेल पता लिखें।",
+  "Check your supervisor’s email": "अपने सुपरवाइज़र का ईमेल जाँचें",
+  "Your supervisor said this isn’t them. Fix the email and send a new link.": "आपके सुपरवाइज़र ने कहा कि यह वे नहीं हैं। ईमेल ठीक करें और नया लिंक भेजें।",
 }

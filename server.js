@@ -103,7 +103,7 @@ import organizerProfileRoutes from './server/routes/organizerProfile.js'
 import weatherRoutes from './server/routes/weather.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
-import { linkExpired, LINK_DAYS, LINK_EXPIRED_MESSAGE } from './server/supervisorReminders.js'
+import { linkExpired, LINK_DAYS, LINK_EXPIRED_MESSAGE, markWrongPerson, NOT_ME_LINE } from './server/supervisorReminders.js'
 import { loadEmailOverrides } from './server/emailSettings.js'
 import { isLocalDatabaseUrl } from './server/localDb.js'
 import { seedMonitor } from './server/monitor.js'
@@ -783,6 +783,7 @@ app.post('/api/notify-supervisor', emailLimiter, requireAuth(), async (req, res)
     <p style="margin-top:16px">
       <a href="${safeSignupUrl}" style="color:#3f8344;font-weight:600">Or sign up for your own VolunTrack account</a>
     </p>
+    ${safeVerifyUrl ? `<p style="font-size:13px;color:#666">${NOT_ME_LINE}</p>` : ''}
     ${emailFooterHtml()}`
 
   try {
@@ -935,6 +936,20 @@ async function decideVerification(token, action, signature, actorSub = null) {
   }
   return { status: newStatus }
 }
+
+// "This isn't me" (#1514): ahead of the approve/reject route below, which
+// would read not-me as an action.
+app.post('/api/verify-hours/:token/not-me', async (req, res) => {
+  if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })
+  try {
+    const out = await markWrongPerson(req.params.token)
+    if (out.error) return res.status(out.code).json({ error: out.error })
+    return res.json({ status: out.status })
+  } catch (error) {
+    console.error('Not-me failed:', error)
+    return res.status(500).json({ error: 'Could not update verification.' })
+  }
+})
 
 app.post('/api/verify-hours/:token/:action', async (req, res) => {
   if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })

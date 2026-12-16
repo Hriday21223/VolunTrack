@@ -854,6 +854,61 @@ const T14 = {
  ]
 }
 
+// Wrong supervisor (#1514).
+const K15 = ["Check your supervisor’s email", "{email} says they aren’t the right person to confirm the {hours} hour(s) you logged for “{activity}”, so we won’t email them about it again.", "Check the email address, fix it, and send a new link."]
+const T15 = {
+ "es": [
+  "Revisa el correo de tu supervisor",
+  "{email} dice que no es la persona indicada para confirmar las {hours} hora(s) que registraste en “{activity}”, así que no le volveremos a escribir sobre esto.",
+  "Revisa la dirección de correo, corrígela y envía un enlace nuevo."
+ ],
+ "vi": [
+  "Kiểm tra email người giám sát của bạn",
+  "{email} cho biết họ không phải người phù hợp để xác nhận {hours} giờ bạn ghi cho “{activity}”, nên chúng tôi sẽ không email họ về việc này nữa.",
+  "Hãy kiểm tra địa chỉ email, sửa lại và gửi một liên kết mới."
+ ],
+ "zh": [
+  "请检查你主管的邮箱",
+  "{email} 表示自己不是确认你为“{activity}”记录的 {hours} 小时的合适人选，所以我们不会再就此给对方发邮件。",
+  "请检查邮箱地址，改正后发送新链接。"
+ ],
+ "hi": [
+  "अपने सुपरवाइज़र का ईमेल जाँचें",
+  "{email} का कहना है कि वे “{activity}” के लिए दर्ज आपके {hours} घंटे पुष्टि करने के लिए सही व्यक्ति नहीं हैं, इसलिए हम उन्हें इस बारे में फिर ईमेल नहीं करेंगे।",
+  "ईमेल पता जाँचें, ठीक करें और नया लिंक भेजें।"
+ ],
+ "ar": [
+  "تحقق من بريد مشرفك",
+  "يقول {email} إنه ليس الشخص المناسب لتأكيد الساعات ({hours}) التي سجلتها لـ “{activity}”، لذا لن نراسله بشأنها مرة أخرى.",
+  "تحقق من عنوان البريد، وصحّحه، ثم أرسل رابطًا جديدًا."
+ ],
+ "pt": [
+  "Confira o e-mail do seu supervisor",
+  "{email} diz que não é a pessoa certa para confirmar as {hours} hora(s) que você registrou em “{activity}”, então não vamos mais escrever para essa pessoa sobre isso.",
+  "Confira o endereço de e-mail, corrija e envie um link novo."
+ ],
+ "fr": [
+  "Vérifie l’e-mail de ton responsable",
+  "{email} indique ne pas être la bonne personne pour confirmer les {hours} heure(s) que tu as enregistrées pour « {activity} », nous ne lui écrirons donc plus à ce sujet.",
+  "Vérifie l’adresse e-mail, corrige-la et envoie un nouveau lien."
+ ],
+ "bn": [
+  "তোমার সুপারভাইজারের ইমেল দেখে নাও",
+  "{email} বলছেন তিনি “{activity}”-এর জন্য তোমার লেখা {hours} ঘণ্টা নিশ্চিত করার সঠিক ব্যক্তি নন, তাই এ বিষয়ে তাঁকে আর ইমেল করা হবে না।",
+  "ইমেল ঠিকানাটি দেখো, ঠিক করো, আর একটি নতুন লিংক পাঠাও।"
+ ],
+ "ru": [
+  "Проверь почту руководителя",
+  "{email} сообщает, что не может подтвердить {hours} ч. за «{activity}», поэтому мы больше не будем писать по этому поводу.",
+  "Проверь адрес почты, исправь его и отправь новую ссылку."
+ ],
+ "ja": [
+  "監督者のメールアドレスを確認してください",
+  "{email} から、「{activity}」で記録した {hours} 時間を確認する立場ではないと連絡がありました。この件で今後メールは送りません。",
+  "メールアドレスを確認して直し、新しいリンクを送ってください。"
+ ]
+}
+
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -870,5 +925,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K12.map((k, i) => [k, T12[lang][i]])),
     ...Object.fromEntries(K13.map((k, i) => [k, T13[lang][i]])),
     ...Object.fromEntries(K14.map((k, i) => [k, T14[lang][i]])),
+    ...Object.fromEntries(K15.map((k, i) => [k, T15[lang][i]])),
   }]),
 )

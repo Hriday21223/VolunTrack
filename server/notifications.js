@@ -28,6 +28,8 @@ export const NOTIFICATION_KINDS = new Set([
   'hours_reminder',
   // To a student: a supervisor link expired unanswered (#1512).
   'supervisor_link_expired',
+  // To a student: the emailed supervisor said it isn't them (#1514).
+  'supervisor_wrong_person',
   'friend_joined',
   'parent_cheer',
   'family_goal',

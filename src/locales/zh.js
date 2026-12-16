@@ -4729,4 +4729,6 @@ export default {
   "Couldn’t send it. Check you’re online and try again.": "无法发送。请检查网络后重试。",
   "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "请检查主管的邮箱。如果有变化，在这里改正，你的记录也会一起更新。",
   "Enter a valid email address.": "请输入有效的电子邮件地址。",
+  "Check your supervisor’s email": "请检查你主管的邮箱",
+  "Your supervisor said this isn’t them. Fix the email and send a new link.": "对方表示不是你的主管。请改正邮箱并发送新链接。",
 }
