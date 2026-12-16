@@ -4685,4 +4685,5 @@ export default {
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "締め切り付きのランダムな時間目標がもらえます。参加は自由で、いつでもやめられます。",
   "Join the challenge": "チャレンジに参加",
   "Leave the challenge": "チャレンジをやめる",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "ボランティアチャレンジに参加する：締め切り付きのランダムな時間目標です。いつでもやめられます。",
 }

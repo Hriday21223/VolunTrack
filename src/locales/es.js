@@ -4686,4 +4686,5 @@ export default {
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "Recibe una meta de horas al azar con fecha límite. Únete si quieres y sal cuando quieras.",
   "Join the challenge": "Unirme al reto",
   "Leave the challenge": "Salir del reto",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "Dame retos de voluntariado: una meta de horas al azar con fecha límite. Puedes dejarlo cuando quieras.",
 }

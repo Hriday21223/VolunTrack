@@ -44,3 +44,13 @@ export function challengeStatus(challenge, logs, today) {
     daysLeft,
   }
 }
+
+// The device's challenge choices (#1496, #1498): { [userId]: { joined: true, n,
+// start } | { off: true, n } }. Shared by the card and the sign-up form.
+export const CHALLENGE_KEY = 'voluntrack:challenge'
+export function readChallengeChoices() {
+  try { return JSON.parse(localStorage.getItem(CHALLENGE_KEY) || '{}') || {} } catch { return {} }
+}
+export function saveChallengeChoice(userId, value) {
+  try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify({ ...readChallengeChoices(), [userId]: value })) } catch { /* storage blocked */ }
+}

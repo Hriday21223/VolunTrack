@@ -24,6 +24,8 @@ import LanguagePicker from '@/components/LanguagePicker.jsx'
 import LegalSummary from '@/components/LegalSummary.jsx'
 import { legalAudienceFor } from '@/lib/legal.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
+import { saveChallengeChoice } from '@/lib/personalChallenge.js'
+import { todayLocal } from '@/utils/date.js'
 const AGE_GATE_KEY = 'voluntrack:age_gate'
 const AGE_GATE_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -229,6 +231,8 @@ export default function Register({ who } = {}) {
   const [toast, setToast] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [agreed, setAgreed] = useState(false)
+  // Personal challenges (#1498): asked here, off unless ticked; changeable any time.
+  const [joinChallenge, setJoinChallenge] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   // Turnstile tokens are single-use — bump this to remount the widget for a
   // fresh token after a failed attempt.
@@ -320,6 +324,9 @@ export default function Register({ who } = {}) {
     try {
       const user = await register({ ...signup, emailCode: code })
       if (user) clearInvite()
+      if (user?.id && signup.role === 'student') {
+        saveChallengeChoice(user.id, joinChallenge ? { joined: true, n: 1, start: todayLocal() } : { off: true, n: 0 })
+      }
       if (user?.pendingParentalConsent) {
         clearWelcomePending()
         setAwaitingParent(signup.parentEmail)
@@ -602,6 +609,15 @@ export default function Register({ who } = {}) {
                   <div className="animate-fade-in-up" style={{ animationDelay: '800ms' }}>
                     <Field icon={Hash} label={tr('Student ID number (optional)')} value={form.studentIdNumber} onChange={onChange('studentIdNumber')} placeholder={tr('For school verification forms')} />
                   </div>
+                  <label className="flex items-start gap-2.5 text-sm text-earth-600 dark:text-earth-300 animate-fade-in-up" style={{ animationDelay: '800ms' }}>
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 w-4 h-4 rounded border-earth-300 dark:border-earth-700 text-brand-600 focus:ring-brand-500"
+                      checked={joinChallenge}
+                      onChange={(e) => setJoinChallenge(e.target.checked)}
+                    />
+                    <span>{tr('Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.')}</span>
+                  </label>
                 </>
               )}
 

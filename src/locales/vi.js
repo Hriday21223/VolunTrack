@@ -4686,4 +4686,5 @@ export default {
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "Nhận một mục tiêu giờ ngẫu nhiên kèm hạn chót. Tham gia nếu bạn muốn và rời đi bất cứ lúc nào.",
   "Join the challenge": "Tham gia thử thách",
   "Leave the challenge": "Rời thử thách",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "Cho tôi thử thách tình nguyện: một mục tiêu giờ ngẫu nhiên kèm hạn chót. Bạn có thể dừng bất cứ lúc nào.",
 }
