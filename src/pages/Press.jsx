@@ -5,7 +5,7 @@ import Card from '@/components/Card.jsx'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
-import { CONTACT_EMAIL, OPERATOR_NAME, OPERATOR_LOCATION } from '@/lib/business.js'
+import { OPERATOR_NAME, OPERATOR_LOCATION } from '@/lib/business.js'
 
 // /press: the press and launch kit (#1455). A one-paragraph description,
 // quick facts, the founder, logos and screenshots to download. English only,
@@ -93,7 +93,7 @@ export default function Press() {
           <h1 className="mt-3 text-3xl md:text-5xl font-bold leading-tight">VolunTrack launches January 30, 2027</h1>
           <p className="mt-4 text-lg text-earth-500 dark:text-earth-400">{ONE_LINER}</p>
           <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
-            <a href={`mailto:${CONTACT_EMAIL}?subject=Press`} className="btn-primary"><Mail className="w-4 h-4" aria-hidden="true" /> Press questions</a>
+            <Link to="/contact" className="btn-primary"><Mail className="w-4 h-4" aria-hidden="true" /> Press questions</Link>
             <Link to="/demo" className="btn-secondary">Try the demo</Link>
           </div>
         </section>
@@ -132,7 +132,10 @@ export default function Press() {
           <Card>
             <h2 id="founder" className="text-xl font-bold">The founder</h2>
             <p className="mt-3 text-earth-600 dark:text-earth-300 leading-relaxed">
-              VolunTrack is made by {OPERATOR_NAME}{OPERATOR_LOCATION ? ` in ${OPERATOR_LOCATION.replace(', TX', ', Texas')}` : ''}. It’s built for a problem every service-club adviser knows: volunteer hours kept on paper logs and spreadsheets, signatures were hard to check, and students often found out they were short only when the hours were due. VolunTrack puts the log on the student’s phone, has the supervisor confirm it at the time, and lets the adviser see where everyone stands all year.
+              VolunTrack is made by {OPERATOR_NAME}{OPERATOR_LOCATION ? ` in ${OPERATOR_LOCATION.replace(', TX', ', Texas')}` : ''}, a 10th grader who started building it on June 14, 2026. Before that, they tried several volunteer-hour apps and weren’t comfortable with how those apps handled students’ personal information. So VolunTrack was built the other way around: it never sells anyone’s data, it asks only for what it needs, and students can download everything it keeps about them. What they’re proudest of is earning people’s trust with their information.
+            </p>
+            <p className="mt-3 text-earth-600 dark:text-earth-300 leading-relaxed">
+              It’s built for a problem every service-club adviser knows: volunteer hours kept on paper logs and spreadsheets, signatures that are hard to check, and students finding out they’re short only when the hours are due. VolunTrack puts the log on the student’s phone, has the supervisor confirm it at the time, and lets the adviser see where everyone stands all year.
             </p>
           </Card>
         </section>
@@ -173,7 +176,7 @@ export default function Press() {
         <Card className="mt-14 text-center">
           <h2 className="text-xl font-bold">Writing about VolunTrack?</h2>
           <p className="mt-2 text-sm text-earth-500 dark:text-earth-400">
-            Email <a href={`mailto:${CONTACT_EMAIL}?subject=Press`} className="text-brand-600 dark:text-brand-400 hover:underline">{CONTACT_EMAIL}</a> for an interview, more pictures or a walk-through.
+            <Link to="/contact" className="text-brand-600 dark:text-brand-400 hover:underline">Send us a message</Link> for an interview, more pictures or a walk-through.
           </p>
           <p className="mt-4 text-sm">
             <Link to="/for-schools" className="text-brand-600 dark:text-brand-400 hover:underline">For schools</Link>
