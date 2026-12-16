@@ -1284,6 +1284,43 @@ export async function initSchema() {
     await query(`CREATE UNIQUE INDEX IF NOT EXISTS school_challenges_one_running ON school_challenges (school_id) WHERE ended_at IS NULL`)
   } catch (error) { console.error('school challenges table migration failed:', error) }
 
+  // Joining a group challenge, its leaderboard and custom badges (#1500).
+  // A student joins each challenge (opt-in) and chooses per challenge whether
+  // to be on its leaderboard; an earned badge is copied into school_badges so
+  // it stays after the challenge ends.
+  try {
+    await query(`ALTER TABLE school_challenges ADD COLUMN IF NOT EXISTS badge_name TEXT`)
+    await query(`ALTER TABLE school_challenges ADD COLUMN IF NOT EXISTS badge_icon TEXT`)
+    await query(`ALTER TABLE school_challenges ADD COLUMN IF NOT EXISTS badge_color TEXT`)
+    await query(`ALTER TABLE school_challenges ADD COLUMN IF NOT EXISTS badge_hours NUMERIC`)
+    await query(`ALTER TABLE school_challenges ADD COLUMN IF NOT EXISTS leaderboard BOOLEAN NOT NULL DEFAULT false`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS school_challenge_members (
+        challenge_id TEXT NOT NULL REFERENCES school_challenges(id) ON DELETE CASCADE,
+        user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        on_board     BOOLEAN NOT NULL DEFAULT false,
+        joined_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (challenge_id, user_id)
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS school_challenge_members_user ON school_challenge_members (user_id)`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS school_badges (
+        id           TEXT PRIMARY KEY,
+        user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        school_id    TEXT REFERENCES schools(id) ON DELETE SET NULL,
+        challenge_id TEXT NOT NULL,
+        school_name  TEXT,
+        title        TEXT NOT NULL,
+        name         TEXT NOT NULL,
+        icon         TEXT NOT NULL,
+        color        TEXT NOT NULL,
+        earned_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (user_id, challenge_id)
+      )
+    `)
+  } catch (error) { console.error('school challenge badges migration failed:', error) }
+
   // New opportunity alerts (#543, server/taskAlerts.js): opt-in, and one row
   // per student per week sent.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS task_alerts_opt_in BOOLEAN NOT NULL DEFAULT false`) } catch {}
