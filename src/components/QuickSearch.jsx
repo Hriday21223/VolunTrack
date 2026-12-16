@@ -4,10 +4,11 @@ import { CornerDownLeft, Search } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { destinationsFor, searchDestinations } from '@/lib/quickSearch.js'
 import { tr } from '@/lib/i18n.js'
+import { QUICK_SEARCH_SHORTCUT, QUICK_SEARCH_OPEN_EVENT } from '@/lib/quickSearchOpen.js'
 import { useAdminNav, loadAdminTabs, visibleGroups } from '@/lib/adminNav.js'
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')
-const SHORTCUT = isMac ? '⌘K' : 'Ctrl K'
+const SHORTCUT = QUICK_SEARCH_SHORTCUT
+const OPEN_EVENT = QUICK_SEARCH_OPEN_EVENT
 
 // Quick search: a magnifier in the header, and Ctrl/⌘ K anywhere, opens a box
 // that finds any page or setting this account can open (src/lib/quickSearch.js).
@@ -35,8 +36,10 @@ export default function QuickSearch({ className = '' }) {
         setOpen((o) => !o)
       }
     }
+    const onOpen = () => setOpen(true)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener(OPEN_EVENT, onOpen)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(OPEN_EVENT, onOpen) }
   }, [role])
 
   useEffect(() => {
