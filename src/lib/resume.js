@@ -4,7 +4,7 @@
 // count; approved hours are shown separately so a reader knows what was
 // confirmed.
 import jsPDF from 'jspdf'
-import { countedLogs, BADGES } from '@/lib/achievements.js'
+import { countedLogs, findBadge } from '@/lib/achievements.js'
 import { hoursBySkill } from '@/lib/skills.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -48,7 +48,7 @@ export async function downloadResume({ user, logs, earned = [] }) {
   const dates = counted.map((l) => l.date).filter(Boolean).sort()
   const places = placesFrom(counted).slice(0, 6)
   const skills = hoursBySkill(counted).sort((a, b) => b.hours - a.hours).slice(0, 8)
-  const badges = BADGES.filter((b) => earned.includes(b.id)).map((b) => b.title).slice(0, 8)
+  const badges = earned.map(findBadge).filter(Boolean).map((b) => b.title).slice(0, 8)
   const refs = (await writtenReferences()).slice(0, 2)
 
   const doc = new jsPDF({ unit: 'pt', format: 'letter' })

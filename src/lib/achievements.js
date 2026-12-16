@@ -7,6 +7,7 @@
 import { differenceInCalendarDays, parseISO, isAfter, startOfDay } from 'date-fns'
 import { tr } from '@/lib/i18n.js'
 import { hoursForGoal } from '@/lib/goalProgress.js'
+import { LADDERS, ladderTiers, parseLadderId } from '@/lib/badgeLadders.js'
 
 export const BADGES = [
   {
@@ -157,9 +158,81 @@ export const BADGES = [
   },
 ]
 
-/** The badges this account can earn: no invite badges for under-13s. */
-export function visibleBadges(user) {
-  return user?.under13 ? BADGES.filter((b) => !b.inviteOnly) : BADGES
+// Words for each badge ladder (#1516); the numbers are in badgeLadders.js.
+const LADDER_WORDS = {
+  hours: (n) => [tr('{n} Hours Completed', { n }), tr('You reached {n} hours of service.', { n })],
+  days: (n) => [tr('{n} Days of Service', { n }), tr('Logged hours on {n} different days.', { n })],
+  months: (n) => [tr('{n} Months Active', { n }), tr('Logged hours in {n} different months.', { n })],
+  'month-hours': (n) => [tr('{n} Hours in a Month', { n }), tr('Logged {n} or more hours in a single month.', { n })],
+  invite: (n) => [tr('{n} Friends Joined', { n }), tr('{n} friends joined VolunTrack with your invite link.', { n })],
+}
+const LADDER_ICONS = ['Medal', 'Trophy', 'Star', 'Gem', 'Crown']
+const LADDER_COLORS = ['sky', 'violet', 'emerald', 'amber', 'fuchsia', 'indigo', 'rose', 'teal', 'orange']
+const ladderIcon = { days: 'Flame', months: 'TrendingUp', 'month-hours': 'CalendarCheck', invite: 'Users' }
+
+function ladderBadge(ladder, value, index) {
+  const [title, description] = LADDER_WORDS[ladder.prefix](value.toLocaleString())
+  return {
+    id: `${ladder.prefix}-${value}`,
+    title,
+    description,
+    icon: ladderIcon[ladder.prefix] || LADDER_ICONS[index % LADDER_ICONS.length],
+    color: LADDER_COLORS[index % LADDER_COLORS.length],
+    inviteOnly: !!ladder.inviteOnly,
+    ladder: ladder.prefix,
+    isEarned: (state) => (Number(state[ladder.metric]) || 0) >= value,
+    target: { metric: ladder.metric, value, unit: ladder.unit },
+  }
+}
+
+/** Any badge by id: a fixed one or a ladder tier like `hours-500`. */
+export function findBadge(id) {
+  const fixed = BADGES.find((b) => b.id === id)
+  if (fixed) return fixed
+  const tier = parseLadderId(id)
+  return tier ? ladderBadge(tier.ladder, tier.value, tier.index) : null
+}
+
+/** Every badge `state` has reached: the fixed ones and each ladder's tiers. */
+export function reachedBadges(state) {
+  const out = BADGES.filter((b) => b.isEarned(state))
+  for (const ladder of LADDERS) {
+    ladderTiers(ladder, state[ladder.metric]).reached.forEach((v, i) => out.push(ladderBadge(ladder, v, i)))
+  }
+  return out
+}
+
+// The fixed badge each ladder carries on from: its next tier shows only once
+// that one is earned, so nobody with 0 friends is shown "10 friends".
+const LADDER_AFTER = { hours: 'hundred-hours', days: 'streak-7', months: 'consistent', 'month-hours': 'monthly-five', invite: 'invite-5' }
+
+/** The next tier still to earn on each ladder. */
+function nextTiers(state, { invites = true } = {}) {
+  return LADDERS.filter((l) => invites || !l.inviteOnly).filter((l) => {
+    const after = BADGES.find((b) => b.id === LADDER_AFTER[l.prefix])
+    return !after || after.isEarned(state)
+  }).map((ladder) => {
+    const t = ladderTiers(ladder, state[ladder.metric])
+    return t.next == null ? null : ladderBadge(ladder, t.next, t.index)
+  }).filter(Boolean)
+}
+
+/**
+ * The badges to show this account: the fixed ones, every ladder tier it has
+ * earned, and the next one on each ladder, so there is always one more to
+ * aim for (#1516). No invite badges for under-13s.
+ */
+export function visibleBadges(user, state = null, earned = []) {
+  const noInvites = !!user?.under13
+  const base = noInvites ? BADGES.filter((b) => !b.inviteOnly) : [...BADGES]
+  if (!state) return base
+  const seen = new Set(base.map((b) => b.id))
+  const add = (b) => { if (b && !seen.has(b.id) && !(noInvites && b.inviteOnly)) { seen.add(b.id); base.push(b) } }
+  // Tiers already earned (also ones the hours have since dropped below).
+  ;(earned || []).filter((id) => !seen.has(id)).map(findBadge).sort((a, b) => (a?.target?.value || 0) - (b?.target?.value || 0)).forEach(add)
+  reachedBadges(state).forEach(add)
+  nextTiers(state, { invites: !noInvites }).forEach(add)
+  return base
 }
 
 /** Build the derived state we evaluate against. */
@@ -213,9 +286,8 @@ export function deriveAchievementState(allLogs, goals, extra = {}) {
 export function evaluateAchievements(logs, goals, alreadyEarned = [], extra = {}) {
   const state = deriveAchievementState(logs, goals, extra)
   const newly = []
-  for (const b of BADGES) {
-    if (alreadyEarned.includes(b.id)) continue
-    if (b.isEarned(state)) newly.push(b.id)
+  for (const b of reachedBadges(state)) {
+    if (!alreadyEarned.includes(b.id)) newly.push(b.id)
   }
   return { state, newly }
 }
@@ -230,7 +302,7 @@ export function evaluateAchievements(logs, goals, alreadyEarned = [], extra = {}
  */
 export function nextBadgeProgress(logs, goals, earned = []) {
   const state = deriveAchievementState(logs, goals)
-  const candidates = BADGES
+  const candidates = [...BADGES, ...nextTiers(state, { invites: false })]
     // Hours badges only: "1 friend away" isn't something more volunteering fixes.
     .filter((b) => b.target && !b.inviteOnly && !earned.includes(b.id) && !b.isEarned(state))
     .map((b) => {

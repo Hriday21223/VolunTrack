@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket,
+  Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket, Star, Gem,
   BadgeCheck, Printer, Loader2,
 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
-import { BADGES } from '@/lib/achievements.js'
+import { findBadge } from '@/lib/achievements.js'
 import { getPublicPortfolio } from '@/lib/portfolio.js'
 import { tr } from '@/lib/i18n.js'
 import { fmtDate } from '@/utils/date.js'
@@ -16,7 +16,7 @@ import { fmtDate } from '@/utils/date.js'
 // key. Kept out of search engines with a robots noindex tag (and the API
 // sends X-Robots-Tag), and laid out to print cleanly.
 
-const ICONS = { Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket }
+const ICONS = { Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket, Star, Gem }
 
 function hours(n) {
   const v = Math.round((Number(n) || 0) * 100) / 100
@@ -81,7 +81,7 @@ export default function Portfolio() {
 }
 
 function PortfolioBody({ data }) {
-  const badges = (data.badges || []).map((id) => BADGES.find((b) => b.id === id)).filter(Boolean)
+  const badges = (data.badges || []).map(findBadge).filter(Boolean)
   return (
     <Card padded={false} className="p-6 sm:p-8 print:shadow-none print:border-0">
       <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">{tr('Volunteer portfolio')}</p>

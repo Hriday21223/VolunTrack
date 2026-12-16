@@ -1,5 +1,5 @@
 import {
-  Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket,
+  Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket, Star, Gem,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { useData } from '@/hooks/useData.jsx'
@@ -11,7 +11,7 @@ import Card from '@/components/Card.jsx'
 import { cn } from '@/utils/cn.js'
 import { tr } from '@/lib/i18n.js'
 
-const ICONS = { Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket }
+const ICONS = { Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket, Star, Gem }
 
 const COLOR_CLASS = {
   brand:   { ring: 'ring-brand-500/30',   text: 'text-brand-700',   bg: 'bg-brand-100',   dark: 'dark:bg-brand-900/30 dark:text-brand-300' },
@@ -29,14 +29,15 @@ const COLOR_CLASS = {
 export default function Achievements() {
   const { logs, goals, earned, friendsInvited } = useData()
   const { user } = useAuth()
-  const badges = visibleBadges(user)
   const state = deriveAchievementState(logs, goals, { friendsInvited })
+  // Earned badges plus the next one on each ladder, so it never runs out (#1516).
+  const badges = visibleBadges(user, state, earned)
   const earnedCount = badges.filter((b) => earned.includes(b.id)).length
 
   return (
     <AppLayout
       title={tr('Achievements')}
-      subtitle={tr('{earned} of {total} earned', { earned: earnedCount, total: badges.length })}
+      subtitle={tr('{earned} earned · there’s always another badge to go for', { earned: earnedCount })}
     >
       {user?.role === 'student' && user?.id && <PersonalChallengeCard userId={user.id} place="achievements" className="mb-4" />}
       {user?.role === 'student' && <SchoolBadgesCard className="mb-4" />}
@@ -64,7 +65,7 @@ export default function Achievements() {
                 {isEarned ? (
                   <span className="chip-brand">{tr('Earned')}</span>
                 ) : (
-                  <span className="chip-earth">{tr('Locked')}</span>
+                  <span className="chip-earth">{b.ladder ? tr('Next up') : tr('Locked')}</span>
                 )}
               </div>
               {isEarned && (

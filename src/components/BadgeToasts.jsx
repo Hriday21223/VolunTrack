@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trophy, X } from 'lucide-react'
-import { BADGES } from '@/lib/achievements.js'
+import { findBadge } from '@/lib/achievements.js'
 import { cn } from '@/utils/cn.js'
 import { tr } from '@/lib/i18n.js'
 
@@ -30,7 +30,7 @@ export default function BadgeToasts({ badgeIds, onDone }) {
   return (
     <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 space-y-2 animate-slide-up">
       {visible.slice(0, SHOW).map((id) => {
-        const b = BADGES.find((x) => x.id === id)
+        const b = findBadge(id)
         if (!b) return null
         return (
           <div

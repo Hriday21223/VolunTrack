@@ -13,7 +13,7 @@ import RegularShiftsCard from '@/components/RegularShiftsCard.jsx'
 import { useMyRequirements, awardFor, requirementShortfall, currentTerm } from '@/lib/requirements.js'
 import { goalPace, paceSummary, paceStanding } from '@/lib/pace.js'
 import { weekStreak } from '@/lib/streak.js'
-import { BADGES, nextBadgeProgress, countedLogs, visibleBadges } from '@/lib/achievements.js'
+import { findBadge, nextBadgeProgress, countedLogs, visibleBadges, deriveAchievementState } from '@/lib/achievements.js'
 import InviteFriendsCard from '@/components/InviteFriendsCard.jsx'
 import InviteClubCard from '@/components/InviteClubCard.jsx'
 import VolunteerWithReminder from '@/components/VolunteerWithReminder.jsx'
@@ -122,7 +122,8 @@ export default function Dashboard() {
   const { user } = useAuth()
   const { logs, goals, earned, saveGoal } = useData()
   // Out of the badges this account can earn (no invite badges under 13, #493).
-  const badgeTotal = visibleBadges(user).length
+  // Earned + the next one on each ladder (#1516): the total grows as they do.
+  const badgeTotal = visibleBadges(user, deriveAchievementState(logs, goals), earned).length
   const [searchParams] = useSearchParams()
   const [schoolInfo, setSchoolInfo] = useState(null)
   // Who the school card's admin details are for. The server also withholds
@@ -1083,7 +1084,7 @@ export default function Dashboard() {
             <ul className="space-y-1">
               {earned.slice(-3).reverse().map((id) => (
                 <li key={id} className="text-sm font-medium text-earth-100">
-                  🏅 {BADGES.find((b) => b.id === id)?.title || id.replaceAll('-', ' ')}
+                  🏅 {findBadge(id)?.title || id.replaceAll('-', ' ')}
                 </li>
               ))}
             </ul>

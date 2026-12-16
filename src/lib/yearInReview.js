@@ -8,7 +8,7 @@
 // them so nobody mistakes the total for what a school has signed off.
 
 import { differenceInCalendarDays, parseISO, startOfWeek, format } from 'date-fns'
-import { BADGES, countedLogs, deriveAchievementState } from './achievements.js'
+import { reachedBadges, countedLogs, deriveAchievementState } from './achievements.js'
 
 const yearOf = (log) => {
   const y = Number(String(log?.date || '').slice(0, 4))
@@ -72,7 +72,7 @@ export function badgesEarnedIn(logs, goals, year) {
   const upTo = (last) => deriveAchievementState(counted.filter((l) => yearOf(l) <= last), goals || [])
   const before = upTo(year - 1)
   const after = upTo(year)
-  return BADGES.filter((b) => b.isEarned(after) && !b.isEarned(before)).map((b) => b.id)
+  return reachedBadges(after).filter((b) => !b.isEarned(before)).map((b) => b.id)
 }
 
 /**
