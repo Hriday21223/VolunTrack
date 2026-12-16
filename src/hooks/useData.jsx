@@ -139,7 +139,8 @@ export function DataProvider({ children }) {
     if (getEarned().includes(id)) return
     markEarned(id)
     setEarned((prev) => [...new Set([...prev, id])])
-    setPendingBadges([id])
+    // Added to any still showing: a challenge earns two badges at once.
+    setPendingBadges((prev) => [...new Set([...(prev || []), id])])
   }, [])
 
   // Re-evaluate achievements whenever logs/goals change.
