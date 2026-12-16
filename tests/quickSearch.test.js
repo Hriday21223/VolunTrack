@@ -35,3 +35,17 @@ test('searches the translated title, ignoring accents', () => {
 test('an empty box lists pages, not settings rows', () => {
   assert.ok(searchDestinations(destinationsFor('student'), '').every((d) => !d.in))
 })
+
+test('an admin finds only the admin tabs it can open', () => {
+  const groups = [
+    { id: 'work', label: 'Work', tabs: [{ id: 'inbox', label: 'Inbox', heading: 'Contact inbox' }, { id: 'chat', label: 'Team chat' }] },
+    { id: 'customers', label: 'Customers', tabs: [{ id: 'schools', label: 'Schools', heading: 'Manage schools' }] },
+  ]
+  const items = destinationsFor('admin', (s) => s, { adminGroups: groups })
+  assert.equal(searchDestinations(items, 'schools')[0].to, '/admin/schools')
+  assert.equal(searchDestinations(items, 'team chat')[0].to, '/admin/chat')
+  assert.equal(searchDestinations(items, 'contact inbox')[0].to, '/admin/inbox')
+  assert.ok(!items.some((d) => d.to === '/admin/money'))
+  assert.ok(!destinationsFor('student', (s) => s, { adminGroups: groups }).some((d) => d.to.startsWith('/admin/')))
+  assert.ok(searchDestinations(items, '').every((d) => !d.in))
+})

@@ -66,11 +66,20 @@ export function fold(text) {
 }
 
 // What this account may open. `translate` turns an English label into the
-// app's language (tr), so people can type in their own language.
-export function destinationsFor(role, translate = (s) => s) {
-  return DESTINATIONS
+// app's language (tr), so people can type in their own language. An admin
+// also gets each admin tab it can open: `adminGroups` is visibleGroups() of
+// its tabs from /admin/team/me (src/lib/adminNav.js); English only, like the
+// admin panel.
+export function destinationsFor(role, translate = (s) => s, { adminGroups = [] } = {}) {
+  const pages = DESTINATIONS
     .filter((d) => (d.roles === ALL || d.roles.includes(role)) && canOpen(role, d.route || d.to.split('?')[0].replace(/^(\/school\/dashboard|\/organization\/dashboard).*$/, '$1')))
     .map((d) => ({ ...d, title: translate(d.label), where: d.in ? translate(d.in) : null }))
+  if (role !== 'admin') return pages
+  const tabs = adminGroups.flatMap((g) => g.tabs.map((t) => ({
+    to: `/admin/${t.id}`, label: t.label, title: t.label, in: 'Admin', where: `Admin · ${g.label}`,
+    keys: `admin ${t.heading || ''} ${t.id.replace(/-/g, ' ')}`,
+  })))
+  return [...pages, ...tabs]
 }
 
 // Best matches first: the title starting with what was typed, then a word in

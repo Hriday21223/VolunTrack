@@ -4,6 +4,7 @@ import { CornerDownLeft, Search } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { destinationsFor, searchDestinations } from '@/lib/quickSearch.js'
 import { tr } from '@/lib/i18n.js'
+import { useAdminNav, loadAdminTabs, visibleGroups } from '@/lib/adminNav.js'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')
 const SHORTCUT = isMac ? '⌘K' : 'Ctrl K'
@@ -19,7 +20,11 @@ export default function QuickSearch({ className = '' }) {
   const inputRef = useRef(null)
   const role = user?.role
 
-  const items = useMemo(() => (role ? destinationsFor(role, tr) : []), [role])
+  // An admin also finds the admin tabs it can open (none until they're known).
+  const { tabs: adminTabs } = useAdminNav()
+  useEffect(() => { if (role === 'admin') loadAdminTabs() }, [role])
+  const adminGroups = useMemo(() => (role === 'admin' && adminTabs ? visibleGroups(adminTabs) : []), [role, adminTabs])
+  const items = useMemo(() => (role ? destinationsFor(role, tr, { adminGroups }) : []), [role, adminGroups])
   const results = useMemo(() => searchDestinations(items, query), [items, query])
 
   useEffect(() => {
