@@ -25,8 +25,17 @@ export const PHONE_KEEP_DAYS = 30
 export const MAX_REMINDERS = 8
 export const FIRST_AFTER_DAYS = 7
 export const GAP_DAYS = 7
-// Long enough for the 8th reminder (day 56) to go out.
+// Long enough for the 8th reminder (day 56) to go out. It's also how long a
+// waiting sign-off link works (#1508): after this a pending link is expired.
 export const GIVE_UP_DAYS = 60
+export const LINK_DAYS = GIVE_UP_DAYS
+export const LINK_EXPIRED_MESSAGE = 'This link has expired. Ask the student to send you a new one.'
+
+// A still-waiting request older than LINK_DAYS can no longer be answered.
+export function linkExpired(status, createdAt, now = Date.now()) {
+  if (status !== 'pending' || !createdAt) return false
+  return now - new Date(createdAt).getTime() > LINK_DAYS * 24 * 60 * 60 * 1000
+}
 
 function frontendUrl() {
   const first = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).find(Boolean)

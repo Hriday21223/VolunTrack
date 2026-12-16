@@ -103,6 +103,7 @@ import organizerProfileRoutes from './server/routes/organizerProfile.js'
 import weatherRoutes from './server/routes/weather.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
+import { linkExpired, LINK_DAYS, LINK_EXPIRED_MESSAGE } from './server/supervisorReminders.js'
 import { loadEmailOverrides } from './server/emailSettings.js'
 import { isLocalDatabaseUrl } from './server/localDb.js'
 import { seedMonitor } from './server/monitor.js'
@@ -842,7 +843,7 @@ app.get('/api/verify-hours/:token', async (req, res) => {
     // token from their email, the student's own browser polls with the
     // read-only status token. Neither is disclosed by this response.
     const { rows } = await query(
-      'SELECT student_name, supervisor_name, activity, hours, status, supervisor_signature FROM supervisor_verifications WHERE token = $1 OR status_token = $1',
+      'SELECT student_name, supervisor_name, activity, hours, status, supervisor_signature, created_at FROM supervisor_verifications WHERE token = $1 OR status_token = $1',
       [token],
     )
     if (rows.length === 0) return res.status(404).json({ error: 'Verification link not found.' })
@@ -852,7 +853,8 @@ app.get('/api/verify-hours/:token', async (req, res) => {
       supervisorName: row.supervisor_name,
       activity: row.activity,
       hours: Number(row.hours),
-      status: row.status,
+      // A waiting link stops working after LINK_DAYS (#1508).
+      status: linkExpired(row.status, row.created_at) ? 'expired' : row.status,
       supervisorSignature: row.supervisor_signature || null,
     })
   } catch (error) {
@@ -871,7 +873,7 @@ async function decideVerification(token, action, signature, actorSub = null) {
   // Deliberately matches on `token` alone: the student's status token is
   // read-only and must not reach this write path.
   const { rows } = await query(
-    'SELECT status, student_user_id, student_email, student_name, supervisor_name, activity, hours FROM supervisor_verifications WHERE token = $1',
+    'SELECT status, student_user_id, student_email, student_name, supervisor_name, activity, hours, created_at FROM supervisor_verifications WHERE token = $1',
     [token],
   )
   if (rows.length === 0) return { error: 'Verification link not found.', code: 404 }
@@ -885,13 +887,21 @@ async function decideVerification(token, action, signature, actorSub = null) {
   // while this link was still outstanding, or a newer link replaced it — so
   // the link is spent and must not overwrite that.
   if (rows[0].status !== 'pending') return { status: rows[0].status }
+  if (linkExpired(rows[0].status, rows[0].created_at)) return { error: LINK_EXPIRED_MESSAGE, code: 410 }
 
   const newStatus = action === 'approve' ? 'approved' : 'rejected'
   const sig = action === 'approve' ? signature : null
-  await query(
-    'UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2 WHERE token = $3',
-    [newStatus, sig, token],
+  const { rowCount: decidedNow } = await query(
+    `UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2
+      WHERE token = $3 AND status = 'pending' AND created_at > now() - make_interval(days => $4)`,
+    [newStatus, sig, token, LINK_DAYS],
   )
+  if (!decidedNow) {
+    // Someone answered a moment earlier (first answer wins), or it just expired.
+    const { rows: now } = await query('SELECT status FROM supervisor_verifications WHERE token = $1', [token])
+    if (now[0] && now[0].status !== 'pending') return { status: now[0].status }
+    return { error: LINK_EXPIRED_MESSAGE, code: 410 }
+  }
   // No-op if this token was never linked to a synced log (e.g. the
   // student wasn't signed into a server-backed account when they logged
   // the hours) — a parent simply won't see the status for that log. Only
@@ -940,7 +950,7 @@ app.post('/api/verify-hours/:token/:action', async (req, res) => {
 
 // --- Supervisor inbox (#694) --------------------------------------------------
 // One link per supervisor email listing every request still waiting for them
-// (last 30 days), so they can approve them all with one signature. Made when
+// (last LINK_DAYS, #1508), so they can approve them all with one signature. Made when
 // a request is emailed and they have 2+ waiting. Only a hash of the link is
 // kept; it lasts 30 days.
 const INBOX_DAYS = 30
@@ -951,9 +961,9 @@ async function pendingForSupervisor(email) {
   const { rows } = await query(
     `SELECT id, token, student_name, activity, hours::float8 AS hours, created_at
        FROM supervisor_verifications
-      WHERE lower(supervisor_email) = lower($1) AND status = 'pending' AND created_at > now() - interval '30 days'
+      WHERE lower(supervisor_email) = lower($1) AND status = 'pending' AND created_at > now() - make_interval(days => $2)
       ORDER BY created_at`,
-    [email],
+    [email, LINK_DAYS],
   )
   return rows
 }

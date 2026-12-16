@@ -15,3 +15,13 @@ test('says how many more reminders, or that it is the last', () => {
   assert.match(reminderHtml({ ...base, last: false, left: 1 }), /at most 1 more reminder\)/)
   assert.match(reminderHtml({ ...base, last: true }), /last reminder/)
 })
+
+test('a waiting link expires after LINK_DAYS; answered ones never do', async () => {
+  const { linkExpired, LINK_DAYS } = await import('../server/supervisorReminders.js')
+  const day = 24 * 60 * 60 * 1000
+  const now = Date.parse('2027-03-01T12:00:00Z')
+  assert.equal(linkExpired('pending', new Date(now - (LINK_DAYS - 1) * day), now), false)
+  assert.equal(linkExpired('pending', new Date(now - (LINK_DAYS + 1) * day), now), true)
+  assert.equal(linkExpired('approved', new Date(now - 400 * day), now), false)
+  assert.equal(linkExpired('pending', null, now), false)
+})
