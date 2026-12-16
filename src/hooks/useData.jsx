@@ -124,6 +124,38 @@ export function DataProvider({ children }) {
     } catch { /* offline: try again next time */ }
   }, [canInvite, user?.id])
 
+  // Personal challenge badges live on the account too (#1520): send the ones
+  // this device earned that the server hasn't got (it checks the hours), and
+  // pick up ones earned on other devices, quietly. Shown on the portfolio.
+  const challengeIds = earned.filter((id) => id.startsWith('challenge-') && id !== 'challenge-complete').join(',')
+  useEffect(() => {
+    const token = localStorage.getItem('voluntrack:auth_token')
+    if (user?.role !== 'student' || !token) return
+    let gone = false
+    ;(async () => {
+      try {
+        const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+        const got = await fetch(`${apiUrl}/portfolio/challenge-badges`, { headers })
+        if (!got.ok) return
+        let { ids = [] } = await got.json()
+        const missing = (challengeIds ? challengeIds.split(',') : []).filter((id) => !ids.includes(id))
+        if (missing.length) {
+          const sent = await fetch(`${apiUrl}/portfolio/challenge-badges`, { method: 'POST', headers, body: JSON.stringify({ ids: missing.slice(-20) }) })
+          if (sent.ok) ids = (await sent.json()).ids || ids
+        }
+        if (gone) return
+        const mine = getEarned()
+        const fresh = ids.filter((id) => !mine.includes(id))
+        if (fresh.length) {
+          fresh.forEach(markEarned)
+          if (!mine.includes('challenge-complete')) markEarned('challenge-complete')
+          setEarned(getEarned())
+        }
+      } catch { /* offline: next time */ }
+    })()
+    return () => { gone = true }
+  }, [user?.id, user?.role, challengeIds])
+
   // Friends join while the student is elsewhere, so look again when the tab
   // comes back into view.
   useEffect(() => {

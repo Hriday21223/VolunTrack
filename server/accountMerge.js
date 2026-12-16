@@ -31,6 +31,7 @@ export const MOVES = [
   ['organizer_follows', 'user_id', ['organizer_id'], 'followed organizers'],
   ['public_tasks', 'created_by', ['id'], 'tasks they posted'],
   ['task_cohosts', 'user_id', ['task_id'], 'tasks they co-host'],
+  ['challenge_badges', 'user_id', ['badge_id'], 'challenge badges'],
 ]
 
 export const MERGEABLE_ROLES = ['student', 'volunteer']

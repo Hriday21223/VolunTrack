@@ -7,6 +7,8 @@ import { requireAuth } from '../auth.js'
 import { generatePortfolioSlug } from '../ids.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { portfolioReferences } from './references.js'
+import { LADDERS, ladderTiers } from '../../src/lib/badgeLadders.js'
+import { parseChallengeBadgeId } from '../../src/lib/personalChallenge.js'
 
 // Volunteer portfolio: an opt-in public page (/p/<slug>) a student can put on a
 // college application. Off by default. The slug is the only key to it — no
@@ -131,7 +133,38 @@ export function earnedBadges(logs) {
     ['weekend-warrior', hasWeekend],
     ['consistent', distinctMonths >= 2],
   ]
-  return rules.filter(([, ok]) => ok).map(([id]) => id)
+  const ids = rules.filter(([, ok]) => ok).map(([id]) => id)
+  // The badge ladders that never run out (#1516); not the invite one, since
+  // who joined through an invite isn't part of the portfolio.
+  const state = { totalHours, distinctDays, distinctMonths, bestMonthHours }
+  for (const ladder of LADDERS) {
+    if (ladder.inviteOnly) continue
+    for (const v of ladderTiers(ladder, state[ladder.metric]).reached) ids.push(`${ladder.prefix}-${v}`)
+  }
+  return ids
+}
+
+export const MAX_CHALLENGE_BADGES = 500
+
+/**
+ * Which of `ids` are real finished challenges for this student (#1520): a
+ * well-formed challenge badge id, ended, whose hours they logged between its
+ * dates (rejected hours left out, as on the challenge card). A badge can't be
+ * made up just by sending an id.
+ */
+export async function provenChallengeBadges(userId, ids, today) {
+  const out = []
+  for (const id of [...new Set(ids)].slice(0, 20)) {
+    const c = parseChallengeBadgeId(id)
+    if (!c || c.start > today) continue
+    const { rows } = await query(
+      `SELECT COALESCE(SUM(hours), 0)::float AS h FROM logs
+        WHERE user_id = $1 AND date BETWEEN $2 AND $3 AND verification_status IS DISTINCT FROM 'rejected'`,
+      [userId, c.start, c.end],
+    )
+    if (Number(rows[0]?.h) + 1e-9 >= c.hours) out.push(id)
+  }
+  return out
 }
 
 function settingsFor(row) {
@@ -258,6 +291,39 @@ router.post('/mine/reset', signedInLimiter, requireDb, requireAuth('student'), a
 
 // Public: no sign-in, the slug is the credential. 404 for an unknown slug, a
 // portfolio that is off, or one that should never have been on (under 13).
+// Personal challenge badges (#1520): the device sends the ones it earned and
+// gets back every one saved on the account, so they show on the portfolio and
+// on the student's other devices.
+router.get('/challenge-badges', signedInLimiter, requireDb, requireAuth('student'), async (req, res) => {
+  try {
+    const { rows } = await query('SELECT badge_id FROM challenge_badges WHERE user_id = $1 ORDER BY earned_at', [req.auth.sub])
+    return res.json({ ids: rows.map((r) => r.badge_id) })
+  } catch (error) {
+    console.error('challenge badges failed:', error)
+    return res.status(500).json({ error: 'Could not load your badges.' })
+  }
+})
+
+router.post('/challenge-badges', signedInLimiter, requireDb, requireAuth('student'), async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x) => typeof x === 'string' && x.length <= 60) : null
+  if (!ids) return res.status(400).json({ error: 'ids must be a list.' })
+  try {
+    const { rows: [{ n }] } = await query('SELECT COUNT(*)::int AS n FROM challenge_badges WHERE user_id = $1', [req.auth.sub])
+    const room = Math.max(0, MAX_CHALLENGE_BADGES - n)
+    // A day ahead of UTC, so a student whose evening is already tomorrow in UTC is fine.
+    const today = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+    const proven = room ? (await provenChallengeBadges(req.auth.sub, ids, today)).slice(0, room) : []
+    for (const id of proven) {
+      await query('INSERT INTO challenge_badges (user_id, badge_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [req.auth.sub, id])
+    }
+    const { rows } = await query('SELECT badge_id FROM challenge_badges WHERE user_id = $1 ORDER BY earned_at', [req.auth.sub])
+    return res.json({ ids: rows.map((r) => r.badge_id) })
+  } catch (error) {
+    console.error('save challenge badges failed:', error)
+    return res.status(500).json({ error: 'Could not save your badges.' })
+  }
+})
+
 router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
   // Turning the page off must take effect at once, and nobody should index it.
   res.set('Cache-Control', 'no-store')
@@ -307,7 +373,18 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
         .map(([category, hours]) => ({ category, hours: round2(hours) }))
         .sort((a, b) => b.hours - a.hours || a.category.localeCompare(b.category))
     }
-    if (options.showBadges) out.badges = earnedBadges(logs)
+    if (options.showBadges) {
+      out.badges = earnedBadges(logs)
+      // Each personal challenge's own badge and the school's challenge badges (#1520).
+      const [{ rows: own }, { rows: school }] = await Promise.all([
+        query('SELECT badge_id FROM challenge_badges WHERE user_id = $1 ORDER BY earned_at', [owner.id]),
+        query('SELECT name, title, icon, color, school_name FROM school_badges WHERE user_id = $1 ORDER BY earned_at', [owner.id]),
+      ])
+      out.badges.push(...own.map((r) => r.badge_id))
+      if (school.length) {
+        out.schoolBadges = school.map((b) => ({ name: b.name, title: b.title, icon: b.icon, color: b.color, school: b.school_name || null }))
+      }
+    }
     // Top skills by hours (#605), from approved entries only.
     if (options.showSkills) {
       const skills = hoursBySkill(logs).slice(0, MAX_PORTFOLIO_SKILLS).map(({ skill, hours }) => ({ skill, hours }))

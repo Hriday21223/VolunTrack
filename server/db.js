@@ -1309,6 +1309,16 @@ export async function initSchema() {
       )
     `)
     await query(`CREATE INDEX IF NOT EXISTS school_challenge_members_user ON school_challenge_members (user_id)`)
+    // Each finished personal challenge's own badge (#1520), saved so the
+    // public portfolio can show it and it follows the student to other devices.
+    await query(`
+      CREATE TABLE IF NOT EXISTS challenge_badges (
+        user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        badge_id  TEXT NOT NULL,
+        earned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, badge_id)
+      )
+    `)
     await query(`
       CREATE TABLE IF NOT EXISTS school_badges (
         id           TEXT PRIMARY KEY,
