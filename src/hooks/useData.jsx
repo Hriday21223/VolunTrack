@@ -266,6 +266,12 @@ export function DataProvider({ children }) {
     const pending = listLogs().filter((l) => l.verificationStatus === 'pending' && l.verificationToken)
     pending.forEach(async (l) => {
       const result = await getVerificationStatus(l.verificationToken)
+      // The link expired unanswered (#1508): flag it so the entry offers a new one (#1512).
+      if (result?.status === 'expired' && !l.linkExpired) {
+        const log = updateLog(l.id, { linkExpired: true })
+        if (log) setLogs((prev) => prev.map((x) => (x.id === l.id ? log : x)))
+        return
+      }
       if (result && (result.status === 'approved' || result.status === 'rejected')) {
         const log = updateLog(l.id, {
           verificationStatus: result.status,

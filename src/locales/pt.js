@@ -4721,4 +4721,11 @@ export default {
   "Blue": "Azul",
   "Pink": "Rosa",
   "Purple": "Roxo",
+  "Supervisor link expired": "Link do supervisor expirou",
+  "The link to your supervisor expired.": "O link para o seu supervisor expirou.",
+  "New link sent to {email}.": "Novo link enviado para {email}.",
+  "Send a new link": "Enviar um link novo",
+  "Couldn’t send it. Check you’re online and try again.": "Não foi possível enviar. Verifique sua conexão e tente de novo.",
+  "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "Confira o e-mail do seu supervisor. Se mudou, corrija aqui e seu registro também é atualizado.",
+  "Enter a valid email address.": "Digite um e-mail válido.",
 }

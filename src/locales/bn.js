@@ -4721,4 +4721,11 @@ export default {
   "Blue": "নীল",
   "Pink": "গোলাপি",
   "Purple": "বেগুনি",
+  "Supervisor link expired": "সুপারভাইজারের লিংকের মেয়াদ শেষ",
+  "The link to your supervisor expired.": "তোমার সুপারভাইজারকে পাঠানো লিংকের মেয়াদ শেষ।",
+  "New link sent to {email}.": "নতুন লিংক {email}-এ পাঠানো হয়েছে।",
+  "Send a new link": "নতুন লিংক পাঠাও",
+  "Couldn’t send it. Check you’re online and try again.": "পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।",
+  "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "তোমার সুপারভাইজারের ইমেল দেখে নাও। বদলে গেলে এখানে ঠিক করো, তোমার এন্ট্রিও আপডেট হবে।",
+  "Enter a valid email address.": "একটি সঠিক ইমেল ঠিকানা লেখো।",
 }

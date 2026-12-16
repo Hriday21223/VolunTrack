@@ -21,6 +21,7 @@ import { notifySupervisor, createVerificationLink, smsAvailable } from '@/lib/su
 import { hasAccount } from '@/lib/shifts.js'
 import ScanPaperLog from '@/components/ScanPaperLog.jsx'
 import VerificationBadge from '@/components/VerificationBadge.jsx'
+import ResendSupervisorLink from '@/components/ResendSupervisorLink.jsx'
 import { findLikelyDuplicate } from '@/lib/duplicateLog.js'
 import UnsentBanner from '@/components/UnsentBanner.jsx'
 import { listLogs } from '@/api/index.js'
@@ -716,6 +717,7 @@ export default function LogHours({ editId, onCloseEdit }) {
               {form.supervisorEmail?.trim() ? (
                 <div className="sm:col-span-2">
                   <VerificationBadge status={form.verificationStatus} bySchool={form.reviewedBySchool} note={form.reviewNote} />
+                  {editId && <ResendSupervisorLink log={logs.find((x) => x.id === editId)} className="mt-2" onSent={(p) => setForm((f) => ({ ...f, supervisorEmail: p.supervisorEmail, supervisorName: p.supervisorName, verificationStatus: 'pending', verificationToken: p.verificationToken }))} />}
                   {(!form.verificationStatus || form.verificationStatus === 'none') && (
                     <p className="text-xs text-earth-400 mt-1">
                       {organizerOnFile

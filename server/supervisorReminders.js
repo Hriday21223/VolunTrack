@@ -14,6 +14,8 @@
 // @test.com addresses are claimed but never emailed.
 import { query } from './db.js'
 import { sendEmail, emailFooterHtml, hasEmail } from './email.js'
+import { notify } from './notifications.js'
+import { et, emailLang } from './emailStrings.js'
 import { escapeHtml } from './html.js'
 import { smsConfigured, sendSms, reminderText } from './sms.js'
 
@@ -52,6 +54,60 @@ export function reminderHtml({ supervisorName, studentName, hours, activity, log
     <p style="margin-top:24px"><a href="${verifyUrl}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Review these hours</a></p>
     <p style="font-size:13px;color:#666">${last ? 'This is the last reminder we’ll send about these hours.' : `We’ll remind you once a week until these hours are confirmed or rejected (at most ${left} more ${left === 1 ? 'reminder' : 'reminders'}).`}</p>
     ${emailFooterHtml()}`
+}
+
+// Expired-link notices (#1512): a student whose supervisor link expired
+// unanswered is told once (bell, push and email) and pointed at the day's
+// entries, where *Send a new link* is. Only links that expired in the last
+// two weeks, so turning this on doesn't tell everyone about old ones.
+const EXPIRED_NOTICE_WINDOW_DAYS = 14
+
+export function expiredEmailHtml({ lang, supervisorName, hours, activity, url }) {
+  const t = (text, vars) => et(lang, text, vars)
+  const who = supervisorName ? escapeHtml(supervisorName) : t('Your supervisor')
+  return `<p>${t('{who} didn’t confirm the {hours} hour(s) you logged for “{activity}” within 60 days, so that link has expired.', { who, hours: escapeHtml(String(hours)), activity: escapeHtml(activity) })}</p>
+    <p>${t('If they still need to confirm them, send a new link. They’ll get it by email, with a reminder every week.')}</p>
+    <p style="margin-top:24px"><a href="${url}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">${t('Send a new link')}</a></p>
+    ${emailFooterHtml(lang)}`
+}
+
+export async function runExpiredLinkNotices({ dryRun = false } = {}) {
+  const { rows } = await query(
+    `SELECT v.id, v.student_user_id, v.student_email, v.supervisor_name, v.activity, v.hours,
+            to_char(l.date, 'YYYY-MM-DD') AS log_date, u.language
+       FROM supervisor_verifications v
+       JOIN users u ON u.id = v.student_user_id
+       LEFT JOIN logs l ON l.id = v.log_id
+      WHERE v.status = 'pending' AND v.expired_notified_at IS NULL
+        AND v.created_at <= now() - make_interval(days => $1)
+        AND v.created_at > now() - make_interval(days => $2)
+      ORDER BY v.created_at
+      LIMIT 500`,
+    [LINK_DAYS, LINK_DAYS + EXPIRED_NOTICE_WINDOW_DAYS],
+  )
+  if (dryRun) return { due: rows.length, ids: rows.map((r) => r.id) }
+  let told = 0
+  for (const r of rows) {
+    const { rowCount } = await query('UPDATE supervisor_verifications SET expired_notified_at = now() WHERE id = $1 AND expired_notified_at IS NULL', [r.id])
+    if (!rowCount) continue
+    const path = r.log_date ? `/calendar?day=${r.log_date}` : '/calendar'
+    notify(r.student_user_id, {
+      kind: 'supervisor_link_expired',
+      title: 'Your supervisor’s link expired',
+      body: `${r.supervisor_name || 'Your supervisor'} didn’t confirm ${Number(r.hours)} hour(s) for “${r.activity}”. Send them a new link.`,
+      link: path,
+    })
+    told += 1
+    if (r.student_email && hasEmail() && !isTestAddress(r.student_email)) {
+      const lang = emailLang(r.language)
+      sendEmail({
+        to: r.student_email,
+        subject: et(lang, 'Your supervisor didn’t confirm your hours yet'),
+        html: expiredEmailHtml({ lang, supervisorName: r.supervisor_name, hours: Number(r.hours), activity: r.activity, url: `${frontendUrl()}${path}` }),
+      }).catch((error) => console.error('expired link email failed:', error.message))
+    }
+  }
+  return { due: rows.length, told }
 }
 
 export async function runSupervisorReminders({ dryRun = false } = {}) {

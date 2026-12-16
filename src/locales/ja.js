@@ -4721,4 +4721,11 @@ export default {
   "Blue": "ブルー",
   "Pink": "ピンク",
   "Purple": "パープル",
+  "Supervisor link expired": "監督者へのリンクの期限切れ",
+  "The link to your supervisor expired.": "監督者へのリンクの期限が切れました。",
+  "New link sent to {email}.": "{email} に新しいリンクを送りました。",
+  "Send a new link": "新しいリンクを送る",
+  "Couldn’t send it. Check you’re online and try again.": "送信できませんでした。オンラインか確認して、もう一度お試しください。",
+  "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "監督者のメールアドレスを確認してください。変わっていたらここで直すと、記録も更新されます。",
+  "Enter a valid email address.": "正しいメールアドレスを入力してください。",
 }
