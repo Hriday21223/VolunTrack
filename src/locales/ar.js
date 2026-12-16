@@ -4683,4 +4683,9 @@ export default {
   "Finished a personal volunteer challenge.": "أكملت تحديًا تطوعيًا شخصيًا.",
   "List our name and logo on the Founding clubs page": "اعرض اسمنا وشعارنا في صفحة الأندية المؤسِّسة",
   "Your name and logo are on the Founding clubs page.": "اسمكم وشعاركم معروضان في صفحة الأندية المؤسِّسة.",
+  "Want a challenge?": "هل تريد تحديًا؟",
+  "Get a random hour goal with a deadline. Join if you like, and leave any time.": "احصل على هدف ساعات عشوائي بموعد نهائي. انضم إن أردت، واخرج في أي وقت.",
+  "Join the challenge": "انضم إلى التحدي",
+  "Leave the challenge": "اترك التحدي",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "أعطني تحديات تطوعية: هدف ساعات عشوائي بموعد نهائي. يمكنك التوقف في أي وقت.",
 }

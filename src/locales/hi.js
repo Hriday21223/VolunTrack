@@ -4683,4 +4683,9 @@ export default {
   "Finished a personal volunteer challenge.": "एक निजी स्वयंसेवा चुनौती पूरी की।",
   "List our name and logo on the Founding clubs page": "संस्थापक क्लब पेज पर हमारा नाम और लोगो दिखाएँ",
   "Your name and logo are on the Founding clubs page.": "आपका नाम और लोगो संस्थापक क्लब पेज पर है।",
+  "Want a challenge?": "चुनौती लेना चाहेंगे?",
+  "Get a random hour goal with a deadline. Join if you like, and leave any time.": "समय सीमा के साथ घंटों का एक रैंडम लक्ष्य पाएँ। चाहें तो जुड़ें, और कभी भी छोड़ दें।",
+  "Join the challenge": "चुनौती में जुड़ें",
+  "Leave the challenge": "चुनौती छोड़ें",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "मुझे स्वयंसेवा चुनौतियाँ दें: समय सीमा के साथ घंटों का एक रैंडम लक्ष्य। आप कभी भी रोक सकते हैं।",
 }

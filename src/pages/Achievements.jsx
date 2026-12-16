@@ -4,6 +4,7 @@ import {
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { useData } from '@/hooks/useData.jsx'
 import { visibleBadges, deriveAchievementState } from '@/lib/achievements.js'
+import PersonalChallengeCard from '@/components/PersonalChallengeCard.jsx'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import { cn } from '@/utils/cn.js'
@@ -36,6 +37,7 @@ export default function Achievements() {
       title={tr('Achievements')}
       subtitle={tr('{earned} of {total} earned', { earned: earnedCount, total: badges.length })}
     >
+      {user?.role === 'student' && user?.id && <PersonalChallengeCard userId={user.id} place="achievements" className="mb-4" />}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {badges.map((b) => {
           const isEarned = earned.includes(b.id)

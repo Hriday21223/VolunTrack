@@ -4683,4 +4683,9 @@ export default {
   "Finished a personal volunteer challenge.": "Выполнил личный волонтёрский вызов.",
   "List our name and logo on the Founding clubs page": "Показывать наше название и логотип на странице клубов-основателей",
   "Your name and logo are on the Founding clubs page.": "Ваше название и логотип показаны на странице клубов-основателей.",
+  "Want a challenge?": "Хочешь вызов?",
+  "Get a random hour goal with a deadline. Join if you like, and leave any time.": "Получи случайную цель по часам со сроком. Присоединяйся, если хочешь, и выходи в любой момент.",
+  "Join the challenge": "Принять вызов",
+  "Leave the challenge": "Выйти из вызова",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "Давай мне волонтёрские вызовы: случайная цель по часам со сроком. Можно прекратить в любой момент.",
 }
