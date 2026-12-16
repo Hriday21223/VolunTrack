@@ -3269,6 +3269,7 @@ export default {
   "Bug report": "报告问题",
   "Feature request": "功能建议",
   "School or organization partnership": "学校或机构合作",
+  "Press or media": "媒体或新闻",
   "That doesn't look like a VolunTrack account ID (e.g. VT-SCH-4F2K9A).": "这看起来不像 VolunTrack 账户 ID（例如 VT-SCH-4F2K9A）。",
   "No account has that ID. Check it against your invoice, or leave it blank.": "没有账户使用该 ID。请对照你的发票核实，或留空。",
   "Coupon code": "优惠码",

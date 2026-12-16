@@ -3354,6 +3354,7 @@ export default {
   "Bug report": "Relatar um bug",
   "Feature request": "Pedido de recurso",
   "School or organization partnership": "Parceria com escola ou organização",
+  "Press or media": "Imprensa ou mídia",
   "That doesn't look like a VolunTrack account ID (e.g. VT-SCH-4F2K9A).": "Isso não parece um ID de conta do VolunTrack (ex.: VT-SCH-4F2K9A).",
   "No account has that ID. Check it against your invoice, or leave it blank.": "Nenhuma conta tem esse ID. Confira na sua fatura ou deixe em branco.",
   "Coupon code": "Código de cupom",

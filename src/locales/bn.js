@@ -3354,6 +3354,7 @@ export default {
   "Bug report": "বাগ রিপোর্ট",
   "Feature request": "ফিচারের অনুরোধ",
   "School or organization partnership": "স্কুল বা সংস্থার অংশীদারিত্ব",
+  "Press or media": "প্রেস বা মিডিয়া",
   "That doesn't look like a VolunTrack account ID (e.g. VT-SCH-4F2K9A).": "এটি VolunTrack অ্যাকাউন্ট আইডি মনে হচ্ছে না (যেমন VT-SCH-4F2K9A)।",
   "No account has that ID. Check it against your invoice, or leave it blank.": "এই আইডির কোনো অ্যাকাউন্ট নেই। আপনার ইনভয়েসের সাথে মিলিয়ে দেখুন, বা ফাঁকা রাখুন।",
   "Coupon code": "কুপন কোড",

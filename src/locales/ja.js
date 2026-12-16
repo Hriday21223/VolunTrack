@@ -3354,6 +3354,7 @@ export default {
   "Bug report": "バグの報告",
   "Feature request": "機能のリクエスト",
   "School or organization partnership": "学校・団体との提携",
+  "Press or media": "報道・メディア",
   "That doesn't look like a VolunTrack account ID (e.g. VT-SCH-4F2K9A).": "VolunTrack のアカウント ID（例：VT-SCH-4F2K9A）ではないようです。",
   "No account has that ID. Check it against your invoice, or leave it blank.": "その ID のアカウントはありません。請求書と照らし合わせるか、空欄のままにしてください。",
   "Coupon code": "クーポンコード",

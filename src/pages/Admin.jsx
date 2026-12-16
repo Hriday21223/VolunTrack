@@ -177,6 +177,7 @@ const INBOX_TOPICS = [
   ['bug', 'Bug reports'],
   ['feature', 'Feature requests'],
   ['partnership', 'Partnerships'],
+  ['press', 'Press'],
   ['general', 'General'],
 ]
 function threadTopic(thread) {
@@ -184,6 +185,7 @@ function threadTopic(thread) {
   if (s === 'Bug report') return 'bug'
   if (s === 'Feature request') return 'feature'
   if (s === 'School or organization partnership') return 'partnership'
+  if (s === 'Press or media') return 'press'
   return 'general'
 }
 

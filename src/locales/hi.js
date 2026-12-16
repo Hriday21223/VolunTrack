@@ -3354,6 +3354,7 @@ export default {
   "Bug report": "बग रिपोर्ट",
   "Feature request": "नई सुविधा का सुझाव",
   "School or organization partnership": "स्कूल या संगठन साझेदारी",
+  "Press or media": "प्रेस या मीडिया",
   "That doesn't look like a VolunTrack account ID (e.g. VT-SCH-4F2K9A).": "यह VolunTrack खाता ID जैसा नहीं लगता (जैसे VT-SCH-4F2K9A)।",
   "No account has that ID. Check it against your invoice, or leave it blank.": "इस ID का कोई खाता नहीं है। इसे अपने इनवॉइस से मिलाएँ, या खाली छोड़ दें।",
   "Coupon code": "कूपन कोड",

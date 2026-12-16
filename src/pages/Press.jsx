@@ -93,7 +93,7 @@ export default function Press() {
           <h1 className="mt-3 text-3xl md:text-5xl font-bold leading-tight">VolunTrack launches January 30, 2027</h1>
           <p className="mt-4 text-lg text-earth-500 dark:text-earth-400">{ONE_LINER}</p>
           <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
-            <Link to="/contact" className="btn-primary"><Mail className="w-4 h-4" aria-hidden="true" /> Press questions</Link>
+            <Link to="/contact?topic=press" className="btn-primary"><Mail className="w-4 h-4" aria-hidden="true" /> Press questions</Link>
             <Link to="/demo" className="btn-secondary">Try the demo</Link>
           </div>
         </section>
@@ -176,7 +176,7 @@ export default function Press() {
         <Card className="mt-14 text-center">
           <h2 className="text-xl font-bold">Writing about VolunTrack?</h2>
           <p className="mt-2 text-sm text-earth-500 dark:text-earth-400">
-            <Link to="/contact" className="text-brand-600 dark:text-brand-400 hover:underline">Send us a message</Link> for an interview, more pictures or a walk-through.
+            <Link to="/contact?topic=press" className="text-brand-600 dark:text-brand-400 hover:underline">Send us a message</Link> for an interview, more pictures or a walk-through.
           </p>
           <p className="mt-4 text-sm">
             <Link to="/for-schools" className="text-brand-600 dark:text-brand-400 hover:underline">For schools</Link>

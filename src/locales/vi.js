@@ -3269,6 +3269,7 @@ export default {
   "Bug report": "Báo lỗi",
   "Feature request": "Đề xuất tính năng",
   "School or organization partnership": "Hợp tác với trường hoặc tổ chức",
+  "Press or media": "Báo chí hoặc truyền thông",
   "That doesn't look like a VolunTrack account ID (e.g. VT-SCH-4F2K9A).": "Đó có vẻ không phải mã tài khoản VolunTrack (ví dụ: VT-SCH-4F2K9A).",
   "No account has that ID. Check it against your invoice, or leave it blank.": "Không có tài khoản nào có mã đó. Hãy đối chiếu với hóa đơn hoặc để trống.",
   "Coupon code": "Mã giảm giá",
