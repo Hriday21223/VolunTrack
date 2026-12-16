@@ -4186,6 +4186,7 @@ export default {
   "School or club adviser": "स्कूल या क्लब सलाहकार",
   "Organization or district": "संगठन या ज़िला",
   "Someone else": "कोई और",
+  "Visitor": "आगंतुक",
   "Filled in from your account.": "आपके खाते से भरा गया।",
   "No one from our team is online right now. Send us a message and we'll reply by email.": "अभी हमारी टीम से कोई ऑनलाइन नहीं है। हमें संदेश भेजें, हम ईमेल से जवाब देंगे।",
   "How did we do?": "हमने कैसा किया?",

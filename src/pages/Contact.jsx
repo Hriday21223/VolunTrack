@@ -220,7 +220,7 @@ export default function Contact() {
                   <option value="volunteer">{tr('Volunteer Task Maker')}</option>
                   <option value="school">{tr('School or club adviser')}</option>
                   <option value="organization">{tr('Organization or district')}</option>
-                  <option value="other">{tr('Someone else')}</option>
+                  <option value="other">{tr('Visitor')}</option>
                 </select>
                 {accountRole && <p className="text-xs text-earth-500 mt-1">{tr('Filled in from your account.')}</p>}
               </div>

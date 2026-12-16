@@ -67,7 +67,7 @@ import { approvalMessage, ownerOkNeeded } from '@/lib/ownerApproval.js'
 
 // Opens Google Translate in a new tab (free, no key). Only on the admin's click.
 // "I am a…" from the Contact form (#1137).
-const SENDER_ROLE_LABELS = { student: 'Student', parent: 'Parent or guardian', volunteer: 'Volunteer Task Maker', school: 'School or club adviser', organization: 'Organization or district', other: 'Someone else' }
+const SENDER_ROLE_LABELS = { student: 'Student', parent: 'Parent or guardian', volunteer: 'Volunteer Task Maker', school: 'School or club adviser', organization: 'Organization or district', other: 'Visitor' }
 const googleTranslateUrl = (text, to) => `https://translate.google.com/?sl=auto&tl=${to}&op=translate&text=${encodeURIComponent(String(text || '').slice(0, 4500))}`
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'

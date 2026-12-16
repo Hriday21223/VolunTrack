@@ -4186,6 +4186,7 @@ export default {
   "School or club adviser": "مدرسة أو مشرف نادٍ",
   "Organization or district": "منظمة أو منطقة تعليمية",
   "Someone else": "شخص آخر",
+  "Visitor": "زائر",
   "Filled in from your account.": "تم ملؤه من حسابك.",
   "No one from our team is online right now. Send us a message and we'll reply by email.": "لا يوجد أحد من فريقنا متصلًا الآن. أرسل لنا رسالة وسنرد عليك بالبريد الإلكتروني.",
   "How did we do?": "كيف كان أداؤنا؟",

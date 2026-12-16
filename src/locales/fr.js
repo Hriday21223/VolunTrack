@@ -4186,6 +4186,7 @@ export default {
   "School or club adviser": "École ou responsable de club",
   "Organization or district": "Organisation ou district",
   "Someone else": "Quelqu’un d’autre",
+  "Visitor": "Visiteur",
   "Filled in from your account.": "Rempli à partir de votre compte.",
   "No one from our team is online right now. Send us a message and we'll reply by email.": "Personne de notre équipe n'est en ligne pour le moment. Envoyez-nous un message et nous répondrons par e-mail.",
   "How did we do?": "Comment nous en sommes-nous sortis ?",

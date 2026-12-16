@@ -4187,6 +4187,7 @@ export default {
   "School or club adviser": "学校或社团指导老师",
   "Organization or district": "机构或学区",
   "Someone else": "其他人",
+  "Visitor": "访客",
   "Filled in from your account.": "已根据你的账户填写。",
   "No one from our team is online right now. Send us a message and we'll reply by email.": "我们的团队现在没有人在线。请给我们留言，我们会通过电子邮件回复。",
   "How did we do?": "我们做得怎么样？",

@@ -4187,6 +4187,7 @@ export default {
   "School or club adviser": "Trường học hoặc cố vấn câu lạc bộ",
   "Organization or district": "Tổ chức hoặc học khu",
   "Someone else": "Người khác",
+  "Visitor": "Khách truy cập",
   "Filled in from your account.": "Đã điền từ tài khoản của bạn.",
   "No one from our team is online right now. Send us a message and we'll reply by email.": "Hiện không có ai trong nhóm trực tuyến. Hãy gửi tin nhắn và chúng tôi sẽ trả lời qua email.",
   "How did we do?": "Chúng tôi hỗ trợ thế nào?",

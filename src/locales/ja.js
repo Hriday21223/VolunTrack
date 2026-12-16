@@ -4186,6 +4186,7 @@ export default {
   "School or club adviser": "学校またはクラブの顧問",
   "Organization or district": "団体または学区",
   "Someone else": "その他",
+  "Visitor": "訪問者",
   "Filled in from your account.": "アカウントから入力しました。",
   "No one from our team is online right now. Send us a message and we'll reply by email.": "現在、チームのメンバーはオンラインではありません。メッセージを送っていただければ、メールでお返事します。",
   "How did we do?": "対応はいかがでしたか？",
