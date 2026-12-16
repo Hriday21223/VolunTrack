@@ -145,6 +145,16 @@ export const BADGES = [
     color: 'brand',
     isEarned: () => false,
   },
+  {
+    // Earned from the dashboard's personal challenge (#1490):
+    // PersonalChallengeCard calls earnBadge() when one is finished.
+    id: 'challenge-complete',
+    title: tr('Challenge Complete'),
+    description: tr('Finished a personal volunteer challenge.'),
+    icon: 'Trophy',
+    color: 'amber',
+    isEarned: () => false,
+  },
 ]
 
 /** The badges this account can earn: no invite badges for under-13s. */
