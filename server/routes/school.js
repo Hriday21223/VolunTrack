@@ -2484,6 +2484,7 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
        VALUES ($1, 'school_staff', $2, $3, $4, $5)`,
       [userId, name, email, hash, schoolId],
     )
+    emailAccountId(userId) // #1502, not awaited
     // A new co-admin can read every student at this school from here on.
     recordAudit(req, {
       action: AUDIT.STAFF_ADDED,

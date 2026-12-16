@@ -21,6 +21,7 @@ import { sendEmail, emailFooterHtml } from './email.js'
 import { escapeHtml } from './html.js'
 import { recordAudit, AUDIT } from './audit.js'
 import { notify } from './notifications.js'
+import { emailAccountId } from './accountIdEmail.js'
 
 export const HANDOVER_DAYS = 7
 const MFA_GRACE_DAYS = Number(process.env.MFA_GRACE_DAYS || 21)
@@ -244,6 +245,7 @@ export async function acceptHandover(req, token, { password } = {}) {
   }
 
   const { invite, isSchool, targetId, stepping, newUserId, hadAccount } = result
+  if (!hadAccount) emailAccountId(newUserId) // #1502: a brand-new account; not awaited
   const place = (await targetName(invite.kind, targetId)) || ''
   if (!isTestAddress(invite.email)) {
     sendEmail({

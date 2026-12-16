@@ -4,6 +4,7 @@ import validator from 'validator'
 import * as oidc from 'openid-client'
 import { query, hasDatabase } from '../db.js'
 import { uid, generateToken } from '../ids.js'
+import { emailAccountId } from '../accountIdEmail.js'
 import { signToken, requireAuth, refusePaused } from '../auth.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { isPublicHost, publicFetchAsFetch } from '../publicHost.js'
@@ -406,6 +407,7 @@ async function handleLoginCallback(res, connection, claims, email, subject, stat
     }
     const created = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.id = $1`, [id])
     user = created.rows[0]
+    emailAccountId(id) // #1502, not awaited
   }
 
   // Hand the SPA a single-use code rather than the JWT itself — a JWT in the
