@@ -4681,4 +4681,6 @@ export default {
   "New challenge": "नई चुनौती",
   "Challenge Complete": "चुनौती पूरी",
   "Finished a personal volunteer challenge.": "एक निजी स्वयंसेवा चुनौती पूरी की।",
+  "List our name and logo on the Founding clubs page": "संस्थापक क्लब पेज पर हमारा नाम और लोगो दिखाएँ",
+  "Your name and logo are on the Founding clubs page.": "आपका नाम और लोगो संस्थापक क्लब पेज पर है।",
 }

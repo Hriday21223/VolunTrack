@@ -42,12 +42,12 @@ export default function FoundingClubCard({ number, listed, canChange }) {
             <label className="mt-3 flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-0.5" checked={on} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
               <span>
-                {tr('List our name on the Founding clubs page')}{' '}
+                {tr('List our name and logo on the Founding clubs page')}{' '}
                 <Link to="/founding-clubs" className="text-brand-400 hover:underline">{tr('See the page')}</Link>
               </span>
             </label>
           ) : (
-            on && <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('Your name is on the Founding clubs page.')}</p>
+            on && <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('Your name and logo are on the Founding clubs page.')}</p>
           )}
           {error && <p className="mt-2 text-sm text-red-500" role="alert">{error}</p>}
         </div>

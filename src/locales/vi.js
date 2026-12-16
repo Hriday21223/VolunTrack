@@ -4682,4 +4682,6 @@ export default {
   "New challenge": "Thử thách mới",
   "Challenge Complete": "Hoàn thành thử thách",
   "Finished a personal volunteer challenge.": "Đã hoàn thành một thử thách tình nguyện cá nhân.",
+  "List our name and logo on the Founding clubs page": "Hiển thị tên và logo của chúng tôi trên trang Câu lạc bộ sáng lập",
+  "Your name and logo are on the Founding clubs page.": "Tên và logo của bạn đang hiển thị trên trang Câu lạc bộ sáng lập.",
 }

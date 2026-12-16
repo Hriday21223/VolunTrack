@@ -7,6 +7,8 @@ import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
+// Up to two letters for a club with no logo: "Key Club of Plano" → "KC".
+const initials = (name) => String(name || '').split(/\s+/).filter((w) => /^[A-Za-z0-9]/.test(w) && !/^(of|the|and|at)$/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '★'
 
 // /founding-clubs (#1461): thanks the first 50 clubs and schools, listing
 // only those whose adviser turned the listing on. English only, like
@@ -49,12 +51,20 @@ export default function FoundingClubs() {
             <p className="text-sm text-earth-500 dark:text-earth-400">No clubs are listed yet.</p>
           )}
           {data && data.clubs.length > 0 && (
-            <ol className="grid gap-2 sm:grid-cols-2">
+            <ol className="grid gap-3 sm:grid-cols-2">
               {data.clubs.map((c) => (
-                <li key={c.number} className="flex items-center gap-3 rounded-lg border border-earth-200 dark:border-white/10 px-3 py-2">
-                  <Star className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
-                  <span className="text-xs tabular-nums text-earth-500 dark:text-earth-400">#{c.number}</span>
-                  <span className="font-medium">{c.name}</span>
+                <li key={c.number} className="flex items-center gap-4 rounded-xl border border-earth-200 dark:border-white/10 p-3" style={c.color ? { borderLeft: `4px solid ${c.color}` } : undefined}>
+                  {c.logo ? (
+                    <img src={c.logo} alt="" className="w-14 h-14 rounded-lg object-contain bg-white p-1 shrink-0" loading="lazy" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="w-14 h-14 rounded-lg shrink-0 flex items-center justify-center text-lg font-bold text-white" style={{ background: c.color || '#3f8344' }} aria-hidden="true">{initials(c.name)}</span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-snug">{c.name}</p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                      <Star className="w-3.5 h-3.5" aria-hidden="true" /> Founding club #{c.number}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ol>

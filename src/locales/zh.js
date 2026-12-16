@@ -4682,4 +4682,6 @@ export default {
   "New challenge": "新挑战",
   "Challenge Complete": "挑战完成",
   "Finished a personal volunteer challenge.": "完成了一项个人志愿挑战。",
+  "List our name and logo on the Founding clubs page": "在创始俱乐部页面列出我们的名称和标志",
+  "Your name and logo are on the Founding clubs page.": "你们的名称和标志已显示在创始俱乐部页面上。",
 }
