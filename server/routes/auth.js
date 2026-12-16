@@ -22,6 +22,7 @@ import { turnstileUnlessMonitor } from '../monitor.js'
 import { recordAuditNow, AUDIT } from '../audit.js'
 import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAccountDeletedEmail,
          sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog, sendSecurityChangeEmail } from '../email.js'
+import { emailAccountId } from '../accountIdEmail.js'
 import { hasPasskeys } from '../passkeys.js'
 import { checkSignupAge, turns13On } from '../ageRules.js'
 import { loginEmailFrom, isChildEmail, usernameOf } from '../childAccounts.js'
@@ -362,6 +363,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
       return res.status(201).json({ pendingParentalConsent: true })
     }
     await sendWelcomeEmail({ to: user.email, name: user.name, role: user.role, language: requestLang(req) })
+    emailAccountId(user.id, requestLang(req)) // #1502, not awaited
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
     return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {

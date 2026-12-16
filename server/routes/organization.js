@@ -10,6 +10,7 @@ import { hashPassword, signToken, requireAuth } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE, isValidDateString } from '../validate.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail } from '../email.js'
+import { emailAccountId } from '../accountIdEmail.js'
 import { getPaymentInstructions } from './settings.js'
 import { escapeHtml } from '../html.js'
 import { createHandoverInvite, confirmPassword, sendHandoverError } from '../handover.js'
@@ -118,6 +119,7 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
 
     const user = { id: rows[0].id, role: rows[0].role, name: rows[0].name, email: rows[0].email, organizationId: rows[0].organization_id }
     await sendWelcomeEmail({ to: user.email, name: user.name, role: 'org', language: requestLang(req) })
+    emailAccountId(user.id, requestLang(req)) // #1502, not awaited
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
     return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
