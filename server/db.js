@@ -1309,6 +1309,9 @@ export async function initSchema() {
       )
     `)
     await query(`CREATE INDEX IF NOT EXISTS school_challenge_members_user ON school_challenge_members (user_id)`)
+    // The student's personal challenge choice (#1522): { joined, n, start, at }
+    // or { off, n, at }, so it is the same on every device.
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS personal_challenge JSONB')
     // Each finished personal challenge's own badge (#1520), saved so the
     // public portfolio can show it and it follows the student to other devices.
     await query(`

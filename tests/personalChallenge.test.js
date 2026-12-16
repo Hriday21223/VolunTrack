@@ -45,3 +45,14 @@ test('every finished challenge gets its own badge id that can be read back', asy
   assert.equal(parseChallengeBadgeId('challenge-complete'), null)
   assert.equal(parseChallengeBadgeId('hours-500'), null)
 })
+
+test('a challenge choice from a request is cleaned or refused', async () => {
+  const { readChallengeChoice } = await import('../src/lib/personalChallenge.js')
+  const j = readChallengeChoice({ joined: true, n: 2, start: '2026-12-10', at: '2026-12-15T10:00:00Z', extra: 'x' })
+  assert.deepEqual(j, { joined: true, n: 2, start: '2026-12-10', at: '2026-12-15T10:00:00.000Z' })
+  assert.equal(readChallengeChoice({ off: true, n: 3 }).off, true)
+  assert.equal(readChallengeChoice({ joined: true, n: 2, start: 'soon' }), null)
+  assert.equal(readChallengeChoice({ joined: true, n: -1, start: '2026-12-10' }), null)
+  assert.equal(readChallengeChoice({ n: 1 }), null)
+  assert.equal(readChallengeChoice(null), null)
+})

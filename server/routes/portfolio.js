@@ -8,7 +8,7 @@ import { generatePortfolioSlug } from '../ids.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { portfolioReferences } from './references.js'
 import { LADDERS, ladderTiers } from '../../src/lib/badgeLadders.js'
-import { parseChallengeBadgeId } from '../../src/lib/personalChallenge.js'
+import { parseChallengeBadgeId, readChallengeChoice } from '../../src/lib/personalChallenge.js'
 
 // Volunteer portfolio: an opt-in public page (/p/<slug>) a student can put on a
 // college application. Off by default. The slug is the only key to it — no
@@ -154,7 +154,12 @@ export const MAX_CHALLENGE_BADGES = 500
  */
 export async function provenChallengeBadges(userId, ids, today) {
   const out = []
-  for (const id of [...new Set(ids)].slice(0, 20)) {
+  const list = [...new Set(ids)].slice(0, 20)
+  for (const id of list) {
+    // Earned outside of logs (#1522): the first-week checklist can't be
+    // checked here; Challenge Complete needs a real finished challenge.
+    if (id === 'first-week') { out.push(id); continue }
+    if (id === 'challenge-complete') continue
     const c = parseChallengeBadgeId(id)
     if (!c || c.start > today) continue
     const { rows } = await query(
@@ -163,6 +168,11 @@ export async function provenChallengeBadges(userId, ids, today) {
       [userId, c.start, c.end],
     )
     if (Number(rows[0]?.h) + 1e-9 >= c.hours) out.push(id)
+  }
+  if (list.includes('challenge-complete')) {
+    const hasOne = out.some((id) => id.startsWith('challenge-'))
+      || (await query(`SELECT 1 FROM challenge_badges WHERE user_id = $1 AND badge_id LIKE 'challenge-%' AND badge_id <> 'challenge-complete' LIMIT 1`, [userId])).rows.length > 0
+    if (hasOne) out.push('challenge-complete')
   }
   return out
 }
@@ -321,6 +331,37 @@ router.post('/challenge-badges', signedInLimiter, requireDb, requireAuth('studen
   } catch (error) {
     console.error('save challenge badges failed:', error)
     return res.status(500).json({ error: 'Could not save your badges.' })
+  }
+})
+
+// The personal challenge itself (#1522), so it's the same on every device.
+// The newest choice (by `at`) wins.
+router.get('/challenge-state', signedInLimiter, requireDb, requireAuth('student'), async (req, res) => {
+  try {
+    const { rows } = await query('SELECT personal_challenge FROM users WHERE id = $1', [req.auth.sub])
+    return res.json({ choice: rows[0]?.personal_challenge || null })
+  } catch (error) {
+    console.error('challenge state failed:', error)
+    return res.status(500).json({ error: 'Could not load your challenge.' })
+  }
+})
+
+router.put('/challenge-state', signedInLimiter, requireDb, requireAuth('student'), async (req, res) => {
+  const choice = readChallengeChoice(req.body?.choice)
+  if (!choice) return res.status(400).json({ error: 'That challenge choice isn’t valid.' })
+  try {
+    // Only replaces an older choice, so a device that was offline can't undo a newer one.
+    const { rows } = await query(
+      `UPDATE users SET personal_challenge = CASE
+          WHEN personal_challenge IS NULL OR (personal_challenge->>'at') IS NULL OR (personal_challenge->>'at')::timestamptz <= $2::timestamptz THEN $1::jsonb
+          ELSE personal_challenge END
+        WHERE id = $3 RETURNING personal_challenge`,
+      [JSON.stringify(choice), choice.at, req.auth.sub],
+    )
+    return res.json({ choice: rows[0]?.personal_challenge || null })
+  } catch (error) {
+    console.error('save challenge state failed:', error)
+    return res.status(500).json({ error: 'Could not save your challenge.' })
   }
 })
 

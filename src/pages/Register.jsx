@@ -24,7 +24,7 @@ import LanguagePicker from '@/components/LanguagePicker.jsx'
 import LegalSummary from '@/components/LegalSummary.jsx'
 import { legalAudienceFor } from '@/lib/legal.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
-import { saveChallengeChoice } from '@/lib/personalChallenge.js'
+import { saveChallengeEverywhere } from '@/lib/challengeSync.js'
 import { todayLocal } from '@/utils/date.js'
 const AGE_GATE_KEY = 'voluntrack:age_gate'
 const AGE_GATE_TTL_MS = 24 * 60 * 60 * 1000
@@ -325,7 +325,7 @@ export default function Register({ who } = {}) {
       const user = await register({ ...signup, emailCode: code })
       if (user) clearInvite()
       if (user?.id && signup.role === 'student') {
-        saveChallengeChoice(user.id, joinChallenge ? { joined: true, n: 1, start: todayLocal() } : { off: true, n: 0 })
+        saveChallengeEverywhere(user.id, joinChallenge ? { joined: true, n: 1, start: todayLocal() } : { off: true, n: 0 })
       }
       if (user?.pendingParentalConsent) {
         clearWelcomePending()
