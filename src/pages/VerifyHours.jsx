@@ -248,6 +248,23 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApprova
   // These hours were resolved before this link was used: the task organizer
   // reviewed them, or the student asked again with a newer link. Without this branch the page would fall through to the
   // review form and invite a decision that the server will refuse.
+  // A waiting link stops working 60 days after the request (#1508).
+  if (data.status === 'expired') {
+    return (
+      <div className="text-center">
+        <ShieldCheck className="w-12 h-12 text-earth-400 mx-auto mb-3" />
+        <h1 className="text-xl font-bold">This link has expired</h1>
+        <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">
+          Links to confirm hours work for 60 days. This one, for the {data.hours} hour(s) {data.studentName} logged
+          for &quot;{data.activity}&quot;, is too old to use.
+        </p>
+        <p className="text-sm text-earth-500 dark:text-earth-400 mt-3">
+          If these hours still need confirming, ask {data.studentName} to send you a new link from VolunTrack.
+        </p>
+        <CloseTabNote />
+      </div>
+    )
+  }
   if (data.status === 'superseded') {
     return (
       <div className="text-center">
