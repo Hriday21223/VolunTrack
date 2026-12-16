@@ -8,6 +8,7 @@ import { requireAuth, hashPassword, endSessions } from '../auth.js'
 import { isWeakPassword } from '../validate.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { sendEmail } from '../email.js'
+import { emailAccountId } from '../accountIdEmail.js'
 import { escapeHtml } from '../html.js'
 import { activityLabel } from '../adminActivity.js'
 import { AREAS, AREA_IDS, TAB_AREA, EVERY_ADMIN_TABS, MAIN_ADMIN_TABS, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin } from '../adminPermissions.js'
@@ -364,6 +365,7 @@ router.post('/invite/:token', inviteLimiter, requireDb, async (req, res) => {
       [id, invite.name, invite.email, await hashPassword(password), cleanPermissions(invite.permissions) || []],
     )
     recordAudit({ auth: { sub: id, role: 'admin' }, headers: req.headers, ip: req.ip }, { action: AUDIT.ADMIN_ADDED, subjectUserId: id })
+    emailAccountId(id) // #1502, not awaited
     const areas = (cleanPermissions(invite.permissions) || []).map((a) => AREAS[a]).join(', ') || 'nothing yet'
     emailMainAdmin(`${invite.name} joined the VolunTrack admin team`,
       `<p><strong>${escapeHtml(invite.name)}</strong> (${escapeHtml(invite.email)}) accepted your invite and is now an admin. They can use: ${escapeHtml(areas)}.</p><p>They’ll set up two-step sign-in the first time they sign in. Change their access or remove them in Customers → Users → Admin team.</p>`)
