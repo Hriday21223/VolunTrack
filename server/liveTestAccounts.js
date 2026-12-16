@@ -16,6 +16,46 @@ export const LIVE_TEST_ACCOUNTS = [
   { id: 'usr_live_org', role: 'org', name: 'Live Test Organization', email: 'live-organization@test.com', organizationId: LIVE_TEST_ORG_ID },
 ]
 
+// Sample entries for the test student (#1504), so its dashboard, the parent's
+// view, the club's Hours to check and the organization's totals aren't empty:
+// [days ago, activity, category, hours, place, approved?]
+const SAMPLE_LOGS = [
+  [3, 'Food bank sorting', 'Community Service', 2, 'North Texas Food Bank', false],
+  [6, 'Library reading buddies', 'Education & Tutoring', 1.5, 'Central Library', false],
+  [10, 'Park cleanup', 'Environmental', 3, 'White Rock Lake Park', true],
+  [17, 'Animal shelter dog walking', 'Animal Welfare', 2, 'City Animal Shelter', true],
+  [24, 'Math tutoring', 'Education & Tutoring', 1.5, 'Live Test School', true],
+  [31, 'Holiday toy drive', 'Community Service', 4, 'Community Center', true],
+  [45, 'Hospital gift shop', 'Health & Wellness', 2.5, 'Medical City Hospital', true],
+  [59, 'Tree planting', 'Environmental', 3.5, 'Trinity River Park', true],
+  [73, 'Senior center game night', 'Community Service', 2, 'Sunrise Senior Center', true],
+  [88, 'Youth soccer coaching', 'Sports & Coaching', 3, 'Rec Center Fields', true],
+]
+
+// Adds the sample entries and a goal, only while the student has no entries,
+// so whatever someone changes while testing is never undone (deleting every
+// entry brings the samples back on the next sign-in).
+async function fillSampleHours() {
+  const student = LIVE_TEST_ACCOUNTS.find((a) => a.role === 'student')
+  const adviser = LIVE_TEST_ACCOUNTS.find((a) => a.role === 'school')
+  const { rows } = await query('SELECT 1 FROM logs WHERE user_id = $1 LIMIT 1', [student.id])
+  if (rows.length) return
+  for (const [i, [daysAgo, activity, category, hours, place, approved]] of SAMPLE_LOGS.entries()) {
+    await query(
+      `INSERT INTO logs (id, user_id, date, activity, category, hours, location, org_name, supervisor_name, verification_status, verified_by)
+       VALUES ($1, $2, CURRENT_DATE - $3::int, $4, $5, $6, $7, $7, 'Sample Supervisor', $8, $9)
+       ON CONFLICT (id) DO NOTHING`,
+      [`log_live_sample_${i + 1}`, student.id, daysAgo, activity, category, hours, place, approved ? 'approved' : 'pending', approved ? adviser.id : null],
+    )
+  }
+  await query(
+    `INSERT INTO goals (id, user_id, label, target, deadline, is_primary, category)
+     VALUES ('goal_live_sample', $1, 'School year goal', 40, make_date(EXTRACT(YEAR FROM CURRENT_DATE + interval '5 months')::int, 5, 31), true, NULL)
+     ON CONFLICT (id) DO NOTHING`,
+    [student.id],
+  )
+}
+
 export function liveTestAccountForRole(role) {
   return LIVE_TEST_ACCOUNTS.find((a) => a.role === role) || null
 }
@@ -70,4 +110,6 @@ export async function ensureLiveTestAccounts({ password = null } = {}) {
      SELECT p.id, c.id FROM users p, users c WHERE p.email = 'live-parent@test.com' AND c.email = 'live-student@test.com'
      ON CONFLICT DO NOTHING`,
   )
+
+  await fillSampleHours()
 }
