@@ -1,0 +1,84 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Trophy } from 'lucide-react'
+import Card from '@/components/Card.jsx'
+import { useData } from '@/hooks/useData.jsx'
+import { tr } from '@/lib/i18n.js'
+import { todayLocal } from '@/utils/date.js'
+import { makeChallenge, challengeStatus } from '@/lib/personalChallenge.js'
+
+const KEY = 'voluntrack:challenge' // { [userId]: { n, start } }
+export const CHALLENGE_BADGE = 'challenge-complete'
+
+const readAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch { return {} } }
+const save = (userId, value) => {
+  try { localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [userId]: value })) } catch { /* storage blocked */ }
+}
+const fmtDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+
+// Personal challenge on the dashboard (#1490): log N hours by a random
+// deadline. Finishing one earns the Challenge Complete badge and offers the
+// next; when time runs out a new one can start. Kept on this device.
+export default function PersonalChallengeCard({ userId, className = '' }) {
+  const { logs, earned, earnBadge } = useData()
+  const today = todayLocal()
+  const [state, setState] = useState(() => readAll()[userId] || null)
+
+  // The first visit starts challenge 1 today.
+  useEffect(() => {
+    if (state || !userId) return
+    const first = { n: 1, start: today }
+    save(userId, first); setState(first)
+  }, [state, userId, today])
+
+  const challenge = useMemo(() => (state ? makeChallenge(userId, state.n, state.start) : null), [userId, state])
+  const status = useMemo(() => (challenge ? challengeStatus(challenge, logs, today) : null), [challenge, logs, today])
+
+  const hasBadge = (earned || []).includes(CHALLENGE_BADGE)
+  useEffect(() => {
+    if (status?.complete && !hasBadge) earnBadge(CHALLENGE_BADGE)
+  }, [status?.complete, hasBadge, earnBadge])
+
+  if (!challenge || !status) return null
+  const next = () => {
+    const value = { n: state.n + 1, start: today }
+    save(userId, value); setState(value)
+  }
+  const pct = Math.round(status.percent * 100)
+
+  return (
+    <Card className={`border-amber-400/30 ${className}`}>
+      <div className="flex items-start gap-3">
+        <div className="shrink-0 w-10 h-10 rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center">
+          <Trophy className="w-5 h-5" aria-hidden="true" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-display font-semibold">{tr('Your challenge')}</h3>
+          <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">
+            {tr('Log {hours} hours by {date}.', { hours: challenge.hours, date: fmtDate(challenge.end) })}
+          </p>
+          <div className="mt-3 h-2.5 rounded-full bg-earth-500/20 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={tr('Your challenge')}>
+            <div className={`h-full rounded-full ${status.complete ? 'bg-brand-500' : 'bg-amber-400'}`} style={{ width: `${pct}%` }} />
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-earth-500 dark:text-earth-400">
+            <span>{tr('{done} of {hours} hours', { done: status.hoursDone, hours: challenge.hours })}</span>
+            {!status.complete && !status.expired && (
+              <span>{status.daysLeft <= 1 ? tr('Last day!') : tr('{n} days left', { n: status.daysLeft })}</span>
+            )}
+          </div>
+          {status.complete && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="text-sm font-medium text-brand-500">{tr('Challenge complete!')} {tr('You earned the Challenge Complete badge.')}</p>
+              <button type="button" onClick={next} className="btn-primary text-sm">{tr('New challenge')}</button>
+            </div>
+          )}
+          {status.expired && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="text-sm text-earth-500 dark:text-earth-400">{tr('Time ran out. Ready for a new one?')}</p>
+              <button type="button" onClick={next} className="btn-secondary text-sm">{tr('New challenge')}</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}
