@@ -488,6 +488,41 @@ export async function sendWelcomeEmail({ to, name, role = 'student', schoolPin =
   return sendEmail({ to, subject, html: `${html}\n${emailFooterHtml(emailLang(language))}` })
 }
 
+// The account ID email (#1502): sent once, right after the welcome email, to
+// every new account. Says what the ID is for (finding the account when they
+// contact us, without personal details), where it lives (Settings) and that it
+// isn't a password; schools and organizations also get the customer ID that
+// goes on payments. Never awaited by a route; @test.com is logged.
+export function accountIdEmailContent({ name, accountCode, customerCode = null, customerKind = null, language = null }) {
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
+  const big = (code) => `<p style="font-size:22px;font-weight:600;letter-spacing:0.05em;font-family:monospace;">${escapeHtml(code)}</p>`
+  const hi = `<p>${name ? t('Hi {name},', { name: escapeHtml(name) }) : t('Hi there,')}</p>`
+  const customer = customerCode
+    ? `<p>${customerKind === 'org' ? t('Your organization’s customer ID is:') : t('Your school’s customer ID is:')}</p>${big(customerCode)}<p>${t('Put the customer ID on bank transfers and other payments, so we can match each payment to your account.')}</p>`
+    : ''
+  return {
+    subject: t('Your VolunTrack account ID: {code}', { code: accountCode }),
+    html: `${hi}
+<p>${t('Your account ID is:')}</p>
+${big(accountCode)}
+<p>${t('What it’s for: when you contact us (the Contact page or live help), give us this ID and we can find your account straight away, without asking for personal details.')}</p>
+<p>${t('You can always find it in Settings → Your account ID.')}</p>
+<p>${t('It isn’t a password and can’t be used to sign in, so it’s safe to share with our team. We will never ask for your password.')}</p>
+${customer}`,
+  }
+}
+
+export async function sendAccountIdEmail({ to, name, accountCode, customerCode = null, customerKind = null, language = null }) {
+  if (!to || !accountCode) return
+  if (/@test\.com$/i.test(to)) {
+    console.log(`[account id email] ${accountCode} — not emailed (@test.com)`)
+    return
+  }
+  const { subject, html } = accountIdEmailContent({ name, accountCode, customerCode, customerKind, language })
+  return sendEmail({ to, subject, html: `${html}\n${emailFooterHtml(emailLang(language))}` })
+}
+
 // The 6-digit code that proves a sign-up owns its email (#310). Awaited, not
 // fire-and-log: without it the account can't be created, so the form needs
 // to know whether it went.

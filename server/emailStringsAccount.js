@@ -674,6 +674,111 @@ const T12 = {
   "ご質問はこのメールに返信してください。"
  ]
 }
+
+// Account ID email (#1502).
+const K13 = ["Your VolunTrack account ID: {code}", "Your account ID is:", "What it’s for: when you contact us (the Contact page or live help), give us this ID and we can find your account straight away, without asking for personal details.", "You can always find it in Settings → Your account ID.", "It isn’t a password and can’t be used to sign in, so it’s safe to share with our team. We will never ask for your password.", "Your school’s customer ID is:", "Your organization’s customer ID is:", "Put the customer ID on bank transfers and other payments, so we can match each payment to your account."]
+const T13 = {
+ "es": [
+  "Tu ID de cuenta de VolunTrack: {code}",
+  "Tu ID de cuenta es:",
+  "Para qué sirve: cuando nos contactes (la página de Contacto o la ayuda en vivo), danos este ID y podremos encontrar tu cuenta enseguida, sin pedirte datos personales.",
+  "Siempre lo encontrarás en Configuración → Tu ID de cuenta.",
+  "No es una contraseña y no sirve para iniciar sesión, así que puedes compartirlo con nuestro equipo sin riesgo. Nunca te pediremos tu contraseña.",
+  "El ID de cliente de tu escuela es:",
+  "El ID de cliente de tu organización es:",
+  "Pon el ID de cliente en las transferencias bancarias y otros pagos, para que podamos asociar cada pago a tu cuenta."
+ ],
+ "vi": [
+  "Mã tài khoản VolunTrack của bạn: {code}",
+  "Mã tài khoản của bạn là:",
+  "Dùng để làm gì: khi bạn liên hệ với chúng tôi (trang Liên hệ hoặc hỗ trợ trực tiếp), hãy cho chúng tôi mã này để chúng tôi tìm thấy tài khoản của bạn ngay, không cần hỏi thông tin cá nhân.",
+  "Bạn luôn có thể tìm thấy nó trong Cài đặt → Mã tài khoản của bạn.",
+  "Đây không phải mật khẩu và không thể dùng để đăng nhập, nên bạn có thể chia sẻ an toàn với đội ngũ của chúng tôi. Chúng tôi sẽ không bao giờ hỏi mật khẩu của bạn.",
+  "Mã khách hàng của trường bạn là:",
+  "Mã khách hàng của tổ chức bạn là:",
+  "Hãy ghi mã khách hàng trên chuyển khoản ngân hàng và các khoản thanh toán khác, để chúng tôi đối chiếu từng khoản với tài khoản của bạn."
+ ],
+ "zh": [
+  "你的 VolunTrack 账号 ID：{code}",
+  "你的账号 ID 是：",
+  "用途：当你联系我们（联系页面或在线帮助）时，提供这个 ID，我们就能立即找到你的账号，无需询问个人信息。",
+  "你随时可以在 设置 → 你的账号 ID 中找到它。",
+  "它不是密码，也不能用来登录，所以可以放心地告诉我们的团队。我们绝不会向你索要密码。",
+  "你学校的客户 ID 是：",
+  "你组织的客户 ID 是：",
+  "请在银行转账和其他付款中填写客户 ID，方便我们把每笔付款对应到你的账号。"
+ ],
+ "hi": [
+  "आपकी VolunTrack खाता ID: {code}",
+  "आपकी खाता ID है:",
+  "यह किस लिए है: जब आप हमसे संपर्क करें (संपर्क पेज या लाइव मदद), तो हमें यह ID दें और हम बिना कोई निजी जानकारी पूछे तुरंत आपका खाता ढूँढ लेंगे।",
+  "यह आपको हमेशा सेटिंग्स → आपकी खाता ID में मिल जाएगी।",
+  "यह पासवर्ड नहीं है और इससे साइन इन नहीं किया जा सकता, इसलिए इसे हमारी टीम के साथ शेयर करना सुरक्षित है। हम कभी आपका पासवर्ड नहीं माँगेंगे।",
+  "आपके स्कूल की ग्राहक ID है:",
+  "आपके संगठन की ग्राहक ID है:",
+  "बैंक ट्रांसफ़र और दूसरे भुगतानों पर ग्राहक ID लिखें, ताकि हम हर भुगतान को आपके खाते से मिला सकें।"
+ ],
+ "ar": [
+  "معرّف حسابك في VolunTrack: {code}",
+  "معرّف حسابك هو:",
+  "فيمَ يُستخدم: عندما تتواصل معنا (صفحة الاتصال أو المساعدة المباشرة)، أعطنا هذا المعرّف لنجد حسابك فورًا دون أن نسألك عن بيانات شخصية.",
+  "تجده دائمًا في الإعدادات ← معرّف حسابك.",
+  "ليس كلمة مرور ولا يمكن استخدامه لتسجيل الدخول، لذا يمكنك مشاركته مع فريقنا بأمان. لن نطلب منك كلمة المرور أبدًا.",
+  "معرّف العميل لمدرستك هو:",
+  "معرّف العميل لمؤسستك هو:",
+  "اكتب معرّف العميل في التحويلات البنكية والمدفوعات الأخرى، لنتمكن من ربط كل دفعة بحسابك."
+ ],
+ "pt": [
+  "Seu ID de conta do VolunTrack: {code}",
+  "Seu ID de conta é:",
+  "Para que serve: quando falar com a gente (página de Contato ou ajuda ao vivo), informe este ID e encontramos sua conta na hora, sem pedir dados pessoais.",
+  "Você sempre encontra ele em Configurações → Seu ID de conta.",
+  "Não é uma senha e não serve para entrar, então é seguro compartilhar com nossa equipe. Nunca vamos pedir sua senha.",
+  "O ID de cliente da sua escola é:",
+  "O ID de cliente da sua organização é:",
+  "Coloque o ID de cliente nas transferências bancárias e outros pagamentos, para podermos ligar cada pagamento à sua conta."
+ ],
+ "fr": [
+  "Votre identifiant de compte VolunTrack : {code}",
+  "Votre identifiant de compte est :",
+  "À quoi il sert : quand vous nous contactez (page Contact ou aide en direct), donnez-nous cet identifiant et nous trouverons votre compte tout de suite, sans vous demander d’informations personnelles.",
+  "Vous le retrouverez toujours dans Paramètres → Votre identifiant de compte.",
+  "Ce n’est pas un mot de passe et il ne permet pas de se connecter : vous pouvez le donner à notre équipe sans risque. Nous ne vous demanderons jamais votre mot de passe.",
+  "L’identifiant client de votre école est :",
+  "L’identifiant client de votre organisation est :",
+  "Indiquez l’identifiant client sur les virements et autres paiements, pour que nous puissions rattacher chaque paiement à votre compte."
+ ],
+ "bn": [
+  "আপনার VolunTrack অ্যাকাউন্ট আইডি: {code}",
+  "আপনার অ্যাকাউন্ট আইডি:",
+  "এটি কীসের জন্য: আমাদের সঙ্গে যোগাযোগ করলে (যোগাযোগ পেজ বা লাইভ সাহায্য), এই আইডিটি দিন, আমরা কোনো ব্যক্তিগত তথ্য না চেয়েই সঙ্গে সঙ্গে আপনার অ্যাকাউন্ট খুঁজে পাব।",
+  "এটি সবসময় সেটিংস → আপনার অ্যাকাউন্ট আইডি-তে পাবেন।",
+  "এটি পাসওয়ার্ড নয় এবং এ দিয়ে সাইন ইন করা যায় না, তাই আমাদের দলকে দেওয়া নিরাপদ। আমরা কখনো আপনার পাসওয়ার্ড চাইব না।",
+  "আপনার স্কুলের গ্রাহক আইডি:",
+  "আপনার প্রতিষ্ঠানের গ্রাহক আইডি:",
+  "ব্যাংক ট্রান্সফার ও অন্যান্য পেমেন্টে গ্রাহক আইডি লিখুন, যাতে আমরা প্রতিটি পেমেন্ট আপনার অ্যাকাউন্টের সঙ্গে মেলাতে পারি।"
+ ],
+ "ru": [
+  "Ваш ID аккаунта VolunTrack: {code}",
+  "Ваш ID аккаунта:",
+  "Зачем он нужен: когда вы пишете нам (страница «Связаться» или живая помощь), назовите этот ID, и мы сразу найдём ваш аккаунт, не спрашивая личных данных.",
+  "Его всегда можно найти в разделе Настройки → Ваш ID аккаунта.",
+  "Это не пароль, и войти с ним нельзя, поэтому его безопасно сообщать нашей команде. Мы никогда не попросим ваш пароль.",
+  "ID клиента вашей школы:",
+  "ID клиента вашей организации:",
+  "Указывайте ID клиента в банковских переводах и других платежах, чтобы мы могли сопоставить каждый платёж с вашим аккаунтом."
+ ],
+ "ja": [
+  "あなたのVolunTrackアカウントID：{code}",
+  "あなたのアカウントIDは：",
+  "用途：お問い合わせ（お問い合わせページやライブヘルプ）の際にこのIDを伝えていただければ、個人情報をうかがわずにすぐアカウントを見つけられます。",
+  "いつでも 設定 → あなたのアカウントID で確認できます。",
+  "パスワードではなく、サインインにも使えないので、私たちのチームに伝えても安全です。パスワードをおうかがいすることは決してありません。",
+  "学校のお客様IDは：",
+  "組織のお客様IDは：",
+  "銀行振込やその他のお支払いにはお客様IDを記載してください。各お支払いをアカウントと照合できます。"
+ ]
+}
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -688,5 +793,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K10.map((k, i) => [k, T10[lang][i]])),
     ...Object.fromEntries(K11.map((k, i) => [k, T11[lang][i]])),
     ...Object.fromEntries(K12.map((k, i) => [k, T12[lang][i]])),
+    ...Object.fromEntries(K13.map((k, i) => [k, T13[lang][i]])),
   }]),
 )

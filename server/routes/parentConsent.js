@@ -4,6 +4,7 @@ import { query, hasDatabase } from '../db.js'
 import { escapeHtml } from '../html.js'
 import { createHash } from 'crypto'
 import { sendWelcomeEmail, sendParentAccountEmail, emailApiBase } from '../email.js'
+import { emailAccountId } from '../accountIdEmail.js'
 import { hashPassword } from '../auth.js'
 import { uid, generateToken } from '../ids.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
@@ -184,6 +185,7 @@ router.post('/:token/approve', limiter, requireDb, async (req, res) => {
     // approval that actually unlocked the account.
     if (child.was === 'pending') {
       sendWelcomeEmail({ to: child.email, name: child.name, role: 'student', language: child.language }).catch((e) => console.error('welcome email failed:', e.message))
+      emailAccountId(child.id, child.language) // #1502, held back like the welcome email
       try { await linkParentAccount(child) } catch (e) { console.error('parent account link failed:', e.message) }
     }
     return reply(req, res, 200, { ok: true, name: child.name, message: `Thank you. ${child.name} can now sign in to VolunTrack. We've emailed you a link to your parent account, which is linked to theirs.` })

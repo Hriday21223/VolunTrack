@@ -22,6 +22,7 @@ import { hashPassword, verifyPassword, signToken, requireAuth, authenticate, sig
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE, isValidDateString, localToday, MAX_HOURS_PER_ENTRY } from '../validate.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail, hasEmail, emailApiBase, sendHoursSignedEmail, sendServiceCertificateEmail } from '../email.js'
+import { emailAccountId } from '../accountIdEmail.js'
 import { getPaymentInstructions } from './settings.js'
 import { escapeHtml } from '../html.js'
 import { friendlyWhen } from '../when.js'
@@ -342,6 +343,7 @@ async function registerSchool(req, res, { club }) {
 
     const user = { id: rows[0].id, role: rows[0].role, name: rows[0].name, email: rows[0].email, schoolId: rows[0].school_id, grade: rows[0].grade }
     await sendWelcomeEmail({ to: user.email, name: user.name, role: 'school', schoolPin: pin, plan, language: requestLang(req) })
+    emailAccountId(user.id, requestLang(req)) // #1502, not awaited
     if (plan === 'club') checkClubDomain(email)
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
     return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user, referral })
