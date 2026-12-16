@@ -7,6 +7,7 @@ import {
 import Card from '@/components/Card.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import { findBadge } from '@/lib/achievements.js'
+import SchoolBadgeIcon from '@/components/SchoolBadgeIcon.jsx'
 import { getPublicPortfolio } from '@/lib/portfolio.js'
 import { tr } from '@/lib/i18n.js'
 import { fmtDate } from '@/utils/date.js'
@@ -136,7 +137,7 @@ function PortfolioBody({ data }) {
         </section>
       )}
 
-      {badges.length > 0 && (
+      {(badges.length > 0 || data.schoolBadges?.length > 0) && (
         <section className="mt-8">
           <h2 className="font-display font-semibold mb-3">{tr('Badges')}</h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -148,6 +149,16 @@ function PortfolioBody({ data }) {
                 </li>
               )
             })}
+            {/* Badges from school challenges (#1520), in the school's own look. */}
+            {(data.schoolBadges || []).map((b, i) => (
+              <li key={`school-${i}`} className="flex items-center gap-2.5 rounded-xl border border-earth-100 dark:border-[#1f2e25] px-3 py-2 text-sm">
+                <SchoolBadgeIcon icon={b.icon} color={b.color} size="sm" />
+                <span className="min-w-0">
+                  <span className="block">{b.name}</span>
+                  <span className="block text-xs text-earth-500 dark:text-earth-400">{b.school ? `${b.title} · ${b.school}` : b.title}</span>
+                </span>
+              </li>
+            ))}
           </ul>
         </section>
       )}
