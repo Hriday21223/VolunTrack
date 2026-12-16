@@ -30,3 +30,18 @@ test('only hours inside the challenge count, and rejected ones never', () => {
   assert.equal(challengeStatus(c, logs, '2026-12-22').expired, true)
   assert.equal(challengeStatus(c, [...logs, { date: '2026-12-20', hours: 1 }], '2026-12-22').complete, true)
 })
+
+test('every finished challenge gets its own badge id that can be read back', async () => {
+  const { challengeBadgeId, parseChallengeBadgeId } = await import('../src/lib/personalChallenge.js')
+  const a = makeChallenge('usr_a', 3, '2026-12-07')
+  const id = challengeBadgeId(a)
+  const back = parseChallengeBadgeId(id)
+  assert.equal(back.n, 3)
+  assert.equal(back.hours, a.hours)
+  assert.equal(back.start, '2026-12-07')
+  assert.equal(back.end, a.end)
+  assert.ok(back.name && back.icon && back.color)
+  assert.notEqual(challengeBadgeId(makeChallenge('usr_a', 4, a.end)), id)
+  assert.equal(parseChallengeBadgeId('challenge-complete'), null)
+  assert.equal(parseChallengeBadgeId('hours-500'), null)
+})

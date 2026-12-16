@@ -4,7 +4,8 @@ import Card from '@/components/Card.jsx'
 import { useData } from '@/hooks/useData.jsx'
 import { tr } from '@/lib/i18n.js'
 import { todayLocal } from '@/utils/date.js'
-import { makeChallenge, challengeStatus, readChallengeChoices, saveChallengeChoice } from '@/lib/personalChallenge.js'
+import { makeChallenge, challengeStatus, readChallengeChoices, saveChallengeChoice, challengeBadgeId } from '@/lib/personalChallenge.js'
+import { findBadge } from '@/lib/achievements.js'
 
 export const CHALLENGE_BADGE = 'challenge-complete'
 
@@ -28,10 +29,17 @@ export default function PersonalChallengeCard({ userId, place = 'dashboard', cla
   const challenge = useMemo(() => (joined ? makeChallenge(userId, state.n, state.start) : null), [userId, state, joined])
   const status = useMemo(() => (challenge ? challengeStatus(challenge, logs, today) : null), [challenge, logs, today])
 
-  const hasBadge = (earned || []).includes(CHALLENGE_BADGE)
+  // Every finished challenge earns its own badge (#1518); the first one also
+  // earns the fixed Challenge Complete badge.
+  const ownId = challenge ? challengeBadgeId(challenge) : null
+  const has = (id) => (earned || []).includes(id)
+  const needsFixed = !has(CHALLENGE_BADGE)
+  const needsOwn = !!ownId && !has(ownId)
   useEffect(() => {
-    if (joined && status?.complete && !hasBadge) earnBadge(CHALLENGE_BADGE)
-  }, [joined, status?.complete, hasBadge, earnBadge])
+    if (!joined || !status?.complete) return
+    if (needsFixed) earnBadge(CHALLENGE_BADGE)
+    if (needsOwn) earnBadge(ownId)
+  }, [joined, status?.complete, needsFixed, needsOwn, ownId, earnBadge])
 
   if (!userId) return null
   if (!joined) {
@@ -84,7 +92,7 @@ export default function PersonalChallengeCard({ userId, place = 'dashboard', cla
           </div>
           {status.complete && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <p className="text-sm font-medium text-brand-500">{tr('Challenge complete!')} {tr('You earned the Challenge Complete badge.')}</p>
+              <p className="text-sm font-medium text-brand-500">{tr('Challenge complete!')} {tr('You earned a new badge: {name}.', { name: findBadge(ownId)?.name || '' })}</p>
               <button type="button" onClick={next} className="btn-primary text-sm">{tr('New challenge')}</button>
             </div>
           )}

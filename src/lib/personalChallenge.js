@@ -54,3 +54,30 @@ export function readChallengeChoices() {
 export function saveChallengeChoice(userId, value) {
   try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify({ ...readChallengeChoices(), [userId]: value })) } catch { /* storage blocked */ }
 }
+
+// A badge made for each finished challenge (#1518): its id carries the
+// challenge itself (`challenge-<n>-<hours>-<YYYYMMDD start>-<days>`), so the
+// badge can be drawn again from the id alone on any page. Its name, icon and
+// colour are picked from the id, so every challenge looks different.
+export const CHALLENGE_NAMES = ['Trailblazer', 'Go-Getter', 'Sprinter', 'Marathoner', 'Helping Hand', 'Spark', 'Rising Star', 'Unstoppable', 'Champion', 'Game Changer', 'Momentum Maker', 'Kind Heart']
+export const CHALLENGE_ICONS = ['Trophy', 'Star', 'Gem', 'Rocket', 'Flame', 'Crown', 'Medal', 'Sparkles', 'Award', 'Sun']
+export const CHALLENGE_COLORS = ['amber', 'sky', 'violet', 'emerald', 'fuchsia', 'indigo', 'rose', 'teal', 'orange', 'brand']
+
+export function challengeBadgeId(challenge) {
+  return `challenge-${challenge.n}-${challenge.hours}-${challenge.start.replaceAll('-', '')}-${challenge.days}`
+}
+
+/** The challenge and its look from a badge id, or null for any other id. */
+export function parseChallengeBadgeId(id) {
+  const m = /^challenge-(\d{1,4})-(\d{1,4})-(\d{4})(\d{2})(\d{2})-(\d{1,3})$/.exec(String(id || ''))
+  if (!m) return null
+  const [, n, hours, y, mo, d, days] = m
+  const start = `${y}-${mo}-${d}`
+  const h = hash(id)
+  return {
+    n: Number(n), hours: Number(hours), days: Number(days), start, end: addDays(start, Number(days) - 1),
+    name: CHALLENGE_NAMES[h % CHALLENGE_NAMES.length],
+    icon: CHALLENGE_ICONS[(h >>> 4) % CHALLENGE_ICONS.length],
+    color: CHALLENGE_COLORS[(h >>> 9) % CHALLENGE_COLORS.length],
+  }
+}

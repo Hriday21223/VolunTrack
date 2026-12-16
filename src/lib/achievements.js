@@ -8,6 +8,7 @@ import { differenceInCalendarDays, parseISO, isAfter, startOfDay } from 'date-fn
 import { tr } from '@/lib/i18n.js'
 import { hoursForGoal } from '@/lib/goalProgress.js'
 import { LADDERS, ladderTiers, parseLadderId } from '@/lib/badgeLadders.js'
+import { parseChallengeBadgeId } from '@/lib/personalChallenge.js'
 
 export const BADGES = [
   {
@@ -185,10 +186,39 @@ function ladderBadge(ladder, value, index) {
   }
 }
 
-/** Any badge by id: a fixed one or a ladder tier like `hours-500`. */
+// The words for each challenge badge's name (#1518); keep in step with
+// CHALLENGE_NAMES in personalChallenge.js.
+const CHALLENGE_NAME_WORDS = {
+  Trailblazer: () => tr('Trailblazer'), 'Go-Getter': () => tr('Go-Getter'), Sprinter: () => tr('Sprinter'),
+  Marathoner: () => tr('Marathoner'), 'Helping Hand': () => tr('Helping Hand'), Spark: () => tr('Spark'),
+  'Rising Star': () => tr('Rising Star'), Unstoppable: () => tr('Unstoppable'), Champion: () => tr('Champion'),
+  'Game Changer': () => tr('Game Changer'), 'Momentum Maker': () => tr('Momentum Maker'), 'Kind Heart': () => tr('Kind Heart'),
+}
+const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** A finished personal challenge's own badge, or null. */
+function challengeBadge(id) {
+  const c = parseChallengeBadgeId(id)
+  if (!c) return null
+  const name = (CHALLENGE_NAME_WORDS[c.name] || (() => c.name))()
+  return {
+    id,
+    title: tr('Challenge #{n}: {name}', { n: c.n, name }),
+    description: tr('Logged {hours} hours from {start} to {end}.', { hours: c.hours, start: shortDate(c.start), end: shortDate(c.end) }),
+    icon: c.icon,
+    color: c.color,
+    challenge: true,
+    name,
+    isEarned: () => false,
+  }
+}
+
+/** Any badge by id: a fixed one, a ladder tier like `hours-500`, or a challenge's own. */
 export function findBadge(id) {
   const fixed = BADGES.find((b) => b.id === id)
   if (fixed) return fixed
+  const own = challengeBadge(id)
+  if (own) return own
   const tier = parseLadderId(id)
   return tier ? ladderBadge(tier.ladder, tier.value, tier.index) : null
 }
@@ -229,7 +259,10 @@ export function visibleBadges(user, state = null, earned = []) {
   const seen = new Set(base.map((b) => b.id))
   const add = (b) => { if (b && !seen.has(b.id) && !(noInvites && b.inviteOnly)) { seen.add(b.id); base.push(b) } }
   // Tiers already earned (also ones the hours have since dropped below).
-  ;(earned || []).filter((id) => !seen.has(id)).map(findBadge).sort((a, b) => (a?.target?.value || 0) - (b?.target?.value || 0)).forEach(add)
+  const extra = (earned || []).filter((id) => !seen.has(id)).map(findBadge).filter(Boolean)
+  // Challenge badges in the order they were won, then ladder tiers by size.
+  extra.filter((b) => b.challenge).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).forEach(add)
+  extra.filter((b) => !b.challenge).sort((a, b) => (a.target?.value || 0) - (b.target?.value || 0)).forEach(add)
   reachedBadges(state).forEach(add)
   nextTiers(state, { invites: !noInvites }).forEach(add)
   return base
