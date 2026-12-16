@@ -28,16 +28,19 @@ export default function Contact() {
   const { user } = useAuth()
   const accountRole = user ? ROLE_OF_ACCOUNT[user.role] || '' : ''
   // /for-schools links here with ?topic=school (#491), so an adviser lands on
-  // the partnership form rather than having to find it in the list.
+  // the partnership form rather than having to find it in the list; /press
+  // with ?topic=press, so a writer's message is marked as press already.
   const [params] = useSearchParams()
-  const initialSubject = params.get('topic') === 'school' ? 'School or organization partnership' : 'General question'
+  const topic = params.get('topic')
+  const initialSubject = topic === 'school' ? 'School or organization partnership' : topic === 'press' ? 'Press or media' : 'General question'
+  const initialRole = topic === 'press' ? 'other' : ''
   // The help assistant's *Talk to a person* leaves the last question here
   // (#1122), never in the address; it's used once (cleared after the first
   // render, since React may run this initializer twice).
   const [form, setForm] = useState(() => {
     let message = ''
     try { message = sessionStorage.getItem(CONTACT_DRAFT_KEY) || '' } catch { /* private mode */ }
-    return { name: '', email: '', subject: initialSubject, accountCode: '', couponCode: '', message, senderRole: '' }
+    return { name: '', email: '', subject: initialSubject, accountCode: '', couponCode: '', message, senderRole: initialRole }
   })
   useEffect(() => {
     try { sessionStorage.removeItem(CONTACT_DRAFT_KEY) } catch { /* private mode */ }
@@ -217,7 +220,7 @@ export default function Contact() {
                   <option value="volunteer">{tr('Volunteer Task Maker')}</option>
                   <option value="school">{tr('School or club adviser')}</option>
                   <option value="organization">{tr('Organization or district')}</option>
-                  <option value="other">{tr('Someone else')}</option>
+                  <option value="other">{tr('Visitor')}</option>
                 </select>
                 {accountRole && <p className="text-xs text-earth-500 mt-1">{tr('Filled in from your account.')}</p>}
               </div>
@@ -228,6 +231,7 @@ export default function Contact() {
                   <option value="Bug report">{tr('Bug report')}</option>
                   <option value="Feature request">{tr('Feature request')}</option>
                   <option value="School or organization partnership">{tr('School or organization partnership')}</option>
+                  <option value="Press or media">{tr('Press or media')}</option>
                 </select>
               </div>
               {form.subject === 'School or organization partnership' && (
