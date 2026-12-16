@@ -9,7 +9,7 @@ import { SITE, shortUrl } from '@/lib/starterKit.js'
 import { hasServerSession, getMyYearShares, saveYearShare, deleteYearShare, yearShareUrl } from '@/lib/yearShare.js'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
-import { BADGES } from '@/lib/achievements.js'
+import { findBadge } from '@/lib/achievements.js'
 import { yearInReview, yearsWithLogs, defaultReviewYear } from '@/lib/yearInReview.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { fmtDate, fmtHours } from '@/utils/date.js'
@@ -303,7 +303,7 @@ export default function YearInReview() {
 
   const s = summary
   const maxMonth = Math.max(...s.months, 0.0001)
-  const badgeList = s.badges.map((id) => BADGES.find((b) => b.id === id)).filter(Boolean)
+  const badgeList = s.badges.map(findBadge).filter(Boolean)
 
   return (
     <AppLayout title={tr('Year in review')} subtitle={tr('Your volunteering year at a glance')} action={yearPicker}>
