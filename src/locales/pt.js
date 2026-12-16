@@ -4681,4 +4681,8 @@ export default {
   "New challenge": "Novo desafio",
   "Challenge Complete": "Desafio concluído",
   "Finished a personal volunteer challenge.": "Concluiu um desafio pessoal de voluntariado.",
+  "Want a challenge?": "Quer um desafio?",
+  "Get a random hour goal with a deadline. Join if you like, and leave any time.": "Receba uma meta de horas aleatória com prazo. Participe se quiser e saia quando quiser.",
+  "Join the challenge": "Participar do desafio",
+  "Leave the challenge": "Sair do desafio",
 }
