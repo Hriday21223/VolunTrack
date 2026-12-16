@@ -54,6 +54,31 @@ export function isPasskeyCancel(err) {
 }
 
 /**
+ * Whether a refused passkey call was refused because the page didn't have
+ * focus (Chrome: "The document is not focused."), as when its "Save
+ * password?" bubble is up the moment the password form goes away (#1469).
+ * A refusal that comes back almost at once without a prompt counts too,
+ * since a person can't close a prompt that fast.
+ */
+export function refusedUnfocused(err, elapsedMs) {
+  if (!isPasskeyCancel(err)) return false
+  const s = `${err?.message || ''}`
+  return /focus/i.test(s) || elapsedMs < 1200 || (typeof document !== 'undefined' && !document.hasFocus())
+}
+
+/** Resolves true once the page has focus (at once if it has), false after `ms`. */
+export function waitForFocus(ms = 30000) {
+  if (typeof document === 'undefined') return Promise.resolve(false)
+  if (document.hasFocus() && document.visibilityState === 'visible') return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const done = (ok) => { clearTimeout(timer); window.removeEventListener('focus', onFocus); resolve(ok) }
+    const onFocus = () => done(true)
+    const timer = setTimeout(() => done(false), ms)
+    window.addEventListener('focus', onFocus)
+  })
+}
+
+/**
  * What to tell someone whose passkey check at sign-in didn't work. Browsers
  * report "no passkey for this account on this device" and "cancelled" as the
  * same error, so one message covers both, and every case points to the other

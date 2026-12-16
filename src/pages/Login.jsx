@@ -13,7 +13,7 @@ import { resolveTenant, forgetTenantCode } from '@/lib/tenant.js'
 import QRCode from 'qrcode'
 import { isNativeApp } from '@/lib/platform.js'
 import { deviceLockAvailable, setKeepSignedIn } from '@/lib/appSession.js'
-import { passkeyErrorMessage, isPasskeyCancel } from '@/lib/passkey.js'
+import { passkeyErrorMessage, isPasskeyCancel, refusedUnfocused, waitForFocus } from '@/lib/passkey.js'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
@@ -93,6 +93,9 @@ export default function Login() {
   const [enrollSetup, setEnrollSetup] = useState(null) // { secret, uri, backupCodes }
   const [enrollCode, setEnrollCode] = useState('')
   const enrollQrRef = useRef(null)
+  // The latest passkey attempt; an older automatic one waiting to retry gives way to it.
+  const passkeyRun = useRef(0)
+  useEffect(() => () => { passkeyRun.current = -1 }, [])
   // School SSO offered for this email domain, if any. forcePassword is the
   // escape hatch for a school account that still signs in with a password
   // even though its students use SSO.
@@ -317,20 +320,31 @@ export default function Login() {
     }
   }
 
-  const startPasskey = async (token, { auto = false, options = null } = {}) => {
+  const startPasskey = async (token, { auto = false, options = null, retried = false } = {}) => {
+    const run = ++passkeyRun.current
     setErr('')
     setBusy(true)
+    const started = Date.now()
     try {
       await verifyPasskey(token, options)
       setToast(true)
       setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
     } catch (e) {
+      // Chrome refuses the automatic prompt while its "Save password?" bubble
+      // has focus (#1469): try once more when the page has focus again.
+      if (auto && !retried && refusedUnfocused(e, Date.now() - started)) {
+        setBusy(false)
+        if (await waitForFocus() && passkeyRun.current === run) {
+          return startPasskey(token, { auto: true, options, retried: true })
+        }
+        return
+      }
       // The automatic prompt can be closed, or refused by a browser that only
       // shows it after a tap (Safari): then just leave the Use passkey button,
       // without an error.
       if (!(auto && isPasskeyCancel(e))) setErr(passkeyErrorMessage(e))
     } finally {
-      setBusy(false)
+      if (passkeyRun.current === run) setBusy(false)
     }
   }
   const onPasskey = () => startPasskey(tempToken)
