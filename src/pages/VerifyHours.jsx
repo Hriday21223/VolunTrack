@@ -173,6 +173,7 @@ export default function VerifyHours() {
               canHandoff={!isTouchDevice && !fromHandoff}
               onHandoff={setHandoff}
               onReject={() => respond('reject', null)}
+              onNotMe={() => { if (window.confirm('Tell us this isn’t you? We’ll stop emailing you about these hours and ask the student to check the address.')) respond('not-me', null) }}
               onConfirmApproval={() => respond('approve', signature)}
             />
           )}
@@ -216,7 +217,7 @@ function PhoneHandoff({ token, onClose }) {
   )
 }
 
-function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApproval, onCancelApproval, onReject, onConfirmApproval, token, handoff, canHandoff, onHandoff }) {
+function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApproval, onCancelApproval, onReject, onNotMe, onConfirmApproval, token, handoff, canHandoff, onHandoff }) {
   const thanksNote = useMemo(
     () => pickCombo(SUPERVISOR_THANKS_OPENERS, SUPERVISOR_THANKS_CLOSERS, data.studentName),
     [data.studentName],
@@ -277,6 +278,19 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApprova
         </p>
         <p className="text-sm text-earth-500 dark:text-earth-400 mt-3">
           If you have a newer email or message from them, use the link in that one. Otherwise, no action is needed.
+        </p>
+        <CloseTabNote />
+      </div>
+    )
+  }
+  // The person emailed said it isn't them (#1514).
+  if (data.status === 'wrong_person') {
+    return (
+      <div className="text-center">
+        <ShieldCheck className="w-12 h-12 text-earth-400 mx-auto mb-3" />
+        <h1 className="text-xl font-bold">Thanks for telling us</h1>
+        <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">
+          We won’t email you about these hours again. We’ve asked {data.studentName} to check the email address and send it to the right person.
         </p>
         <CloseTabNote />
       </div>
@@ -346,6 +360,13 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApprova
             Reject
           </button>
         </div>
+      )}
+      {mode !== 'signing' && (
+        <p className="text-center mt-3">
+          <button type="button" onClick={onNotMe} disabled={busy} className="text-sm text-earth-500 dark:text-earth-400 underline hover:text-earth-700 dark:hover:text-earth-200">
+            This isn’t me, or I didn’t supervise this
+          </button>
+        </p>
       )}
 
       <p className="text-xs text-earth-500 dark:text-earth-400 text-center mt-4">

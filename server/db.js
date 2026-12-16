@@ -462,6 +462,8 @@ export async function initSchema() {
   } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS backup_codes TEXT`) } catch {}
   try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS student_email TEXT`) } catch {}
+  // When the student was told their waiting link expired (#1512).
+  try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS expired_notified_at TIMESTAMPTZ`) } catch {}
   // `token` approves or rejects and must never leave the supervisor's email.
   // `status_token` is the read-only handle the student's own browser polls,
   // so handing it back to the log's author can't forge an approval.
@@ -973,7 +975,10 @@ export async function initSchema() {
   // silently flip the organizer's decision. See the verify routes in
   // server/routes/school.js and server.js.
   try { await query(`ALTER TABLE supervisor_verifications DROP CONSTRAINT IF EXISTS supervisor_verifications_status_check`) } catch {}
-  try { await query(`ALTER TABLE supervisor_verifications ADD CONSTRAINT supervisor_verifications_status_check CHECK (status IN ('pending','approved','rejected','superseded'))`) } catch {}
+  try { await query(`ALTER TABLE supervisor_verifications ADD CONSTRAINT supervisor_verifications_status_check CHECK (status IN ('pending','approved','rejected','superseded','wrong_person'))`) } catch {}
+  // 'wrong_person' (#1514): whoever got the email said it isn't them, or they
+  // didn't supervise this. Reminders stop; the entry stays waiting so the
+  // student can fix the address and send a new link.
 
   // Organizations — an entity above schools (e.g. a district or nonprofit
   // running multiple schools/chapters) that can add schools under itself

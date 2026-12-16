@@ -13,7 +13,7 @@ import { escapeHtml } from '../html.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { runMonthlyProgress } from '../monthlyProgress.js'
 import { runDeadlineReminders } from '../deadlineReminders.js'
-import { runSupervisorReminders } from '../supervisorReminders.js'
+import { runSupervisorReminders, runExpiredLinkNotices } from '../supervisorReminders.js'
 import { runImpactEmails } from '../impactEmail.js'
 import { recordRequirementMet } from '../goalReached.js'
 
@@ -89,7 +89,9 @@ router.post('/internal/run-supervisor-reminders', cronLimiter(), requireCronKey,
   const dryRun = req.body?.dryRun === true
   try {
     const out = await runSupervisorReminders({ dryRun })
-    return res.json({ ok: true, dryRun, ...out, emailConfigured: hasEmail() })
+    // Same daily run (#1512): students whose link just expired are told.
+    const expired = await runExpiredLinkNotices({ dryRun })
+    return res.json({ ok: true, dryRun, ...out, expiredNotices: expired, emailConfigured: hasEmail() })
   } catch (error) {
     console.error('supervisor reminder run failed:', error)
     return res.status(500).json({ error: 'Could not run the supervisor reminders.' })

@@ -27,6 +27,8 @@ const KIND_LABELS = {
   hours_approved: tr('Hours approved'),
   hours_rejected: tr('Hours not approved'),
   hours_reminder: tr('Hours reminder'),
+  supervisor_link_expired: tr('Supervisor link expired'),
+  supervisor_wrong_person: tr('Check your supervisor’s email'),
   friend_joined: tr('A friend joined'),
   parent_cheer: tr('Proud of you'),
   parent_ok_request: tr('Needs your OK'),

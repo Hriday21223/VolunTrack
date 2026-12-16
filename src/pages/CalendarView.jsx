@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, MapPin, Clock, X, Plus, Edit2, Lock } from 'lucide-react'
 import { useMyRequirements, isLockedDate } from '@/lib/requirements.js'
 import { useData } from '@/hooks/useData.jsx'
+import ResendSupervisorLink from '@/components/ResendSupervisorLink.jsx'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import LogHours from './LogHours.jsx'
@@ -198,6 +199,7 @@ function DayModal({ day, logs, onClose, onEdit, onDelete, restoredId, isLocked =
                       {l.category && <span className={`chip ${categoryColor(l.category)}`}>{tr(l.category)}</span>}
                       <VerificationBadge status={l.verificationStatus} bySchool={l.reviewedBySchool} note={l.reviewNote} unsent={Boolean(l.syncPending && !l.serverId)} />
                     </div>
+                    <ResendSupervisorLink log={l} className="mt-1" />
                     {l.notes && <p className="text-sm text-earth-600 dark:text-earth-300 mt-1.5">{l.notes}</p>}
                   </div>
                   {isLocked(l.date) ? (

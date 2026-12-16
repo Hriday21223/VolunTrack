@@ -25,3 +25,18 @@ test('a waiting link expires after LINK_DAYS; answered ones never do', async () 
   assert.equal(linkExpired('approved', new Date(now - 400 * day), now), false)
   assert.equal(linkExpired('pending', null, now), false)
 })
+
+test('the expired-link email is translated and links to the day', async () => {
+  const { expiredEmailHtml } = await import('../server/supervisorReminders.js')
+  const html = expiredEmailHtml({ lang: 'es', supervisorName: 'Ms. Lee', hours: 2, activity: 'Food <bank>', url: 'https://x/calendar?day=2026-10-01' })
+  assert.match(html, /Ms\. Lee no confirmó las 2 hora/)
+  assert.match(html, /Food &lt;bank&gt;/)
+  assert.match(html, /calendar\?day=2026-10-01/)
+})
+
+test('every reminder lets the wrong person say so; the student email is translated', async () => {
+  const { wrongPersonEmailHtml, NOT_ME_LINE } = await import('../server/supervisorReminders.js')
+  assert.ok(reminderHtml({ ...base, last: false, left: 2 }).includes(NOT_ME_LINE))
+  const html = wrongPersonEmailHtml({ lang: 'fr', supervisorEmail: 'a@b.co', hours: 3, activity: 'Parc', url: 'https://x/calendar' })
+  assert.match(html, /a@b\.co indique ne pas être la bonne personne/)
+})

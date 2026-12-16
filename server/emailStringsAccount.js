@@ -779,6 +779,136 @@ const T13 = {
   "銀行振込やその他のお支払いにはお客様IDを記載してください。各お支払いをアカウントと照合できます。"
  ]
 }
+// Expired supervisor link (#1512).
+const K14 = ["Your supervisor didn’t confirm your hours yet", "Your supervisor", "{who} didn’t confirm the {hours} hour(s) you logged for “{activity}” within 60 days, so that link has expired.", "If they still need to confirm them, send a new link. They’ll get it by email, with a reminder every week.", "Send a new link"]
+const T14 = {
+ "es": [
+  "Tu supervisor todavía no confirmó tus horas",
+  "Tu supervisor",
+  "{who} no confirmó las {hours} hora(s) que registraste en “{activity}” en 60 días, así que ese enlace venció.",
+  "Si todavía tiene que confirmarlas, envíale un enlace nuevo. Lo recibirá por correo, con un recordatorio cada semana.",
+  "Enviar un enlace nuevo"
+ ],
+ "vi": [
+  "Người giám sát của bạn vẫn chưa xác nhận giờ của bạn",
+  "Người giám sát của bạn",
+  "{who} chưa xác nhận {hours} giờ bạn ghi cho “{activity}” trong vòng 60 ngày, nên liên kết đó đã hết hạn.",
+  "Nếu họ vẫn cần xác nhận, hãy gửi một liên kết mới. Họ sẽ nhận qua email, kèm lời nhắc mỗi tuần.",
+  "Gửi liên kết mới"
+ ],
+ "zh": [
+  "你的主管还没有确认你的时数",
+  "你的主管",
+  "{who} 在 60 天内没有确认你为“{activity}”记录的 {hours} 小时，因此该链接已过期。",
+  "如果他们仍需确认，请发送新链接。他们会通过电子邮件收到，并且每周收到一次提醒。",
+  "发送新链接"
+ ],
+ "hi": [
+  "आपके सुपरवाइज़र ने अभी तक आपके घंटे पुष्टि नहीं किए",
+  "आपके सुपरवाइज़र",
+  "{who} ने “{activity}” के लिए दर्ज आपके {hours} घंटे 60 दिनों में पुष्टि नहीं किए, इसलिए वह लिंक खत्म हो गया है।",
+  "अगर उन्हें अभी भी पुष्टि करनी है, तो एक नया लिंक भेजें। उन्हें यह ईमेल से मिलेगा, हर हफ़्ते एक रिमाइंडर के साथ।",
+  "नया लिंक भेजें"
+ ],
+ "ar": [
+  "لم يؤكد مشرفك ساعاتك بعد",
+  "مشرفك",
+  "لم يؤكد {who} الساعات ({hours}) التي سجلتها لـ “{activity}” خلال 60 يومًا، لذا انتهت صلاحية ذلك الرابط.",
+  "إن كان لا يزال بحاجة إلى تأكيدها، أرسل رابطًا جديدًا. سيصله بالبريد الإلكتروني مع تذكير كل أسبوع.",
+  "إرسال رابط جديد"
+ ],
+ "pt": [
+  "Seu supervisor ainda não confirmou suas horas",
+  "Seu supervisor",
+  "{who} não confirmou as {hours} hora(s) que você registrou em “{activity}” em 60 dias, então esse link expirou.",
+  "Se ainda precisar confirmar, envie um link novo. Ele recebe por e-mail, com um lembrete toda semana.",
+  "Enviar um link novo"
+ ],
+ "fr": [
+  "Ton responsable n’a pas encore confirmé tes heures",
+  "Ton responsable",
+  "{who} n’a pas confirmé les {hours} heure(s) que tu as enregistrées pour « {activity} » en 60 jours, ce lien a donc expiré.",
+  "S’il doit encore les confirmer, envoie-lui un nouveau lien. Il le recevra par e-mail, avec un rappel chaque semaine.",
+  "Envoyer un nouveau lien"
+ ],
+ "bn": [
+  "তোমার সুপারভাইজার এখনো তোমার ঘণ্টা নিশ্চিত করেননি",
+  "তোমার সুপারভাইজার",
+  "{who} “{activity}”-এর জন্য তোমার লেখা {hours} ঘণ্টা ৬০ দিনের মধ্যে নিশ্চিত করেননি, তাই সেই লিংকের মেয়াদ শেষ।",
+  "এখনো নিশ্চিত করার দরকার হলে একটি নতুন লিংক পাঠাও। তিনি ইমেলে পাবেন, প্রতি সপ্তাহে একটি রিমাইন্ডারসহ।",
+  "নতুন লিংক পাঠাও"
+ ],
+ "ru": [
+  "Твой руководитель ещё не подтвердил твои часы",
+  "Твой руководитель",
+  "{who} не подтвердил(а) {hours} ч. за «{activity}» в течение 60 дней, поэтому ссылка больше не действует.",
+  "Если подтверждение ещё нужно, отправь новую ссылку. Она придёт по почте, с напоминанием каждую неделю.",
+  "Отправить новую ссылку"
+ ],
+ "ja": [
+  "監督者がまだ時間を確認していません",
+  "監督者",
+  "{who} が「{activity}」で記録した {hours} 時間を60日以内に確認しなかったため、そのリンクは期限切れになりました。",
+  "まだ確認が必要なら、新しいリンクを送ってください。メールで届き、毎週リマインダーも送られます。",
+  "新しいリンクを送る"
+ ]
+}
+
+// Wrong supervisor (#1514).
+const K15 = ["Check your supervisor’s email", "{email} says they aren’t the right person to confirm the {hours} hour(s) you logged for “{activity}”, so we won’t email them about it again.", "Check the email address, fix it, and send a new link."]
+const T15 = {
+ "es": [
+  "Revisa el correo de tu supervisor",
+  "{email} dice que no es la persona indicada para confirmar las {hours} hora(s) que registraste en “{activity}”, así que no le volveremos a escribir sobre esto.",
+  "Revisa la dirección de correo, corrígela y envía un enlace nuevo."
+ ],
+ "vi": [
+  "Kiểm tra email người giám sát của bạn",
+  "{email} cho biết họ không phải người phù hợp để xác nhận {hours} giờ bạn ghi cho “{activity}”, nên chúng tôi sẽ không email họ về việc này nữa.",
+  "Hãy kiểm tra địa chỉ email, sửa lại và gửi một liên kết mới."
+ ],
+ "zh": [
+  "请检查你主管的邮箱",
+  "{email} 表示自己不是确认你为“{activity}”记录的 {hours} 小时的合适人选，所以我们不会再就此给对方发邮件。",
+  "请检查邮箱地址，改正后发送新链接。"
+ ],
+ "hi": [
+  "अपने सुपरवाइज़र का ईमेल जाँचें",
+  "{email} का कहना है कि वे “{activity}” के लिए दर्ज आपके {hours} घंटे पुष्टि करने के लिए सही व्यक्ति नहीं हैं, इसलिए हम उन्हें इस बारे में फिर ईमेल नहीं करेंगे।",
+  "ईमेल पता जाँचें, ठीक करें और नया लिंक भेजें।"
+ ],
+ "ar": [
+  "تحقق من بريد مشرفك",
+  "يقول {email} إنه ليس الشخص المناسب لتأكيد الساعات ({hours}) التي سجلتها لـ “{activity}”، لذا لن نراسله بشأنها مرة أخرى.",
+  "تحقق من عنوان البريد، وصحّحه، ثم أرسل رابطًا جديدًا."
+ ],
+ "pt": [
+  "Confira o e-mail do seu supervisor",
+  "{email} diz que não é a pessoa certa para confirmar as {hours} hora(s) que você registrou em “{activity}”, então não vamos mais escrever para essa pessoa sobre isso.",
+  "Confira o endereço de e-mail, corrija e envie um link novo."
+ ],
+ "fr": [
+  "Vérifie l’e-mail de ton responsable",
+  "{email} indique ne pas être la bonne personne pour confirmer les {hours} heure(s) que tu as enregistrées pour « {activity} », nous ne lui écrirons donc plus à ce sujet.",
+  "Vérifie l’adresse e-mail, corrige-la et envoie un nouveau lien."
+ ],
+ "bn": [
+  "তোমার সুপারভাইজারের ইমেল দেখে নাও",
+  "{email} বলছেন তিনি “{activity}”-এর জন্য তোমার লেখা {hours} ঘণ্টা নিশ্চিত করার সঠিক ব্যক্তি নন, তাই এ বিষয়ে তাঁকে আর ইমেল করা হবে না।",
+  "ইমেল ঠিকানাটি দেখো, ঠিক করো, আর একটি নতুন লিংক পাঠাও।"
+ ],
+ "ru": [
+  "Проверь почту руководителя",
+  "{email} сообщает, что не может подтвердить {hours} ч. за «{activity}», поэтому мы больше не будем писать по этому поводу.",
+  "Проверь адрес почты, исправь его и отправь новую ссылку."
+ ],
+ "ja": [
+  "監督者のメールアドレスを確認してください",
+  "{email} から、「{activity}」で記録した {hours} 時間を確認する立場ではないと連絡がありました。この件で今後メールは送りません。",
+  "メールアドレスを確認して直し、新しいリンクを送ってください。"
+ ]
+}
+
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -794,5 +924,7 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K11.map((k, i) => [k, T11[lang][i]])),
     ...Object.fromEntries(K12.map((k, i) => [k, T12[lang][i]])),
     ...Object.fromEntries(K13.map((k, i) => [k, T13[lang][i]])),
+    ...Object.fromEntries(K14.map((k, i) => [k, T14[lang][i]])),
+    ...Object.fromEntries(K15.map((k, i) => [k, T15[lang][i]])),
   }]),
 )

@@ -4721,4 +4721,13 @@ export default {
   "Blue": "Синий",
   "Pink": "Розовый",
   "Purple": "Фиолетовый",
+  "Supervisor link expired": "Ссылка для руководителя истекла",
+  "The link to your supervisor expired.": "Ссылка для твоего руководителя больше не действует.",
+  "New link sent to {email}.": "Новая ссылка отправлена на {email}.",
+  "Send a new link": "Отправить новую ссылку",
+  "Couldn’t send it. Check you’re online and try again.": "Не удалось отправить. Проверь подключение и попробуй ещё раз.",
+  "Check your supervisor’s email. If it changed, fix it here and your entry is updated too.": "Проверь почту руководителя. Если она изменилась, исправь её здесь — запись тоже обновится.",
+  "Enter a valid email address.": "Введи правильный адрес почты.",
+  "Check your supervisor’s email": "Проверь почту руководителя",
+  "Your supervisor said this isn’t them. Fix the email and send a new link.": "Руководитель сообщил, что это не он. Исправь почту и отправь новую ссылку.",
 }
