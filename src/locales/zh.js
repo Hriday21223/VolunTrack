@@ -4682,6 +4682,8 @@ export default {
   "New challenge": "新挑战",
   "Challenge Complete": "挑战完成",
   "Finished a personal volunteer challenge.": "完成了一项个人志愿挑战。",
+  "List our name and logo on the Founding clubs page": "在创始俱乐部页面列出我们的名称和标志",
+  "Your name and logo are on the Founding clubs page.": "你们的名称和标志已显示在创始俱乐部页面上。",
   "Want a challenge?": "想来个挑战吗？",
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "获得一个带截止日期的随机时数目标。想参加就参加，随时可以退出。",
   "Join the challenge": "参加挑战",

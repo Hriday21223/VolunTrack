@@ -62,14 +62,24 @@ export async function foundingOpen() {
   return rows[0].n < FOUNDING_CLUB_LIMIT
 }
 
-/** The founding clubs that chose to be listed, by number. */
+// Only logos the branding route accepts (https, or a small data image) and
+// plain hex colours reach the public page (#1494).
+export function publicLogo(url) {
+  const u = String(url || '')
+  return /^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(u) ? u : null
+}
+export function publicColor(c) {
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(c || '')) ? c : null
+}
+
+/** The founding clubs that chose to be listed, by number, with their logo. */
 export async function listedFoundingClubs() {
   const { rows } = await query(
-    `SELECT name, founding_number FROM schools
+    `SELECT name, founding_number, brand_logo_url, brand_color FROM schools
       WHERE founding_number IS NOT NULL AND founding_listed = true
       ORDER BY founding_number`,
   )
-  return rows.map((r) => ({ name: r.name, number: r.founding_number }))
+  return rows.map((r) => ({ name: r.name, number: r.founding_number, logo: publicLogo(r.brand_logo_url), color: publicColor(r.brand_color) }))
 }
 
 /**

@@ -4681,6 +4681,8 @@ export default {
   "New challenge": "新しいチャレンジ",
   "Challenge Complete": "チャレンジ達成",
   "Finished a personal volunteer challenge.": "個人のボランティアチャレンジを達成しました。",
+  "List our name and logo on the Founding clubs page": "創設クラブのページに名前とロゴを載せる",
+  "Your name and logo are on the Founding clubs page.": "名前とロゴが創設クラブのページに掲載されています。",
   "Want a challenge?": "チャレンジしてみる？",
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "締め切り付きのランダムな時間目標がもらえます。参加は自由で、いつでもやめられます。",
   "Join the challenge": "チャレンジに参加",

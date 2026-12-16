@@ -4681,6 +4681,8 @@ export default {
   "New challenge": "Nouveau défi",
   "Challenge Complete": "Défi réussi",
   "Finished a personal volunteer challenge.": "A terminé un défi de bénévolat personnel.",
+  "List our name and logo on the Founding clubs page": "Afficher notre nom et notre logo sur la page des clubs fondateurs",
+  "Your name and logo are on the Founding clubs page.": "Votre nom et votre logo figurent sur la page des clubs fondateurs.",
   "Want a challenge?": "Envie d’un défi ?",
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "Reçois un objectif d’heures au hasard avec une date limite. Rejoins-le si tu veux, et quitte-le quand tu veux.",
   "Join the challenge": "Rejoindre le défi",
