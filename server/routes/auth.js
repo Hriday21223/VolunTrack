@@ -663,6 +663,7 @@ router.post('/sign-out-everywhere/:token', signOutLimiter, requireDb, async (req
 // secret (hashes, tokens, keys, codes) or bulky (drawn signatures, files).
 const EXPORT_SOURCES = [
   ['admin_shifts', 'user_id'], ['admin_pay_payments', 'user_id'], ['admin_pay_rates', 'user_id'],
+  ['school_challenge_members', 'user_id'], ['school_badges', 'user_id'],
   ['logs', 'user_id'], ['goals', 'user_id'], ['reminders', 'user_id'], ['regular_shifts', 'user_id'],
   ['saved_tasks', 'user_id'], ['public_task_signups', 'user_id'], ['task_ratings', 'user_id'],
   ['task_questions', 'asker_id'], ['reference_requests', 'user_id'], ['portfolios', 'user_id'], ['year_shares', 'user_id'],

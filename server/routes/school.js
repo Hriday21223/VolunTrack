@@ -38,6 +38,7 @@ import { recordReferral } from './referral.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { claimCode, releaseCode, markCodeUser, CODE_REQUIRED_MESSAGE, CODE_REJECTED_MESSAGE } from '../registrationCodes.js'
 import { startTrial, trialDaysOfRegistrationCode, runTrialJob } from '../trials.js'
+import { readBadge, rankRows } from '../../src/lib/schoolBadges.js'
 import { fillFoundingNumbers, foundingOpen, listedFoundingClubs, setFoundingExcluded } from '../foundingClubs.js'
 import { claimUpgradeCode, releaseUpgradeCode, upgradeCodeTrialDays } from '../upgradeCodes.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse, findEventCode } from '../eventCodes.js'
@@ -928,7 +929,92 @@ async function challengeProgress(challenge, viewerId = null) {
   }
 }
 
-const CHALLENGE_COLS = `id, school_id, title, goal_hours, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on`
+const CHALLENGE_COLS = `id, school_id, title, goal_hours, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on,
+  badge_name, badge_icon, badge_color, badge_hours, leaderboard`
+
+// --- Joining, the challenge leaderboard and custom badges (#1500) ----------
+// Joining is opt-in per challenge, and so is being on its leaderboard (asked
+// each time a student joins a new one). The board follows the school
+// leaderboard's rules (#485): APPROVED hours only, first name + last initial,
+// students at the same school only, never under-13s or pending-consent
+// accounts, top 10. A badge is earned by a member whose approved hours dated
+// inside the challenge reach badge_hours, and is copied into school_badges.
+
+const CHALLENGE_BOARD_SIZE = 10
+const APPROVED_IN_CHALLENGE_SQL = `COALESCE((SELECT SUM(l.hours) FROM logs l
+   WHERE l.user_id = m.user_id AND l.verification_status = 'approved'
+     AND l.date BETWEEN c.starts_on AND c.ends_on), 0)`
+
+// Gives a student every badge they've reached (running or ended challenges).
+async function awardSchoolBadges(userId) {
+  await query(
+    `INSERT INTO school_badges (id, user_id, school_id, challenge_id, school_name, title, name, icon, color)
+     SELECT 'sbg_' || md5(m.user_id || c.id), m.user_id, c.school_id, c.id, s.name, c.title, c.badge_name, c.badge_icon, c.badge_color
+       FROM school_challenge_members m
+       JOIN school_challenges c ON c.id = m.challenge_id
+       LEFT JOIN schools s ON s.id = c.school_id
+      WHERE m.user_id = $1 AND c.badge_name IS NOT NULL
+        AND ${APPROVED_IN_CHALLENGE_SQL} >= c.badge_hours
+     ON CONFLICT (user_id, challenge_id) DO NOTHING`,
+    [userId],
+  )
+}
+
+async function challengeBoard(challenge, viewerId) {
+  const { rows } = await query(
+    `SELECT m.user_id, u.name, ${APPROVED_IN_CHALLENGE_SQL}::float AS hours
+       FROM school_challenge_members m
+       JOIN school_challenges c ON c.id = m.challenge_id
+       JOIN users u ON u.id = m.user_id
+      WHERE m.challenge_id = $1 AND m.on_board AND u.school_id = c.school_id AND ${LEADERBOARD_ELIGIBLE_SQL}`,
+    [challenge.id],
+  )
+  const ranked = rankRows(rows.filter((r) => r.hours > 0))
+  const round = (h) => Math.round(h * 10) / 10
+  return ranked.slice(0, CHALLENGE_BOARD_SIZE).map((r) => ({ rank: r.rank, name: leaderboardName(r.name), hours: round(r.hours), isMe: r.user_id === viewerId }))
+}
+
+// What a viewer sees beyond the shared bar: the badge, joining, the board.
+async function challengeExtras(challenge, viewer) {
+  const out = {
+    badge: challenge.badge_name ? { name: challenge.badge_name, icon: challenge.badge_icon, color: challenge.badge_color, hours: Number(challenge.badge_hours) } : null,
+    leaderboard: Boolean(challenge.leaderboard),
+  }
+  if (viewer?.role === 'student') await awardSchoolBadges(viewer.id)
+  const { rows: counts } = await query(
+    `SELECT (SELECT COUNT(*)::int FROM school_challenge_members WHERE challenge_id = $1) AS members,
+            (SELECT COUNT(*)::int FROM school_badges WHERE challenge_id = $1) AS earned`,
+    [challenge.id],
+  )
+  out.members = counts[0].members
+  out.badgesEarned = counts[0].earned
+  const boardViewer = !viewer || viewer.role !== 'student' || (!viewer.under_13 && viewer.parental_consent_status !== 'pending')
+  if (viewer?.role === 'student') {
+    const { rows } = await query(
+      `SELECT m.on_board, ${APPROVED_IN_CHALLENGE_SQL}::float AS approved,
+              EXISTS (SELECT 1 FROM school_badges b WHERE b.user_id = m.user_id AND b.challenge_id = c.id) AS earned
+         FROM school_challenge_members m JOIN school_challenges c ON c.id = m.challenge_id
+        WHERE m.challenge_id = $1 AND m.user_id = $2`,
+      [challenge.id, viewer.id],
+    )
+    out.joined = Boolean(rows[0])
+    out.onBoard = Boolean(rows[0]?.on_board)
+    out.myApproved = rows[0] ? Math.round(rows[0].approved * 10) / 10 : 0
+    out.badgeEarned = Boolean(rows[0]?.earned)
+    out.canBeOnBoard = boardViewer
+  }
+  if (out.leaderboard && boardViewer) out.board = await challengeBoard(challenge, viewer?.id)
+  return out
+}
+
+async function studentForChallenge(userId) {
+  const { rows } = await query(
+    `SELECT u.id, u.role, u.school_id, u.under_13, u.parental_consent_status, ${schoolActiveCols('s')}
+       FROM users u LEFT JOIN schools s ON s.id = u.school_id WHERE u.id = $1`,
+    [userId],
+  )
+  return rows[0] || null
+}
 
 // The running challenge for the caller's school, or null.
 // --- Volunteer of the month (#786) -----------------------------------------
@@ -1041,14 +1127,12 @@ router.get('/my-spotlight', limiter, requireDb, requireAuth('student'), async (r
 
 router.get('/challenge', limiter, requireDb, requireAuth('student', 'school', 'school_staff'), async (req, res) => {
   try {
-    const { rows: me } = await query(
-      `SELECT u.school_id, ${schoolActiveCols('s')} FROM users u LEFT JOIN schools s ON s.id = u.school_id WHERE u.id = $1`,
-      [req.auth.sub],
-    )
-    if (!me[0]?.school_id || !schoolIsActive(me[0])) return res.json({ challenge: null })
-    const { rows } = await query(`SELECT ${CHALLENGE_COLS} FROM school_challenges WHERE school_id = $1 AND ended_at IS NULL`, [me[0].school_id])
+    const me = await studentForChallenge(req.auth.sub)
+    if (!me?.school_id || !schoolIsActive(me)) return res.json({ challenge: null })
+    const { rows } = await query(`SELECT ${CHALLENGE_COLS} FROM school_challenges WHERE school_id = $1 AND ended_at IS NULL`, [me.school_id])
     if (!rows[0]) return res.json({ challenge: null })
-    return res.json({ challenge: await challengeProgress(rows[0], req.auth.role === 'student' ? req.auth.sub : null) })
+    const student = req.auth.role === 'student'
+    return res.json({ challenge: { ...(await challengeProgress(rows[0], student ? req.auth.sub : null)), ...(await challengeExtras(rows[0], student ? me : null)) } })
   } catch (error) {
     console.error('challenge read failed:', error)
     return res.status(500).json({ error: 'Could not load the challenge.' })
@@ -1069,19 +1153,22 @@ router.post('/challenge', limiter, requireDb, requireAuth('school', 'school_staf
   if (!isValidDateString(startsOn) || !isValidDateString(endsOn)) return res.status(400).json({ error: 'Enter the dates as YYYY-MM-DD.' })
   if (startsOn < earliest) return res.status(400).json({ error: 'The start date is in the past.' })
   if (endsOn < startsOn || endsOn < earliest) return res.status(400).json({ error: 'The end date must be after the start date and not in the past.' })
+  const { badge, error: badgeError } = readBadge(req.body || {})
+  if (badgeError) return res.status(400).json({ error: badgeError })
+  const leaderboard = req.body?.leaderboard === true
   try {
     const { rows: me } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
     const schoolId = me[0]?.school_id
     if (!schoolId) return res.status(404).json({ error: 'School not found.' })
     const { rows } = await query(
-      `INSERT INTO school_challenges (id, school_id, title, goal_hours, starts_on, ends_on, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO school_challenges (id, school_id, title, goal_hours, starts_on, ends_on, created_by, badge_name, badge_icon, badge_color, badge_hours, leaderboard)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (school_id) WHERE ended_at IS NULL DO NOTHING
        RETURNING ${CHALLENGE_COLS}`,
-      [uid('chl'), schoolId, title, goalHours, startsOn, endsOn, req.auth.sub],
+      [uid('chl'), schoolId, title, goalHours, startsOn, endsOn, req.auth.sub, badge?.name || null, badge?.icon || null, badge?.color || null, badge?.hours || null, leaderboard],
     )
     if (!rows[0]) return res.status(409).json({ error: 'A challenge is already running. End it first.' })
-    return res.status(201).json({ challenge: await challengeProgress(rows[0]) })
+    return res.status(201).json({ challenge: { ...(await challengeProgress(rows[0])), ...(await challengeExtras(rows[0], null)) } })
   } catch (error) {
     console.error('challenge create failed:', error)
     return res.status(500).json({ error: 'Could not start the challenge.' })
@@ -1100,6 +1187,62 @@ router.delete('/challenge/:id', limiter, requireDb, requireAuth('school', 'schoo
   } catch (error) {
     console.error('challenge end failed:', error)
     return res.status(500).json({ error: 'Could not end the challenge.' })
+  }
+})
+
+// Joining the running challenge (#1500): { onBoard } is asked each time.
+// Under-13s and pending-consent accounts can join (and earn the badge) but
+// never go on the board.
+async function runningChallengeFor(me) {
+  if (!me?.school_id || me.role !== 'student' || !schoolIsActive(me)) return null
+  const { rows } = await query(`SELECT ${CHALLENGE_COLS} FROM school_challenges WHERE school_id = $1 AND ended_at IS NULL AND id = $2`, [me.school_id, me.challengeId])
+  return rows[0] || null
+}
+
+router.post('/challenge/:id/join', limiter, requireDb, requireAuth('student'), async (req, res) => {
+  try {
+    const me = await studentForChallenge(req.auth.sub)
+    const challenge = await runningChallengeFor(me && { ...me, challengeId: req.params.id })
+    if (!challenge) return res.status(404).json({ error: 'That challenge is not running.' })
+    const canBoard = !me.under_13 && me.parental_consent_status !== 'pending'
+    const onBoard = canBoard && challenge.leaderboard && req.body?.onBoard === true
+    await query(
+      `INSERT INTO school_challenge_members (challenge_id, user_id, on_board) VALUES ($1, $2, $3)
+       ON CONFLICT (challenge_id, user_id) DO UPDATE SET on_board = EXCLUDED.on_board`,
+      [challenge.id, me.id, onBoard],
+    )
+    return res.json({ challenge: { ...(await challengeProgress(challenge, me.id)), ...(await challengeExtras(challenge, me)) } })
+  } catch (error) {
+    console.error('challenge join failed:', error)
+    return res.status(500).json({ error: 'Could not join the challenge.' })
+  }
+})
+
+router.post('/challenge/:id/leave', limiter, requireDb, requireAuth('student'), async (req, res) => {
+  try {
+    const me = await studentForChallenge(req.auth.sub)
+    await query('DELETE FROM school_challenge_members WHERE challenge_id = $1 AND user_id = $2', [req.params.id, req.auth.sub])
+    const challenge = await runningChallengeFor(me && { ...me, challengeId: req.params.id })
+    if (!challenge) return res.json({ challenge: null })
+    return res.json({ challenge: { ...(await challengeProgress(challenge, me.id)), ...(await challengeExtras(challenge, me)) } })
+  } catch (error) {
+    console.error('challenge leave failed:', error)
+    return res.status(500).json({ error: 'Could not leave the challenge.' })
+  }
+})
+
+// The student's school badges, newest first (Achievements).
+router.get('/my-badges', limiter, requireDb, requireAuth('student'), async (req, res) => {
+  try {
+    await awardSchoolBadges(req.auth.sub)
+    const { rows } = await query(
+      `SELECT id, name, icon, color, title, school_name, earned_at FROM school_badges WHERE user_id = $1 ORDER BY earned_at DESC LIMIT 100`,
+      [req.auth.sub],
+    )
+    return res.json({ badges: rows.map((r) => ({ id: r.id, name: r.name, icon: r.icon, color: r.color, challenge: r.title, schoolName: r.school_name, earnedAt: r.earned_at })) })
+  } catch (error) {
+    console.error('my badges failed:', error)
+    return res.status(500).json({ error: 'Could not load your badges.' })
   }
 })
 
