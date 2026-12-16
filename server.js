@@ -26,6 +26,7 @@ import adminSearchRoutes from './server/routes/adminSearch.js'
 import adminDeskRoutes from './server/routes/adminDesk.js'
 import adminMeetingsRoutes from './server/routes/adminMeetings.js'
 import adminTodayRoutes from './server/routes/adminToday.js'
+import adminLaunchRoutes from './server/routes/adminLaunch.js'
 import adminPayRoutes from './server/routes/adminPay.js'
 import adminTasksRoutes from './server/routes/adminTasks.js'
 import adminRosterRoutes, { startRosterReminders } from './server/routes/adminRoster.js'
@@ -261,6 +262,7 @@ app.use('/api/admin/search', adminSearchRoutes)
 app.use('/api/admin/desk', adminDeskRoutes)
 app.use('/api/admin/meetings', adminMeetingsRoutes)
 app.use('/api/admin/today', adminTodayRoutes)
+app.use('/api/admin/launch', adminLaunchRoutes)
 app.use('/api/admin/pay', adminPayRoutes)
 app.use('/api/admin/tasks', adminTasksRoutes)
 app.use('/api/admin/roster', adminRosterRoutes)
