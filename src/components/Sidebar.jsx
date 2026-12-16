@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus } from 'lucide-react'
+import { Search, Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus } from 'lucide-react'
 import { schoolLock } from '@/lib/schoolLock.js'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
@@ -10,6 +10,7 @@ import LanguagePicker from '@/components/LanguagePicker.jsx'
 import { OPERATOR_NAME } from '@/lib/business.js'
 import { useWhatsNewDot } from '@/hooks/useWhatsNewDot.js'
 import { visibleGroups, groupBadge, useAdminNav, loadAdminTabs } from '@/lib/adminNav.js'
+import { openQuickSearch, QUICK_SEARCH_SHORTCUT } from '@/lib/quickSearchOpen.js'
 
 // The sections of the school and organization dashboards, each its own menu
 // entry like a student's pages. The address picks the tab (dashboardTabs.js);
@@ -175,6 +176,19 @@ export default function Sidebar() {
           </div>
         </div>
         <SchoolBadge user={user} />
+        {/* Admins only (owner's wish, #1488). */}
+        {role === 'admin' && (
+          <button
+            type="button"
+            onClick={openQuickSearch}
+            className="mt-4 w-full flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-earth-300 hover:bg-white/10 hover:text-white transition"
+            data-insight="Quick search (side menu)"
+          >
+            <Search className="w-4 h-4" aria-hidden="true" />
+            <span className="flex-1 text-left">{tr('Quick search')}</span>
+            <kbd className="text-[0.7rem] text-earth-400 border border-white/15 rounded px-1.5 py-0.5 font-sans">{QUICK_SEARCH_SHORTCUT}</kbd>
+          </button>
+        )}
       </div>
 
       <nav className="relative px-4 py-3 flex-1 space-y-1">
