@@ -27,10 +27,12 @@ import UnsentBanner from '@/components/UnsentBanner.jsx'
 import { listLogs } from '@/api/index.js'
 import { addDays, format, parseISO } from 'date-fns'
 import { hapticSuccess } from '@/lib/platform.js'
-import { tr } from '@/lib/i18n.js'
+import { tr, language } from '@/lib/i18n.js'
 import { proofLinkHint } from '@/lib/proofLinkHint.js'
 import { cleanProofLink } from '@proofLink'
 import HoldButton from '@/components/HoldButton.jsx'
+import SayItCard from '@/components/SayItCard.jsx'
+import { endFromStart } from '@/lib/voiceLog.js'
 import { burstFrom } from '@/lib/motion.js'
 
 // Rotating appreciation notes for the student once a supervisor approves.
@@ -283,6 +285,26 @@ export default function LogHours({ editId, onCloseEdit }) {
   )
 
   const onChange = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  // Say it to log it (#1524): they said how long but not when, so the end
+  // time fills itself once they pick the start.
+  const [spokenHours, setSpokenHours] = useState(null)
+  const fillFromSentence = (p) => {
+    setSpokenHours(p.hours && !p.startTime ? p.hours : null)
+    setForm((f) => ({
+      ...f,
+      activity: p.activity || f.activity,
+      category: p.category || f.category,
+      date: p.date || f.date,
+      startTime: p.startTime || (p.hours && !p.startTime ? '' : f.startTime),
+      endTime: p.endTime || (p.hours && !p.startTime ? '' : f.endTime),
+      orgName: p.orgName || f.orgName,
+    }))
+  }
+  const onStartTime = (e) => {
+    const startTime = e.target.value
+    setForm((f) => ({ ...f, startTime, endTime: spokenHours && !f.endTime ? endFromStart(startTime, spokenHours) : f.endTime }))
+    if (spokenHours) setSpokenHours(null)
+  }
 
   // "Log again": the student's last few regular activities, one tap to copy
   // into a new entry dated today. Entries from a one-off task or an imported
@@ -543,6 +565,7 @@ export default function LogHours({ editId, onCloseEdit }) {
               }}
             />
           )}
+          {!editId && language === 'en' && <SayItCard categories={categories} onFill={fillFromSentence} />}
           {repeatable.length > 0 && (
             <Card>
               <SectionTitle>{tr('Log again')}</SectionTitle>
@@ -612,7 +635,7 @@ export default function LogHours({ editId, onCloseEdit }) {
               </div>
               <div>
                 <label className="label">{tr('Start time *')}</label>
-                <input aria-label={tr('Start time *')} className="input" type="time" required value={form.startTime} onChange={onChange('startTime')} />
+                <input aria-label={tr('Start time *')} className="input" type="time" required value={form.startTime} onChange={onStartTime} />
               </div>
               <div>
                 <label className="label">{tr('End time *')}</label>
