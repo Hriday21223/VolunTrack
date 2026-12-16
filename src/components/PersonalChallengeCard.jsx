@@ -6,7 +6,7 @@ import { tr } from '@/lib/i18n.js'
 import { todayLocal } from '@/utils/date.js'
 import { makeChallenge, challengeStatus } from '@/lib/personalChallenge.js'
 
-const KEY = 'voluntrack:challenge' // { [userId]: { n, start } }
+const KEY = 'voluntrack:challenge' // { [userId]: { joined: true, n, start } | { off: true } }
 export const CHALLENGE_BADGE = 'challenge-complete'
 
 const readAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch { return {} } }
@@ -15,34 +15,53 @@ const save = (userId, value) => {
 }
 const fmtDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
-// Personal challenge on the dashboard (#1490): log N hours by a random
-// deadline. Finishing one earns the Challenge Complete badge and offers the
-// next; when time runs out a new one can start. Kept on this device.
-export default function PersonalChallengeCard({ userId, className = '' }) {
+// Personal challenge (#1490): log N hours by a random deadline. Only for a
+// student who joins (#1496): the dashboard asks first, and they can leave any
+// time; someone who said no or left can join again from Achievements
+// (`place="achievements"`). Finishing one earns the Challenge Complete badge
+// and offers the next; when time runs out a new one can start. Kept on this
+// device. Challenges from before #1496 (no `joined`) count as not joined.
+export default function PersonalChallengeCard({ userId, place = 'dashboard', className = '' }) {
   const { logs, earned, earnBadge } = useData()
   const today = todayLocal()
   const [state, setState] = useState(() => readAll()[userId] || null)
+  const joined = state?.joined === true
+  const set = (value) => { save(userId, value); setState(value) }
+  const join = () => set({ joined: true, n: (state?.n || 0) + 1, start: today })
+  const leave = () => set({ off: true, n: state?.n || 0 })
 
-  // The first visit starts challenge 1 today.
-  useEffect(() => {
-    if (state || !userId) return
-    const first = { n: 1, start: today }
-    save(userId, first); setState(first)
-  }, [state, userId, today])
-
-  const challenge = useMemo(() => (state ? makeChallenge(userId, state.n, state.start) : null), [userId, state])
+  const challenge = useMemo(() => (joined ? makeChallenge(userId, state.n, state.start) : null), [userId, state, joined])
   const status = useMemo(() => (challenge ? challengeStatus(challenge, logs, today) : null), [challenge, logs, today])
 
   const hasBadge = (earned || []).includes(CHALLENGE_BADGE)
   useEffect(() => {
-    if (status?.complete && !hasBadge) earnBadge(CHALLENGE_BADGE)
-  }, [status?.complete, hasBadge, earnBadge])
+    if (joined && status?.complete && !hasBadge) earnBadge(CHALLENGE_BADGE)
+  }, [joined, status?.complete, hasBadge, earnBadge])
 
-  if (!challenge || !status) return null
-  const next = () => {
-    const value = { n: state.n + 1, start: today }
-    save(userId, value); setState(value)
+  if (!userId) return null
+  if (!joined) {
+    const said = state?.off === true
+    if (said && place !== 'achievements') return null
+    return (
+      <Card className={`border-amber-400/30 ${className}`}>
+        <div className="flex items-start gap-3">
+          <div className="shrink-0 w-10 h-10 rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center">
+            <Trophy className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-display font-semibold">{tr('Want a challenge?')}</h3>
+            <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">{tr('Get a random hour goal with a deadline. Join if you like, and leave any time.')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={join} className="btn-primary text-sm">{tr('Join the challenge')}</button>
+              {!said && <button type="button" onClick={leave} className="btn-ghost text-sm">{tr('No thanks')}</button>}
+            </div>
+          </div>
+        </div>
+      </Card>
+    )
   }
+  if (!challenge || !status) return null
+  const next = () => set({ joined: true, n: state.n + 1, start: today })
   const pct = Math.round(status.percent * 100)
 
   return (
@@ -52,7 +71,10 @@ export default function PersonalChallengeCard({ userId, className = '' }) {
           <Trophy className="w-5 h-5" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-display font-semibold">{tr('Your challenge')}</h3>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-display font-semibold">{tr('Your challenge')}</h3>
+            <button type="button" onClick={leave} className="text-xs text-earth-500 hover:text-earth-300 shrink-0">{tr('Leave the challenge')}</button>
+          </div>
           <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">
             {tr('Log {hours} hours by {date}.', { hours: challenge.hours, date: fmtDate(challenge.end) })}
           </p>

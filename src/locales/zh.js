@@ -4682,4 +4682,8 @@ export default {
   "New challenge": "新挑战",
   "Challenge Complete": "挑战完成",
   "Finished a personal volunteer challenge.": "完成了一项个人志愿挑战。",
+  "Want a challenge?": "想来个挑战吗？",
+  "Get a random hour goal with a deadline. Join if you like, and leave any time.": "获得一个带截止日期的随机时数目标。想参加就参加，随时可以退出。",
+  "Join the challenge": "参加挑战",
+  "Leave the challenge": "退出挑战",
 }

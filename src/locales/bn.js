@@ -4681,4 +4681,8 @@ export default {
   "New challenge": "নতুন চ্যালেঞ্জ",
   "Challenge Complete": "চ্যালেঞ্জ সম্পূর্ণ",
   "Finished a personal volunteer challenge.": "একটি ব্যক্তিগত স্বেচ্ছাসেবা চ্যালেঞ্জ শেষ করেছে।",
+  "Want a challenge?": "একটা চ্যালেঞ্জ চাও?",
+  "Get a random hour goal with a deadline. Join if you like, and leave any time.": "সময়সীমাসহ ঘণ্টার একটি র‍্যান্ডম লক্ষ্য পাও। চাইলে যোগ দাও, যেকোনো সময় ছেড়ে দিতে পারো।",
+  "Join the challenge": "চ্যালেঞ্জে যোগ দাও",
+  "Leave the challenge": "চ্যালেঞ্জ ছেড়ে দাও",
 }

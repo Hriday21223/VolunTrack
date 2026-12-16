@@ -4681,4 +4681,8 @@ export default {
   "New challenge": "تحدٍّ جديد",
   "Challenge Complete": "اكتمل التحدي",
   "Finished a personal volunteer challenge.": "أكملت تحديًا تطوعيًا شخصيًا.",
+  "Want a challenge?": "هل تريد تحديًا؟",
+  "Get a random hour goal with a deadline. Join if you like, and leave any time.": "احصل على هدف ساعات عشوائي بموعد نهائي. انضم إن أردت، واخرج في أي وقت.",
+  "Join the challenge": "انضم إلى التحدي",
+  "Leave the challenge": "اترك التحدي",
 }
