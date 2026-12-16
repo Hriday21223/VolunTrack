@@ -4,15 +4,10 @@ import Card from '@/components/Card.jsx'
 import { useData } from '@/hooks/useData.jsx'
 import { tr } from '@/lib/i18n.js'
 import { todayLocal } from '@/utils/date.js'
-import { makeChallenge, challengeStatus } from '@/lib/personalChallenge.js'
+import { makeChallenge, challengeStatus, readChallengeChoices, saveChallengeChoice } from '@/lib/personalChallenge.js'
 
-const KEY = 'voluntrack:challenge' // { [userId]: { joined: true, n, start } | { off: true } }
 export const CHALLENGE_BADGE = 'challenge-complete'
 
-const readAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch { return {} } }
-const save = (userId, value) => {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [userId]: value })) } catch { /* storage blocked */ }
-}
 const fmtDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
 // Personal challenge (#1490): log N hours by a random deadline. Only for a
@@ -24,9 +19,9 @@ const fmtDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefine
 export default function PersonalChallengeCard({ userId, place = 'dashboard', className = '' }) {
   const { logs, earned, earnBadge } = useData()
   const today = todayLocal()
-  const [state, setState] = useState(() => readAll()[userId] || null)
+  const [state, setState] = useState(() => readChallengeChoices()[userId] || null)
   const joined = state?.joined === true
-  const set = (value) => { save(userId, value); setState(value) }
+  const set = (value) => { saveChallengeChoice(userId, value); setState(value) }
   const join = () => set({ joined: true, n: (state?.n || 0) + 1, start: today })
   const leave = () => set({ off: true, n: state?.n || 0 })
 

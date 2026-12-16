@@ -4685,4 +4685,5 @@ export default {
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "احصل على هدف ساعات عشوائي بموعد نهائي. انضم إن أردت، واخرج في أي وقت.",
   "Join the challenge": "انضم إلى التحدي",
   "Leave the challenge": "اترك التحدي",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "أعطني تحديات تطوعية: هدف ساعات عشوائي بموعد نهائي. يمكنك التوقف في أي وقت.",
 }

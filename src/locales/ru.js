@@ -4685,4 +4685,5 @@ export default {
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "Получи случайную цель по часам со сроком. Присоединяйся, если хочешь, и выходи в любой момент.",
   "Join the challenge": "Принять вызов",
   "Leave the challenge": "Выйти из вызова",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "Давай мне волонтёрские вызовы: случайная цель по часам со сроком. Можно прекратить в любой момент.",
 }

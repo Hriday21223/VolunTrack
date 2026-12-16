@@ -4685,4 +4685,5 @@ export default {
   "Get a random hour goal with a deadline. Join if you like, and leave any time.": "समय सीमा के साथ घंटों का एक रैंडम लक्ष्य पाएँ। चाहें तो जुड़ें, और कभी भी छोड़ दें।",
   "Join the challenge": "चुनौती में जुड़ें",
   "Leave the challenge": "चुनौती छोड़ें",
+  "Give me volunteer challenges: a random hour goal with a deadline. You can stop any time.": "मुझे स्वयंसेवा चुनौतियाँ दें: समय सीमा के साथ घंटों का एक रैंडम लक्ष्य। आप कभी भी रोक सकते हैं।",
 }
