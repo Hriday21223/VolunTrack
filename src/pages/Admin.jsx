@@ -921,6 +921,27 @@ export default function Admin() {
     } catch (e) { setToastMessage(e.message); setToast(true) }
   }
 
+  // Take a practice school out of the founding clubs, or put it back (#1482).
+  const setFoundingExcluded = async (s, excluded) => {
+    const ok = window.confirm(excluded
+      ? `Take ${s.name} out of the founding clubs?${s.founding_number ? ` Its number #${s.founding_number} goes to the next real club, and it's taken off the public list.` : ''}`
+      : `Count ${s.name} as a founding club again? It gets a number if one is free.`)
+    if (!ok) return
+    try {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      const res = await fetch(`${apiUrl}/school/admin/${s.id}/founding`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ excluded }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not change it')
+      loadSchools()
+      setToastMessage(excluded ? 'Not a founding club now' : (data.foundingNumber ? `Founding club #${data.foundingNumber}` : 'Counts as a founding club (no number free)'))
+      setToast(true)
+    } catch (e) { setToastMessage(e.message); setToast(true) }
+  }
+
   const saveDueDate = async (id, value = dueDateDraft) => {
     setSavingDueDate(true)
     try {
@@ -2140,6 +2161,9 @@ export default function Admin() {
                             Founding #{s.founding_number}{s.founding_listed ? ' · listed' : ''}
                           </span>
                         )}
+                        {s.founding_excluded && (
+                          <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-earth-500/15 text-earth-300" title="Taken out of the founding clubs (a practice school)">Not a founding club</span>
+                        )}
                         {s.plan === 'club' && (
                           <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-brand-500/15 text-brand-300" title="Free club plan: up to 50 students, never payment-locked">Free club</span>
                         )}
@@ -2175,6 +2199,11 @@ export default function Admin() {
                     <button onClick={() => setSchoolPlan(s.id, s.plan === 'club' ? 'school' : 'club', s.name)} className="px-2 py-1 text-xs font-medium text-earth-400 hover:text-earth-200" title={s.plan === 'club' ? 'Move to the paid school plan (then invoice it)' : 'Move to the free club plan (50 students, never locked)'}>
                       {s.plan === 'club' ? 'Upgrade to school' : 'Make free club'}
                     </button>
+                    {(s.founding_number || s.founding_excluded) && (
+                      <button onClick={() => setFoundingExcluded(s, !s.founding_excluded)} className="px-2 py-1 text-xs font-medium text-earth-400 hover:text-earth-200" title={s.founding_excluded ? 'Count it as a founding club again' : 'A practice or test school: free its founding number for a real club'}>
+                        {s.founding_excluded ? 'Count as founding club' : 'Not a founding club'}
+                      </button>
+                    )}
                     <button onClick={() => { setNoteModal(s.id); setNoteDraft(s.admin_notes || '') }} className={`p-2 ${s.admin_notes ? 'text-amber-400 hover:text-amber-300' : 'text-earth-400 hover:text-earth-300'}`} title="Internal note (visible to admins only)">
                       <ShieldCheck className="w-4 h-4" />
                     </button>

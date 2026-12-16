@@ -2999,6 +2999,8 @@ export async function initSchema() {
   // listing the name on /founding-clubs is the school's own choice.
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS founding_number INT UNIQUE') } catch {}
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS founding_listed BOOLEAN NOT NULL DEFAULT false') } catch {}
+  // Taken out of the founding clubs by an admin (a practice school, #1482).
+  try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS founding_excluded BOOLEAN NOT NULL DEFAULT false') } catch {}
   // One free trial per school (#894): when its first trial started.
   try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS had_trial_at TIMESTAMPTZ') } catch {}
   try { await query('UPDATE schools SET had_trial_at = COALESCE(paid_at, now()) WHERE trial_ends_at IS NOT NULL AND had_trial_at IS NULL') } catch {}
