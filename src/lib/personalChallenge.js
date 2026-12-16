@@ -45,14 +45,34 @@ export function challengeStatus(challenge, logs, today) {
   }
 }
 
+/**
+ * A challenge choice from a request, cleaned, or null (#1522):
+ * { joined: true, n, start, at } or { off: true, n, at }.
+ */
+export function readChallengeChoice(v) {
+  if (!v || typeof v !== 'object') return null
+  const n = Number(v.n)
+  if (!Number.isInteger(n) || n < 0 || n > 9999) return null
+  const at = typeof v.at === 'string' && !Number.isNaN(Date.parse(v.at)) ? new Date(v.at).toISOString() : new Date().toISOString()
+  if (v.joined === true) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v.start || ''))) return null
+    return { joined: true, n, start: v.start, at }
+  }
+  if (v.off === true) return { off: true, n, at }
+  return null
+}
+
 // The device's challenge choices (#1496, #1498): { [userId]: { joined: true, n,
 // start } | { off: true, n } }. Shared by the card and the sign-up form.
 export const CHALLENGE_KEY = 'voluntrack:challenge'
 export function readChallengeChoices() {
   try { return JSON.parse(localStorage.getItem(CHALLENGE_KEY) || '{}') || {} } catch { return {} }
 }
+// `at` says when it was chosen, so the newest choice wins across devices (#1522).
 export function saveChallengeChoice(userId, value) {
-  try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify({ ...readChallengeChoices(), [userId]: value })) } catch { /* storage blocked */ }
+  const stamped = value && !value.at ? { ...value, at: new Date().toISOString() } : value
+  try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify({ ...readChallengeChoices(), [userId]: stamped })) } catch { /* storage blocked */ }
+  return stamped
 }
 
 // A badge made for each finished challenge (#1518): its id carries the

@@ -127,7 +127,8 @@ export function DataProvider({ children }) {
   // Personal challenge badges live on the account too (#1520): send the ones
   // this device earned that the server hasn't got (it checks the hours), and
   // pick up ones earned on other devices, quietly. Shown on the portfolio.
-  const challengeIds = earned.filter((id) => id.startsWith('challenge-') && id !== 'challenge-complete').join(',')
+  // Also the badges earned outside of logs (#1522): first week, Challenge Complete.
+  const challengeIds = earned.filter((id) => id.startsWith('challenge-') || id === 'first-week').join(',')
   useEffect(() => {
     const token = localStorage.getItem('voluntrack:auth_token')
     if (user?.role !== 'student' || !token) return
@@ -148,7 +149,6 @@ export function DataProvider({ children }) {
         const fresh = ids.filter((id) => !mine.includes(id))
         if (fresh.length) {
           fresh.forEach(markEarned)
-          if (!mine.includes('challenge-complete')) markEarned('challenge-complete')
           setEarned(getEarned())
         }
       } catch { /* offline: next time */ }

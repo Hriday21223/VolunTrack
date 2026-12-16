@@ -4,7 +4,8 @@ import Card from '@/components/Card.jsx'
 import { useData } from '@/hooks/useData.jsx'
 import { tr } from '@/lib/i18n.js'
 import { todayLocal } from '@/utils/date.js'
-import { makeChallenge, challengeStatus, readChallengeChoices, saveChallengeChoice, challengeBadgeId } from '@/lib/personalChallenge.js'
+import { makeChallenge, challengeStatus, readChallengeChoices, challengeBadgeId } from '@/lib/personalChallenge.js'
+import { saveChallengeEverywhere, pullChallengeChoice } from '@/lib/challengeSync.js'
 import { findBadge } from '@/lib/achievements.js'
 
 export const CHALLENGE_BADGE = 'challenge-complete'
@@ -22,7 +23,13 @@ export default function PersonalChallengeCard({ userId, place = 'dashboard', cla
   const today = todayLocal()
   const [state, setState] = useState(() => readChallengeChoices()[userId] || null)
   const joined = state?.joined === true
-  const set = (value) => { saveChallengeChoice(userId, value); setState(value) }
+  const set = (value) => setState(saveChallengeEverywhere(userId, value))
+  // The same challenge on every device (#1522): take the account's if newer.
+  useEffect(() => {
+    let gone = false
+    pullChallengeChoice(userId).then((choice) => { if (choice && !gone) setState(choice) })
+    return () => { gone = true }
+  }, [userId])
   const join = () => set({ joined: true, n: (state?.n || 0) + 1, start: today })
   const leave = () => set({ off: true, n: state?.n || 0 })
 
