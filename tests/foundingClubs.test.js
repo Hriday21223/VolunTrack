@@ -13,4 +13,5 @@ test('label only for numbers 1–50', () => {
 test('organization schools and test fixtures never count', () => {
   assert.match(FOUNDING_ELIGIBLE_SQL, /organization_id IS NULL/)
   assert.match(FOUNDING_ELIGIBLE_SQL, /@test\.com/)
+  assert.match(FOUNDING_ELIGIBLE_SQL, /NOT founding_excluded/)
 })

@@ -37,7 +37,7 @@ import { recordReferral } from './referral.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { claimCode, releaseCode, markCodeUser, CODE_REQUIRED_MESSAGE, CODE_REJECTED_MESSAGE } from '../registrationCodes.js'
 import { startTrial, trialDaysOfRegistrationCode, runTrialJob } from '../trials.js'
-import { fillFoundingNumbers, foundingOpen, listedFoundingClubs } from '../foundingClubs.js'
+import { fillFoundingNumbers, foundingOpen, listedFoundingClubs, setFoundingExcluded } from '../foundingClubs.js'
 import { claimUpgradeCode, releaseUpgradeCode, upgradeCodeTrialDays } from '../upgradeCodes.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse, findEventCode } from '../eventCodes.js'
 import { isSignatureImage } from '../signature.js'
@@ -8482,7 +8482,7 @@ router.post('/submit-payment-confirmation', limiter, requireDb, requireAuth('sch
 router.get('/admin/list', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const { rows } = await query(
-      `SELECT s.id, s.name, s.pin, s.account_code, s.contact_email, s.plan, s.payment_status, s.payment_notes, s.admin_notes, s.paid_at, s.payment_due_date, s.payment_confirmation_ref, s.price_amount, s.price_period, s.created_at, s.trial_ends_at, s.had_trial_at, s.founding_number, s.founding_listed,
+      `SELECT s.id, s.name, s.pin, s.account_code, s.contact_email, s.plan, s.payment_status, s.payment_notes, s.admin_notes, s.paid_at, s.payment_due_date, s.payment_confirmation_ref, s.price_amount, s.price_period, s.created_at, s.trial_ends_at, s.had_trial_at, s.founding_number, s.founding_listed, s.founding_excluded,
         (SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student') AS student_count,
         ${renewalDueSql('s', 'school')} AS renewal_due,
         ${atRiskSql('s', 'school')} AS at_risk, ${lastActiveSql('s', 'school')} AS last_active_at,
@@ -8554,6 +8554,19 @@ router.patch('/admin/:id/price', limiter, requireDb, requireAuth('admin'), requi
   } catch (error) {
     console.error('admin price update failed:', error)
     return res.status(500).json({ error: 'Could not save price.' })
+  }
+})
+
+// Take a practice school out of the founding clubs, or put it back (#1482).
+router.patch('/admin/:id/founding', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  if (typeof req.body?.excluded !== 'boolean') return res.status(400).json({ error: 'excluded must be true or false.' })
+  try {
+    const number = await setFoundingExcluded(req.params.id, req.body.excluded)
+    if (number === undefined) return res.status(404).json({ error: 'School not found.' })
+    return res.json({ ok: true, excluded: req.body.excluded, foundingNumber: number })
+  } catch (error) {
+    console.error('admin founding update failed:', error)
+    return res.status(500).json({ error: 'Could not change the founding club setting.' })
   }
 })
 
