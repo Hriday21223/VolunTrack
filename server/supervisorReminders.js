@@ -1,14 +1,15 @@
 // Supervisor reminders (#555). When VolunTrack emailed a supervisor to confirm
-// a student's hours and they haven't answered, they get a polite reminder 3
-// days after the request and a last one 4 days after that (day 7), then
-// nothing more: students shouldn't have to chase their supervisors, and a
-// supervisor shouldn't be nagged. Driven daily by
+// a student's hours and they haven't answered, they get a polite reminder
+// every 7 days (day 7, 14, 21 …) in case the first email got lost (#1506),
+// up to MAX_REMINDERS (about two months), and nothing once they approve or
+// reject: students shouldn't have to chase their supervisors, and a
+// supervisor shouldn't be nagged forever. Driven daily by
 // .github/workflows/supervisor-reminders.yml through
 // POST /api/progress/internal/run-supervisor-reminders.
 //
 // Only delivery = 'voluntrack' requests: when the student sent the link
 // themselves, the supervisor's address never came to us to remind. Requests
-// older than 30 days are left alone. Each reminder is claimed on the row
+// older than GIVE_UP_DAYS are left alone. Each reminder is claimed on the row
 // (reminders_sent) before sending, so a repeated run mails nobody twice.
 // @test.com addresses are claimed but never emailed.
 import { query } from './db.js'
@@ -21,10 +22,11 @@ export const MAX_TEXTS = 3
 // A supervisor's mobile number is kept this long after the request.
 export const PHONE_KEEP_DAYS = 30
 
-export const MAX_REMINDERS = 2
-export const FIRST_AFTER_DAYS = 3
-export const GAP_DAYS = 4
-export const GIVE_UP_DAYS = 30
+export const MAX_REMINDERS = 8
+export const FIRST_AFTER_DAYS = 7
+export const GAP_DAYS = 7
+// Long enough for the 8th reminder (day 56) to go out.
+export const GIVE_UP_DAYS = 60
 
 function frontendUrl() {
   const first = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).find(Boolean)
@@ -33,13 +35,13 @@ function frontendUrl() {
 
 const isTestAddress = (email) => /@test\.com$/i.test(String(email || ''))
 
-export function reminderHtml({ supervisorName, studentName, hours, activity, loggedOn, verifyUrl, last }) {
+export function reminderHtml({ supervisorName, studentName, hours, activity, loggedOn, verifyUrl, last, left = 0 }) {
   const greeting = supervisorName ? `Hi ${escapeHtml(supervisorName)},` : 'Hi,'
   return `<p>${greeting}</p>
     <p>A quick reminder: <strong>${escapeHtml(studentName)}</strong> is waiting for you to confirm <strong>${escapeHtml(String(hours))}</strong> volunteer hour(s) for “${escapeHtml(activity)}”${loggedOn ? `, logged on ${escapeHtml(loggedOn)}` : ''}.</p>
     <p>It takes a few seconds and you don’t need an account. If these hours aren’t right, you can reject them on the same page.</p>
     <p style="margin-top:24px"><a href="${verifyUrl}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Review these hours</a></p>
-    <p style="font-size:13px;color:#666">${last ? 'This is the last reminder we’ll send about these hours.' : 'We’ll send at most one more reminder about these hours.'}</p>
+    <p style="font-size:13px;color:#666">${last ? 'This is the last reminder we’ll send about these hours.' : `We’ll remind you once a week until these hours are confirmed or rejected (at most ${left} more ${left === 1 ? 'reminder' : 'reminders'}).`}</p>
     ${emailFooterHtml()}`
 }
 
@@ -97,6 +99,7 @@ export async function runSupervisorReminders({ dryRun = false } = {}) {
           loggedOn: r.logged_on,
           verifyUrl: `${frontendUrl()}/verify-hours?token=${encodeURIComponent(r.token)}`,
           last,
+          left: MAX_REMINDERS - (r.reminders_sent + 1),
         }),
       })
       if (ok) sent += 1
