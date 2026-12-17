@@ -1,7 +1,7 @@
 import validator from 'validator'
 
 // Same rule as entraTenantId() in routes/authSso.js.
-const isEntra = (issuer) => /login\.microsoftonline\.com\/[^/]+\//.test(String(issuer || ''))
+const isEntra = (issuer) => /^https:\/\/login\.microsoftonline\.com\/[^/]+\/?$/.test(String(issuer || ''))
 
 // The email address to trust from an ID token (#1398). Microsoft Entra's
 // `email` claim is the mailbox attribute, which a tenant's admins (or an app
