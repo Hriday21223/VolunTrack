@@ -842,6 +842,125 @@ export const GUIDES = [
       },
     ],
   },
+  {
+    slug: 'volunteer-hours-verification-form',
+    link: { to: '/guides/volunteer-hours-log-sheet', label: 'Get the free printable log sheet' },
+    title: 'Volunteer Hours Verification Form: What It Needs and How to Get It Signed',
+    short: 'Volunteer hours verification form',
+    description: 'What a volunteer hours verification form should include, who can sign it, and how to get your service hours confirmed without chasing signatures months later.',
+    updated: '2026-12-16',
+    intro: 'Schools, honor societies and scholarship programs often ask for proof that your volunteer hours really happened. Usually that means a verification form signed by someone at the place you served. Here is what a good form includes and how to get it signed while it is easy.',
+    sections: [
+      {
+        heading: 'Use your school’s form if it has one',
+        body: [
+          'Many schools, NHS chapters and programs have their own verification form. If yours does, use it exactly as given, because advisers check that the right boxes are filled. If there is no form, a simple one with the details below is usually accepted. Ask your adviser or counselor first.',
+        ],
+      },
+      {
+        heading: 'What the form should include',
+        body: [
+          [
+            'Your full name and school.',
+            'The organization’s name, address and phone number or email.',
+            'Each date you served, with start and end times and the hours for that day.',
+            'What you did, in a short sentence for each session.',
+            'The total hours.',
+            'The supervisor’s printed name, title, signature, date and contact details, so your school can check if it needs to.',
+          ],
+          'Leave no blank rows between entries. A form with gaps is easier to question.',
+        ],
+      },
+      {
+        heading: 'Who can sign it',
+        body: [
+          'The person who supervised you at the organization: a volunteer coordinator, staff member or event leader. Most schools do not accept a signature from a parent or relative, or from another student, even if they were there. Check your school’s rule.',
+        ],
+      },
+      {
+        heading: 'Get it signed the same day',
+        body: [
+          'Bring the form with you, or ask at the end of your shift. A supervisor who just worked with you signs in a minute. One asked three months later may not remember you, may have left, or may not answer at all.',
+        ],
+      },
+      {
+        heading: 'Keep a copy',
+        body: [
+          'Take a photo of every signed form before you hand it in. Forms get lost, and a copy saves you from doing the hours again.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Send any entry to your supervisor from VolunTrack. They confirm it from an email link with no account, and you can see what is verified.',
+            'Attach a photo of a paper form to the entry, so the proof stays with the hours.',
+            'Print a blank log sheet for places that prefer paper, then scan it back in.',
+            'Download a report of your verified hours for your adviser or counselor.',
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'volunteer-hours-on-common-app',
+    link: { to: '/tools/activity-description', label: 'Write your activity description' },
+    title: 'How to List Volunteer Hours on the Common App',
+    short: 'Volunteer hours on the Common App',
+    description: 'Where volunteer work goes on the Common App, how to work out hours per week and weeks per year, and how to describe it in 150 characters.',
+    updated: '2026-12-16',
+    intro: 'The Common App has no box that asks for your total volunteer hours. Instead, your service goes in the Activities section, where you give the hours per week and weeks per year for each activity and describe it in a few words. Good records make this part quick and accurate.',
+    sections: [
+      {
+        heading: 'Where it goes',
+        body: [
+          'Volunteer work goes in the Activities section, which has room for up to 10 activities. Choose the activity type that fits, such as Community Service (Volunteer), and list your most important activities first. Colleges read the list in the order you give it.',
+        ],
+      },
+      {
+        heading: 'What each activity asks for',
+        body: [
+          [
+            'Your position or leadership role (up to 50 characters).',
+            'The organization’s name (up to 100 characters).',
+            'A description of what you did and what came of it (up to 150 characters).',
+            'The grade levels you took part in, and whether during the school year, during breaks, or all year.',
+            'Hours per week and weeks per year.',
+          ],
+          'Character limits and fields can change between application years, so check the current Common App before you write.',
+        ],
+      },
+      {
+        heading: 'Working out hours per week and weeks per year',
+        body: [
+          'Use averages for the weeks you were actually active. If you volunteered 3 hours every Saturday for 30 weeks, that is 3 hours per week and 30 weeks per year. For one big event, such as a 20-hour weekend, use the hours for that week and 1 week. Do not inflate the numbers. Counselors and recommenders may see your real records.',
+        ],
+      },
+      {
+        heading: 'Making 150 characters count',
+        body: [
+          'Start with an action verb, say what you did, and end with a result or a number: "Tutored 4 middle schoolers in math weekly; 3 raised grades a full letter." Leave out words the other fields already say, like the organization’s name.',
+        ],
+      },
+      {
+        heading: 'Use your hours elsewhere too',
+        body: [
+          'Service that shaped you can go in your essay or the Additional Information section. A supervisor who saw your work can also be a strong person to ask for a recommendation.',
+        ],
+      },
+      {
+        heading: 'How VolunTrack helps',
+        body: [
+          [
+            'Your log already has the dates and hours, so hours per week and weeks per year come from real numbers, not guesses.',
+            'The college apps helper groups your entries into activities.',
+            'The free activity description writer turns your notes into drafts of 150 characters or fewer.',
+            'Ask a supervisor for a reference right from an entry.',
+          ],
+        ],
+      },
+    ],
+  },
 ]
 
 export function guideBySlug(slug) {
