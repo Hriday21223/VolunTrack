@@ -16,6 +16,7 @@ import { DISALLOWED_PATHS, SITEMAP_ENTRIES } from './seo-pages.mjs'
 import { dirname, resolve } from 'path'
 import { loadEnv } from 'vite'
 import { resolveSiteUrl } from './site-url.mjs'
+import { llmsFullText } from './llms-full.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PUBLIC_DIR = resolve(__dirname, '../public')
@@ -25,7 +26,7 @@ const PUBLIC_DIR = resolve(__dirname, '../public')
 // .env files vite build itself will use.
 const env = loadEnv('production', resolve(__dirname, '..'), '')
 if (!env.VITE_SITE_URL) {
-  console.log('[generate-seo-files] VITE_SITE_URL is unset — keeping the committed public/robots.txt, public/sitemap.xml and public/llms.txt')
+  console.log('[generate-seo-files] VITE_SITE_URL is unset — keeping the committed public/robots.txt, public/sitemap.xml and public/llms.txt (llms-full.txt is made only at deploy)')
   process.exit(0)
 }
 const SITE_URL = resolveSiteUrl(env)
@@ -96,7 +97,7 @@ const llmsTxt = `# VolunTrack
 - [Volunteer hours calculator](${SITE_URL}/tools/volunteer-hours-calculator): how many volunteer hours a week a student needs to reach a goal by a deadline
 - [PVSA checker](${SITE_URL}/tools/pvsa-checker): which President’s Volunteer Service Award level (Bronze, Silver, Gold) an age and 12 months of hours reach
 - [Activity description writer](${SITE_URL}/tools/activity-description): turns a student's notes into Common App activity descriptions of 150 characters or fewer (a template, not AI; nothing is sent)
-- [Guides](${SITE_URL}/guides): practical articles on logging service hours
+- [Guides](${SITE_URL}/guides): practical articles on logging service hours (every guide in full: [llms-full.txt](${SITE_URL}/llms-full.txt))
 ${GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guides/${g.slug}): ${g.description}`).join('\n')}
 - [Developers](${SITE_URL}/developers): the read-only API and webhooks for schools, districts and event organizers
 - [Contact](${SITE_URL}/contact): support and feedback
@@ -137,5 +138,6 @@ ${lastChanged(src) ? `    <lastmod>${lastChanged(src)}</lastmod>\n` : ''}    <ch
 writeFileSync(resolve(PUBLIC_DIR, 'robots.txt'), robotsTxt)
 writeFileSync(resolve(PUBLIC_DIR, 'sitemap.xml'), sitemapXml)
 writeFileSync(resolve(PUBLIC_DIR, 'llms.txt'), llmsTxt)
+writeFileSync(resolve(PUBLIC_DIR, 'llms-full.txt'), llmsFullText(SITE_URL))
 
 console.log(`[generate-seo-files] wrote public/robots.txt, public/sitemap.xml and public/llms.txt for ${SITE_URL}`)

@@ -20,3 +20,4 @@ CLAUDE.local.md
 
 # Generated at build from APPLE_TEAM_ID / ANDROID_CERT_SHA256 (scripts/generate-well-known.mjs)
 public/.well-known/
+public/llms-full.txt
