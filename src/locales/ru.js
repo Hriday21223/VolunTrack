@@ -4877,4 +4877,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "Отметьте поле выше, чтобы согласиться, и затем сможете создать аккаунт.",
   "You're back online.": "Вы снова в сети.",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Вы не в сети. Уже открытое останется здесь, а записанные часы отправятся, когда связь вернётся.",
+  "Language & display": "Язык и экран",
+  "Refreshing…": "Обновление…",
 }

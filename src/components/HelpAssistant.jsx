@@ -6,6 +6,7 @@ import HelpfulVote from '@/components/HelpfulVote.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import HelpLiveChat from '@/components/HelpLiveChat.jsx'
 import { savedChat, readChat, learnedAnswers } from '@/lib/helpChat.js'
+import { isNativeApp } from '@/lib/platform.js'
 
 // Pages where a floating button would get in the way: full-screen tools for
 // a door or a kiosk, printable pages, and one-time links opened from email.
@@ -136,12 +137,15 @@ export default function HelpAssistant() {
     setOpen(true)
   }
 
+  // In the app, signed-in pages have Help in the More sheet, so the floating
+  // button shows only on Help itself or while a chat with our team is open (#1549).
+  const nativeHide = isNativeApp && !!user && loc.pathname !== '/help' && !chat
   if (!open) {
     return (
       <button
         type="button"
         onClick={openPanel}
-        className={`help-fab fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden ${collapsed ? 'is-collapsed' : ''}`}
+        className={`help-fab fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden ${collapsed ? 'is-collapsed' : ''} ${nativeHide ? 'native-hide' : ''}`}
         aria-label={tr('Help assistant')}
         onMouseEnter={() => setCollapsed(false)}
         onFocus={() => setCollapsed(false)}

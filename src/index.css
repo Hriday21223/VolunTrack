@@ -235,6 +235,115 @@ html.native-app .app-page-enter {
   html.native-app .app-page-enter { animation: none; }
 }
 
+/* ---- App feel (#1549), all under html.native-app so the website is unchanged ---- */
+
+/* The phone's own font: SF Pro on iPhone, Roboto on Android. The easy-read
+   font (data-font='easy') still wins. */
+html.native-app:not([data-font='easy']) :is(body, .font-sans, .font-display) {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, Roboto, 'Segoe UI', sans-serif;
+}
+html.native-app:not([data-font='easy']) .font-display {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, Roboto, sans-serif;
+}
+
+/* Top bar: see-through until you scroll, then frosted with a hairline and the
+   small title fades in (the large title scrolls away under it). */
+html.native-app .native-topbar { background: transparent; transition: background-color 180ms ease; }
+html.native-app .native-topbar.is-compact {
+  background: rgba(7, 17, 23, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.12);
+}
+html.native-app .native-small-title { opacity: 0; transform: translateY(4px); transition: opacity 160ms ease, transform 160ms ease; }
+html.native-app .native-topbar.is-compact .native-small-title { opacity: 1; transform: none; }
+
+/* Taps press in a little, like native buttons. */
+html.native-app :is(.btn, .btn-sm, [role='tab'], a.card, button.card, .native-row, .native-back) {
+  transition: transform 120ms ease, opacity 120ms ease, background-color 120ms ease;
+}
+html.native-app :is(.btn, .btn-sm, [role='tab'], .native-back):active:not(:disabled) { transform: scale(0.96); }
+html.native-app :is(a.card, button.card):active { transform: scale(0.985); }
+html.native-app .native-row:active { background-color: rgba(255, 255, 255, 0.06); }
+
+/* Cards in the inset-grouped look of phone apps: filled, borderless, rounder. */
+html.native-app .card {
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 1.125rem;
+}
+html.native-app.dark .card, html.native-app .dark .card { background-color: #0f1c22; }
+/* Rows inside a card run edge to edge with thin dividers instead of boxes. */
+html.native-app .card :is(ul, ol)[class~="space-y-2"] > li[class~="rounded-xl"][class~="border"] {
+  border-width: 0 0 0.5px 0;
+  border-radius: 0;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: transparent;
+  margin-top: 0;
+}
+html.native-app .card :is(ul, ol)[class~="space-y-2"] > li[class~="rounded-xl"][class~="border"]:last-child { border-bottom-width: 0; }
+
+/* Dialogs become bottom sheets: they rise from the bottom, full width, with a
+   grab handle, and a swipe down closes them (src/lib/nativeUi.js). */
+@keyframes native-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] {
+  align-items: flex-end;
+  place-items: end center;
+  justify-content: center;
+  padding: 0;
+  padding-top: calc(env(safe-area-inset-top) + 2.5rem);
+  overflow: hidden;
+}
+html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > * {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 2.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding-top: 1.5rem;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
+  animation: native-sheet-up 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > *::before {
+  content: '';
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin-left: -1.125rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Settings as grouped rows (Settings.jsx): one rounded group with dividers. */
+html.native-app .native-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  background: #0f1c22;
+  text-align: left;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+html.native-app :is([class~="space-y-3"], [class~="space-y-2"]) > .native-row-wrap + .native-row-wrap { margin-top: 0; }
+html.native-app :not(.native-row-wrap) + .native-row-wrap .native-row,
+html.native-app .native-row-wrap:first-child .native-row { border-top-left-radius: 1rem; border-top-right-radius: 1rem; }
+html.native-app .native-row-wrap:has(+ :not(.native-row-wrap)) .native-row,
+html.native-app .native-row-wrap:last-child .native-row { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; border-bottom: 0; }
+
+/* The floating Help button is the website's; in the app Help is in More. */
+html.native-app .help-fab.native-hide { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > * { animation: none; }
+  html.native-app :is(.btn, .btn-sm, [role='tab'], .native-back, a.card, button.card):active { transform: none; }
+}
+
 /* Goal reached (#607): confetti behind the celebration card. */
 .confetti { position: absolute; inset: 0; pointer-events: none; }
 .confetti span {

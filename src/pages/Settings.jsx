@@ -2,7 +2,7 @@ import GradePicker from '@/components/GradePicker.jsx'
 import { joinExtras } from '@/lib/joinExtras.js'
 import { useState, useEffect, useRef, Fragment } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Moon, Sun, Plus, Trash2, Star, LogOut, Bell, ShieldCheck, Info, Lock, Shield, School, Building2, Hash, Copy, Eye, EyeOff, QrCode, Upload, CheckCircle2, ChevronDown, ChevronRight, Users, X, HelpCircle, Mail, Activity, FileText } from 'lucide-react'
+import { Moon, Sun, Plus, Trash2, Star, LogOut, Bell, ShieldCheck, Info, Lock, Shield, School, Building2, Hash, Copy, Eye, EyeOff, QrCode, Upload, CheckCircle2, ChevronDown, ChevronRight, Users, X, HelpCircle, Mail, Activity, FileText, Languages } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { inTestSession } from '@/lib/testSession.js'
 import { okToSignOut } from '@/lib/signOutGuard.js'
@@ -42,7 +42,31 @@ import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
 
 // Each section has its own ?section= in the address (#1298), so a link or a
 // reload opens it and scrolls to it.
-function CollapsibleSection({ id, icon: Icon, label, defaultOpen = true, children }) {
+function CollapsibleSection(props) {
+  return isNativeApp ? <NativeSection {...props} /> : <WebSection {...props} />
+}
+
+// In the app (#1549) Settings is a list of rows, like a phone's own settings:
+// a tap opens that one section on its own (pushed, so Back returns to the list).
+function NativeSection({ id, icon: Icon, label, children }) {
+  const [section] = useQueryParam('section')
+  const nav = useNavigate()
+  if (!section) {
+    return (
+      <div className="native-row-wrap">
+        <button type="button" className="native-row" onClick={() => { nav({ search: `?section=${id}` }); window.scrollTo(0, 0) }}>
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-600/90"><Icon className="h-4 w-4 text-white" /></span>
+          <span className="flex-1 text-[0.95rem] font-medium">{label}</span>
+          <ChevronRight className="h-4 w-4 opacity-40" />
+        </button>
+      </div>
+    )
+  }
+  if (section !== id) return null
+  return <div className="grid gap-4">{children}</div>
+}
+
+function WebSection({ id, icon: Icon, label, defaultOpen = true, children }) {
   const [section, setSection] = useQueryParam('section')
   const linked = id && section === id
   const [open, setOpen] = useState(defaultOpen || linked)
@@ -282,6 +306,18 @@ export default function Settings() {
   const canJoinSchool = user?.role === 'student'
   const isStudent = user?.role === 'student'
   const showsOrganizerProfile = ['student', 'volunteer', 'school', 'school_staff', 'org'].includes(user?.role)
+  // In the app an open section is its own page, titled with its name (#1549).
+  const [openSection] = useQueryParam('section')
+  const nativeTitle = isNativeApp ? ({
+    display: tr('Language & display'),
+    profile: isStudent ? tr('Goals & Data') : tr('Your profile'),
+    security: tr('Account & Security'),
+    school: tr('School'),
+    organization: tr('Organization'),
+    family: tr('Family'),
+    notifications: tr('Reminders & Notifications'),
+    about: tr('About & Account'),
+  })[openSection] : null
   const [showQR, setShowQR] = useState(false)
   const qrCanvasRef = useRef(null)
 
@@ -876,15 +912,24 @@ export default function Settings() {
   }
 
   return (
-    <AppLayout title={tr('Settings')} subtitle={tr('Make VolunTrack your own.')}>
+    <AppLayout title={nativeTitle || tr('Settings')} subtitle={nativeTitle ? undefined : tr('Make VolunTrack your own.')}>
       <div className="space-y-3">
-        <Card>
-          <LanguagePicker />
-        </Card>
+        {isNativeApp ? (
+          <CollapsibleSection id="display" icon={Languages} label={tr('Language & display')}>
+            <Card><LanguagePicker /></Card>
+            <Card><AccessibilitySettings /></Card>
+          </CollapsibleSection>
+        ) : (
+          <>
+            <Card>
+              <LanguagePicker />
+            </Card>
 
-        <Card>
-          <AccessibilitySettings />
-        </Card>
+            <Card>
+              <AccessibilitySettings />
+            </Card>
+          </>
+        )}
 
         {/* Only what applies to this kind of account (#829): goals, portfolio and
             interests are for students (the only role that logs hours); the

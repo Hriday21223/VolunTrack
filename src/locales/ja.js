@@ -4877,4 +4877,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "上のボックスにチェックして同意すると、アカウントを作成できます。",
   "You're back online.": "オンラインに戻りました。",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "オフラインです。開いた内容はそのまま残り、記録した時間はオンラインに戻ると送信されます。",
+  "Language & display": "言語と表示",
+  "Refreshing…": "更新中…",
 }

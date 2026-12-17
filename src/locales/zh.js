@@ -4878,4 +4878,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "勾选上方的方框表示同意,然后就可以创建账户了。",
   "You're back online.": "你已重新联网。",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "你已离线。已打开的内容会保留,你记录的时长会在恢复联网后发送。",
+  "Language & display": "语言与显示",
+  "Refreshing…": "正在刷新…",
 }

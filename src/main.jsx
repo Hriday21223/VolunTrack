@@ -7,6 +7,7 @@ import { applyStoredTheme } from './hooks/useTheme.js'
 import { applyStoredDisplay } from './hooks/useDisplayPrefs.js'
 import { applyNativeAppChrome, startNativeApp, isNativeApp } from './lib/platform.js'
 import { startNativePush } from './lib/nativePush.js'
+import { startNativeUi } from './lib/nativeUi.js'
 import { installApiFetchGuard } from './lib/apiFetch.js'
 import { installTranslateGuard } from './lib/translateGuard.js'
 import { installInstallPromptCatcher } from './lib/installPrompt.js'
@@ -84,5 +85,6 @@ loadLanguage().then(() => import('./App.jsx')).then(({ default: App }) => {
 })
 
 startNativeApp()
+startNativeUi()
 // Phone push (#603): route notification taps; refresh the token if it was on.
 startNativePush()
