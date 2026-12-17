@@ -1198,7 +1198,7 @@ function StreakChip({ streak }) {
         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${atRisk ? 'bg-amber-500/15 text-amber-300' : 'bg-orange-500/15 text-orange-300'}`}
         title={best > current ? tr('Best streak: {n} weeks', { n: best }) : undefined}
       >
-        <span aria-hidden="true">🔥</span> {label}
+        <span aria-hidden="true" className={atRisk ? 'flame-risk' : 'flame-flicker'}>🔥</span> {label}
       </div>
       <div className="mt-1 text-[0.6875rem] text-earth-400">
         {atRisk
