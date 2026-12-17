@@ -4870,4 +4870,11 @@ export default {
   "{n} different places": "{n}か所",
   "{n} sessions on {d} different days": "{d}日間で{n}回",
   "{p} of your hours": "時間の{p}",
+  "Finish the quick check above first.": "先に上の簡単な確認を済ませてください。",
+  "Log some hours first, then you can share them.": "まず時間を記録すると、共有できるようになります。",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "この日付と分野に合う記録がないため、まだプレビューや送信できるものはありません。",
+  "No hours match these filters, so there is nothing to download yet.": "この絞り込みに合う時間がないため、まだダウンロードできるものはありません。",
+  "Tick the box above to agree, then you can create your account.": "上のボックスにチェックして同意すると、アカウントを作成できます。",
+  "You're back online.": "オンラインに戻りました。",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "オフラインです。開いた内容はそのまま残り、記録した時間はオンラインに戻ると送信されます。",
 }
