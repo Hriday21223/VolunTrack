@@ -4806,4 +4806,10 @@ export default {
   "meals served or packed": "suất ăn đã phục vụ hoặc đóng gói",
   "people helped": "người được giúp",
   "trees or plants planted": "cây đã trồng",
+  "Could not load your notes.": "Không tải được các ghi chú của bạn.",
+  "Event organizer": "Người tổ chức sự kiện",
+  "Kind words": "Lời tốt đẹp",
+  "Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.": "Lời nhắn từ những người bạn đã cùng tình nguyện. Hiển thị tối đa {n} trên hồ sơ tình nguyện của bạn.",
+  "Show on my portfolio": "Hiển thị trên hồ sơ của tôi",
+  "Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.": "Hồ sơ của bạn chỉ hiển thị lời nhắn, hoạt động và “Người tổ chức sự kiện” hoặc “Người giám sát”, không bao giờ hiện tên họ. Chỉ hiển thị khi hồ sơ của bạn đang bật.",
 }

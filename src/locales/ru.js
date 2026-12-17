@@ -4805,4 +4805,10 @@ export default {
   "meals served or packed": "обедов подано или упаковано",
   "people helped": "людей получили помощь",
   "trees or plants planted": "деревьев или растений посажено",
+  "Could not load your notes.": "Не удалось загрузить ваши записки.",
+  "Event organizer": "Организатор мероприятия",
+  "Kind words": "Добрые слова",
+  "Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.": "Записки от людей, с которыми вы волонтёрили. Покажите до {n} в своём волонтёрском портфолио.",
+  "Show on my portfolio": "Показать в моём портфолио",
+  "Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.": "В портфолио видны только слова, занятие и «Организатор мероприятия» или «Руководитель», без имени автора. Они видны, только пока портфолио включено.",
 }

@@ -4805,4 +4805,10 @@ export default {
   "meals served or packed": "পরিবেশন বা প্যাক করা খাবার",
   "people helped": "সাহায্য পাওয়া মানুষ",
   "trees or plants planted": "রোপণ করা গাছ বা চারা",
+  "Could not load your notes.": "আপনার নোটগুলো লোড করা যায়নি।",
+  "Event organizer": "ইভেন্ট আয়োজক",
+  "Kind words": "সুন্দর কথা",
+  "Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.": "যাদের সঙ্গে স্বেচ্ছাসেবা করেছেন তাদের নোট। আপনার স্বেচ্ছাসেবী পোর্টফোলিওতে সর্বোচ্চ {n}টি দেখান।",
+  "Show on my portfolio": "আমার পোর্টফোলিওতে দেখান",
+  "Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.": "আপনার পোর্টফোলিও শুধু কথাগুলো, কাজটি এবং “ইভেন্ট আয়োজক” বা “সুপারভাইজার” দেখায়, কখনো তাদের নাম নয়। পোর্টফোলিও চালু থাকলেই শুধু দেখা যায়।",
 }

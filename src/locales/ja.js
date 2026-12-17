@@ -4805,4 +4805,10 @@ export default {
   "meals served or packed": "提供・詰めた食事",
   "people helped": "助けた人",
   "trees or plants planted": "植えた木や植物",
+  "Could not load your notes.": "メッセージを読み込めませんでした。",
+  "Event organizer": "イベント主催者",
+  "Kind words": "あたたかい言葉",
+  "Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.": "一緒にボランティアをした人からのメッセージです。ボランティアポートフォリオに最大{n}件表示できます。",
+  "Show on my portfolio": "ポートフォリオに表示",
+  "Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.": "ポートフォリオに表示されるのは、言葉と活動、「イベント主催者」または「監督者」だけで、名前は表示されません。ポートフォリオがオンの間だけ表示されます。",
 }

@@ -87,6 +87,8 @@ export default function VerifyHours() {
   const [signature, setSignature] = useState('')
   // Skills the supervisor saw (#1526), sent with the approval.
   const [vouched, setVouched] = useState([])
+  // A note for the student (#1530), sent with the approval.
+  const [note, setNote] = useState('')
   const [handoff, setHandoff] = useState(false)
 
   // While the QR is showing, watch for the phone's decision so this page
@@ -128,11 +130,11 @@ export default function VerifyHours() {
       const response = await fetch(`${apiUrl}/verify-hours/${encodeURIComponent(token)}/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ signature: sig || null, ...(action === 'approve' && vouched.length ? { skills: vouched } : {}) }),
+        body: JSON.stringify({ signature: sig || null, ...(action === 'approve' && vouched.length ? { skills: vouched } : {}), ...(action === 'approve' && note.trim() ? { note: note.trim() } : {}) }),
       })
       const body = await response.json().catch(() => ({}))
       if (response.ok && body.status) {
-        setState((s) => ({ ...s, data: { ...s.data, status: body.status, supervisorSignature: sig || s.data.supervisorSignature, endorsedSkills: action === 'approve' ? vouched : s.data.endorsedSkills } }))
+        setState((s) => ({ ...s, data: { ...s.data, status: body.status, supervisorSignature: sig || s.data.supervisorSignature, endorsedSkills: action === 'approve' ? vouched : s.data.endorsedSkills, note: action === 'approve' && note.trim() ? note.trim() : s.data.note } }))
       } else {
         setRespondError(body.error || 'Something went wrong — please try again.')
       }
@@ -169,6 +171,8 @@ export default function VerifyHours() {
               onSign={setSignature}
               vouched={vouched}
               onVouch={setVouched}
+              note={note}
+              onNote={setNote}
               onStartApproval={() => setMode('signing')}
               onCancelApproval={() => { setMode('review'); setSignature(''); setHandoff(false) }}
               token={token}
@@ -221,7 +225,7 @@ function PhoneHandoff({ token, onClose }) {
   )
 }
 
-function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVouch, onStartApproval, onCancelApproval, onReject, onNotMe, onConfirmApproval, token, handoff, canHandoff, onHandoff }) {
+function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVouch, note, onNote, onStartApproval, onCancelApproval, onReject, onNotMe, onConfirmApproval, token, handoff, canHandoff, onHandoff }) {
   const thanksNote = useMemo(
     () => pickCombo(SUPERVISOR_THANKS_OPENERS, SUPERVISOR_THANKS_CLOSERS, data.studentName),
     [data.studentName],
@@ -241,6 +245,9 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVou
         </p>
         {data.supervisorSignature && (
           <img src={data.supervisorSignature} alt="Your signature" className="mx-auto mt-3 h-16 rounded-lg border border-earth-200 dark:border-[#1f2e25] bg-white" />
+        )}
+        {data.note && (
+          <p className="text-sm mt-3 italic">&ldquo;{data.note}&rdquo;</p>
         )}
         {data.endorsedSkills?.length > 0 && (
           <p className="text-sm mt-3">
@@ -338,6 +345,18 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVou
       {mode === 'signing' ? (
         <div>
           <SkillVouch data={data} value={vouched} onChange={onVouch} />
+          <div className="mb-5">
+            <label className="label" htmlFor="kind-note">A note for {data.studentName} (optional)</label>
+            <textarea
+              id="kind-note"
+              className="input min-h-[4.5rem] resize-y"
+              maxLength={300}
+              placeholder="Thank you for showing up every week. The kids loved your reading corner."
+              value={note}
+              onChange={(e) => onNote(e.target.value)}
+            />
+            <p className="hint mt-1">The student keeps it, and may show it on their volunteer portfolio as from &ldquo;Supervisor&rdquo;, without your name.</p>
+          </div>
           <label className="label flex items-center gap-1.5"><FileSignature className="w-4 h-4" /> Your signature</label>
           {handoff ? (
             <PhoneHandoff token={token} onClose={() => onHandoff(false)} />
