@@ -5,6 +5,7 @@ import Card from '@/components/Card.jsx'
 import BarChart from '@/components/BarChart.jsx'
 import { fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 // The Stats tab of My Tasks: how the organizer's own tasks went. Everything
 // comes from GET /school/public-tasks/mine/stats, which returns counts only.
@@ -140,7 +141,7 @@ export default function OrganizerStats() {
       </div>
 
       {loading && !stats ? (
-        <Card><p className="text-center text-earth-500 py-8">{tr('Loading…')}</p></Card>
+        <Card><Skeleton rows={3} /></Card>
       ) : error ? (
         <Card><p className="text-center text-red-400 py-8">{error}</p></Card>
       ) : empty ? (

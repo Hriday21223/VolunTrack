@@ -5,6 +5,7 @@ import Card from '@/components/Card.jsx'
 import { printSchoolCertificates } from '@/lib/export.js'
 import { fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -50,7 +51,7 @@ export default function StudentProgressPanel({ onSetRequirement }) {
   }, [data, behindOnly, quietOnly])
 
   if (error) return <Card><p className="text-sm text-red-400">{error}</p></Card>
-  if (!data) return <Card><p className="text-sm text-earth-500 py-6 text-center">{tr('Loading…')}</p></Card>
+  if (!data) return <Card><Skeleton rows={3} /></Card>
 
   const students = data.students
   const withGoal = students.filter((s) => s.target)

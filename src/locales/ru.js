@@ -4870,4 +4870,11 @@ export default {
   "{n} different places": "{n} разных местах",
   "{n} sessions on {d} different days": "{n} занятий за {d} разных дней",
   "{p} of your hours": "{p} ваших часов",
+  "Finish the quick check above first.": "Сначала пройдите быструю проверку выше.",
+  "Log some hours first, then you can share them.": "Сначала запишите несколько часов, затем ими можно будет поделиться.",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "Нет записей за эти даты и направления, поэтому пока нечего просматривать или отправлять.",
+  "No hours match these filters, so there is nothing to download yet.": "Нет часов, подходящих под эти фильтры, поэтому пока нечего скачивать.",
+  "Tick the box above to agree, then you can create your account.": "Отметьте поле выше, чтобы согласиться, и затем сможете создать аккаунт.",
+  "You're back online.": "Вы снова в сети.",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Вы не в сети. Уже открытое останется здесь, а записанные часы отправятся, когда связь вернётся.",
 }

@@ -11,6 +11,7 @@ import ReviewPopup from './ReviewPopup.jsx'
 import ReviewConsentPrompt from './ReviewConsentPrompt.jsx'
 import NotificationBell from './NotificationBell.jsx'
 import QuickSearch from './QuickSearch.jsx'
+import OfflineBanner from '@/components/OfflineBanner.jsx'
 import { tr } from '@/lib/i18n.js'
 
 export default function AppLayout({ children, title, subtitle, action, actionWide = false }) {
@@ -36,6 +37,7 @@ export default function AppLayout({ children, title, subtitle, action, actionWid
           </div>
         </header>
         <main id="main" key={title} className="app-page-enter px-4 pt-2 pb-32 w-full">
+          <OfflineBanner />
           {children}
         </main>
         <ReviewPopup />
@@ -120,6 +122,7 @@ export default function AppLayout({ children, title, subtitle, action, actionWid
           </header>
 
           <main id="main" className="app-page-enter app-shell-bg flex-1 px-4 md:px-8 py-8 pb-24 w-full mx-auto">
+            <OfflineBanner />
             {children}
           </main>
         </div>

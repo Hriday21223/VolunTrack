@@ -8,6 +8,7 @@ import { csvCell } from '@/lib/csv.js'
 import { schoolYears } from '@/lib/yearEndPacket.js'
 import { tr } from '@/lib/i18n.js'
 import MapTiles from '@/components/MapTiles.jsx'
+import Skeleton from '@/components/Skeleton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -104,7 +105,7 @@ export default function ImpactMapCard() {
         {data && <> {tr('{hours} hours at {n} places.', { hours: Math.round(total * 10) / 10, n: data.places.length })}</>}
       </p>
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {data === null && !error && <p className="text-sm text-earth-500">{tr('Loading…')}</p>}
+      {data === null && !error && <Skeleton rows={2} />}
       {data?.places?.length === 0 && <p className="text-sm text-earth-500">{tr('No hours with a place in this school year yet.')}</p>}
       {data?.places?.length > 0 && (
         <>

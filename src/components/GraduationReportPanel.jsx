@@ -5,6 +5,7 @@ import PdfPreview from '@/components/PdfPreview.jsx'
 import { graduationReportCSV, graduationReportPDF, graduationSlug } from '@/lib/export.js'
 import { fmtDate, fmtHours } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -54,7 +55,7 @@ export default function GraduationReportPanel({ onSetRequirement }) {
   useEffect(() => { load() }, [load])
 
   if (error) return <Card><p className="text-sm text-red-400">{error}</p></Card>
-  if (!report) return <Card><p className="text-sm text-earth-500 py-6 text-center">{tr('Loading…')}</p></Card>
+  if (!report) return <Card><Skeleton rows={3} /></Card>
 
   if (!report.requirementSet) {
     return (

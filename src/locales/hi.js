@@ -4870,4 +4870,11 @@ export default {
   "{n} different places": "{n} अलग-अलग जगहों पर",
   "{n} sessions on {d} different days": "{d} अलग-अलग दिनों में {n} सत्र",
   "{p} of your hours": "आपके घंटों का {p}",
+  "Finish the quick check above first.": "पहले ऊपर दी गई त्वरित जाँच पूरी करें।",
+  "Log some hours first, then you can share them.": "पहले कुछ घंटे दर्ज करें, फिर आप उन्हें साझा कर सकते हैं।",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "इन तारीखों और कार्यों से कोई प्रविष्टि मेल नहीं खाती, इसलिए अभी देखने या भेजने के लिए कुछ नहीं है।",
+  "No hours match these filters, so there is nothing to download yet.": "इन फ़िल्टरों से कोई घंटे मेल नहीं खाते, इसलिए अभी डाउनलोड करने के लिए कुछ नहीं है।",
+  "Tick the box above to agree, then you can create your account.": "सहमति के लिए ऊपर का बॉक्स चुनें, फिर आप अपना खाता बना सकते हैं।",
+  "You're back online.": "आप फिर से ऑनलाइन हैं।",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "आप ऑफ़लाइन हैं। जो आपने पहले खोला है वह यहीं रहेगा, और आपके दर्ज घंटे वापस ऑनलाइन होने पर भेजे जाएँगे।",
 }

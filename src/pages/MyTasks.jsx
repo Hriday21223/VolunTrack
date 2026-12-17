@@ -31,6 +31,7 @@ import { uploadTaskPhoto, fetchTaskPhoto } from '@/lib/taskPhoto.js'
 import PaperAttendance from '@/components/PaperAttendance.jsx'
 import InvitePastVolunteers from '@/components/InvitePastVolunteers.jsx'
 import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
+import Skeleton from '@/components/Skeleton.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The device's own date, as YYYY-MM-DD: a task is "past" once its day is.
 const localToday = () => {
@@ -786,7 +787,7 @@ export default function MyTasks() {
               </div>
 
               {!report ? (
-                <p className="text-sm text-earth-500">{tr('Loading…')}</p>
+                <Skeleton rows={2} />
               ) : report.tasks.length === 0 ? (
                 <p className="text-sm text-earth-500">{tr('No events in that range.')}</p>
               ) : (
@@ -831,7 +832,7 @@ export default function MyTasks() {
         </Card>}
 
         {view !== 'tasks' ? null : loading ? (
-          <Card><p className="text-center text-earth-500 py-8">{tr('Loading…')}</p></Card>
+          <Card><Skeleton rows={2} /></Card>
         ) : tasks.length === 0 ? (
           <Card>
             <div className="text-center py-8">
@@ -1281,7 +1282,7 @@ export default function MyTasks() {
             </div>
           )}
           {studentsLoading && students.length === 0 ? (
-            <Card><p className="text-center text-earth-500 py-8">{tr('Loading…')}</p></Card>
+            <Card><Skeleton rows={2} /></Card>
           ) : eventsToSign.length === 0 ? (
             <Card><p className="text-center text-earth-500 py-8">{tr("Nothing to sign. Once an event's hours are all signed, its volunteers' details are no longer shown.")}</p></Card>
           ) : !signEventId ? (

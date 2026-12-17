@@ -24,6 +24,7 @@ import LeaveFamilyCode from '@/components/LeaveFamilyCode.jsx'
 import ChildAccountHelp from '@/components/ChildAccountHelp.jsx'
 import MakeChildAccount from '@/components/MakeChildAccount.jsx'
 import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryParam.js'
+import DisabledHint from '@/components/DisabledHint.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // family-link and child-card render in mutually exclusive branches (no
@@ -416,6 +417,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
               <FileSpreadsheet className="w-3.5 h-3.5 mr-1" /> CSV
             </button>
           </div>
+          <DisabledHint when={filtered.length === 0} className="mb-2 -mt-1">{tr('No hours match these filters, so there is nothing to download yet.')}</DisabledHint>
 
           <p className="text-xs text-earth-400 mb-2 flex items-center gap-1.5">
             <CalIcon className="w-3.5 h-3.5 shrink-0" />

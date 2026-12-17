@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ClipboardList, Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}`, 'Content-Type': 'application/json' })
@@ -65,7 +66,7 @@ export default function TaskJobsPanel({ task, onMessage }) {
       {open && (
         <div className="px-3 pb-3 space-y-3">
           <p className="text-xs text-earth-500">{tr('Approved volunteers pick a job from their badge, or you give them one below. Their job shows when they check in. Jobs aren’t shown on the public event.')}</p>
-          {!data ? <p className="text-sm text-earth-500">{tr('Loading…')}</p> : (
+          {!data ? <Skeleton rows={2} /> : (
             <>
               <div>
                 <label className="label text-xs" htmlFor={`everyone-${task.id}`}>{tr('Note for everyone (optional)')}</label>

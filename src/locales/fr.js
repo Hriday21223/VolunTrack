@@ -4870,4 +4870,11 @@ export default {
   "{n} different places": "{n} lieux différents",
   "{n} sessions on {d} different days": "{n} sessions sur {d} jours différents",
   "{p} of your hours": "{p} de vos heures",
+  "Finish the quick check above first.": "Terminez d'abord la vérification rapide ci-dessus.",
+  "Log some hours first, then you can share them.": "Enregistrez d'abord quelques heures, puis vous pourrez les partager.",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "Aucune entrée ne correspond à ces dates et causes, il n'y a donc encore rien à prévisualiser ni à envoyer.",
+  "No hours match these filters, so there is nothing to download yet.": "Aucune heure ne correspond à ces filtres, il n'y a donc encore rien à télécharger.",
+  "Tick the box above to agree, then you can create your account.": "Cochez la case ci-dessus pour accepter, puis vous pourrez créer votre compte.",
+  "You're back online.": "Vous êtes de nouveau en ligne.",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Vous êtes hors ligne. Ce que vous avez déjà ouvert reste ici, et les heures que vous enregistrez seront envoyées à votre retour.",
 }

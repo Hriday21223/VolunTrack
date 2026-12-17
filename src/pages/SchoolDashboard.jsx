@@ -69,6 +69,7 @@ import ReactivatePin from '@/components/ReactivatePin.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
+import Skeleton from '@/components/Skeleton.jsx'
 const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -1580,7 +1581,7 @@ export default function SchoolDashboard() {
         {tab === 'pdfs' && reportTab === 'documents' && (
         <div className="space-y-3">
           {loading ? (
-            <p className="text-center text-earth-400 py-8">{tr('Loading…')}</p>
+            <Skeleton rows={3} />
           ) : pdfs.length === 0 ? (
             <Card><p className="text-center text-earth-500 py-8">{tr('No documents yet.')}</p></Card>
           ) : pdfs.map((pdf) => (
