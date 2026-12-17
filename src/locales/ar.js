@@ -4805,4 +4805,10 @@ export default {
   "meals served or packed": "وجبات تم تقديمها أو تعبئتها",
   "people helped": "أشخاص تمت مساعدتهم",
   "trees or plants planted": "أشجار أو نباتات تمت زراعتها",
+  "Could not load your notes.": "تعذّر تحميل ملاحظاتك.",
+  "Event organizer": "منظم الفعالية",
+  "Kind words": "كلمات طيبة",
+  "Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.": "رسائل من الأشخاص الذين تطوعت معهم. اعرض حتى {n} في ملف تطوعك.",
+  "Show on my portfolio": "اعرضها في ملفي",
+  "Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.": "يعرض ملفك الكلمات والنشاط و«منظم الفعالية» أو «المشرف» فقط، ولا يعرض اسمهم أبدًا. ولا تظهر إلا ما دام ملفك مفعّلًا.",
 }

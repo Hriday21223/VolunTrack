@@ -4805,4 +4805,10 @@ export default {
   "meals served or packed": "refeições servidas ou embaladas",
   "people helped": "pessoas ajudadas",
   "trees or plants planted": "árvores ou plantas plantadas",
+  "Could not load your notes.": "Não foi possível carregar suas mensagens.",
+  "Event organizer": "Organizador do evento",
+  "Kind words": "Palavras gentis",
+  "Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.": "Mensagens das pessoas com quem você fez voluntariado. Mostre até {n} no seu portfólio de voluntariado.",
+  "Show on my portfolio": "Mostrar no meu portfólio",
+  "Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.": "Seu portfólio mostra só as palavras, a atividade e “Organizador do evento” ou “Supervisor”, nunca o nome da pessoa. Só aparecem enquanto seu portfólio estiver ativado.",
 }

@@ -1,6 +1,7 @@
 import express from 'express'
 import { hoursBySkill } from '../skills.js'
 import { sumImpact } from '../impactCounts.js'
+import { kindWordsFor, shownKindWords, KINDS, MAX_SHOWN } from '../kindWords.js'
 import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
@@ -337,6 +338,39 @@ router.post('/challenge-badges', signedInLimiter, requireDb, requireAuth('studen
   }
 })
 
+// Kind words (#1530): every note the student received, and which ones show
+// on their portfolio (at most MAX_SHOWN).
+router.get('/kind-words', signedInLimiter, requireDb, requireAuth('student'), async (req, res) => {
+  try {
+    return res.json({ words: await kindWordsFor(req.auth.sub), maxShown: MAX_SHOWN })
+  } catch (error) {
+    console.error('kind words failed:', error)
+    return res.status(500).json({ error: 'Could not load your notes.' })
+  }
+})
+
+router.put('/kind-words', signedInLimiter, requireDb, requireAuth('student'), async (req, res) => {
+  const { kind, id, shown } = req.body || {}
+  if (!KINDS.includes(kind) || typeof id !== 'string' || typeof shown !== 'boolean') return res.status(400).json({ error: 'Pick a note.' })
+  try {
+    const all = await kindWordsFor(req.auth.sub)
+    const note = all.find((w) => w.kind === kind && w.id === id)
+    if (!note) return res.status(404).json({ error: 'Note not found.' })
+    if (shown) {
+      if (!note.shown && all.filter((w) => w.shown).length >= MAX_SHOWN) {
+        return res.status(400).json({ error: `You can show up to ${MAX_SHOWN} notes. Hide one first.` })
+      }
+      await query('INSERT INTO kind_words_shown (user_id, kind, source_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [req.auth.sub, kind, id])
+    } else {
+      await query('DELETE FROM kind_words_shown WHERE user_id = $1 AND kind = $2 AND source_id = $3', [req.auth.sub, kind, id])
+    }
+    return res.json({ words: await kindWordsFor(req.auth.sub), maxShown: MAX_SHOWN })
+  } catch (error) {
+    console.error('save kind words failed:', error)
+    return res.status(500).json({ error: 'Could not save that.' })
+  }
+})
+
 // The personal challenge itself (#1522), so it's the same on every device.
 // The newest choice (by `at`) wins.
 router.get('/challenge-state', signedInLimiter, requireDb, requireAuth('student'), async (req, res) => {
@@ -440,6 +474,9 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
       const impact = sumImpact(logs).slice(0, 6).map(({ unit, count }) => ({ unit, count }))
       if (impact.length) out.impact = impact
     }
+    // Kind words the student chose to show (#1530): by role, never the writer's name.
+    const kindWords = await shownKindWords(owner.id)
+    if (kindWords.length) out.kindWords = kindWords
     if (options.showActivities) {
       out.activities = logs.slice(0, MAX_ACTIVITIES).map((l) => ({
         title: String(l.activity || l.category || 'Volunteer activity').slice(0, 140),

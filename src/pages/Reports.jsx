@@ -14,6 +14,7 @@ import ImpactReportCard from '@/components/ImpactReportCard.jsx'
 import ReflectionsCard from '@/components/ReflectionsCard.jsx'
 import SkillsCard from '@/components/SkillsCard.jsx'
 import ImpactCountsCard from '@/components/ImpactCountsCard.jsx'
+import KindWordsCard from '@/components/KindWordsCard.jsx'
 import ReferencesCard from '@/components/ReferencesCard.jsx'
 import SentReportsCard from '@/components/SentReportsCard.jsx'
 import PdfPreview from '@/components/PdfPreview.jsx'
@@ -183,6 +184,7 @@ export default function Reports() {
         <CollegeActivitiesCard logs={logs} />
         <ImpactCountsCard logs={logs} />
         <SkillsCard logs={logs} />
+        <KindWordsCard />
         <ReflectionsCard logs={logs} />
         <TranscriptCard notify={(msg) => { setToastMsg(msg); setToastOpen(true) }} />
         {previewing && (

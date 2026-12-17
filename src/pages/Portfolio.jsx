@@ -140,6 +140,22 @@ function PortfolioBody({ data }) {
         </section>
       )}
 
+      {data.kindWords?.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-display font-semibold mb-3">{tr('Kind words')}</h2>
+          <ul className="space-y-3">
+            {data.kindWords.map((w, i) => (
+              <li key={i} className="rounded-xl border border-earth-100 dark:border-[#1f2e25] p-4">
+                <blockquote className="text-sm whitespace-pre-wrap break-words">&ldquo;{w.message}&rdquo;</blockquote>
+                <p className="text-xs text-earth-500 mt-2">
+                  — {w.from === 'Event organizer' ? tr('Event organizer') : tr('Supervisor')}{w.what ? `, ${w.what}` : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {data.skills?.length > 0 && (
         <section className="mt-8">
           <h2 className="font-display font-semibold mb-3">{tr('Top skills')}</h2>

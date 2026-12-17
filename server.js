@@ -112,6 +112,7 @@ import { runTrialJob } from './server/trials.js'
 import { fillFoundingNumbers } from './server/foundingClubs.js'
 import { isSignatureImage } from './server/signature.js'
 import { cleanSkills, cleanEndorsedSkills, STARTER_SKILLS } from './server/skills.js'
+import { cleanNote } from './server/kindWords.js'
 import { recordLogEvent } from './server/logHistory.js'
 import { isChildEmail } from './server/childAccounts.js'
 import { dropPrototypeKeys } from './server/inputSafety.js'
@@ -845,7 +846,7 @@ app.get('/api/verify-hours/:token', async (req, res) => {
     // token from their email, the student's own browser polls with the
     // read-only status token. Neither is disclosed by this response.
     const { rows } = await query(
-      `SELECT v.student_name, v.supervisor_name, v.activity, v.hours, v.status, v.supervisor_signature, v.created_at, v.endorsed_skills,
+      `SELECT v.student_name, v.supervisor_name, v.activity, v.hours, v.status, v.supervisor_signature, v.created_at, v.endorsed_skills, v.note,
               (SELECT l.skills FROM logs l WHERE l.verification_token = v.token OR l.id = v.log_id ORDER BY (l.verification_token = v.token) DESC LIMIT 1) AS tagged_skills
          FROM supervisor_verifications v WHERE v.token = $1 OR v.status_token = $1`,
       [token],
@@ -865,6 +866,8 @@ app.get('/api/verify-hours/:token', async (req, res) => {
       skills: cleanSkills(row.tagged_skills),
       starterSkills: STARTER_SKILLS,
       endorsedSkills: cleanSkills(row.endorsed_skills),
+      // The supervisor's note for the student (#1530).
+      note: row.note || null,
     })
   } catch (error) {
     console.error('Fetch verification failed:', error)
@@ -875,7 +878,7 @@ app.get('/api/verify-hours/:token', async (req, res) => {
 // Approve or reject one supervisor request by its approval token. Shared by
 // the single link and the supervisor inbox (#694). → { status } or
 // { error, code }.
-async function decideVerification(token, action, signature, actorSub = null, skills = []) {
+async function decideVerification(token, action, signature, actorSub = null, skills = [], note = null) {
   if (action !== 'approve' && action !== 'reject') return { error: 'Invalid action.', code: 400 }
   // A rejection needs no signature — only an approval vouches for the work.
   if (action === 'approve' && !isSignatureImage(signature)) return { error: 'A signature is required to approve these hours.', code: 400 }
@@ -906,10 +909,12 @@ async function decideVerification(token, action, signature, actorSub = null, ski
     const { rows: tagged } = await query('SELECT l.skills FROM logs l JOIN supervisor_verifications v ON v.token = $1 WHERE l.verification_token = $1 OR l.id = v.log_id LIMIT 1', [token])
     endorsed = cleanEndorsedSkills(skills, tagged[0]?.skills || [])
   }
+  // A note for the student (#1530), only with an approval.
+  const kindNote = action === 'approve' ? cleanNote(note) : null
   const { rowCount: decidedNow } = await query(
-    `UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2, endorsed_skills = $5
+    `UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2, endorsed_skills = $5, note = $6
       WHERE token = $3 AND status = 'pending' AND created_at > now() - make_interval(days => $4)`,
-    [newStatus, sig, token, LINK_DAYS, endorsed.length ? endorsed : null],
+    [newStatus, sig, token, LINK_DAYS, endorsed.length ? endorsed : null, kindNote],
   )
   if (!decidedNow) {
     // Someone answered a moment earlier (first answer wins), or it just expired.
@@ -944,7 +949,7 @@ async function decideVerification(token, action, signature, actorSub = null, ski
       sendEmail({
         to: row.student_email,
         subject: `Your supervisor ${verb} your VolunTrack hours`,
-        html: `<p><strong>${who}</strong> ${verb} the <strong>${row.hours}</strong> hour(s) you logged for "${safeActivity}".</p>${emailFooterHtml()}`,
+        html: `<p><strong>${who}</strong> ${verb} the <strong>${row.hours}</strong> hour(s) you logged for "${safeActivity}".</p>${kindNote ? `<p>They wrote: &ldquo;<em>${escapeHtml(kindNote)}</em>&rdquo;</p><p>It's saved under Kind words on your Reports page.</p>` : ''}${emailFooterHtml()}`,
       }).catch((error) => console.error('Student outcome email failed:', error))
     }
   }
@@ -968,7 +973,7 @@ app.post('/api/verify-hours/:token/not-me', async (req, res) => {
 app.post('/api/verify-hours/:token/:action', async (req, res) => {
   if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })
   try {
-    const out = await decideVerification(req.params.token, req.params.action, req.body?.signature, req.auth?.sub || null, req.body?.skills)
+    const out = await decideVerification(req.params.token, req.params.action, req.body?.signature, req.auth?.sub || null, req.body?.skills, req.body?.note)
     if (out.error) return res.status(out.code).json({ error: out.error })
     return res.json({ status: out.status })
   } catch (error) {

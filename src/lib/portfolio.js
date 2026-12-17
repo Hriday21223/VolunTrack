@@ -51,3 +51,8 @@ export function portfolioUrl(path) {
   const origin = isNativeApp ? (import.meta.env.VITE_SITE_URL || '') : window.location.origin
   return `${String(origin).replace(/\/$/, '')}${path}`
 }
+
+// Kind words (#1530): the notes this student received, and which show on the portfolio.
+export const getKindWords = () => call('/kind-words', { fallback: tr('Could not load your notes.') })
+export const setKindWordShown = (kind, id, shown) =>
+  call('/kind-words', { method: 'PUT', body: { kind, id, shown }, fallback: tr('Could not save that.') })

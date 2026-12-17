@@ -4806,4 +4806,10 @@ export default {
   "meals served or packed": "供应或打包的餐食",
   "people helped": "帮助的人",
   "trees or plants planted": "种下的树或植物",
+  "Could not load your notes.": "无法加载你的留言。",
+  "Event organizer": "活动组织者",
+  "Kind words": "暖心话语",
+  "Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.": "与你一起做志愿者的人留下的话。最多可在你的志愿作品集中展示 {n} 条。",
+  "Show on my portfolio": "在我的作品集中展示",
+  "Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.": "作品集只显示留言内容、活动以及“活动组织者”或“负责人”，绝不显示对方姓名。只有在作品集开启时才会显示。",
 }

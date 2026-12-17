@@ -427,6 +427,20 @@ export async function initSchema() {
   try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS endorsed_skills TEXT[]`) } catch {}
   // What came of it (#1528): { count, unit }, the student's own count.
   try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS impact JSONB`) } catch {}
+  // Kind words (#1530): a supervisor's optional note when signing off, and the
+  // notes a student chose to show on their portfolio.
+  try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS note TEXT`) } catch {}
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS kind_words_shown (
+        user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind      TEXT NOT NULL CHECK (kind IN ('thanks', 'signoff')),
+        source_id TEXT NOT NULL,
+        shown_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, kind, source_id)
+      )
+    `)
+  } catch (error) { console.error('kind words migration failed:', error.message) }
   // Why the school sent an entry back, or a note with its approval (#591).
   try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS review_note TEXT`) } catch {}
   // 'club' = free, up to 50 students, never payment-locked; 'school' = paid (#506).
