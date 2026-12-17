@@ -4880,4 +4880,13 @@ export default {
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Bạn đang ngoại tuyến. Những gì bạn đã mở vẫn ở đây, và giờ bạn ghi sẽ được gửi khi bạn trực tuyến trở lại.",
   "Language & display": "Ngôn ngữ và hiển thị",
   "Refreshing…": "Đang làm mới…",
+  "Find events": "Tìm sự kiện",
+  "Home view": "Chế độ xem trang chủ",
+  "Overview": "Tổng quan",
+  "Set a goal to fill the ring": "Đặt mục tiêu để lấp đầy vòng",
+  "Shortcuts": "Lối tắt",
+  "Week streak": "Chuỗi tuần",
+  "your school’s goal": "mục tiêu của trường bạn",
+  "{n} sessions logged": "Đã ghi {n} buổi",
+  "{pct}% of {goal}": "{pct}% của {goal}",
 }

@@ -10,6 +10,9 @@ import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import { cn } from '@/utils/cn.js'
 import { tr } from '@/lib/i18n.js'
+import { useState } from 'react'
+import { X } from 'lucide-react'
+import { isNativeApp } from '@/lib/platform.js'
 
 const ICONS = { Sprout, Flame, Award, Medal, Trophy, Crown, Compass, Sparkles, CalendarCheck, Sun, TrendingUp, UserPlus, Users, Rocket, Star, Gem }
 
@@ -41,6 +44,7 @@ export default function Achievements() {
     >
       {user?.role === 'student' && user?.id && <PersonalChallengeCard userId={user.id} place="achievements" className="mb-4" />}
       {user?.role === 'student' && <SchoolBadgesCard className="mb-4" />}
+      {isNativeApp ? <NativeBadgeGrid badges={badges} earned={earned} /> : (
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {badges.map((b) => {
           const isEarned = earned.includes(b.id)
@@ -75,6 +79,7 @@ export default function Achievements() {
           )
         })}
       </div>
+      )}
 
       <Card className="mt-6">
         <h3 className="font-display font-semibold mb-2">{tr('Your progress')}</h3>
@@ -86,6 +91,54 @@ export default function Achievements() {
         </div>
       </Card>
     </AppLayout>
+  )
+}
+
+// In the app (#1551): a grid of badge tiles, like a phone's awards screen.
+// Tapping one opens its details in a bottom sheet.
+function NativeBadgeGrid({ badges, earned }) {
+  const [open, setOpen] = useState(null)
+  const shown = open && badges.find((b) => b.id === open)
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-x-2 gap-y-5">
+        {badges.map((b) => {
+          const isEarned = earned.includes(b.id)
+          const Icon = ICONS[b.icon] || Trophy
+          const palette = COLOR_CLASS[b.color] || COLOR_CLASS.brand
+          return (
+            <button key={b.id} type="button" onClick={() => setOpen(b.id)} className="native-badge flex flex-col items-center gap-2 text-center">
+              <span className={cn('grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full', isEarned ? cn(palette.bg, palette.dark, 'ring-4', palette.ring) : 'bg-white/[0.05] text-earth-500')}>
+                <Icon className="h-8 w-8" />
+              </span>
+              <span className={cn('text-xs font-medium leading-tight', !isEarned && 'text-earth-500')}>{b.title}</span>
+            </button>
+          )
+        })}
+      </div>
+      {shown && (
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={shown.title} onClick={(e) => { if (e.target === e.currentTarget) setOpen(null) }}>
+          <div className="w-full max-w-md bg-[#0f1c22] p-6 text-center">
+            <button type="button" onClick={() => setOpen(null)} className="absolute right-4 top-4 rounded-full bg-white/10 p-1.5" aria-label={tr('Close')}><X className="h-4 w-4" /></button>
+            {(() => {
+              const isEarned = earned.includes(shown.id)
+              const Icon = ICONS[shown.icon] || Trophy
+              const palette = COLOR_CLASS[shown.color] || COLOR_CLASS.brand
+              return (
+                <>
+                  <span className={cn('mx-auto grid h-24 w-24 place-items-center rounded-full', isEarned ? cn(palette.bg, palette.dark, 'ring-4', palette.ring) : 'bg-white/[0.05] text-earth-500')}>
+                    <Icon className="h-11 w-11" />
+                  </span>
+                  <h2 className="mt-4 font-display text-xl font-bold">{shown.title}</h2>
+                  <p className="mt-1 text-sm text-earth-400">{shown.description}</p>
+                  <p className="mt-4">{isEarned ? <span className="chip-brand">{tr('Earned')}</span> : <span className="chip-earth">{shown.ladder ? tr('Next up') : tr('Locked')}</span>}</p>
+                </>
+              )
+            })()}
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

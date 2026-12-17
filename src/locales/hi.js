@@ -4879,4 +4879,13 @@ export default {
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "आप ऑफ़लाइन हैं। जो आपने पहले खोला है वह यहीं रहेगा, और आपके दर्ज घंटे वापस ऑनलाइन होने पर भेजे जाएँगे।",
   "Language & display": "भाषा और डिस्प्ले",
   "Refreshing…": "रीफ़्रेश हो रहा है…",
+  "Find events": "इवेंट खोजें",
+  "Home view": "होम व्यू",
+  "Overview": "सारांश",
+  "Set a goal to fill the ring": "रिंग भरने के लिए लक्ष्य तय करें",
+  "Shortcuts": "शॉर्टकट",
+  "Week streak": "साप्ताहिक सिलसिला",
+  "your school’s goal": "आपके स्कूल का लक्ष्य",
+  "{n} sessions logged": "{n} सत्र दर्ज",
+  "{pct}% of {goal}": "{goal} का {pct}%",
 }

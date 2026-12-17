@@ -4879,4 +4879,13 @@ export default {
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Você está offline. O que já abriu fica aqui, e as horas que registrar serão enviadas quando voltar.",
   "Language & display": "Idioma e exibição",
   "Refreshing…": "Atualizando…",
+  "Find events": "Encontrar eventos",
+  "Home view": "Visão inicial",
+  "Overview": "Visão geral",
+  "Set a goal to fill the ring": "Defina uma meta para encher o anel",
+  "Shortcuts": "Atalhos",
+  "Week streak": "Sequência semanal",
+  "your school’s goal": "a meta da sua escola",
+  "{n} sessions logged": "{n} sessões registradas",
+  "{pct}% of {goal}": "{pct}% de {goal}",
 }
