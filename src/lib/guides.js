@@ -5,7 +5,8 @@
 // adviser" instead of quoting a number that may be wrong for the reader.
 //
 // Section bodies are arrays of paragraphs; a paragraph that is an array is a
-// bulleted list. `updated` feeds the Article structured data.
+// bulleted list. `updated` feeds the Article structured data. `answer` is the
+// short, direct answer shown first (#1543): search and AI answers quote it.
 
 export const GUIDES = [
   {
@@ -13,6 +14,7 @@ export const GUIDES = [
     title: 'How to Track National Honor Society (NHS) Service Hours',
     short: 'NHS service hours',
     description: 'A step-by-step way to log NHS service hours so they count: what to record, getting them approved, and staying on pace for your chapter’s deadline.',
+    answer: "Each NHS chapter sets its own hour requirement, so ask your adviser for the number, what counts and the deadline. Then log every session the same day (date, hours, organization, what you did and a supervisor) and get it confirmed within a week.",
     updated: '2026-11-22',
     intro: 'National Honor Society members are expected to do service, and most chapters ask for a set number of hours each year with proof. Losing track of a few sessions can mean scrambling before a deadline. Here is a simple routine that keeps your hours organized and easy to verify.',
     sections: [
@@ -71,6 +73,7 @@ export const GUIDES = [
     title: 'Community Service Hours for High School: How to Log Them So They Count',
     short: 'Community service hours',
     description: 'How high school students can find, log and verify community service hours for graduation, clubs or scholarships, without a last-minute scramble.',
+    answer: "Find out your school's rules first, then log each session the same day with the date, hours, organization, what you did and a supervisor who can confirm it. Get hours signed while people remember you, and check your total every month.",
     updated: '2026-11-22',
     intro: 'Many high schools, districts and clubs ask students to complete community service, whether for graduation, a diploma seal, a club or a scholarship. The hours only help if you can show them. This guide covers finding service, keeping records your school will accept, and staying on track.',
     sections: [
@@ -122,6 +125,7 @@ export const GUIDES = [
     title: 'Volunteer Hours for College Applications: What to Track and How to Show It',
     short: 'Volunteer hours for college',
     description: 'What to record about your volunteering so it reads well on college applications and in recommendation letters, and how to keep it organized from freshman year.',
+    answer: "Colleges ask about volunteering in the activities section: your role, the organization, hours per week, weeks per year, grade levels and a short description. Record those details from freshman year so your application uses real numbers.",
     updated: '2026-11-22',
     intro: 'Colleges see a lot of volunteering on applications. What stands out is commitment and impact you can describe clearly, and that depends on the records you keep along the way. Here’s what to track so the activities section and your essays are easy to write.',
     sections: [
@@ -168,6 +172,7 @@ export const GUIDES = [
     title: 'Free Printable Volunteer Hours Log Sheet (PDF)',
     short: 'Printable volunteer log sheet',
     description: 'Download a free printable volunteer and community service hours log sheet (PDF), with columns for date, activity, hours, supervisor and signature, plus tips so your school accepts it.',
+    answer: "A volunteer hours log sheet needs columns for the date, organization, activity, hours, supervisor and signature. VolunTrack's printable PDF has all of them and is free to download, no account needed.",
     updated: '2026-11-27',
     download: 'blank-log',
     intro: 'Many schools, clubs and NHS chapters still ask for a paper log signed by a supervisor. Here is a free log sheet you can print, with the columns advisers usually look for, and a few tips so every line gets accepted.',
@@ -211,6 +216,7 @@ export const GUIDES = [
     title: 'How Many Volunteer Hours Do You Need? NHS, Graduation and College',
     short: 'How many volunteer hours you need',
     description: 'How many volunteer or community service hours students usually need for National Honor Society, high school graduation, scholarships and college applications, and how to find your exact number.',
+    answer: "There is no single national number. NHS chapters, schools, scholarships and states each set their own: Arkansas and Maryland require 75 hours to graduate from public school and Washington, D.C. requires 100. Your adviser or counselor has your exact target.",
     updated: '2026-12-13',
     intro: 'There is no single national number. The hours you need depend on what they’re for: your NHS chapter, your school or state, a scholarship, or simply standing out on a college application. Here is how each one usually works and how to find your exact target.',
     sections: [
@@ -268,6 +274,7 @@ export const GUIDES = [
     title: 'The President’s Volunteer Service Award (PVSA): Hours, Levels and How to Track Them',
     short: 'President’s Volunteer Service Award',
     description: 'What the President’s Volunteer Service Award (PVSA) is, the hours for its Bronze, Silver and Gold levels, its current status, and how to keep records so your hours are ready to certify.',
+    answer: "The PVSA counts hours over 12 months. Ages 16–25 need 100 hours for Bronze, 175 for Silver and 250 for Gold; adults 26 and up need 100, 250 and 500. The program paused new award orders in 2025, so check its current status before planning around it.",
     updated: '2026-11-27',
     intro: 'The President’s Volunteer Service Award (PVSA) has recognized Americans for volunteer service since 2003. Awards go through certifying organizations such as schools, clubs and nonprofits, based on hours served in a 12-month period. Here is how it works and how to keep your hours ready.',
     sections: [
@@ -324,6 +331,7 @@ export const GUIDES = [
     title: 'How to Find Volunteer Opportunities for Teens Near You',
     short: 'Volunteer opportunities for teens',
     description: 'Where teens can find volunteer opportunities near them, which places accept volunteers under 18, and how to sign up and keep your hours so they count for school.',
+    answer: "Food banks, libraries, animal shelters, parks and clean-up days, tutoring programs, senior centers and your school's service clubs often take teen volunteers. Check the minimum age and whether a parent must sign before you sign up, and pick something regular.",
     updated: '2026-11-27',
     intro: 'Finding a place to volunteer is often the hardest part, especially if you’re under 18. Many organizations welcome teens, but some have age limits or need a parent’s permission. Here’s where to look and how to make the hours count.',
     sections: [
@@ -377,6 +385,7 @@ export const GUIDES = [
     title: 'Free Volunteer Hour Trackers for Students, Compared',
     short: 'Volunteer hour trackers compared',
     description: 'A fair side-by-side of volunteer hour trackers students and schools use (VolunTrack, ImpactBadge, Track it Forward, POINT, x2VOL and MobileServe): who pays, how hours get verified, and which fits a student, a club or a whole school.',
+    answer: "Several trackers are free for students, including VolunTrack, which is also free for clubs of up to 50 students. They differ in who pays, how hours are verified and whether a whole school can use them, so pick by who needs to approve your hours.",
     updated: '2026-12-12',
     intro: 'Search for a free volunteer hour tracker and you’ll find several apps that sound alike. They differ most in who pays (the student, the club or the school), how a supervisor confirms the hours, and whether you can start on your own. This guide compares six of them using what each company says on its own website. Prices change, so check the vendor’s page before you decide; the figures below are as of December 2026.',
     sections: [
@@ -498,6 +507,7 @@ export const GUIDES = [
     title: 'Key Club Service Hours: How Many You Need and How to Track Them',
     short: 'Key Club service hours',
     description: 'How many service hours Key Club members are expected to do (the 50-hour guideline), how clubs set their own rules, what counts, and an easy way to log and verify your hours.',
+    answer: "Key Club suggests about 50 service hours a year, but each club sets its own rule. Ask your club officers or adviser what counts and the deadline, and log every session with a supervisor who can confirm it.",
     updated: '2026-12-12',
     intro: 'Key Club is the high school service club of the Kiwanis family. Members are expected to serve their school and community, and most clubs keep track of each member’s hours. Here is what the requirement usually looks like and how to keep your hours ready to show.',
     sections: [
@@ -551,6 +561,7 @@ export const GUIDES = [
     title: 'Florida Bright Futures Volunteer Hours: 100 for FAS, 75 for FMS',
     short: 'Bright Futures volunteer hours',
     description: 'How many volunteer service hours Florida Bright Futures needs for the Academic (FAS) and Medallion (FMS) scholarships, the paid-work option, what documentation counts, and how to track your hours.',
+    answer: "Florida Bright Futures needs 100 volunteer service hours for the Academic Scholarship (FAS) and 75 for the Medallion Scholarship (FMS). Paid work hours, or a mix of paid and volunteer hours, can also count. Your school counselor confirms the documentation.",
     updated: '2026-12-12',
     intro: 'Florida’s Bright Futures scholarships ask for service or work hours on top of grades and test scores. Hours are where many students get caught out: they’re easy to earn over four years but hard to prove at the last minute. Here is what is needed and how to keep it ready.',
     sections: [
@@ -602,6 +613,7 @@ export const GUIDES = [
     title: 'Volunteer and Community Service Hour Requirements by State (2026)',
     short: 'Service hour requirements by state',
     description: 'Which US states require community service hours to graduate (Arkansas, Maryland, Washington, D.C.), which state scholarships need service hours (Florida, Missouri, Tennessee), and how to find your district’s rule in every other state.',
+    answer: "Only a few places require service hours for a public high school diploma: Arkansas (75 hours from the class of 2027), Maryland (75 hours) and Washington, D.C. (100 hours). Everywhere else, your district or school sets the rule.",
     updated: '2026-12-13',
     intro: 'Most states don’t set a statewide number of service hours. A few do, for a diploma or for a state scholarship, and everywhere else your school district or school decides. Here is every statewide rule we know of, and how to find yours if your state isn’t on the list.',
     sections: [
@@ -670,6 +682,7 @@ export const GUIDES = [
     title: 'Beta Club Service Hours: How Many You Need and How to Track Them',
     short: 'Beta Club service hours',
     description: 'How service hours work in the National Beta Club: why each chapter sets its own number, common requirements like 20 or 25 hours a year, what to ask your sponsor, and how to log and verify your hours.',
+    answer: "Each National Beta Club chapter sets its own service requirement, often around 20 to 25 hours a year. Ask your sponsor for your chapter's number, what counts and the deadline.",
     updated: '2026-12-13',
     intro: 'The National Beta Club is an honor society for students with strong grades, character and service. Service hours are part of staying a member, but the number isn’t the same everywhere. Here is how it usually works and how to keep your hours ready to show.',
     sections: [
@@ -718,6 +731,7 @@ export const GUIDES = [
     title: 'NJHS Service Hours: What National Junior Honor Society Members Need',
     short: 'NJHS service hours',
     description: 'How service hours work in the National Junior Honor Society: each chapter sets its own requirement, common examples, what to ask your adviser, and how middle schoolers can log and verify hours.',
+    answer: "Each National Junior Honor Society chapter sets its own service requirement. Ask your adviser how many hours you need, what counts and when they're due, then log each session with someone who can confirm it.",
     updated: '2026-12-13',
     intro: 'The National Junior Honor Society (NJHS) is the middle school honor society that sits alongside NHS. Service is one of its five pillars, and most chapters ask members to log service hours. Here is how the requirement works and how to keep track.',
     sections: [
@@ -765,6 +779,7 @@ export const GUIDES = [
     title: 'Girl Scout Gold Award Hours: The 80-Hour Guideline and How to Track It',
     short: 'Girl Scout Gold Award hours',
     description: 'How many hours the Girl Scout Gold Award project takes (a suggested 80 hours), how that compares with the Bronze and Silver Awards, and how to log your project hours as you go.',
+    answer: "The Gold Award project has a suggested 80 hours, compared with about 20 for the Bronze Award and 50 for the Silver. These are planning guides, not a fixed rule, and your hours must be your own, not a team total.",
     updated: '2026-12-13',
     intro: 'The Gold Award is the highest award in Girl Scouts. It is earned with a project that makes a lasting difference in your community, and keeping track of your time is part of it. Here is what the hour guideline means and how to log it.',
     sections: [
@@ -810,6 +825,7 @@ export const GUIDES = [
     title: 'Civics Diploma Seals That Count Volunteer Hours',
     short: 'Civics seals and volunteer hours',
     description: 'Some states give a civics seal on the diploma for students who do community service. What Oklahoma, Idaho and New York ask for, and how to keep a record of your service hours.',
+    answer: "Some states put a civics seal on the diploma that includes service: Oklahoma's includes 75 hours of community service and Idaho's at least 50 hours. Your school counselor has your state's current rules.",
     updated: '2026-12-13',
     intro: 'Several states now offer a civics seal: an extra mark on your diploma that shows you learned how government works and took part in your community. Some of them ask for volunteer hours. These seals are optional, but they look good on college applications.',
     sections: [
@@ -848,6 +864,7 @@ export const GUIDES = [
     title: 'Volunteer Hours Verification Form: What It Needs and How to Get It Signed',
     short: 'Volunteer hours verification form',
     description: 'What a volunteer hours verification form should include, who can sign it, and how to get your service hours confirmed without chasing signatures months later.',
+    answer: "A verification form lists your name, the organization and its contact details, each date with start and end times and hours, what you did, the total, and the supervisor's printed name, title, signature and contact details. Get it signed the same day.",
     updated: '2026-12-16',
     intro: 'Schools, honor societies and scholarship programs often ask for proof that your volunteer hours really happened. Usually that means a verification form signed by someone at the place you served. Here is what a good form includes and how to get it signed while it is easy.',
     sections: [
@@ -908,6 +925,7 @@ export const GUIDES = [
     title: 'How to List Volunteer Hours on the Common App',
     short: 'Volunteer hours on the Common App',
     description: 'Where volunteer work goes on the Common App, how to work out hours per week and weeks per year, and how to describe it in 150 characters.',
+    answer: "The Common App has no total-hours box. Volunteer work goes in the Activities section (up to 10 activities), where you give your role, the organization, hours per week, weeks per year, grade levels and a description of up to 150 characters.",
     updated: '2026-12-16',
     intro: 'The Common App has no box that asks for your total volunteer hours. Instead, your service goes in the Activities section, where you give the hours per week and weeks per year for each activity and describe it in a few words. Good records make this part quick and accurate.',
     sections: [

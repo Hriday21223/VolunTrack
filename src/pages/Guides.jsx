@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowRight, BookOpen, ChevronRight, Download } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronRight, Download, Zap } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
@@ -116,6 +116,15 @@ function BlankLogDownload() {
   )
 }
 
+// Section anchors for the table of contents (#1543): stable, readable ids.
+const sectionId = (heading) => heading.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+// Minutes to read, at about 200 words a minute.
+function readingMinutes(guide) {
+  const text = [guide.answer, guide.intro, ...guide.sections.flatMap((s) => [s.heading, ...s.body.flat()])].join(' ')
+  return Math.max(1, Math.round(text.split(/\s+/).length / 200))
+}
+
 export function GuidePage() {
   const { slug } = useParams()
   const guide = guideBySlug(slug)
@@ -129,6 +138,7 @@ export function GuidePage() {
         '@type': 'Article',
         headline: guide.title,
         description: guide.description,
+        abstract: guide.answer,
         dateModified: guide.updated,
         datePublished: guide.updated,
         mainEntityOfPage: `${SITE_URL}/guides/${guide.slug}`,
@@ -161,8 +171,25 @@ export function GuidePage() {
         </nav>
         <article>
           <h1 className="mt-3 text-3xl md:text-4xl font-bold leading-tight">{guide.title}</h1>
-          <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">Updated {new Date(`${guide.updated}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+          <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">Updated {new Date(`${guide.updated}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} · {readingMinutes(guide)} min read</p>
+          {/* The answer first (#1543): what people searched for, before the detail. */}
+          <div className="mt-6 rounded-2xl border border-brand-300/60 dark:border-brand-700/50 bg-brand-50 dark:bg-brand-900/20 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">
+              <Zap className="w-3.5 h-3.5" aria-hidden="true" />Short answer
+            </p>
+            <p className="mt-1.5 text-earth-800 dark:text-earth-100">{guide.answer}</p>
+          </div>
           <p className="mt-6 text-lg text-earth-700 dark:text-earth-200">{guide.intro}</p>
+          {guide.sections.length > 2 && (
+            <nav aria-label="On this page" className="mt-6 rounded-2xl border border-earth-200 dark:border-[#24382c] p-4">
+              <p className="text-sm font-semibold">On this page</p>
+              <ol className="mt-2 space-y-1 text-sm list-decimal list-inside">
+                {guide.sections.map((sec) => (
+                  <li key={sec.heading}><a href={`#${sectionId(sec.heading)}`} className="text-brand-600 dark:text-brand-400 hover:underline">{sec.heading}</a></li>
+                ))}
+              </ol>
+            </nav>
+          )}
           {guide.download === 'blank-log' && <BlankLogDownload />}
           {guide.link && (
             <Card className="mt-6 flex justify-center">
@@ -171,7 +198,7 @@ export function GuidePage() {
           )}
           <Card className="mt-8 space-y-8 text-earth-700 dark:text-earth-200">
             {guide.sections.map((s) => (
-              <section key={s.heading} className="space-y-3">
+              <section key={s.heading} id={sectionId(s.heading)} className="space-y-3 scroll-mt-24">
                 <h2 className="text-xl font-semibold text-earth-900 dark:text-white">{s.heading}</h2>
                 {s.body.map((p, i) => <Paragraph key={i} p={p} />)}
               </section>
