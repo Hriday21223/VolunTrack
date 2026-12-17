@@ -390,7 +390,7 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
     // Only these columns of approved entries ever leave this route, and
     // skills only as totals.
     const { rows: logs } = await query(
-      `SELECT to_char(date, 'YYYY-MM-DD') AS date, activity, category, hours, skills
+      `SELECT to_char(date, 'YYYY-MM-DD') AS date, activity, category, hours, skills, endorsed_skills
          FROM logs
         WHERE user_id = $1 AND verification_status = 'approved'
         ORDER BY date DESC, created_at DESC`,
@@ -428,7 +428,8 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
     }
     // Top skills by hours (#605), from approved entries only.
     if (options.showSkills) {
-      const skills = hoursBySkill(logs).slice(0, MAX_PORTFOLIO_SKILLS).map(({ skill, hours }) => ({ skill, hours }))
+      // vouched: how many entries a supervisor vouched for this skill on (#1526).
+      const skills = hoursBySkill(logs).slice(0, MAX_PORTFOLIO_SKILLS).map(({ skill, hours, vouched }) => ({ skill, hours, ...(vouched ? { vouched } : {}) }))
       if (skills.length) out.skills = skills
     }
     if (options.showActivities) {

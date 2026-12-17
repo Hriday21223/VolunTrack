@@ -29,7 +29,7 @@ export default function SkillsCard({ logs }) {
           <h3 className="font-display font-semibold flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-brand-600" />{' '}{tr('My skills')}
           </h3>
-          <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">{tr('Hours spent using each skill. Handy for a résumé.')}</p>
+          <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">{tr('Hours spent using each skill. Handy for a résumé.')}{skills.some((k) => k.vouched) ? ` ${tr('✓ means a supervisor vouched for it when signing off.')}` : ''}</p>
         </div>
         <button type="button" className="btn-sm btn-ghost shrink-0" onClick={copy}>
           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{' '}{copied ? tr('Copied') : tr('Copy list')}
@@ -39,7 +39,14 @@ export default function SkillsCard({ logs }) {
         {skills.slice(0, 10).map((s) => (
           <li key={s.skill}>
             <div className="flex justify-between gap-3 text-sm">
-              <span>{tr(s.skill)}</span>
+              <span>
+                {tr(s.skill)}
+                {s.vouched > 0 && (
+                  <span className="ml-1.5 text-xs text-brand-700 dark:text-brand-300 font-medium" title={tr('A supervisor saw this skill and vouched for it when signing off the hours.')}>
+                    ✓ {tr('vouched {n}×', { n: s.vouched })}
+                  </span>
+                )}
+              </span>
               <span className="font-medium tabular-nums">{fmtHours(s.hours)}</span>
             </div>
             <div className="h-1.5 rounded-full bg-earth-100 dark:bg-[#1f2e25] mt-1 overflow-hidden">

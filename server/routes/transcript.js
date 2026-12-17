@@ -132,6 +132,8 @@ function logEntry(row) {
     hours: Number(row.hours) || 0,
     organization: row.org_name || null,
     verification: verificationFor(row),
+    // Skills the supervisor vouched for when signing off (#1526); left out when none.
+    ...(row.endorsed_skills?.length && row.verification_status === 'approved' ? { endorsed_skills: [...row.endorsed_skills] } : {}),
     // The file itself stays in whichever bucket it was uploaded to; the
     // transcript only says one exists and who holds it.
     proof: ownProof
@@ -162,7 +164,7 @@ router.post('/', issueLimiter, requireDb, requireSigningKey, requireAuth('studen
 
     const { rows } = await query(
       `SELECT l.id, to_char(l.date, 'YYYY-MM-DD') AS date, l.activity, l.category, l.hours,
-              l.org_name, l.supervisor_name, l.supervisor_email_hash, l.verification_status,
+              l.org_name, l.supervisor_name, l.supervisor_email_hash, l.verification_status, l.endorsed_skills,
               (l.proof_key IS NOT NULL) AS has_proof, l.proof_mime,
               COALESCE(ps.name, po.name) AS proof_retained_by,
               vu.role AS verified_by_role,

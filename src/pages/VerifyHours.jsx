@@ -85,6 +85,8 @@ export default function VerifyHours() {
   const fromHandoff = searchParams.get('sign') === '1'
   const [mode, setMode] = useState(fromHandoff ? 'signing' : 'review')
   const [signature, setSignature] = useState('')
+  // Skills the supervisor saw (#1526), sent with the approval.
+  const [vouched, setVouched] = useState([])
   const [handoff, setHandoff] = useState(false)
 
   // While the QR is showing, watch for the phone's decision so this page
@@ -126,11 +128,11 @@ export default function VerifyHours() {
       const response = await fetch(`${apiUrl}/verify-hours/${encodeURIComponent(token)}/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ signature: sig || null }),
+        body: JSON.stringify({ signature: sig || null, ...(action === 'approve' && vouched.length ? { skills: vouched } : {}) }),
       })
       const body = await response.json().catch(() => ({}))
       if (response.ok && body.status) {
-        setState((s) => ({ ...s, data: { ...s.data, status: body.status, supervisorSignature: sig || s.data.supervisorSignature } }))
+        setState((s) => ({ ...s, data: { ...s.data, status: body.status, supervisorSignature: sig || s.data.supervisorSignature, endorsedSkills: action === 'approve' ? vouched : s.data.endorsedSkills } }))
       } else {
         setRespondError(body.error || 'Something went wrong — please try again.')
       }
@@ -165,6 +167,8 @@ export default function VerifyHours() {
               mode={mode}
               signature={signature}
               onSign={setSignature}
+              vouched={vouched}
+              onVouch={setVouched}
               onStartApproval={() => setMode('signing')}
               onCancelApproval={() => { setMode('review'); setSignature(''); setHandoff(false) }}
               token={token}
@@ -217,7 +221,7 @@ function PhoneHandoff({ token, onClose }) {
   )
 }
 
-function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApproval, onCancelApproval, onReject, onNotMe, onConfirmApproval, token, handoff, canHandoff, onHandoff }) {
+function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVouch, onStartApproval, onCancelApproval, onReject, onNotMe, onConfirmApproval, token, handoff, canHandoff, onHandoff }) {
   const thanksNote = useMemo(
     () => pickCombo(SUPERVISOR_THANKS_OPENERS, SUPERVISOR_THANKS_CLOSERS, data.studentName),
     [data.studentName],
@@ -237,6 +241,11 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApprova
         </p>
         {data.supervisorSignature && (
           <img src={data.supervisorSignature} alt="Your signature" className="mx-auto mt-3 h-16 rounded-lg border border-earth-200 dark:border-[#1f2e25] bg-white" />
+        )}
+        {data.endorsedSkills?.length > 0 && (
+          <p className="text-sm mt-3">
+            You vouched for: <span className="font-medium">{data.endorsedSkills.join(', ')}</span>
+          </p>
         )}
         <p className="text-sm text-brand-600 dark:text-brand-400 mt-4 font-medium">
           {thanksNote}
@@ -328,6 +337,7 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApprova
 
       {mode === 'signing' ? (
         <div>
+          <SkillVouch data={data} value={vouched} onChange={onVouch} />
           <label className="label flex items-center gap-1.5"><FileSignature className="w-4 h-4" /> Your signature</label>
           {handoff ? (
             <PhoneHandoff token={token} onClose={() => onHandoff(false)} />
@@ -373,5 +383,51 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, onStartApprova
         {standingNote}
       </p>
     </div>
+  )
+}
+
+// Skill vouching (#1526): the supervisor ticks the skills they actually saw.
+// Optional. The student's own tags come first; the starter list is one tap
+// away. The server accepts only these words, at most 6.
+const MAX_VOUCH = 6
+function SkillVouch({ data, value, onChange }) {
+  const tagged = data.skills || []
+  const [more, setMore] = useState(tagged.length === 0)
+  const others = (data.starterSkills || []).filter((s) => !tagged.some((t) => t.toLowerCase() === s.toLowerCase()))
+  const shown = more ? [...tagged, ...others] : tagged
+  if (shown.length === 0 && others.length === 0) return null
+  const toggle = (skill) => {
+    if (value.includes(skill)) onChange(value.filter((s) => s !== skill))
+    else if (value.length < MAX_VOUCH) onChange([...value, skill])
+  }
+  return (
+    <fieldset className="mb-5">
+      <legend className="label">Skills you saw (optional)</legend>
+      <p className="hint -mt-1 mb-2">
+        Tick the skills {data.studentName} really showed. They appear on the student&apos;s record as vouched for by you.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {shown.map((skill) => {
+          const on = value.includes(skill)
+          return (
+            <button
+              key={skill}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(skill)}
+              disabled={!on && value.length >= MAX_VOUCH}
+              className={`chip px-3 py-1.5 text-sm ${on ? 'bg-brand-600 text-white dark:bg-brand-500' : 'border border-earth-200 dark:border-[#2a3d31] hover:ring-1 hover:ring-brand-400'} disabled:opacity-40`}
+            >
+              {on ? '✓ ' : ''}{skill}
+            </button>
+          )
+        })}
+      </div>
+      {!more && others.length > 0 && (
+        <button type="button" className="text-sm text-brand-600 dark:text-brand-400 mt-2 font-medium" onClick={() => setMore(true)}>
+          More skills
+        </button>
+      )}
+    </fieldset>
   )
 }

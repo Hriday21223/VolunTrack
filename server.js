@@ -111,6 +111,7 @@ import { startKeepAwake, noteActivity } from './server/keepAwake.js'
 import { runTrialJob } from './server/trials.js'
 import { fillFoundingNumbers } from './server/foundingClubs.js'
 import { isSignatureImage } from './server/signature.js'
+import { cleanSkills, cleanEndorsedSkills, STARTER_SKILLS } from './server/skills.js'
 import { recordLogEvent } from './server/logHistory.js'
 import { isChildEmail } from './server/childAccounts.js'
 import { dropPrototypeKeys } from './server/inputSafety.js'
@@ -844,7 +845,9 @@ app.get('/api/verify-hours/:token', async (req, res) => {
     // token from their email, the student's own browser polls with the
     // read-only status token. Neither is disclosed by this response.
     const { rows } = await query(
-      'SELECT student_name, supervisor_name, activity, hours, status, supervisor_signature, created_at FROM supervisor_verifications WHERE token = $1 OR status_token = $1',
+      `SELECT v.student_name, v.supervisor_name, v.activity, v.hours, v.status, v.supervisor_signature, v.created_at, v.endorsed_skills,
+              (SELECT l.skills FROM logs l WHERE l.verification_token = v.token OR l.id = v.log_id ORDER BY (l.verification_token = v.token) DESC LIMIT 1) AS tagged_skills
+         FROM supervisor_verifications v WHERE v.token = $1 OR v.status_token = $1`,
       [token],
     )
     if (rows.length === 0) return res.status(404).json({ error: 'Verification link not found.' })
@@ -857,6 +860,11 @@ app.get('/api/verify-hours/:token', async (req, res) => {
       // A waiting link stops working after LINK_DAYS (#1508).
       status: linkExpired(row.status, row.created_at) ? 'expired' : row.status,
       supervisorSignature: row.supervisor_signature || null,
+      // Skill vouching (#1526): what the student tagged, to offer the
+      // supervisor, and what the supervisor ticked.
+      skills: cleanSkills(row.tagged_skills),
+      starterSkills: STARTER_SKILLS,
+      endorsedSkills: cleanSkills(row.endorsed_skills),
     })
   } catch (error) {
     console.error('Fetch verification failed:', error)
@@ -867,7 +875,7 @@ app.get('/api/verify-hours/:token', async (req, res) => {
 // Approve or reject one supervisor request by its approval token. Shared by
 // the single link and the supervisor inbox (#694). → { status } or
 // { error, code }.
-async function decideVerification(token, action, signature, actorSub = null) {
+async function decideVerification(token, action, signature, actorSub = null, skills = []) {
   if (action !== 'approve' && action !== 'reject') return { error: 'Invalid action.', code: 400 }
   // A rejection needs no signature — only an approval vouches for the work.
   if (action === 'approve' && !isSignatureImage(signature)) return { error: 'A signature is required to approve these hours.', code: 400 }
@@ -892,10 +900,16 @@ async function decideVerification(token, action, signature, actorSub = null) {
 
   const newStatus = action === 'approve' ? 'approved' : 'rejected'
   const sig = action === 'approve' ? signature : null
+  // Skills the supervisor saw (#1526), only with an approval.
+  let endorsed = []
+  if (action === 'approve' && Array.isArray(skills) && skills.length) {
+    const { rows: tagged } = await query('SELECT l.skills FROM logs l JOIN supervisor_verifications v ON v.token = $1 WHERE l.verification_token = $1 OR l.id = v.log_id LIMIT 1', [token])
+    endorsed = cleanEndorsedSkills(skills, tagged[0]?.skills || [])
+  }
   const { rowCount: decidedNow } = await query(
-    `UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2
+    `UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2, endorsed_skills = $5
       WHERE token = $3 AND status = 'pending' AND created_at > now() - make_interval(days => $4)`,
-    [newStatus, sig, token, LINK_DAYS],
+    [newStatus, sig, token, LINK_DAYS, endorsed.length ? endorsed : null],
   )
   if (!decidedNow) {
     // Someone answered a moment earlier (first answer wins), or it just expired.
@@ -910,8 +924,8 @@ async function decideVerification(token, action, signature, actorSub = null) {
   // supervisor_verifications, which the student's device reads back through
   // GET /api/verify-hours/:token (#186).
   const { rows: decided } = await query(
-    'UPDATE logs SET verification_status = $1 WHERE verification_token = $2 RETURNING id',
-    [newStatus, token],
+    'UPDATE logs SET verification_status = $1, endorsed_skills = $3 WHERE verification_token = $2 RETURNING id',
+    [newStatus, token, endorsed.length ? endorsed : null],
   )
   // Webhooks (#622): the school's systems hear about the supervisor's answer.
   for (const l of decided) {
@@ -954,7 +968,7 @@ app.post('/api/verify-hours/:token/not-me', async (req, res) => {
 app.post('/api/verify-hours/:token/:action', async (req, res) => {
   if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })
   try {
-    const out = await decideVerification(req.params.token, req.params.action, req.body?.signature, req.auth?.sub || null)
+    const out = await decideVerification(req.params.token, req.params.action, req.body?.signature, req.auth?.sub || null, req.body?.skills)
     if (out.error) return res.status(out.code).json({ error: out.error })
     return res.json({ status: out.status })
   } catch (error) {

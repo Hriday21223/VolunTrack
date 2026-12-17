@@ -432,6 +432,8 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
          verified_by         = CASE WHEN ${VERIFICATION_STALE} OR ${SCHOOL_SENT_BACK} THEN NULL ELSE verified_by END,
          review_note         = CASE WHEN ${VERIFICATION_STALE} OR ${SCHOOL_SENT_BACK} THEN NULL ELSE review_note END,
          organizer_signature = CASE WHEN ${VERIFICATION_STALE} THEN NULL ELSE organizer_signature END,
+         -- What the supervisor vouched for described the old facts too (#1526).
+         endorsed_skills     = CASE WHEN ${VERIFICATION_STALE} THEN NULL ELSE endorsed_skills END,
          -- An imported log's signed attestation described the old facts too.
          import_attestation  = CASE WHEN ${VERIFICATION_STALE} THEN NULL ELSE import_attestation END
        WHERE id = $11
@@ -523,6 +525,8 @@ router.get('/:userId', limiter, requireDb, requireAuth(), async (req, res) => {
                CASE WHEN $4::boolean THEN reflection END AS reflection,
                -- Skills (#605) are private to the student too.
                CASE WHEN $4::boolean THEN skills END AS skills,
+               -- Skills a supervisor vouched for (#1526).
+               CASE WHEN $4::boolean THEN endorsed_skills END AS endorsed_skills,
                (proof_key IS NOT NULL OR proof_link IS NOT NULL) AS has_proof, proof_mime, proof_link, imported_transcript_id, custom_fields,
                student_signed, form_submitted, supervisor_signed_in_person,
                (organizer_signature IS NOT NULL) AS organizer_signed,
@@ -535,9 +539,10 @@ router.get('/:userId', limiter, requireDb, requireAuth(), async (req, res) => {
       [userId, scope.since, req.auth.sub, scope.self],
     )
     return res.json({
-      logs: rows.map(({ has_proof, proof_mime, proof_link, imported_transcript_id, custom_fields, student_signed, form_submitted, supervisor_signed_in_person, organizer_signed, cheered_by_me, review_note, reviewed_by_school, parent_confirmed_name, parent_confirmed_at, ...log }) => ({
+      logs: rows.map(({ endorsed_skills, has_proof, proof_mime, proof_link, imported_transcript_id, custom_fields, student_signed, form_submitted, supervisor_signed_in_person, organizer_signed, cheered_by_me, review_note, reviewed_by_school, parent_confirmed_name, parent_confirmed_at, ...log }) => ({
         ...log,
         reviewNote: review_note || null,
+        endorsedSkills: endorsed_skills || [],
         reviewedBySchool: reviewed_by_school,
         cheeredByMe: cheered_by_me,
         parentConfirmedName: parent_confirmed_name || null,

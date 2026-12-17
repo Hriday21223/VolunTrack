@@ -4781,4 +4781,9 @@ export default {
   "organization": "组织",
   "times": "时间",
   "what you did": "你做了什么",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "一位负责人看到了这项技能，并在签核时数时为其作证。",
+  "vouched by a supervisor": "经负责人作证",
+  "vouched by supervisors {n} times": "经负责人作证 {n} 次",
+  "vouched {n}×": "作证 {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ 表示负责人在签核时为其作证。",
 }

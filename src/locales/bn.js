@@ -4780,4 +4780,9 @@ export default {
   "organization": "সংস্থা",
   "times": "সময়",
   "what you did": "আপনি কী করেছেন",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "একজন সুপারভাইজার এই দক্ষতা দেখেছেন এবং ঘণ্টা অনুমোদনের সময় এর পক্ষে নিশ্চয়তা দিয়েছেন।",
+  "vouched by a supervisor": "সুপারভাইজারের নিশ্চয়তা",
+  "vouched by supervisors {n} times": "সুপারভাইজারদের {n} বার নিশ্চয়তা",
+  "vouched {n}×": "নিশ্চয়তা {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ মানে অনুমোদনের সময় একজন সুপারভাইজার এর নিশ্চয়তা দিয়েছেন।",
 }

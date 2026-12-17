@@ -261,7 +261,7 @@ export function DataProvider({ children }) {
     // server does: fixing it is what the student was asked to do.
     const schoolSentBack = before?.verificationStatus === 'rejected' && Boolean(before?.reviewNote)
     const effective = before && changesVerifiedFacts(before, patch)
-      ? { ...patch, verified: false, verificationStatus: 'none', verificationToken: null, supervisorSignature: '', reviewNote: '', reviewedBySchool: false }
+      ? { ...patch, verified: false, verificationStatus: 'none', verificationToken: null, supervisorSignature: '', endorsedSkills: [], reviewNote: '', reviewedBySchool: false }
       : schoolSentBack
         ? { ...patch, verified: false, verificationStatus: 'none', reviewNote: '', reviewedBySchool: false }
         : patch
@@ -316,6 +316,8 @@ export function DataProvider({ children }) {
           verificationStatus: result.status,
           verified: result.status === 'approved',
           ...(result.supervisorSignature ? { supervisorSignature: result.supervisorSignature } : {}),
+          // Skills the supervisor vouched for (#1526).
+          ...(result.endorsedSkills?.length ? { endorsedSkills: result.endorsedSkills } : {}),
         })
         if (log) setLogs((prev) => prev.map((x) => (x.id === l.id ? log : x)))
       }

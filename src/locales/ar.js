@@ -4780,4 +4780,9 @@ export default {
   "organization": "الجهة",
   "times": "الأوقات",
   "what you did": "ما فعلته",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "رأى مشرف هذه المهارة وشهد لها عند اعتماد الساعات.",
+  "vouched by a supervisor": "بشهادة مشرف",
+  "vouched by supervisors {n} times": "بشهادة المشرفين {n} مرات",
+  "vouched {n}×": "شهادة {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ تعني أن مشرفًا شهد لها عند الاعتماد.",
 }
