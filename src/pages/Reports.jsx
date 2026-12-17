@@ -13,6 +13,7 @@ import CollegeActivitiesCard from '@/components/CollegeActivitiesCard.jsx'
 import ImpactReportCard from '@/components/ImpactReportCard.jsx'
 import ReflectionsCard from '@/components/ReflectionsCard.jsx'
 import SkillsCard from '@/components/SkillsCard.jsx'
+import ImpactCountsCard from '@/components/ImpactCountsCard.jsx'
 import ReferencesCard from '@/components/ReferencesCard.jsx'
 import SentReportsCard from '@/components/SentReportsCard.jsx'
 import PdfPreview from '@/components/PdfPreview.jsx'
@@ -180,6 +181,7 @@ export default function Reports() {
         <ImpactReportCard scope="student" name={user?.name} logs={countedLogs(logs)} className="mb-6" />
         <ReferencesCard logs={logs} notify={(msg) => { setToastMsg(msg); setToastOpen(true) }} />
         <CollegeActivitiesCard logs={logs} />
+        <ImpactCountsCard logs={logs} />
         <SkillsCard logs={logs} />
         <ReflectionsCard logs={logs} />
         <TranscriptCard notify={(msg) => { setToastMsg(msg); setToastOpen(true) }} />

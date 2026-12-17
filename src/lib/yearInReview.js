@@ -7,6 +7,7 @@
 // pending and unverified hours do, with the approved share reported beside
 // them so nobody mistakes the total for what a school has signed off.
 
+import { sumImpact } from '../../server/impactCounts.js'
 import { differenceInCalendarDays, parseISO, startOfWeek, format } from 'date-fns'
 import { reachedBadges, countedLogs, deriveAchievementState } from './achievements.js'
 
@@ -129,5 +130,7 @@ export function yearInReview(logs, goals, year) {
     badges: badgesEarnedIn(logs, goals, year),
     first: pick(ordered[0]),
     latest: pick(ordered[ordered.length - 1]),
+    // What came of it (#1528): the counts they added, biggest first.
+    impact: sumImpact(inYear).slice(0, 4),
   }
 }
