@@ -38,7 +38,10 @@ icon label stays *VolunTrack*:
 > Log and verify service hours
 
 **Apple keywords** (100 max, comma-separated, no spaces needed):
-> volunteer,service hours,community service,NHS,student,school,club,tracker,log,verify,goals
+> volunteer,community,NHS,PVSA,tracker,student,school,club,honor,society,key,beta,college,timesheet
+
+Apple already searches the app name and subtitle (*VolunTrack*, *log*, *verify*,
+*service*, *hours*), so those words aren't repeated here.
 
 **Apple promotional text** (170 max, editable without review):
 > Log hours in seconds, ask a supervisor to verify them, and keep one record your school can trust — from any device.
