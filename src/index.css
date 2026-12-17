@@ -287,9 +287,10 @@ html.native-app .card :is(ul, ol)[class~="space-y-2"] > li[class~="rounded-xl"][
    grab handle, and a swipe down closes them (src/lib/nativeUi.js). */
 @keyframes native-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] {
-  align-items: flex-end;
-  place-items: end center;
-  justify-content: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
   padding: 0;
   padding-top: calc(env(safe-area-inset-top) + 2.5rem);
   overflow: hidden;
@@ -336,10 +337,54 @@ html.native-app .native-row-wrap:first-child .native-row { border-top-left-radiu
 html.native-app .native-row-wrap:has(+ :not(.native-row-wrap)) .native-row,
 html.native-app .native-row-wrap:last-child .native-row { border-bottom-left-radius: 1rem; border-bottom-right-radius: 1rem; border-bottom: 0; }
 
+/* App screens (#1551). Form fields in the phone style: filled, borderless,
+   taller, and 16px text so iPhone doesn't zoom in when one is tapped. */
+html.native-app .input {
+  border-color: transparent;
+  background-color: #15262d;
+  border-radius: 0.75rem;
+  min-height: 2.875rem;
+  font-size: 1rem;
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+}
+html.native-app .input:focus { border-color: transparent; box-shadow: 0 0 0 2px rgba(95, 160, 98, 0.55); }
+html.native-app .label { font-size: 0.8125rem; font-weight: 500; color: #9fb2ad; margin-bottom: 0.375rem; }
+
+/* Segmented control (Home's Overview | Volunteer). */
+html.native-app .native-segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 0.625rem;
+  background: rgba(118, 118, 128, 0.24);
+}
+html.native-app .native-segmented > button {
+  border-radius: 0.5rem;
+  padding: 0.4rem 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #c9d5d2;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+html.native-app .native-segmented > button[aria-selected='true'] { background: #44565c; color: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+
+/* Home hero: the ring fills in, the shortcuts scroll sideways without a bar. */
+@keyframes native-ring-in { from { stroke-dashoffset: 326.73; } }
+html.native-app .native-ring-fill { animation: native-ring-in 900ms cubic-bezier(0.32, 0.72, 0, 1); transition: stroke-dashoffset 500ms ease; }
+html.native-app .native-actions { scrollbar-width: none; scroll-snap-type: x proximity; }
+html.native-app .native-actions::-webkit-scrollbar { display: none; }
+html.native-app .native-actions > a { scroll-snap-align: start; }
+html.native-app :is(.native-action, .native-badge > span:first-child) { transition: transform 120ms ease; }
+html.native-app :is(a:active > .native-action, .native-badge:active > span:first-child) { transform: scale(0.92); }
+
 /* The floating Help button is the website's; in the app Help is in More. */
 html.native-app .help-fab.native-hide { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  html.native-app .native-ring-fill { animation: none; }
   html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > * { animation: none; }
   html.native-app :is(.btn, .btn-sm, [role='tab'], .native-back, a.card, button.card):active { transform: none; }
 }

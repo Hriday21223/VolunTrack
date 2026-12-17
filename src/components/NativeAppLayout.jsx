@@ -16,7 +16,9 @@ const PULL_TRIGGER = 72
 // swipe from the left edge on iPhone), and pull down to refresh, which
 // re-opens the page so it loads its data again. The website uses AppLayout's
 // own frame and never sees this.
-export default function NativeAppLayout({ title, subtitle, action, children }) {
+// Phone apps don't put a sentence under the large title, so `subtitle` (the
+// website's) isn't shown here (#1551).
+export default function NativeAppLayout({ title, action, children }) {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const [compact, setCompact] = useState(false)
@@ -118,7 +120,6 @@ export default function NativeAppLayout({ title, subtitle, action, children }) {
       <div className="flex items-end gap-3 px-5 pb-3 pt-1">
         <div className="min-w-0 flex-1">
           {title && <h1 className="native-large-title font-display text-[2.125rem] font-bold leading-tight tracking-tight truncate">{title}</h1>}
-          {subtitle && <p className="mt-0.5 text-sm text-earth-400 line-clamp-2">{subtitle}</p>}
         </div>
         {action}
       </div>

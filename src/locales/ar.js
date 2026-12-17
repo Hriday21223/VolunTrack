@@ -4879,4 +4879,13 @@ export default {
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "أنت غير متصل. ما فتحته بالفعل يبقى هنا، والساعات التي تسجلها ستُرسل عند عودتك.",
   "Language & display": "اللغة والعرض",
   "Refreshing…": "جارٍ التحديث…",
+  "Find events": "ابحث عن فعاليات",
+  "Home view": "عرض الرئيسية",
+  "Overview": "نظرة عامة",
+  "Set a goal to fill the ring": "حدّد هدفًا لملء الحلقة",
+  "Shortcuts": "اختصارات",
+  "Week streak": "سلسلة الأسابيع",
+  "your school’s goal": "هدف مدرستك",
+  "{n} sessions logged": "تم تسجيل {n} جلسة",
+  "{pct}% of {goal}": "{pct}% من {goal}",
 }

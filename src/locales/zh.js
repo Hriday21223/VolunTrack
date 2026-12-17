@@ -4880,4 +4880,13 @@ export default {
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "你已离线。已打开的内容会保留,你记录的时长会在恢复联网后发送。",
   "Language & display": "语言与显示",
   "Refreshing…": "正在刷新…",
+  "Find events": "查找活动",
+  "Home view": "首页视图",
+  "Overview": "概览",
+  "Set a goal to fill the ring": "设定目标来填满圆环",
+  "Shortcuts": "快捷方式",
+  "Week streak": "连续周数",
+  "your school’s goal": "学校的目标",
+  "{n} sessions logged": "已记录 {n} 次",
+  "{pct}% of {goal}": "{goal} 的 {pct}%",
 }

@@ -4879,4 +4879,13 @@ export default {
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Вы не в сети. Уже открытое останется здесь, а записанные часы отправятся, когда связь вернётся.",
   "Language & display": "Язык и экран",
   "Refreshing…": "Обновление…",
+  "Find events": "Найти события",
+  "Home view": "Вид главной",
+  "Overview": "Обзор",
+  "Set a goal to fill the ring": "Поставьте цель, чтобы заполнить кольцо",
+  "Shortcuts": "Быстрые действия",
+  "Week streak": "Недель подряд",
+  "your school’s goal": "цели вашей школы",
+  "{n} sessions logged": "Записано занятий: {n}",
+  "{pct}% of {goal}": "{pct}% от {goal}",
 }
