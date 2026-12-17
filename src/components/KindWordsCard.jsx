@@ -44,8 +44,8 @@ export default function KindWordsCard() {
         {tr('Notes from the people you volunteered with. Show up to {n} on your volunteer portfolio.', { n: state.maxShown })}
       </p>
       <ul className="mt-3 space-y-3">
-        {state.words.map((w) => (
-          <li key={`${w.kind}:${w.id}`} className="rounded-xl border border-earth-100 dark:border-[#1f2e25] p-3">
+        {state.words.map((w, i) => (
+          <li key={`${w.kind}:${w.id}`} style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }} className="fade-in-up rounded-xl border border-earth-100 dark:border-[#1f2e25] p-3">
             <p className="text-sm whitespace-pre-wrap break-words">&ldquo;{w.message}&rdquo;</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-earth-500 dark:text-earth-400">
