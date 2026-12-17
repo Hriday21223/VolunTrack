@@ -3,6 +3,7 @@ import { Globe, Copy, CheckCircle2, RefreshCw, ExternalLink, Linkedin } from 'lu
 import { linkedinAddUrl } from '@/lib/linkedin.js'
 import Card from '@/components/Card.jsx'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 import {
   hasServerSession, getMyPortfolio, saveMyPortfolio, resetMyPortfolioLink, portfolioUrl,
 } from '@/lib/portfolio.js'
@@ -85,7 +86,7 @@ export default function PortfolioCard() {
       </p>
 
       {!state ? (
-        !error && <p className="text-sm text-earth-500 dark:text-earth-400">{tr('Loading…')}</p>
+        !error && <Skeleton rows={1} />
       ) : !canEnable && !enabled ? (
         <p className="text-sm text-earth-500 dark:text-earth-400">{tr('Public portfolios are for students 13 and older.')}</p>
       ) : (

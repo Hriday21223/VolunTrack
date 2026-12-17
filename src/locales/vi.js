@@ -4871,4 +4871,11 @@ export default {
   "{n} different places": "{n} nơi khác nhau",
   "{n} sessions on {d} different days": "{n} buổi trong {d} ngày khác nhau",
   "{p} of your hours": "{p} số giờ của bạn",
+  "Finish the quick check above first.": "Hãy hoàn tất bước kiểm tra nhanh ở trên trước.",
+  "Log some hours first, then you can share them.": "Hãy ghi lại vài giờ trước, rồi bạn có thể chia sẻ chúng.",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "Không có mục nào khớp với các ngày và lĩnh vực này, nên chưa có gì để xem trước hoặc gửi.",
+  "No hours match these filters, so there is nothing to download yet.": "Không có giờ nào khớp với bộ lọc này, nên chưa có gì để tải xuống.",
+  "Tick the box above to agree, then you can create your account.": "Đánh dấu ô ở trên để đồng ý, rồi bạn có thể tạo tài khoản.",
+  "You're back online.": "Bạn đã trực tuyến trở lại.",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Bạn đang ngoại tuyến. Những gì bạn đã mở vẫn ở đây, và giờ bạn ghi sẽ được gửi khi bạn trực tuyến trở lại.",
 }

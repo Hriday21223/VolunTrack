@@ -26,6 +26,7 @@ import { legalAudienceFor } from '@/lib/legal.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { saveChallengeEverywhere } from '@/lib/challengeSync.js'
 import { todayLocal } from '@/utils/date.js'
+import DisabledHint from '@/components/DisabledHint.jsx'
 const AGE_GATE_KEY = 'voluntrack:age_gate'
 const AGE_GATE_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -645,6 +646,8 @@ export default function Register({ who } = {}) {
               <button type="submit" className="btn-primary w-full animate-fade-in-up" style={{ animationDelay: '800ms' }} disabled={busy || !agreed || (turnstileEnabled && !captchaToken)}>
                 {busy ? tr('Sending code…') : <>{tr('Create account')}{' '}<ArrowRight className="w-4 h-4" /></>}
               </button>
+              <DisabledHint when={!busy && !agreed} className="text-center">{tr('Tick the box above to agree, then you can create your account.')}</DisabledHint>
+              <DisabledHint when={!busy && agreed && turnstileEnabled && !captchaToken} className="text-center">{tr('Finish the quick check above first.')}</DisabledHint>
             </form>
             </>
           )}

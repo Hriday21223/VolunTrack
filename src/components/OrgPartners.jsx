@@ -3,6 +3,7 @@ import { Handshake, Pencil, Trash2, Upload, Download, Plus, ExternalLink, Send }
 import Card from '@/components/Card.jsx'
 import { parseCsv } from '@/lib/rosterCsv.js'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const EMPTY = { name: '', address: '', causes: '', contactName: '', contactEmail: '', website: '', notes: '' }
@@ -212,7 +213,7 @@ export default function OrgPartners() {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  if (!state) return <Card>{error ? <p className="text-sm text-red-500">{error}</p> : <p className="text-sm text-earth-500">{tr('Loading…')}</p>}</Card>
+  if (!state) return <Card>{error ? <p className="text-sm text-red-500">{error}</p> : <Skeleton rows={2} />}</Card>
   const field = (key, label, props = {}) => (
     <label className="block text-sm">
       <span className="label">{label}</span>
