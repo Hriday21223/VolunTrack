@@ -12,6 +12,7 @@ import ReviewConsentPrompt from './ReviewConsentPrompt.jsx'
 import NotificationBell from './NotificationBell.jsx'
 import QuickSearch from './QuickSearch.jsx'
 import OfflineBanner from '@/components/OfflineBanner.jsx'
+import NativeAppLayout from './NativeAppLayout.jsx'
 import { tr } from '@/lib/i18n.js'
 
 export default function AppLayout({ children, title, subtitle, action, actionWide = false }) {
@@ -23,27 +24,7 @@ export default function AppLayout({ children, title, subtitle, action, actionWid
   // bar and its More sheet, and sign-out lives in Settings, so the website's
   // hamburger drawer, user chip and logout icon are left out.
   if (isNativeApp) {
-    return (
-      <div className="relative min-h-screen bg-[#071117] text-earth-100">
-        <header className="sticky top-[calc(env(safe-area-inset-top)+var(--test-banner,0px))] z-20 bg-[#071117]/95 backdrop-blur">
-          <div className="flex items-end gap-3 px-5 pb-3 pt-4">
-            <div className="min-w-0 flex-1">
-              {title && <h1 className="font-display text-3xl font-bold tracking-tight truncate">{title}</h1>}
-              {subtitle && <p className="mt-0.5 text-sm text-earth-400 line-clamp-2">{subtitle}</p>}
-            </div>
-            {action}
-            <QuickSearch className="self-center" />
-            <NotificationBell className="self-center" />
-          </div>
-        </header>
-        <main id="main" key={title} className="app-page-enter px-4 pt-2 pb-32 w-full">
-          <OfflineBanner />
-          {children}
-        </main>
-        <ReviewPopup />
-        <ReviewConsentPrompt />
-      </div>
-    )
+    return <NativeAppLayout title={title} subtitle={subtitle} action={action}>{children}</NativeAppLayout>
   }
 
   return (

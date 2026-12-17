@@ -4878,4 +4878,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "Đánh dấu ô ở trên để đồng ý, rồi bạn có thể tạo tài khoản.",
   "You're back online.": "Bạn đã trực tuyến trở lại.",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Bạn đang ngoại tuyến. Những gì bạn đã mở vẫn ở đây, và giờ bạn ghi sẽ được gửi khi bạn trực tuyến trở lại.",
+  "Language & display": "Ngôn ngữ và hiển thị",
+  "Refreshing…": "Đang làm mới…",
 }

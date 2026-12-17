@@ -4877,4 +4877,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "ضع علامة في المربع أعلاه للموافقة، ثم يمكنك إنشاء حسابك.",
   "You're back online.": "لقد عدت متصلاً بالإنترنت.",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "أنت غير متصل. ما فتحته بالفعل يبقى هنا، والساعات التي تسجلها ستُرسل عند عودتك.",
+  "Language & display": "اللغة والعرض",
+  "Refreshing…": "جارٍ التحديث…",
 }

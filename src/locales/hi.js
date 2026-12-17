@@ -4877,4 +4877,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "सहमति के लिए ऊपर का बॉक्स चुनें, फिर आप अपना खाता बना सकते हैं।",
   "You're back online.": "आप फिर से ऑनलाइन हैं।",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "आप ऑफ़लाइन हैं। जो आपने पहले खोला है वह यहीं रहेगा, और आपके दर्ज घंटे वापस ऑनलाइन होने पर भेजे जाएँगे।",
+  "Language & display": "भाषा और डिस्प्ले",
+  "Refreshing…": "रीफ़्रेश हो रहा है…",
 }

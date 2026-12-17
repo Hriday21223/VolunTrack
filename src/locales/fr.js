@@ -4877,4 +4877,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "Cochez la case ci-dessus pour accepter, puis vous pourrez créer votre compte.",
   "You're back online.": "Vous êtes de nouveau en ligne.",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Vous êtes hors ligne. Ce que vous avez déjà ouvert reste ici, et les heures que vous enregistrez seront envoyées à votre retour.",
+  "Language & display": "Langue et affichage",
+  "Refreshing…": "Actualisation…",
 }

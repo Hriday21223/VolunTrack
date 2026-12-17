@@ -4878,4 +4878,6 @@ export default {
   "Tick the box above to agree, then you can create your account.": "Marca la casilla de arriba para aceptar y luego podrás crear tu cuenta.",
   "You're back online.": "Vuelves a estar conectado.",
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "Estás sin conexión. Lo que ya abriste se queda aquí y las horas que registres se enviarán cuando vuelvas.",
+  "Language & display": "Idioma y pantalla",
+  "Refreshing…": "Actualizando…",
 }
