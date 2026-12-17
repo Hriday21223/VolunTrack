@@ -19,6 +19,7 @@ import InviteClubCard from '@/components/InviteClubCard.jsx'
 import VolunteerWithReminder from '@/components/VolunteerWithReminder.jsx'
 import StarterGoalCard from '@/components/StarterGoalCard.jsx'
 import PersonalChallengeCard from '@/components/PersonalChallengeCard.jsx'
+import FutureLetterCard from '@/components/FutureLetterCard.jsx'
 import FirstWeekCard from '@/components/FirstWeekCard.jsx'
 import { isNewAccount } from '@/lib/firstWeek.js'
 import { yearsWithLogs, defaultReviewYear, isReviewSeason } from '@/lib/yearInReview.js'
@@ -693,6 +694,7 @@ export default function Dashboard() {
       )}
 
       {/* Personal challenge (#1490): students with a server account. */}
+      {dashTab === 'home' && user?.role === 'student' && <FutureLetterCard goals={goals} logs={logs} saveGoal={saveGoal} />}
       {dashTab === 'home' && user?.role === 'student' && user?.id && <PersonalChallengeCard userId={user.id} />}
 
       {dashTab === 'home' && milestone && !celebration && (

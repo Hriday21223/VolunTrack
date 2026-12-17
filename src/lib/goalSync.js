@@ -26,6 +26,10 @@ function toServer(goals) {
     deadline: g.deadline || null,
     primary: Boolean(g.primary),
     createdAt: g.createdAt || null,
+    // Letter to future you (#1532); '' removes it.
+    letter: g.letter || '',
+    letterAt: g.letterAt || null,
+    letterOpenedAt: g.letterOpenedAt || null,
   }))
 }
 

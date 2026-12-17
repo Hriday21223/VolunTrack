@@ -35,6 +35,17 @@ function readCategory(g) {
   return ACTIVITY_CATEGORIES.includes(v) ? { ok: true, value: v } : { ok: false }
 }
 
+// Letter to future you (#1532). Absent (an app from before letters) keeps
+// what's stored; null or '' removes it.
+export const MAX_LETTER = 1000
+const isTime = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v))
+export function readLetter(g) {
+  if (!Object.prototype.hasOwnProperty.call(g, 'letter')) return NO_CHANGE
+  const text = typeof g.letter === 'string' ? g.letter.replace(/\r\n/g, '\n').trim().slice(0, MAX_LETTER) : ''
+  if (!text) return { letter: null, at: null, openedAt: null }
+  return { letter: text, at: isTime(g.letterAt) ? g.letterAt : new Date().toISOString(), openedAt: isTime(g.letterOpenedAt) ? g.letterOpenedAt : null }
+}
+
 function requireDb(_req, res, next) {
   if (!hasDatabase()) return res.status(503).json({ error: 'Server database is not configured.' })
   next()
@@ -49,13 +60,16 @@ function toClient(row) {
     category: row.category || null,
     primary: Boolean(row.is_primary),
     createdAt: row.created_at,
+    letter: row.letter || null,
+    letterAt: row.letter_at || null,
+    letterOpenedAt: row.letter_opened_at || null,
   }
 }
 
 router.get('/', limiter, requireDb, requireAuth(), async (req, res) => {
   try {
     const { rows } = await query(
-      `SELECT id, label, target, to_char(deadline, 'YYYY-MM-DD') AS deadline, category, is_primary, created_at
+      `SELECT id, label, target, to_char(deadline, 'YYYY-MM-DD') AS deadline, category, is_primary, created_at, letter, letter_at, letter_opened_at
          FROM goals WHERE user_id = $1 ORDER BY created_at`,
       [req.auth.sub],
     )
@@ -83,24 +97,26 @@ router.put('/', limiter, requireDb, requireAuth(), async (req, res) => {
     const category = readCategory(g)
     if (!category.ok) return res.status(400).json({ error: 'Pick a cause from the list, or none.' })
     const createdAt = g.createdAt && !Number.isNaN(Date.parse(g.createdAt)) ? g.createdAt : new Date().toISOString()
-    rows.push({ values: [id, req.auth.sub, title, target, deadline, g.primary === true, createdAt], category: category.value })
+    rows.push({ values: [id, req.auth.sub, title, target, deadline, g.primary === true, createdAt], category: category.value, letter: readLetter(g) })
   }
 
   const client = await getPool().connect()
   try {
     await client.query('BEGIN')
     // Causes already stored, kept for goals sent by an app that doesn't know about them.
-    const { rows: before } = await client.query('SELECT id, category FROM goals WHERE user_id = $1 FOR UPDATE', [req.auth.sub])
+    const { rows: before } = await client.query('SELECT id, category, letter, letter_at, letter_opened_at FROM goals WHERE user_id = $1 FOR UPDATE', [req.auth.sub])
     const storedCategory = new Map(before.map((r) => [r.id, r.category]))
+    const storedLetter = new Map(before.map((r) => [r.id, { letter: r.letter, at: r.letter_at, openedAt: r.letter_opened_at }]))
     await client.query('DELETE FROM goals WHERE user_id = $1', [req.auth.sub])
-    for (const { values, category } of rows) {
+    for (const { values, category, letter } of rows) {
+      const l = letter === NO_CHANGE ? (storedLetter.get(values[0]) || { letter: null, at: null, openedAt: null }) : letter
       // The id is chosen by the client: one that belongs to someone else is
       // skipped, never overwritten.
       await client.query(
-        `INSERT INTO goals (id, user_id, label, target, deadline, is_primary, created_at, category)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO goals (id, user_id, label, target, deadline, is_primary, created_at, category, letter, letter_at, letter_opened_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (id) DO NOTHING`,
-        [...values, category === NO_CHANGE ? (storedCategory.get(values[0]) ?? null) : category],
+        [...values, category === NO_CHANGE ? (storedCategory.get(values[0]) ?? null) : category, l.letter, l.letter ? l.at : null, l.letter ? l.openedAt : null],
       )
     }
     await client.query('COMMIT')
