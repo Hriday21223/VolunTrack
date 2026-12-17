@@ -1,5 +1,6 @@
 import express from 'express'
 import { hoursBySkill } from '../skills.js'
+import { sumImpact } from '../impactCounts.js'
 import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
@@ -58,6 +59,8 @@ export const DEFAULT_OPTIONS = Object.freeze({
   showBadges: true,
   showActivities: true,
   showSkills: true,
+  // What came of it (#1528): off until the student ticks it.
+  showImpact: false,
 })
 
 const UNDER_13_ERROR = 'Public portfolios are for students 13 and older.'
@@ -77,7 +80,7 @@ function pickKnown(obj) {
   const out = {}
   if (!obj || typeof obj !== 'object') return out
   if (obj.nameDisplay === 'full' || obj.nameDisplay === 'first_initial') out.nameDisplay = obj.nameDisplay
-  for (const key of ['showSchool', 'showCategories', 'showBadges', 'showActivities', 'showSkills']) {
+  for (const key of ['showSchool', 'showCategories', 'showBadges', 'showActivities', 'showSkills', 'showImpact']) {
     if (typeof obj[key] === 'boolean') out[key] = obj[key]
   }
   return out
@@ -390,7 +393,7 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
     // Only these columns of approved entries ever leave this route, and
     // skills only as totals.
     const { rows: logs } = await query(
-      `SELECT to_char(date, 'YYYY-MM-DD') AS date, activity, category, hours, skills, endorsed_skills
+      `SELECT to_char(date, 'YYYY-MM-DD') AS date, activity, category, hours, skills, endorsed_skills, impact
          FROM logs
         WHERE user_id = $1 AND verification_status = 'approved'
         ORDER BY date DESC, created_at DESC`,
@@ -431,6 +434,11 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
       // vouched: how many entries a supervisor vouched for this skill on (#1526).
       const skills = hoursBySkill(logs).slice(0, MAX_PORTFOLIO_SKILLS).map(({ skill, hours, vouched }) => ({ skill, hours, ...(vouched ? { vouched } : {}) }))
       if (skills.length) out.skills = skills
+    }
+    // What came of it (#1528), from approved entries only, when they chose to show it.
+    if (options.showImpact) {
+      const impact = sumImpact(logs).slice(0, 6).map(({ unit, count }) => ({ unit, count }))
+      if (impact.length) out.impact = impact
     }
     if (options.showActivities) {
       out.activities = logs.slice(0, MAX_ACTIVITIES).map((l) => ({

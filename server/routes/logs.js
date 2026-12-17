@@ -1,6 +1,7 @@
 import express from 'express'
 import { emitHours } from '../webhooks.js'
 import { cleanSkills } from '../skills.js'
+import { cleanImpact } from '../impactCounts.js'
 import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase } from '../db.js'
@@ -173,6 +174,8 @@ async function supervisorEmailProblem(userId, supervisorEmail) {
 router.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
   const { date, activity, category, hours, notes, reflection, location, orgName, supervisorName, supervisorEmail, taskId, proofKey, proofStorageId, proofMime, proofBytes, customFields, hasLocalProof } = req.body
   const skills = cleanSkills(req.body.skills)
+  // What came of it (#1528), the student's own count.
+  const impact = cleanImpact(req.body.impact)
   const signoff = signoffFlags(req.body)
   const hoursNum = Number(hours)
   if (!date || !activity || typeof activity !== 'string' || !Number.isFinite(hoursNum) || hoursNum <= 0) {
@@ -253,9 +256,9 @@ router.post('/', limiter, requireDb, requireAuth(), async (req, res) => {
 
     const id = uid('log')
     await query(
-      `INSERT INTO logs (id, user_id, date, activity, category, hours, notes, location, org_name, supervisor_name, supervisor_email_hash, task_id, proof_storage_id, proof_key, proof_mime, proof_bytes, custom_fields, student_signed, form_submitted, supervisor_signed_in_person, reflection, skills, proof_link)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
-      [id, req.auth.sub, date, activity, category || null, hoursNum, notes || null, location || null, orgName || null, supervisorName || null, emailHash(supervisorEmail), taskId || null, storageId, storageKey, storageKey ? (proofMime || null) : null, storageKey && Number.isInteger(proofBytes) ? proofBytes : null, customFieldValues ? JSON.stringify(customFieldValues) : null, signoff.hasStudentSignature, signoff.formSubmitted, signoff.supervisorSignedInPerson, String(reflection || '').trim() || null, skills.length ? skills : null, proofLink.url],
+      `INSERT INTO logs (id, user_id, date, activity, category, hours, notes, location, org_name, supervisor_name, supervisor_email_hash, task_id, proof_storage_id, proof_key, proof_mime, proof_bytes, custom_fields, student_signed, form_submitted, supervisor_signed_in_person, reflection, skills, proof_link, impact)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
+      [id, req.auth.sub, date, activity, category || null, hoursNum, notes || null, location || null, orgName || null, supervisorName || null, emailHash(supervisorEmail), taskId || null, storageId, storageKey, storageKey ? (proofMime || null) : null, storageKey && Number.isInteger(proofBytes) ? proofBytes : null, customFieldValues ? JSON.stringify(customFieldValues) : null, signoff.hasStudentSignature, signoff.formSubmitted, signoff.supervisorSignedInPerson, String(reflection || '').trim() || null, skills.length ? skills : null, proofLink.url, impact ? JSON.stringify(impact) : null],
     )
     emitHours('hours.created', id)
     const autoApproved = await applyAutoApprove(policyCheck.policy, id).catch(() => false)
@@ -310,6 +313,7 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
     { const bad = await supervisorEmailProblem(req.auth.sub, supervisorEmail); if (bad) return res.status(400).json({ error: bad, field: 'supervisorEmail' }) }
     const signoff = signoffFlags(req.body)
     const patchSkills = cleanSkills(req.body.skills)
+    const patchImpact = cleanImpact(req.body.impact)
     // Optional text a student can empty out. COALESCE alone treats an empty
     // value as "not sent", which kept the old text on the server, so a field
     // sent empty is named here and set to NULL instead.
@@ -418,6 +422,8 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
          -- evidence for the school, not a fact a supervisor signed, so it never
          -- resets verification.
          proof_link = CASE WHEN $21::boolean THEN $22 ELSE proof_link END,
+         -- What came of it (#1528): replaced only when sent; the student's own count, so it never resets verification.
+         impact = CASE WHEN $23::boolean THEN $24::jsonb ELSE impact END,
          location = CASE WHEN 'location' = ANY($17::text[]) THEN NULL ELSE COALESCE($6, location) END,
          org_name = CASE WHEN 'org_name' = ANY($17::text[]) THEN NULL ELSE COALESCE($7, org_name) END,
          supervisor_name = CASE WHEN 'supervisor_name' = ANY($17::text[]) THEN NULL ELSE COALESCE($8, supervisor_name) END,
@@ -438,7 +444,7 @@ router.patch('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
          import_attestation  = CASE WHEN ${VERIFICATION_STALE} THEN NULL ELSE import_attestation END
        WHERE id = $11
        RETURNING verification_status, to_char(date, 'YYYY-MM-DD') AS date, activity, category, hours, location, org_name, task_id`,
-      [date || null, activity || null, category || null, hoursNum, notes || null, location || null, orgName || null, supervisorName || null, emailHash(supervisorEmail), taskId || null, req.params.id, customFields !== undefined, customFieldValues ? JSON.stringify(customFieldValues) : null, signoff.hasStudentSignature, signoff.formSubmitted, signoff.supervisorSignedInPerson, cleared, String(reflection || '').trim() || null, Object.hasOwn(req.body, 'skills'), patchSkills.length ? patchSkills : null, proofLinkSent, proofLink.url],
+      [date || null, activity || null, category || null, hoursNum, notes || null, location || null, orgName || null, supervisorName || null, emailHash(supervisorEmail), taskId || null, req.params.id, customFields !== undefined, customFieldValues ? JSON.stringify(customFieldValues) : null, signoff.hasStudentSignature, signoff.formSubmitted, signoff.supervisorSignedInPerson, cleared, String(reflection || '').trim() || null, Object.hasOwn(req.body, 'skills'), patchSkills.length ? patchSkills : null, proofLinkSent, proofLink.url, Object.hasOwn(req.body, 'impact'), patchImpact ? JSON.stringify(patchImpact) : null],
     )
     // An edit that undid an approval or a send-back goes in the history (#638).
     if (['approved', 'rejected'].includes(existing.verification_status) && updated[0]?.verification_status === 'none') {
@@ -527,6 +533,8 @@ router.get('/:userId', limiter, requireDb, requireAuth(), async (req, res) => {
                CASE WHEN $4::boolean THEN skills END AS skills,
                -- Skills a supervisor vouched for (#1526).
                CASE WHEN $4::boolean THEN endorsed_skills END AS endorsed_skills,
+               -- What came of it (#1528): the student's own, like skills.
+               CASE WHEN $4::boolean THEN impact END AS impact,
                (proof_key IS NOT NULL OR proof_link IS NOT NULL) AS has_proof, proof_mime, proof_link, imported_transcript_id, custom_fields,
                student_signed, form_submitted, supervisor_signed_in_person,
                (organizer_signature IS NOT NULL) AS organizer_signed,

@@ -425,6 +425,8 @@ export async function initSchema() {
   // Skills a supervisor saw and vouched for when signing off (#1526).
   try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS endorsed_skills TEXT[]`) } catch {}
   try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS endorsed_skills TEXT[]`) } catch {}
+  // What came of it (#1528): { count, unit }, the student's own count.
+  try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS impact JSONB`) } catch {}
   // Why the school sent an entry back, or a note with its approval (#591).
   try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS review_note TEXT`) } catch {}
   // 'club' = free, up to 50 students, never payment-locked; 'school' = paid (#506).

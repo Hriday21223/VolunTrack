@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import SkillsPicker from '@/components/SkillsPicker.jsx'
+import ImpactPicker from '@/components/ImpactPicker.jsx'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Save, Trash2, Upload, Mail, User, ShieldCheck, Building2, Phone, MapPin, ClipboardList, FileSignature, ExternalLink, Copy, Send, X, Repeat } from 'lucide-react'
 import { useData } from '@/hooks/useData.jsx'
@@ -84,6 +85,8 @@ const blank = () => ({
   notes: '',
   reflection: '',
   skills: [],
+  // What came of it (#1528): { count, unit } or null.
+  impact: null,
   orgName: '',
   orgAddress: '',
   // Only for the Organization address map pin; not saved with the entry.
@@ -675,6 +678,9 @@ export default function LogHours({ editId, onCloseEdit }) {
               </div>
               <div className="sm:col-span-2">
                 <SkillsPicker value={form.skills || []} onChange={(skills) => setForm((f) => ({ ...f, skills }))} />
+              </div>
+              <div className="sm:col-span-2">
+                <ImpactPicker value={form.impact} category={form.category} onChange={(impact) => setForm((f) => ({ ...f, impact }))} />
               </div>
             </div>
           </Card>

@@ -13,6 +13,7 @@ import {
 const SHOW_OPTIONS = [
   { key: 'showCategories', label: () => tr('Hours by category') },
   { key: 'showSkills', label: () => tr('Top skills') },
+  { key: 'showImpact', label: () => tr('What my hours did (the counts I added)') },
   { key: 'showBadges', label: () => tr('Badges') },
   { key: 'showActivities', label: () => tr('List of activities (title, date and hours)') },
   { key: 'showSchool', label: () => tr('My school') },

@@ -9,6 +9,7 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { findBadge } from '@/lib/achievements.js'
 import SchoolBadgeIcon from '@/components/SchoolBadgeIcon.jsx'
 import { getPublicPortfolio } from '@/lib/portfolio.js'
+import { unitLabel } from '@/lib/impactCounts.js'
 import { tr } from '@/lib/i18n.js'
 import { fmtDate } from '@/utils/date.js'
 
@@ -121,6 +122,21 @@ function PortfolioBody({ data }) {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {data.impact?.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-display font-semibold mb-3">{tr('What their hours did')}</h2>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {data.impact.map((t) => (
+              <li key={t.unit} className="rounded-xl border border-earth-100 dark:border-[#1f2e25] px-3 py-2">
+                <div className="font-display text-xl font-bold tabular-nums">{Number(t.count).toLocaleString()}</div>
+                <div className="text-sm text-earth-500">{unitLabel(t.unit)}</div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-earth-400 mt-2">{tr('Counted by the student on approved entries.')}</p>
         </section>
       )}
 

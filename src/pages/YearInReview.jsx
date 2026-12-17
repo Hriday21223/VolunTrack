@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Clock, Heart, MapPin, CalendarDays, Flame, Award, Flag, Sparkles, Share2, Download, PartyPopper, Copy, LinkIcon,
+  Clock, Heart, MapPin, CalendarDays, Flame, Award, Flag, Sparkles, Share2, Download, PartyPopper, Copy, LinkIcon, HeartHandshake,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
@@ -14,6 +14,7 @@ import { yearInReview, yearsWithLogs, defaultReviewYear } from '@/lib/yearInRevi
 import { isNativeApp } from '@/lib/platform.js'
 import { fmtDate, fmtHours } from '@/utils/date.js'
 import { tr, language } from '@/lib/i18n.js'
+import { unitLabel } from '@/lib/impactCounts.js'
 
 const monthName = (m, style = 'long') =>
   new Date(2000, m, 1).toLocaleString({ es: 'es', vi: 'vi', zh: 'zh-CN' }[language] || 'en', { month: style })
@@ -40,6 +41,7 @@ function shareText(s, name) {
   ]
   if (s.topCategory) lines.push(tr('Top cause: {cause}', { cause: tr(s.topCategory) }))
   if (s.places > 0) lines.push(tr('Places helped: {n}', { n: s.places }))
+  if (s.impact?.[0]) lines.push(`${s.impact[0].count.toLocaleString()} ${unitLabel(s.impact[0].unit)}`)
   if (s.badges.length > 0) lines.push(tr('Badges earned: {n}', { n: s.badges.length }))
   lines.push(tr('Tracked with VolunTrack'))
   lines.push(SITE)
@@ -361,6 +363,16 @@ export default function YearInReview() {
               {s.places === 0 ? tr('Add an organization or location when you log to count places.') : tr('different organizations and places')}
             </p>
           </StatCard>
+
+          {s.impact?.length > 0 && (
+            <StatCard icon={HeartHandshake} label={tr('What your hours did')}>
+              <ul className="space-y-1">
+                {s.impact.map((t) => (
+                  <li key={t.unit}><span className="font-display text-2xl font-bold tabular-nums">{t.count.toLocaleString()}</span> <span className="text-sm text-earth-500 dark:text-earth-400">{unitLabel(t.unit)}</span></li>
+                ))}
+              </ul>
+            </StatCard>
+          )}
 
           <StatCard icon={Flame} label={tr('Longest streak')}>
             <div className="font-display text-3xl font-bold">
