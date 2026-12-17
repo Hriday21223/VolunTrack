@@ -92,15 +92,16 @@ Apple already searches the app name and subtitle (*VolunTrack*, *log*, *verify*,
 > • We never sell your data
 > • In 11 languages, including Spanish, Hindi, Arabic and Chinese
 
-**Release notes / What's new** (Play 500 max) — 0.15.0:
+**Release notes / What's new** (Play 500 max) — 0.16.0:
 
-> New in 0.15.0:
-> • 7 new languages: Hindi, Arabic, Portuguese, French, Bengali, Russian and Japanese
-> • Emails come in your language; pick it when you sign up
-> • Show-password button and type-twice check for new passwords
-> • Settings shows only what fits your account
-> • Leaving a family link now needs a code from the parent
-> • Plain-language summary of the Terms for each account type
+> New in 0.16.0:
+> • Feels like a real app: bottom sheets, pull to refresh, swipe back
+> • New Home with a goal ring and shortcuts
+> • Personal challenges and badges that never run out
+> • Log hours by saying one sentence
+> • Scan a paper log, or print a blank one
+> • Lock after 3 minutes away; unlock with a PIN or Face ID
+> • Live help chat with our team
 
 ## Graphics
 
