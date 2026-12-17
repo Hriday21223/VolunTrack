@@ -16,6 +16,7 @@ import { deviceLockAvailable, setKeepSignedIn } from '@/lib/appSession.js'
 import { passkeyErrorMessage, isPasskeyCancel, refusedUnfocused, waitForFocus } from '@/lib/passkey.js'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
+import CodeBoxes from '@/components/CodeBoxes.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
 
@@ -64,6 +65,8 @@ export default function Login() {
   const [totpPending, setTotpPending] = useState(false)
   const [tempToken, setTempToken] = useState('')
   const [totpCode, setTotpCode] = useState('')
+  // The code boxes roll into a check mark before the page moves on (#1541).
+  const [codeDone, setCodeDone] = useState(false)
   const [backupMode, setBackupMode] = useState(false)
   const [backupCode, setBackupCode] = useState('')
   // Which second steps the account has ('totp', 'passkey'), and whether the
@@ -262,8 +265,9 @@ export default function Login() {
     try {
       // Returns a real session token, so the user lands signed in.
       await verifyTotpSetup(enrollCode, enroll.enrollmentToken)
+      setCodeDone(true)
       setToast(true)
-      setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
+      setTimeout(() => nav(fromPath(loc), { replace: true }), 1100)
     } catch (e) {
       setErr(e.message)
     } finally {
@@ -277,8 +281,9 @@ export default function Login() {
     setBusy(true)
     try {
       await verifyTotp(tempToken, totpCode)
+      setCodeDone(true)
       setToast(true)
-      setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
+      setTimeout(() => nav(fromPath(loc), { replace: true }), 1100)
     } catch (e) {
       setErr(e.message)
     } finally {
@@ -311,8 +316,9 @@ export default function Login() {
     setBusy(true)
     try {
       await verifyEmailCode(tempToken, emailCode)
+      setCodeDone(true)
       setToast(true)
-      setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
+      setTimeout(() => nav(fromPath(loc), { replace: true }), 1100)
     } catch (e) {
       setErr(e.message)
     } finally {
@@ -472,13 +478,7 @@ export default function Login() {
 
                   <div>
                     <label className="label text-slate-300" htmlFor="enroll-code">{tr('Authenticator code')}</label>
-                    <input
-                      id="enroll-code" type="text" required inputMode="numeric" maxLength={6} autoFocus
-                      className="input bg-slate-900/80 text-white border-white/10 text-center text-2xl tracking-[0.5em] font-mono"
-                      placeholder="000000"
-                      value={enrollCode}
-                      onChange={(e) => setEnrollCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    />
+                    <CodeBoxes id="enroll-code" value={enrollCode} onChange={setEnrollCode} error={err} done={codeDone} autoFocus />
                   </div>
 
                   {errBox}
@@ -498,20 +498,7 @@ export default function Login() {
                     </div>
                     <div>
                       <label className="label text-slate-300" htmlFor="email-code">{tr('Email code')}</label>
-                      <input
-                        id="email-code"
-                        type="text"
-                        required
-                        autoComplete="one-time-code"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={6}
-                        className="input bg-slate-900/80 text-white border-white/10 text-center text-2xl tracking-[0.5em] font-mono"
-                        placeholder="000000"
-                        value={emailCode}
-                        onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        autoFocus
-                      />
+                      <CodeBoxes id="email-code" value={emailCode} onChange={setEmailCode} error={err} done={codeDone} autoFocus />
                     </div>
                     {errBox}
                     <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || emailCode.length !== 6}>
@@ -594,20 +581,7 @@ export default function Login() {
                     </div>
                     <div>
                       <label className="label text-slate-300" htmlFor="totp-code">{tr('Authenticator code')}</label>
-                      <input
-                        id="totp-code"
-                        type="text"
-                        required
-                        autoComplete="one-time-code"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={6}
-                        className="input bg-slate-900/80 text-white border-white/10 text-center text-2xl tracking-[0.5em] font-mono"
-                        placeholder="000000"
-                        value={totpCode}
-                        onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        autoFocus
-                      />
+                      <CodeBoxes id="totp-code" value={totpCode} onChange={setTotpCode} error={err} done={codeDone} autoFocus />
                     </div>
                     {errBox}
                     <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || totpCode.length !== 6}>

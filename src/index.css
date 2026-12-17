@@ -574,3 +574,48 @@ html.dark:not([data-contrast='high']) [class~='text-brand-500']:not([class*='dar
 .recap-progress { width: 0; animation-name: recap-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes recap-fill { to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .recap-progress { animation: none; width: 100%; } }
+
+/* Sign-in code boxes (#1541): password dots swell into six boxes, shake on a
+   wrong code, and roll into a check mark when the code is accepted. */
+.code-boxes { --box: min(2.9rem, 13vw); min-height: 3.4rem; }
+.code-box {
+  width: var(--box); height: 3.4rem; border-radius: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(15, 23, 42, 0.8);
+  color: #fff; font: 600 1.5rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: flex; align-items: center; justify-content: center;
+  animation: code-swell 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i) * 55ms);
+  transition: transform 0.5s cubic-bezier(0.55, 0, 0.45, 1), opacity 0.4s ease, border-color 0.2s, box-shadow 0.2s;
+  transition-delay: 0s;
+}
+.code-box.is-filled { border-color: rgba(134, 239, 172, 0.45); animation: code-swell 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both, code-pop 0.18s ease-out; animation-delay: calc(var(--i) * 55ms), 0s; }
+.code-box.is-active { border-color: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25); }
+.code-box.is-active:empty::after { content: ''; width: 2px; height: 1.4rem; background: #4ade80; animation: code-caret 1s steps(1) infinite; }
+@keyframes code-swell {
+  0% { width: 0.7rem; height: 0.7rem; border-radius: 999px; background: #e2e8f0; border-color: transparent; color: transparent; }
+  55% { height: 0.7rem; border-radius: 999px; }
+  100% { width: var(--box); height: 3.4rem; border-radius: 0.8rem; }
+}
+@keyframes code-pop { 50% { transform: scale(1.08); } }
+@keyframes code-caret { 50% { opacity: 0; } }
+.code-row.is-shaking { animation: code-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.code-row.is-shaking .code-box { border-color: rgba(248, 113, 113, 0.8); }
+@keyframes code-shake {
+  15%, 85% { transform: translateX(-3px); } 30%, 70% { transform: translateX(6px); } 45%, 55% { transform: translateX(-8px); }
+}
+/* Roll toward the middle, spinning, and fade as the check appears. */
+.code-boxes.is-done .code-box {
+  transform: translateX(calc((2.5 - var(--i)) * (var(--box) + 0.5rem))) rotate(calc((2.5 - var(--i)) * 120deg)) scale(0.3);
+  opacity: 0; border-color: #4ade80;
+  transition-delay: calc((2.5 - var(--i)) * (2.5 - var(--i)) * 12ms);
+}
+.code-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.code-check circle { fill: #16a34a; transform-origin: center; animation: code-check-in 0.4s 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.code-check path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: code-check-draw 0.35s 0.6s ease-out forwards; }
+@keyframes code-check-in { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes code-check-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .code-box, .code-box.is-filled, .code-row.is-shaking, .code-check circle { animation: none; }
+  .code-box { transition: none; }
+  .code-check path { animation: none; stroke-dashoffset: 0; }
+}
