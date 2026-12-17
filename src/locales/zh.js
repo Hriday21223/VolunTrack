@@ -4871,4 +4871,11 @@ export default {
   "{n} different places": "{n} 个不同的地方",
   "{n} sessions on {d} different days": "{d} 天里共 {n} 次",
   "{p} of your hours": "占你时数的 {p}",
+  "Finish the quick check above first.": "请先完成上方的快速验证。",
+  "Log some hours first, then you can share them.": "先记录一些时长,然后就可以分享了。",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "没有符合这些日期和类别的记录,所以暂时没有可预览或发送的内容。",
+  "No hours match these filters, so there is nothing to download yet.": "没有符合这些筛选条件的时长,所以暂时没有可下载的内容。",
+  "Tick the box above to agree, then you can create your account.": "勾选上方的方框表示同意,然后就可以创建账户了。",
+  "You're back online.": "你已重新联网。",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "你已离线。已打开的内容会保留,你记录的时长会在恢复联网后发送。",
 }

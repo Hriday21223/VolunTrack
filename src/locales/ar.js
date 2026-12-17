@@ -4870,4 +4870,11 @@ export default {
   "{n} different places": "{n} أماكن مختلفة",
   "{n} sessions on {d} different days": "{n} جلسة في {d} أيام مختلفة",
   "{p} of your hours": "{p} من ساعاتك",
+  "Finish the quick check above first.": "أكمل التحقق السريع أعلاه أولاً.",
+  "Log some hours first, then you can share them.": "سجّل بعض الساعات أولاً، ثم يمكنك مشاركتها.",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "لا توجد إدخالات تطابق هذه التواريخ والقضايا، لذا لا يوجد شيء للمعاينة أو الإرسال بعد.",
+  "No hours match these filters, so there is nothing to download yet.": "لا توجد ساعات تطابق عوامل التصفية هذه، لذا لا يوجد شيء للتنزيل بعد.",
+  "Tick the box above to agree, then you can create your account.": "ضع علامة في المربع أعلاه للموافقة، ثم يمكنك إنشاء حسابك.",
+  "You're back online.": "لقد عدت متصلاً بالإنترنت.",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "أنت غير متصل. ما فتحته بالفعل يبقى هنا، والساعات التي تسجلها ستُرسل عند عودتك.",
 }

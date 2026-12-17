@@ -4,6 +4,7 @@ import Card from '@/components/Card.jsx'
 import ProgressBar from '@/components/ProgressBar.jsx'
 import { csvCell } from '@/lib/csv.js'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -167,7 +168,7 @@ function ClubDetail({ club, staff, students, onChanged, onDeleted }) {
       )}
 
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400 mb-2">{error}</p>}
-      {progress === null && <p className="text-sm text-earth-500">{tr('Loading…')}</p>}
+      {progress === null && <Skeleton rows={2} />}
       {progress && members.length === 0 && <p className="text-sm text-earth-500">{tr('No members yet. Use Edit club to add students.')}</p>}
       {members.length > 0 && (
         <ul className="divide-y divide-earth-100 dark:divide-white/5">

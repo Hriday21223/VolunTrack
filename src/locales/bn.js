@@ -4870,4 +4870,11 @@ export default {
   "{n} different places": "{n}টি আলাদা জায়গায়",
   "{n} sessions on {d} different days": "{d}টি আলাদা দিনে {n}টি সেশন",
   "{p} of your hours": "তোমার ঘণ্টার {p}",
+  "Finish the quick check above first.": "আগে উপরের দ্রুত যাচাইটি শেষ করুন।",
+  "Log some hours first, then you can share them.": "আগে কিছু ঘণ্টা লিখুন, তারপর সেগুলো শেয়ার করতে পারবেন।",
+  "No entries match these dates and causes, so there is nothing to preview or send yet.": "এই তারিখ ও কাজগুলোর সাথে কোনো এন্ট্রি মেলেনি, তাই এখনো দেখার বা পাঠানোর কিছু নেই।",
+  "No hours match these filters, so there is nothing to download yet.": "এই ফিল্টারগুলোর সাথে কোনো ঘণ্টা মেলেনি, তাই এখনো ডাউনলোড করার কিছু নেই।",
+  "Tick the box above to agree, then you can create your account.": "সম্মতি দিতে উপরের বাক্সে টিক দিন, তারপর আপনার অ্যাকাউন্ট তৈরি করতে পারবেন।",
+  "You're back online.": "আপনি আবার অনলাইনে আছেন।",
+  "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "আপনি অফলাইনে আছেন। যা খুলেছেন তা এখানেই থাকবে, আর আপনার লেখা ঘণ্টা ফিরে এলে পাঠানো হবে।",
 }

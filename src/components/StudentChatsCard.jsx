@@ -5,6 +5,7 @@ import ChatThread from '@/components/ChatThread.jsx'
 import ReactivatePin from '@/components/ReactivatePin.jsx'
 import { tr } from '@/lib/i18n.js'
 import { chatApi, POLL_MS, timeLabel } from '@/lib/schoolChat.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 // The school's side of Messages with your school (#1174): every student who
 // wrote in, newest first, and the conversation with one of them. An inactive
@@ -82,7 +83,7 @@ export default function StudentChatsCard() {
       ) : (
         <>
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">{tr('Students can write to your school from Help → Message my school. Only your school’s admins see these.')}</p>
-          {chats === null && !error && <p className="text-sm text-gray-500">{tr('Loading…')}</p>}
+          {chats === null && !error && <Skeleton rows={2} />}
           {chats?.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{tr('No messages yet.')}</p>}
           <ul className="divide-y divide-gray-100 dark:divide-white/10">
             {chats?.map((c) => (

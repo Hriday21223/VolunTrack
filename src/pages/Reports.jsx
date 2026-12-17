@@ -26,6 +26,7 @@ import { deriveAchievementState, countedLogs } from '@/lib/achievements.js'
 import { downloadSignedTranscript, hasAccountSession, importTranscript, readTranscriptFile } from '@/lib/transcript.js'
 import { syncPullLogs } from '@/lib/logSync.js'
 import { submitDocumentToSchool } from '@/lib/schoolDocument.js'
+import DisabledHint from '@/components/DisabledHint.jsx'
 import { tr } from '@/lib/i18n.js'
 import WalletButtons from '@/components/WalletButtons.jsx'
 import { useMyRequirements, awardFor } from '@/lib/requirements.js'
@@ -156,6 +157,7 @@ export default function Reports() {
                 <button className="btn-primary w-full" onClick={() => exportLogsPDF({ user, logs: filtered })}>
                   <FileDown className="w-4 h-4" />{' '}{tr('Download PDF')}
                 </button>
+                <DisabledHint when={filtered.length === 0}>{tr('No entries match these dates and causes, so there is nothing to preview or send yet.')}</DisabledHint>
               </div>
               <button className="btn-secondary w-full" onClick={async () => { if (!(await downloadResume({ user, logs, earned }))) window.alert(tr('Log some hours first, then make your résumé.')) }}>
                 <FileText className="w-4 h-4" />{' '}{tr('Download résumé')}
@@ -166,6 +168,7 @@ export default function Reports() {
               <button className="btn-secondary w-full" onClick={() => setSharing(true)} disabled={shareStats.sessions === 0}>
                 <Share2 className="w-4 h-4" />{' '}{tr('Share my hours')}
               </button>
+              <DisabledHint when={shareStats.sessions === 0}>{tr('Log some hours first, then you can share them.')}</DisabledHint>
               <WalletButtons />
               <button className="btn-ghost w-full" onClick={() => printCertificate({ user, totalHours: state.totalHours, goalReached: state.goalReached, certificate, award: awardFor(requirements.policy, state.totalHours).current?.name || null })}>
                 <Printer className="w-4 h-4" />{' '}{tr('Print certificate')}

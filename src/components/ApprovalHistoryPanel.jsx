@@ -3,6 +3,7 @@ import { CheckCircle, XCircle, RotateCcw, PlusCircle, Trash2, History } from 'lu
 import Card from '@/components/Card.jsx'
 import { fmtDate, fmtHours } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
+import Skeleton from '@/components/Skeleton.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -91,7 +92,7 @@ export default function ApprovalHistoryPanel({ students = [] }) {
       </div>
 
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400 mb-3">{error}</p>}
-      {events === null && <p className="text-sm text-earth-500">{tr('Loading…')}</p>}
+      {events === null && <Skeleton rows={3} />}
       {events?.length === 0 && !error && (
         <p className="text-sm text-earth-500 dark:text-earth-400">{tr('Nothing yet. Decisions on hour entries show up here.')}</p>
       )}
