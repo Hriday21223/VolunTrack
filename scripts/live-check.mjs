@@ -291,7 +291,7 @@ try {
         const input = await page.waitForSelector('input[name="voluntrack-location-search"]', { timeout: 15_000 })
           .catch(() => { throw new Error('the location search box never appeared') })
         let vectorTiles = 0
-        page.on('response', (r) => { if (/tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok()) vectorTiles += 1 })
+        page.on('response', (r) => { if (/^https:\/\/tiles\.openfreemap\.org\/planet\/.+\.pbf(?:\?.*)?$/.test(r.url()) && r.ok()) vectorTiles += 1 })
         // What the place search service answered, so a failure says whether
         // it refused us (it rate-limits shared addresses) or our page did.
         const searches = []
