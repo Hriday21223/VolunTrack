@@ -569,3 +569,8 @@ html.dark:not([data-contrast='high']) [class~='text-brand-500']:not([class*='dar
   .magnetic, .morph-bars span, .icon-morph > *, .expand-label, .is-picked, .pick-stack span, .drop-active { transition: none; }
   .particle-layer { display: none; }
 }
+
+/* Year recap stories (#1536): the bar above the open slide fills over its time. */
+.recap-progress { width: 0; animation-name: recap-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes recap-fill { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .recap-progress { animation: none; width: 100%; } }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Clock, Heart, MapPin, CalendarDays, Flame, Award, Flag, Sparkles, Share2, Download, PartyPopper, Copy, LinkIcon, HeartHandshake,
+  Clock, Heart, MapPin, CalendarDays, Flame, Award, Flag, Sparkles, Share2, Download, PartyPopper, Copy, LinkIcon, HeartHandshake, Play,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
@@ -15,6 +15,7 @@ import { isNativeApp } from '@/lib/platform.js'
 import { fmtDate, fmtHours } from '@/utils/date.js'
 import { tr, language } from '@/lib/i18n.js'
 import { unitLabel } from '@/lib/impactCounts.js'
+import RecapStories from '@/components/RecapStories.jsx'
 
 const monthName = (m, style = 'long') =>
   new Date(2000, m, 1).toLocaleString({ es: 'es', vi: 'vi', zh: 'zh-CN' }[language] || 'en', { month: style })
@@ -140,6 +141,7 @@ export default function YearInReview() {
   const summary = useMemo(() => yearInReview(logs, goals, year), [logs, goals, year])
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [playing, setPlaying] = useState(false)
 
   const fileName = `voluntrack-${year}-in-review.png`
 
@@ -310,6 +312,18 @@ export default function YearInReview() {
   return (
     <AppLayout title={tr('Year in review')} subtitle={tr('Your volunteering year at a glance')} action={yearPicker}>
       <div className="space-y-4 max-w-3xl">
+        {playing && <RecapStories summary={s} name={name} onClose={() => setPlaying(false)} />}
+        <button
+          type="button"
+          onClick={() => setPlaying(true)}
+          className="w-full text-left rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-brand-600 via-emerald-600 to-teal-600 text-white shadow-lg flex items-center gap-4 hover:brightness-110 transition"
+        >
+          <span className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0"><Play className="w-6 h-6 fill-white" aria-hidden /></span>
+          <span className="min-w-0">
+            <span className="block font-display font-bold text-lg">{tr('Play your {year} recap', { year: s.year })}</span>
+            <span className="block text-sm text-white/85">{tr('Story slides with the VolunTrack logo, ready for Instagram, TikTok or Snapchat.')}</span>
+          </span>
+        </button>
         {/* Hero */}
         <Card padded={false} className="overflow-hidden">
           <div className="bg-gradient-to-br from-brand-800 via-slate-950 to-slate-900 p-5 sm:p-7 text-white">
