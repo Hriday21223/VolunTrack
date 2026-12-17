@@ -48,6 +48,7 @@ import { taskMapsUrl } from '@/lib/taskDetails.js'
 import TaskDetailBadges from '@/components/TaskDetailBadges.jsx'
 import GoalCelebration from '@/components/GoalCelebration.jsx'
 import CountUp from '@/components/CountUp.jsx'
+import NativeHomeHero from '@/components/native/NativeHomeHero.jsx'
 import ShareHoursModal from '@/components/ShareHoursModal.jsx'
 import MilestoneShareCard from '@/components/MilestoneShareCard.jsx'
 import { milestoneToShare, markMilestoneSeen } from '@/lib/milestones.js'
@@ -445,7 +446,7 @@ export default function Dashboard() {
     <AppLayout
       title={user?.name ? tr('Hi, {name} 👋', { name: user.name.split(' ')[0] }) : tr('Hi there 👋')}
       subtitle={user?.school ? `${user.school} · ${user.grade || 'Volunteer'}` : tr('Welcome back to VolunTrack.')}
-      action={
+      action={isNativeApp ? null : (
         <div className="flex flex-wrap gap-2">
           {user?.role === 'student' && (
             <button onClick={() => setDashTab(dashTab === 'volunteer' ? 'home' : 'volunteer')} aria-label={tr('Volunteer')} aria-pressed={dashTab === 'volunteer'} className={`btn-sm ${dashTab === 'volunteer' ? 'btn-primary' : 'btn-ghost'}`}>
@@ -458,8 +459,17 @@ export default function Dashboard() {
             </RoleLink>
           )}
         </div>
-      }
+      )}
     >
+      {/* In the app (#1551): Overview | Volunteer as a segmented control under
+          the title (the tab bar's + already logs hours). */}
+      {isNativeApp && user?.role === 'student' && (
+        <div className="native-segmented mb-4" role="tablist" aria-label={tr('Home view')}>
+          {[['home', tr('Overview')], ['volunteer', tr('Volunteer')]].map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={dashTab === key} onClick={() => setDashTab(key)}>{label}</button>
+          ))}
+        </div>
+      )}
       <UnsentBanner />
       {dashTab === 'home' && (
         <SpotlightTour storageKey="voluntrack:tour-seen:student" steps={STUDENT_TOUR_STEPS} />
@@ -468,6 +478,18 @@ export default function Dashboard() {
       {/* Admin announcements (#290); renders nothing for a local-only account. */}
       <AnnouncementBanner />
       <DeviceOnlyBanner />
+      {isNativeApp && dashTab === 'home' && (
+        <NativeHomeHero
+          total={total}
+          sessions={counted.length}
+          thisMonth={thisMonth}
+          ringValue={primary ? primaryHours : termGoal ? termGoal.hours : total}
+          ringTarget={primary ? target : termGoal ? termGoal.term.hours : (requirements.goalHours || 0)}
+          ringLabel={primary ? primary.title : termGoal ? termGoal.term.name : tr('your school’s goal')}
+          streak={streak}
+          badges={{ earned: Math.min(earned.length, badgeTotal), total: badgeTotal }}
+        />
+      )}
       <InstallAppCard />
 
       {dashTab === 'volunteer' && user?.role === 'student' ? (
@@ -732,8 +754,8 @@ export default function Dashboard() {
         <YearInReviewLink year={reviewYear} prominent />
       )}
 
-      {/* Mobile-first summary cards */}
-      <div className="grid gap-2 grid-cols-2 md:hidden">
+      {/* Mobile-first summary cards (the app shows NativeHomeHero instead) */}
+      {!isNativeApp && <div className="grid gap-2 grid-cols-2 md:hidden">
         <Card className="p-3">
           <div className="text-[0.625rem] font-medium text-earth-500 uppercase tracking-wide">{tr('Total hours')}</div>
           <div className="mt-1 text-xl font-bold text-white"><CountUp value={total} format={fmtHours} /></div>
@@ -754,7 +776,7 @@ export default function Dashboard() {
           <div className="mt-1 text-xl font-bold text-white">{Math.min(earned.length, badgeTotal)}/{badgeTotal}</div>
           <div className="text-[0.625rem] text-earth-400">{tr('Achievements')}</div>
         </Card>
-      </div>
+      </div>}
 
       {/* grid-cols-1 on phones (an auto column grows to its content's min
           width and pushed this card past the screen edge). On desktop, three

@@ -24,7 +24,7 @@ export default function AppLayout({ children, title, subtitle, action, actionWid
   // bar and its More sheet, and sign-out lives in Settings, so the website's
   // hamburger drawer, user chip and logout icon are left out.
   if (isNativeApp) {
-    return <NativeAppLayout title={title} subtitle={subtitle} action={action}>{children}</NativeAppLayout>
+    return <NativeAppLayout title={title} action={action}>{children}</NativeAppLayout>
   }
 
   return (

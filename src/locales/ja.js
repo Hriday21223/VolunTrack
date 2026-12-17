@@ -4879,4 +4879,13 @@ export default {
   "You're offline. What you've already opened stays here, and hours you log will send when you're back.": "オフラインです。開いた内容はそのまま残り、記録した時間はオンラインに戻ると送信されます。",
   "Language & display": "言語と表示",
   "Refreshing…": "更新中…",
+  "Find events": "イベントを探す",
+  "Home view": "ホームの表示",
+  "Overview": "概要",
+  "Set a goal to fill the ring": "目標を決めてリングを満たそう",
+  "Shortcuts": "ショートカット",
+  "Week streak": "連続週数",
+  "your school’s goal": "学校の目標",
+  "{n} sessions logged": "{n} 回記録済み",
+  "{pct}% of {goal}": "{goal}の{pct}%",
 }
