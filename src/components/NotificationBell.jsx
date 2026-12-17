@@ -96,6 +96,19 @@ export default function NotificationBell({ className }) {
   const navigate = useNavigate()
   const [items, setItems] = useState([])
   const [unread, setUnread] = useState(0)
+  // Rings when the unread count goes up (#1545), not on the first load.
+  const [ringing, setRinging] = useState(false)
+  const lastUnread = useRef(null)
+  useEffect(() => {
+    if (lastUnread.current !== null && unread > lastUnread.current) {
+      setRinging(true)
+      const t = setTimeout(() => setRinging(false), 1000)
+      lastUnread.current = unread
+      return () => clearTimeout(t)
+    }
+    lastUnread.current = unread
+    return undefined
+  }, [unread])
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [hasToken, setHasToken] = useState(() => Boolean(getToken()))
@@ -236,9 +249,9 @@ export default function NotificationBell({ className }) {
         aria-expanded={open}
         aria-haspopup="true"
       >
-        <Bell className="w-5 h-5" />
+        <Bell className={`w-5 h-5 ${ringing ? 'bell-ring' : ''}`} />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-red-600 text-white text-[0.625rem] font-bold leading-[1.15rem] text-center">
+          <span key={badge} className="animate-pop absolute -top-0.5 -right-0.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-red-600 text-white text-[0.625rem] font-bold leading-[1.15rem] text-center">
             {badge}
           </span>
         )}

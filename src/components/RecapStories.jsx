@@ -277,7 +277,7 @@ export default function RecapStories({ summary, name, onClose }) {
       ) : (
         <>
           <div className="relative h-full max-h-[calc(100dvh-5rem)] aspect-[9/16] max-w-full">
-            <img src={images[index].url} alt={tr('Recap slide {n} of {total}', { n: index + 1, total: count })} className="w-full h-full object-contain select-none" draggable={false} />
+            <img key={index} src={images[index].url} alt={tr('Recap slide {n} of {total}', { n: index + 1, total: count })} className="recap-slide-in w-full h-full object-contain select-none" draggable={false} />
             <div className="absolute top-2 inset-x-2 flex gap-1" aria-hidden>
               {images.map((_, i) => (
                 <div key={i} className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden">

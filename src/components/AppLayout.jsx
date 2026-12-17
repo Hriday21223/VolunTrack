@@ -119,7 +119,7 @@ export default function AppLayout({ children, title, subtitle, action, actionWid
             </div>
           </header>
 
-          <main id="main" className="app-shell-bg flex-1 px-4 md:px-8 py-8 pb-24 w-full mx-auto">
+          <main id="main" className="app-page-enter app-shell-bg flex-1 px-4 md:px-8 py-8 pb-24 w-full mx-auto">
             {children}
           </main>
         </div>

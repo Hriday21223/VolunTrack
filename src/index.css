@@ -619,3 +619,34 @@ html.dark:not([data-contrast='high']) [class~='text-brand-500']:not([class*='dar
   .code-box { transition: none; }
   .code-check path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* More motion (#1545). All of it stands still with reduced motion. */
+/* Website pages fade up on change (the apps keep their sideways slide). */
+html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out; }
+@keyframes web-page-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* The bell rings when something new arrives. */
+.bell-ring { transform-origin: 50% 2px; animation: bell-ring 900ms ease-in-out; }
+@keyframes bell-ring {
+  10% { transform: rotate(16deg); } 25% { transform: rotate(-14deg); } 40% { transform: rotate(10deg); }
+  55% { transform: rotate(-7deg); } 70% { transform: rotate(4deg); } 85% { transform: rotate(-2deg); } 100% { transform: none; }
+}
+/* A streak's flame flickers; one at risk breathes slowly. */
+.flame-flicker, .flame-risk { display: inline-block; transform-origin: 50% 90%; }
+.flame-flicker { animation: flame-flicker 1.6s ease-in-out infinite; }
+@keyframes flame-flicker {
+  0%, 100% { transform: scale(1) rotate(0); } 25% { transform: scale(1.08, 0.96) rotate(-4deg); }
+  50% { transform: scale(0.96, 1.06) rotate(3deg); } 75% { transform: scale(1.05, 0.98) rotate(-2deg); }
+}
+.flame-risk { animation: flame-risk 2.4s ease-in-out infinite; }
+@keyframes flame-risk { 50% { opacity: 0.55; transform: scale(0.9); } }
+/* A sealed letter wiggles now and then; an opened one unfolds. */
+.letter-wiggle { animation: letter-wiggle 4s ease-in-out infinite; }
+@keyframes letter-wiggle { 0%, 80%, 100% { transform: none; } 84% { transform: rotate(-10deg); } 88% { transform: rotate(9deg); } 92% { transform: rotate(-5deg); } 96% { transform: rotate(3deg); } }
+.letter-unfold { transform-origin: top; animation: letter-unfold 520ms var(--spring) both; }
+@keyframes letter-unfold { from { opacity: 0; transform: perspective(600px) rotateX(-70deg); } to { opacity: 1; transform: none; } }
+/* Year recap: each story slide eases in. */
+.recap-slide-in { animation: recap-slide-in 380ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes recap-slide-in { from { opacity: 0.4; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.native-app) .app-page-enter, .bell-ring, .flame-flicker, .flame-risk, .letter-wiggle, .letter-unfold, .recap-slide-in { animation: none; }
+}
