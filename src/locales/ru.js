@@ -4780,4 +4780,9 @@ export default {
   "organization": "организация",
   "times": "время",
   "what you did": "что вы делали",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "Руководитель видел этот навык и подтвердил его, подписывая часы.",
+  "vouched by a supervisor": "подтверждено руководителем",
+  "vouched by supervisors {n} times": "подтверждено руководителями {n} раз",
+  "vouched {n}×": "подтверждено {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ значит, что руководитель подтвердил это при подписи.",
 }

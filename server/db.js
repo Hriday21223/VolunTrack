@@ -422,6 +422,9 @@ export async function initSchema() {
   // Skills a student tagged on an entry (#605, server/skills.js). Private like
   // the reflection; only the portfolio shows totals, and only if they choose.
   try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS skills TEXT[]`) } catch {}
+  // Skills a supervisor saw and vouched for when signing off (#1526).
+  try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS endorsed_skills TEXT[]`) } catch {}
+  try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS endorsed_skills TEXT[]`) } catch {}
   // Why the school sent an entry back, or a note with its approval (#591).
   try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS review_note TEXT`) } catch {}
   // 'club' = free, up to 50 students, never payment-locked; 'school' = paid (#506).

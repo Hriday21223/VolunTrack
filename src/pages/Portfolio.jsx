@@ -131,6 +131,11 @@ function PortfolioBody({ data }) {
             {data.skills.map((k) => (
               <li key={k.skill} className="rounded-full border border-earth-100 dark:border-[#1f2e25] px-3 py-1 text-sm">
                 {tr(k.skill)} <span className="text-earth-500 tabular-nums">· {hours(k.hours)}</span>
+                {k.vouched > 0 && (
+                  <span className="ml-1.5 text-brand-700 dark:text-brand-300 font-medium" title={tr('A supervisor saw this skill and vouched for it when signing off the hours.')}>
+                    ✓ {k.vouched === 1 ? tr('vouched by a supervisor') : tr('vouched by supervisors {n} times', { n: k.vouched })}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

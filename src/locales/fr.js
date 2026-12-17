@@ -4780,4 +4780,9 @@ export default {
   "organization": "organisme",
   "times": "horaires",
   "what you did": "ce que vous avez fait",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "Un responsable a vu cette compétence et l’a attestée en validant les heures.",
+  "vouched by a supervisor": "attestée par un responsable",
+  "vouched by supervisors {n} times": "attestée par des responsables {n} fois",
+  "vouched {n}×": "attestée {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ signifie qu’un responsable l’a attestée en validant.",
 }

@@ -52,16 +52,23 @@ export function cleanSkills(input) {
   return out
 }
 
-/** Hours per skill over counted logs, most hours first: [{ skill, hours, entries }]. */
+/** Hours per skill over counted logs, most hours first: [{ skill, hours, entries, vouched }] (vouched = entries a supervisor vouched for it on). */
 export function hoursBySkill(logs) {
   const map = new Map()
   for (const l of logs || []) {
     const hours = Number(l.hours) || 0
-    for (const s of cleanSkills(l.skills)) {
+    // A skill the supervisor vouched for counts even if the student didn't tag it (#1526).
+    const tagged = cleanSkills(l.skills)
+    const vouched = cleanSkills(l.endorsed_skills || l.endorsedSkills)
+    const seen = new Set()
+    for (const s of [...tagged, ...vouched]) {
       const key = s.toLowerCase()
-      const cur = map.get(key) || { skill: s, hours: 0, entries: 0 }
+      if (seen.has(key)) continue
+      seen.add(key)
+      const cur = map.get(key) || { skill: s, hours: 0, entries: 0, vouched: 0 }
       cur.hours += hours
       cur.entries += 1
+      if (vouched.some((v) => v.toLowerCase() === key)) cur.vouched += 1
       map.set(key, cur)
     }
   }
@@ -69,3 +76,14 @@ export function hoursBySkill(logs) {
     .map((x) => ({ ...x, hours: Math.round(x.hours * 100) / 100 }))
     .sort((a, b) => b.hours - a.hours || a.skill.localeCompare(b.skill))
 }
+
+/**
+ * The skills a supervisor ticked when signing off (#1526): only ones the
+ * student tagged on that entry or on the starter list, so a sign-off link
+ * can't put made-up words on a transcript.
+ */
+export function cleanEndorsedSkills(input, tagged = []) {
+  const allowed = new Set([...STARTER_SKILLS, ...cleanSkills(tagged)].map((s) => s.toLowerCase()))
+  return cleanSkills(input).filter((s) => allowed.has(s.toLowerCase()))
+}
+

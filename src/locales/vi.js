@@ -4781,4 +4781,9 @@ export default {
   "organization": "tổ chức",
   "times": "giờ",
   "what you did": "việc bạn đã làm",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "Một người giám sát đã thấy kỹ năng này và xác nhận nó khi ký duyệt số giờ.",
+  "vouched by a supervisor": "được người giám sát xác nhận",
+  "vouched by supervisors {n} times": "được người giám sát xác nhận {n} lần",
+  "vouched {n}×": "xác nhận {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ nghĩa là người giám sát đã xác nhận khi ký duyệt.",
 }

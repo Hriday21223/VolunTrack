@@ -4780,4 +4780,9 @@ export default {
   "organization": "団体",
   "times": "時刻",
   "what you did": "したこと",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "監督者がこのスキルを見て、時間を承認するときに保証しました。",
+  "vouched by a supervisor": "監督者が保証",
+  "vouched by supervisors {n} times": "監督者が{n}回保証",
+  "vouched {n}×": "保証 {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ は監督者が承認時に保証したことを示します。",
 }

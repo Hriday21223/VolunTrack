@@ -4781,4 +4781,9 @@ export default {
   "organization": "organización",
   "times": "horas de inicio y fin",
   "what you did": "lo que hiciste",
+  "A supervisor saw this skill and vouched for it when signing off the hours.": "Un supervisor vio esta habilidad y la avaló al aprobar las horas.",
+  "vouched by a supervisor": "avalada por un supervisor",
+  "vouched by supervisors {n} times": "avalada por supervisores {n} veces",
+  "vouched {n}×": "avalada {n}×",
+  "✓ means a supervisor vouched for it when signing off.": "✓ significa que un supervisor la avaló al aprobar.",
 }

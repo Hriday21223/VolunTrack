@@ -221,6 +221,12 @@ export async function syncPullLogs(userId) {
   for (const l of local) {
     const row = l.serverId && byId.get(l.serverId)
     if (!row) continue
+    // Skills a supervisor vouched for on another device's request (#1526).
+    const vouched = Array.isArray(row.endorsedSkills) ? row.endorsedSkills : []
+    if (vouched.length && vouched.join('|') !== (l.endorsedSkills || []).join('|')) {
+      l.endorsedSkills = vouched
+      if (!updated.includes(l)) updated.push(l)
+    }
     const decided = row.verification_status === 'approved' || row.verification_status === 'rejected'
     // A school's send-back (#591) is undone on the server by the student's
     // edit; the device follows it back to unchecked.
@@ -233,7 +239,7 @@ export async function syncPullLogs(userId) {
     l.organizerSigned = Boolean(row.organizerSigned)
     l.reviewNote = note
     l.reviewedBySchool = Boolean(row.reviewedBySchool)
-    updated.push(l)
+    if (!updated.includes(l)) updated.push(l)
   }
   for (const row of serverLogs) {
     if (!row || !row.id || known.has(row.id)) continue
@@ -249,6 +255,7 @@ export async function syncPullLogs(userId) {
       notes: row.notes ?? '',
       reflection: row.reflection ?? '',
       skills: Array.isArray(row.skills) ? row.skills : [],
+      endorsedSkills: Array.isArray(row.endorsedSkills) ? row.endorsedSkills : [],
       location: row.location ?? '',
       orgName: row.org_name ?? '',
       supervisorName: row.supervisor_name ?? '',
