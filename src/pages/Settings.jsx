@@ -93,7 +93,11 @@ export default function Settings() {
   const { user, logout, deleteAccount, updateProfile, refreshUser, setSyncPin: setSyncPinAuth, setupTotp, verifyTotpSetup, disableTotp, verifyTotp, verifyPasskey } = useAuth()
   const { goals, saveGoal, removeGoal, logs } = useData()
   const nav = useNavigate()
-  const [newGoal, setNewGoal] = useState({ title: '', targetHours: 50, deadline: '', category: '', primary: false })
+  const [newGoal, setNewGoal] = useState({ title: '', targetHours: 50, deadline: '', category: '', primary: false, letter: '' })
+  // Letter to future you (#1532): which goal's letter box is open, and its text.
+  const [letterFor, setLetterFor] = useState(null)
+  const [letterText, setLetterText] = useState('')
+  const [writeLetter, setWriteLetter] = useState(false)
   const [toast, setToast] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
   const [pin, setPin] = useState('')
@@ -434,8 +438,13 @@ export default function Settings() {
       deadline: newGoal.deadline || null,
       // Optional too: with no cause, every hour counts, as before.
       category: newGoal.category || null,
+      // A sealed letter to future you (#1532), opened when the goal is reached.
+      letter: newGoal.letter.trim() || '',
+      letterAt: newGoal.letter.trim() ? new Date().toISOString() : null,
+      letterOpenedAt: null,
     })
-    setNewGoal({ title: '', targetHours: 50, deadline: '', category: '', primary: false })
+    setNewGoal({ title: '', targetHours: 50, deadline: '', category: '', primary: false, letter: '' })
+    setWriteLetter(false)
     setToastMessage(tr('Goal added'))
     setToast(true)
   }
@@ -910,6 +919,20 @@ export default function Settings() {
                       {goalCategory(g) && (
                         <span className={`chip mt-1 ${categoryColor(goalCategory(g))}`}>{tr('Only {category} hours', { category: tr(goalCategory(g)) })}</span>
                       )}
+                      <GoalLetter
+                        goal={g}
+                        editing={letterFor === g.id}
+                        text={letterText}
+                        onText={setLetterText}
+                        onStart={() => { setLetterFor(g.id); setLetterText('') }}
+                        onCancel={() => setLetterFor(null)}
+                        onSave={() => {
+                          saveGoal({ ...g, letter: letterText.trim(), letterAt: new Date().toISOString(), letterOpenedAt: null })
+                          setLetterFor(null)
+                          setToastMessage(tr('Letter sealed'))
+                          setToast(true)
+                        }}
+                      />
                     </div>
                     <button onClick={() => removeGoal(g.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title={tr('Delete')}>
                       <Trash2 className="w-4 h-4" />
@@ -944,6 +967,26 @@ export default function Settings() {
                 {ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
               </select>
               <button className="btn-primary shrink-0"><Plus className="w-4 h-4" />{' '}{tr('Add')}</button>
+              <div className="basis-full">
+                {writeLetter ? (
+                  <>
+                    <label className="label" htmlFor="goal-letter">{tr('A letter to future you')}</label>
+                    <textarea
+                      id="goal-letter"
+                      className="input min-h-[5rem] resize-y"
+                      maxLength={1000}
+                      placeholder={tr('Why this goal matters to you, and what you hope you’ll have done by then…')}
+                      value={newGoal.letter}
+                      onChange={(e) => setNewGoal((g) => ({ ...g, letter: e.target.value }))}
+                    />
+                    <p className="text-xs text-earth-400 mt-1">{tr('It stays sealed and opens on your dashboard when you reach this goal. Only you can read it.')}</p>
+                  </>
+                ) : (
+                  <button type="button" className="text-sm text-brand-600 dark:text-brand-400 font-medium" onClick={() => setWriteLetter(true)}>
+                    ✉ {tr('Add a letter to future you (optional)')}
+                  </button>
+                )}
+              </div>
             </form>
             <p className="text-xs text-earth-400 mt-2">{tr('Add a deadline and the dashboard works out the pace you need to keep.')}</p>
             <p className="text-xs text-earth-400 mt-1">{tr('Pick a cause to count only hours logged in that category, like 20 hours in Environmental.')}</p>
@@ -1907,5 +1950,43 @@ export default function Settings() {
 
       <Toast open={toast} onClose={() => setToast(false)}>{toastMessage}</Toast>
     </AppLayout>
+  )
+}
+
+// Letter to future you (#1532), under each goal: sealed until the goal is
+// reached, then readable here too.
+function GoalLetter({ goal, editing, text, onText, onStart, onCancel, onSave }) {
+  const [reading, setReading] = useState(false)
+  if (editing) {
+    return (
+      <div className="mt-2">
+        <textarea
+          aria-label={tr('A letter to future you')}
+          className="input min-h-[4.5rem] resize-y text-sm"
+          maxLength={1000}
+          placeholder={tr('Why this goal matters to you, and what you hope you’ll have done by then…')}
+          value={text}
+          onChange={(e) => onText(e.target.value)}
+        />
+        <div className="flex gap-2 mt-1">
+          <button type="button" className="btn-sm btn-primary" disabled={!text.trim()} onClick={onSave}>{tr('Seal it')}</button>
+          <button type="button" className="btn-sm btn-ghost" onClick={onCancel}>{tr('Cancel')}</button>
+        </div>
+      </div>
+    )
+  }
+  if (!goal.letter) {
+    return <button type="button" className="text-xs text-brand-600 dark:text-brand-400 mt-1" onClick={onStart}>✉ {tr('Write a letter to future you')}</button>
+  }
+  if (!goal.letterOpenedAt) {
+    return <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">🔒 {tr('Sealed letter · opens when you reach {n} hours', { n: goal.targetHours })}</p>
+  }
+  return (
+    <div className="mt-1">
+      <button type="button" className="text-xs text-brand-600 dark:text-brand-400" onClick={() => setReading((r) => !r)}>
+        ✉ {reading ? tr('Hide your letter') : tr('Read your letter')}
+      </button>
+      {reading && <p className="text-sm mt-1 whitespace-pre-wrap break-words italic">{goal.letter}</p>}
+    </div>
   )
 }
