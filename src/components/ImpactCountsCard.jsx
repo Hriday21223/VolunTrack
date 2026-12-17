@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { HeartHandshake } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import CountUp from '@/components/CountUp.jsx'
 import { sumImpact, unitLabel } from '@/lib/impactCounts.js'
 import { countedLogs } from '@/lib/achievements.js'
 import { VALUE_PER_HOUR, VALUE_SOURCE } from '@/lib/impactReport.js'
@@ -25,9 +26,9 @@ export default function ImpactCountsCard({ logs }) {
       </h3>
       {totals.length > 0 ? (
         <ul className="mt-3 grid grid-cols-2 gap-2">
-          {totals.slice(0, 6).map((t) => (
-            <li key={t.unit} className="rounded-xl bg-brand-50 dark:bg-brand-900/20 px-3 py-2">
-              <div className="font-display text-2xl font-bold text-brand-700 dark:text-brand-300 tabular-nums">{num(t.count)}</div>
+          {totals.slice(0, 6).map((t, i) => (
+            <li key={t.unit} className="fade-in-up rounded-xl bg-brand-50 dark:bg-brand-900/20 px-3 py-2" style={{ animationDelay: `${i * 70}ms` }}>
+              <div className="font-display text-2xl font-bold text-brand-700 dark:text-brand-300 tabular-nums"><CountUp value={t.count} format={num} /></div>
               <div className="text-sm text-earth-600 dark:text-earth-300">{unitLabel(t.unit)}</div>
             </li>
           ))}

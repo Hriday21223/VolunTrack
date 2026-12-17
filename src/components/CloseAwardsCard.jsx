@@ -49,7 +49,7 @@ export default function CloseAwardsCard({ counted, goals, award, shortfall }) {
     <Card className="mb-5">
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
-          <Medal className="w-5 h-5" aria-hidden />
+          <Medal className="w-5 h-5 animate-bounce-in" aria-hidden />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium text-earth-500 dark:text-earth-400">{tr("Awards you're close to")}</p>
@@ -72,7 +72,7 @@ export default function CloseAwardsCard({ counted, goals, award, shortfall }) {
                 <span className="text-earth-500 dark:text-earth-400 shrink-0">{tr('{hours} to go', { hours: fmtHours(item.toGo) })}</span>
               </div>
               <div className="h-2 mt-1 w-full rounded-full bg-earth-100 dark:bg-[#1b2a22] overflow-hidden">
-                <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-500" style={{ width: `${Math.min(100, (item.hours / item.target) * 100)}%` }} />
+                <div className="progress-fill h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-500" style={{ width: `${Math.min(100, (item.hours / item.target) * 100)}%` }} />
               </div>
             </li>
           ))}

@@ -27,7 +27,7 @@ export default function FutureLetterCard({ goals, logs, saveGoal }) {
   return (
     <Card className="border-2 border-amber-300/60 dark:border-amber-500/30">
       {open ? (
-        <div>
+        <div className="letter-unfold">
           <p className="text-xs font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
             <MailOpen className="w-4 h-4" aria-hidden />{' '}
             {goal.letterAt ? tr('From you, written {date}', { date: fmtDate(goal.letterAt.slice(0, 10)) }) : tr('From you')}
@@ -39,7 +39,7 @@ export default function FutureLetterCard({ goals, logs, saveGoal }) {
       ) : (
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
-            <Mail className="w-6 h-6" aria-hidden />
+            <Mail className="w-6 h-6 letter-wiggle" aria-hidden />
           </div>
           <div className="flex-1 min-w-0">
             <p className="font-display font-semibold">{tr('A letter from you is ready')}</p>
