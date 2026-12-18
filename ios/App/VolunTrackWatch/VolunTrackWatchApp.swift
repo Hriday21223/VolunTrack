@@ -1,41 +1,12 @@
 import SwiftUI
 import WatchConnectivity
+import WidgetKit
 
 // The Apple Watch app (#1573): the same at-a-glance numbers as the phone's
 // widget (hours and goal, streak, a child's hours, entries to check, the next
 // event), sent from the iPhone app over WatchConnectivity whenever they change
 // (App/WatchBridge.swift). The watch keeps the last copy; it never signs in
 // or reaches our server itself.
-
-struct WatchContent: Codable, Equatable {
-    var signedIn: Bool = false
-    var value: String = ""
-    var label: String = ""
-    var sub: String = ""
-    var progress: Double = -1
-
-    static let key = "voluntrack.watch"
-
-    static func load() -> WatchContent {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let content = try? JSONDecoder().decode(WatchContent.self, from: data) else { return WatchContent() }
-        return content
-    }
-
-    init() {}
-
-    init(_ dict: [String: Any]) {
-        signedIn = dict["signedIn"] as? Bool ?? false
-        value = String((dict["value"] as? String ?? "").prefix(24))
-        label = String((dict["label"] as? String ?? "").prefix(80))
-        sub = String((dict["sub"] as? String ?? "").prefix(80))
-        progress = dict["progress"] as? Double ?? -1
-    }
-
-    func save() {
-        if let data = try? JSONEncoder().encode(self) { UserDefaults.standard.set(data, forKey: Self.key) }
-    }
-}
 
 final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     @Published var content = WatchContent.load()
@@ -51,6 +22,8 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         guard !dict.isEmpty else { return }
         let next = WatchContent(dict)
         next.save()
+        // Redraw the watch face complications (#1575).
+        WidgetCenter.shared.reloadAllTimelines()
         DispatchQueue.main.async { self.content = next }
     }
 
