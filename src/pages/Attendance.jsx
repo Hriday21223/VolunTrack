@@ -20,6 +20,7 @@ import { tr } from '@/lib/i18n.js'
 import { ParentPinEntry } from '@/components/ParentOkDialogs.jsx'
 import { shiftText } from '@/lib/taskShifts.js'
 import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
+import { endShiftTimer } from '@/lib/shiftTimer.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -66,6 +67,7 @@ function PhoneCheckout({ s, onChanged }) {
         ? tr('You stayed {stayed} of the {minimum} minutes this event asks for, so the organizer will review your hours.', { stayed: body.leftEarly.stayed, minimum: body.leftEarly.minimum })
         : tr(body.hours === 1 ? '1 hour sent to the organizer to sign.' : '{n} hours sent to the organizer to sign.', { n: body.hours })
       setPin('')
+      endShiftTimer({ title: s.title, hours: body.hours, leftEarly: body.leftEarly })
       onChanged?.(`${tr('Checked out.')} ${text}`)
     } catch (err) {
       setMsg({ text: err.message, ok: false })

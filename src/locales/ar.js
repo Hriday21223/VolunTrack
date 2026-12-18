@@ -4921,4 +4921,7 @@ export default {
   "{taken} of {spots} spots": "{taken} من {spots} أماكن",
   "🔥 1-week streak": "🔥 سلسلة أسبوع واحد",
   "🔥 {n}-week streak": "🔥 سلسلة من {n} أسابيع",
+  "Checked out. The organizer will review your hours.": "تم تسجيل الخروج. سيراجع المنظم ساعاتك.",
+  "Scan the QR code again when you leave.": "امسح رمز QR مرة أخرى عند المغادرة.",
+  "Volunteer shift": "نوبة تطوع",
 }

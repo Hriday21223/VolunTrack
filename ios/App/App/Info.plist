@@ -20,6 +20,17 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.voluntrack.voluntrack</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>voluntrack</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -34,6 +45,8 @@
 	<string>VolunTrack uses your location, only when you tap Use current location, to fill in where you volunteered.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>VolunTrack lets you attach a photo from your library as proof of your volunteer hours.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -74,16 +87,5 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.voluntrack.voluntrack</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>voluntrack</string>
-			</array>
-		</dict>
-	</array>
 </dict>
 </plist>

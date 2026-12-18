@@ -18,6 +18,8 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		B7C0DE000000000000000001 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000002 /* WidgetBridge.swift */; };
+		B7C0DE000000000000000021 /* ShiftActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000020 /* ShiftActivity.swift */; };
+		B7C0DE000000000000000022 /* ShiftActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000020 /* ShiftActivity.swift */; };
 		B7C0DE000000000000000003 /* VolunTrackWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000004 /* VolunTrackWidget.swift */; };
 		B7C0DE000000000000000008 /* VolunTrackWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000007 /* VolunTrackWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -36,6 +38,7 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		B7C0DE000000000000000002 /* WidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridge.swift; sourceTree = "<group>"; };
+		B7C0DE000000000000000020 /* ShiftActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShiftActivity.swift; sourceTree = "<group>"; };
 		B7C0DE000000000000000004 /* VolunTrackWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolunTrackWidget.swift; sourceTree = "<group>"; };
 		B7C0DE000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B7C0DE000000000000000006 /* VolunTrackWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolunTrackWidget.entitlements; sourceTree = "<group>"; };
@@ -126,6 +129,7 @@
 			isa = PBXGroup;
 			children = (
 				B7C0DE000000000000000004 /* VolunTrackWidget.swift */,
+				B7C0DE000000000000000020 /* ShiftActivity.swift */,
 				B7C0DE000000000000000005 /* Info.plist */,
 				B7C0DE000000000000000006 /* VolunTrackWidget.entitlements */,
 			);
@@ -248,6 +252,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				B7C0DE000000000000000001 /* WidgetBridge.swift in Sources */,
+				B7C0DE000000000000000021 /* ShiftActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -256,6 +261,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B7C0DE000000000000000003 /* VolunTrackWidget.swift in Sources */,
+				B7C0DE000000000000000022 /* ShiftActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

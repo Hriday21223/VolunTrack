@@ -29,6 +29,7 @@ class AppBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(ScreenGuardPlugin())
         bridge?.registerPluginInstance(ProgressWidgetPlugin())
+        bridge?.registerPluginInstance(ShiftTimerPlugin())
     }
 }
 

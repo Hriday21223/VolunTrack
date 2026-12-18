@@ -4921,4 +4921,7 @@ export default {
   "{taken} of {spots} spots": "{taken} de {spots} vagas",
   "🔥 1-week streak": "🔥 Sequência de 1 semana",
   "🔥 {n}-week streak": "🔥 Sequência de {n} semanas",
+  "Checked out. The organizer will review your hours.": "Saída registrada. O organizador vai revisar suas horas.",
+  "Scan the QR code again when you leave.": "Escaneie o código QR de novo ao sair.",
+  "Volunteer shift": "Turno de voluntariado",
 }

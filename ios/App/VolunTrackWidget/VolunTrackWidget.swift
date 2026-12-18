@@ -195,9 +195,89 @@ struct VolunTrackWidget: Widget {
     }
 }
 
+// MARK: - Live shift timer (#1565)
+
+/// The running clock, or how long the shift was once it has ended.
+struct ShiftClock: View {
+    let startedAt: Date
+    let ended: Bool
+    var body: some View {
+        if ended {
+            Image(systemName: "checkmark.circle.fill").foregroundColor(brandLight)
+        } else {
+            Text(timerInterval: startedAt...Date.distantFuture, countsDown: false)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .foregroundColor(brandLight)
+        }
+    }
+}
+
+struct ShiftLockScreenView: View {
+    let attributes: ShiftAttributes
+    let state: ShiftAttributes.ContentState
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: state.ended ? "checkmark.seal.fill" : "clock.fill")
+                .font(.title2)
+                .foregroundColor(brandLight)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(attributes.title).font(.headline).foregroundColor(.white).lineLimit(1)
+                Text(state.line).font(.subheadline).foregroundColor(.white.opacity(0.75)).lineLimit(2)
+            }
+            Spacer(minLength: 8)
+            ShiftClock(startedAt: attributes.startedAt, ended: state.ended)
+                .font(.title2.weight(.semibold))
+                .frame(maxWidth: 110, alignment: .trailing)
+        }
+        .padding(16)
+    }
+}
+
+struct ShiftActivityWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: ShiftAttributes.self) { context in
+            ShiftLockScreenView(attributes: context.attributes, state: context.state)
+                .activityBackgroundTint(widgetBackground)
+                .activitySystemActionForegroundColor(brandLight)
+                .widgetURL(appURL(context.attributes.path))
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Image(systemName: context.state.ended ? "checkmark.seal.fill" : "clock.fill")
+                        .font(.title2).foregroundColor(brandLight)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    ShiftClock(startedAt: context.attributes.startedAt, ended: context.state.ended)
+                        .font(.title3.weight(.semibold))
+                        .frame(maxWidth: 90, alignment: .trailing)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(context.attributes.title).font(.headline).lineLimit(1)
+                        Text(context.state.line).font(.subheadline).foregroundColor(.secondary).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } compactLeading: {
+                Image(systemName: "clock.fill").foregroundColor(brandLight)
+            } compactTrailing: {
+                ShiftClock(startedAt: context.attributes.startedAt, ended: context.state.ended)
+                    .frame(maxWidth: 52)
+                    .font(.caption.weight(.semibold))
+            } minimal: {
+                Image(systemName: context.state.ended ? "checkmark" : "clock.fill").foregroundColor(brandLight)
+            }
+            .widgetURL(appURL(context.attributes.path))
+            .keylineTint(brandLight)
+        }
+    }
+}
+
 @main
 struct VolunTrackWidgets: WidgetBundle {
     var body: some Widget {
         VolunTrackWidget()
+        ShiftActivityWidget()
     }
 }

@@ -4922,4 +4922,7 @@ export default {
   "{taken} of {spots} spots": "{taken} de {spots} lugares",
   "🔥 1-week streak": "🔥 Racha de 1 semana",
   "🔥 {n}-week streak": "🔥 Racha de {n} semanas",
+  "Checked out. The organizer will review your hours.": "Saliste. El organizador revisará tus horas.",
+  "Scan the QR code again when you leave.": "Escanea el código QR otra vez al irte.",
+  "Volunteer shift": "Turno de voluntariado",
 }
