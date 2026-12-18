@@ -4989,4 +4989,8 @@ export default {
   "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "スキャンせずにスマホでチェックインできるようにします。ここで名前の下に表示されるコードも入力するので、その場にいる必要があります。有効期間は15分です。",
   "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "主催者の画面を見て、名前の下にある4桁のコードを入力してください。2分で変わります。",
   "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "主催者の今日のチェックインコードが入力済みです。到着したらチェックインを押してください。",
+  "Check-out": "チェックアウト",
+  "Couldn’t check you out": "チェックアウトできませんでした",
+  "One moment…": "少々お待ちください…",
+  "Point your camera at the QR code on the organizer’s screen to check out.": "主催者の画面のQRコードにカメラを向けるとチェックアウトできます。",
 }
