@@ -4925,4 +4925,9 @@ export default {
   "Checked out. The organizer will review your hours.": "已签退。组织者会审核你的时长。",
   "Scan the QR code again when you leave.": "离开时再次扫描二维码。",
   "Volunteer shift": "志愿班次",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "连续记录冻结：每连续 4 周可获得一个 🧊 冻结（最多 2 个）。错过一周时，冻结会保住你的连续记录。",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "每周一你会收到一条简短的“你的一周”：上周时长、连续记录和即将到来的活动。可在设置中关闭。",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "人人可用的手机小组件：把 VolunTrack 添加到 iPhone 或 Android 主屏幕（或 iPhone 锁定屏幕），查看你的时长、孩子的时长、待审核记录或下一个活动。",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "实时班次计时：用二维码签到后，手机应用会在锁定屏幕或通知中显示计时器，直到你签退。",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "快捷指令：对 Siri 说“Log hours in VolunTrack”，或在 Android 上长按应用图标，即可记录时长、查看时长或扫描签到码。",
 }

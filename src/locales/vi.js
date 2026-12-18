@@ -4925,4 +4925,9 @@ export default {
   "Checked out. The organizer will review your hours.": "Đã điểm danh ra. Người tổ chức sẽ xem lại số giờ của bạn.",
   "Scan the QR code again when you leave.": "Quét lại mã QR khi bạn rời đi.",
   "Volunteer shift": "Ca tình nguyện",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "Đóng băng chuỗi: cứ 4 tuần liên tiếp bạn nhận được một 🧊 (tối đa 2). Bỏ lỡ một tuần thì 🧊 giữ chuỗi của bạn.",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "Mỗi thứ Hai bạn nhận một ghi chú ngắn \"Tuần của bạn\": số giờ tuần trước, chuỗi của bạn và những gì sắp tới. Tắt trong Cài đặt.",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "Tiện ích cho mọi người: thêm VolunTrack vào màn hình chính iPhone hoặc Android (hoặc màn hình khóa iPhone) để xem số giờ của bạn, của con bạn, các mục cần duyệt hoặc sự kiện tiếp theo.",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "Đồng hồ ca trực: sau khi điểm danh bằng mã QR, ứng dụng hiện đồng hồ đang chạy trên màn hình khóa hoặc trong thông báo cho đến khi bạn điểm danh ra.",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Phím tắt: nói \"Log hours in VolunTrack\" với Siri, hoặc nhấn giữ biểu tượng ứng dụng trên Android, để ghi giờ, xem số giờ hoặc quét mã điểm danh.",
 }

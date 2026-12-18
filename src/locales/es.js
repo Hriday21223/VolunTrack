@@ -4925,4 +4925,9 @@ export default {
   "Checked out. The organizer will review your hours.": "Saliste. El organizador revisará tus horas.",
   "Scan the QR code again when you leave.": "Escanea el código QR otra vez al irte.",
   "Volunteer shift": "Turno de voluntariado",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "Congelar racha: cada 4 semanas seguidas ganas un 🧊 congelador (hasta 2). Si faltas una semana, un congelador mantiene tu racha.",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "Cada lunes recibes una breve nota \"Tu semana\": horas de la semana pasada, tu racha y lo que viene. Desactívala en Configuración.",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "Widgets para todos: añade VolunTrack a la pantalla de inicio de tu iPhone o Android (o a la pantalla de bloqueo del iPhone) para ver tus horas, las de tus hijos, las entradas por revisar o tu próximo evento.",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "Cronómetro de turno: después de registrar tu entrada con el código QR, la app muestra un reloj en marcha en la pantalla de bloqueo o en tus notificaciones hasta que salgas.",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Atajos: dile a Siri \"Log hours in VolunTrack\", o mantén pulsado el icono de la app en Android, para registrar horas, ver tus horas o escanear un código de entrada.",
 }

@@ -4924,4 +4924,9 @@ export default {
   "Checked out. The organizer will review your hours.": "Вы отметили уход. Организатор проверит ваши часы.",
   "Scan the QR code again when you leave.": "Отсканируйте QR-код ещё раз, когда будете уходить.",
   "Volunteer shift": "Волонтёрская смена",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "Заморозка серии: за каждые 4 недели подряд вы получаете 🧊 (до 2). Пропустите неделю — заморозка сохранит серию.",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "Каждый понедельник вы получаете короткую заметку «Ваша неделя»: часы за прошлую неделю, серия и что впереди. Отключите в настройках.",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "Виджеты для всех: добавьте VolunTrack на главный экран iPhone или Android (или на экран блокировки iPhone), чтобы видеть свои часы, часы детей, записи на проверку или ближайшее событие.",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "Таймер смены: после отметки по QR-коду приложение показывает идущие часы на экране блокировки или в уведомлениях, пока вы не отметите уход.",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Быстрые команды: скажите Siri «Log hours in VolunTrack» или нажмите и удерживайте значок приложения на Android, чтобы записать часы, посмотреть их или отсканировать код отметки.",
 }

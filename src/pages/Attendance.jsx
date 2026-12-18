@@ -222,6 +222,9 @@ export default function Attendance() {
 
   useEffect(() => { load() }, [load])
   const [linkedTask] = useQueryParam('task')
+  // The "Scan check-in code" app shortcut (#1567) opens /attendance?scan=1.
+  const [scan, setScan] = useQueryParam('scan')
+  const clearScan = useCallback(() => setScan(null), [setScan])
   useEffect(() => (loading ? undefined : scrollToWhenReady(linkedTask && `signup-${linkedTask}`)), [loading, linkedTask])
 
   const today = todayDay()
@@ -231,7 +234,7 @@ export default function Attendance() {
   const past = signups.filter((s) => !isUpcoming(s))
 
   return (
-    <AppLayout title={tr('Attendance')} subtitle={tr('Your signup and attendance status across tasks')} action={canRate ? <ScanCheckinButton /> : undefined}>
+    <AppLayout title={tr('Attendance')} subtitle={tr('Your signup and attendance status across tasks')} action={canRate ? <ScanCheckinButton autoOpen={scan === '1'} onAutoOpened={clearScan} /> : undefined}>
       <div className="max-w-3xl mx-auto space-y-6">
         {loading ? (
           <Card><p className="text-center text-earth-500 py-8">{tr('Loading…')}</p></Card>

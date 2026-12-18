@@ -4924,4 +4924,9 @@ export default {
   "Checked out. The organizer will review your hours.": "チェックアウトしました。主催者があなたの時間を確認します。",
   "Scan the QR code again when you leave.": "帰るときにもう一度QRコードをスキャンしてください。",
   "Volunteer shift": "ボランティアのシフト",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "連続記録フリーズ：4週連続ごとに🧊フリーズを1つ獲得（最大2つ）。1週休んでもフリーズが連続記録を守ります。",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "毎週月曜日に短い「あなたの1週間」が届きます：先週の時間、連続記録、これからの予定。設定でオフにできます。",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "みんなのためのウィジェット：iPhoneやAndroidのホーム画面（またはiPhoneのロック画面）にVolunTrackを追加して、自分の時間、子どもの時間、確認待ちの記録、次のイベントを確認できます。",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "シフトのライブタイマー：QRコードでチェックインすると、チェックアウトするまでロック画面や通知に経過時間が表示されます。",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "ショートカット：Siriに「Log hours in VolunTrack」と話しかけるか、Androidでアプリのアイコンを長押しして、時間の記録、時間の確認、チェックインコードの読み取りができます。",
 }

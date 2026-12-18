@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (#1567): long-press the app icon, or ask Google Assistant to
+     open one by name where the phone supports it. Each opens a page through
+     voluntrack://app/<path>, handled in src/lib/platform.js. Explicit intents
+     to MainActivity, so no other app can use the scheme. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="log_hours"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_log"
+        android:shortcutShortLabel="@string/shortcut_log_short"
+        android:shortcutLongLabel="@string/shortcut_log_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.voluntrack.voluntrack"
+            android:targetClass="com.voluntrack.voluntrack.MainActivity"
+            android:data="voluntrack://app/log" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="my_hours"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_hours"
+        android:shortcutShortLabel="@string/shortcut_hours_short"
+        android:shortcutLongLabel="@string/shortcut_hours_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.voluntrack.voluntrack"
+            android:targetClass="com.voluntrack.voluntrack.MainActivity"
+            android:data="voluntrack://app/" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_checkin"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.voluntrack.voluntrack"
+            android:targetClass="com.voluntrack.voluntrack.MainActivity"
+            android:data="voluntrack://app/attendance?scan=1" />
+    </shortcut>
+</shortcuts>

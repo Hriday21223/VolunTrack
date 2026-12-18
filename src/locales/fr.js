@@ -4924,4 +4924,9 @@ export default {
   "Checked out. The organizer will review your hours.": "Départ enregistré. L’organisateur va vérifier vos heures.",
   "Scan the QR code again when you leave.": "Scannez à nouveau le code QR en partant.",
   "Volunteer shift": "Créneau de bénévolat",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "Gel de série : toutes les 4 semaines d’affilée, vous gagnez un 🧊 (2 au maximum). Si vous manquez une semaine, il garde votre série.",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "Chaque lundi, vous recevez une courte note « Votre semaine » : les heures de la semaine passée, votre série et ce qui arrive. Désactivez-la dans Paramètres.",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "Des widgets pour tous : ajoutez VolunTrack à l’écran d’accueil de votre iPhone ou Android (ou à l’écran verrouillé de l’iPhone) pour voir vos heures, celles de vos enfants, les entrées à vérifier ou votre prochain événement.",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "Chrono de créneau : après votre arrivée avec le code QR, l’appli affiche un chrono sur l’écran verrouillé ou dans vos notifications jusqu’à votre départ.",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Raccourcis : dites « Log hours in VolunTrack » à Siri, ou appuyez longuement sur l’icône de l’appli sur Android, pour noter des heures, voir vos heures ou scanner un code d’arrivée.",
 }

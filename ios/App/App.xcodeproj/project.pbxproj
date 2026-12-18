@@ -20,6 +20,7 @@
 		B7C0DE000000000000000001 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000002 /* WidgetBridge.swift */; };
 		B7C0DE000000000000000021 /* ShiftActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000020 /* ShiftActivity.swift */; };
 		B7C0DE000000000000000022 /* ShiftActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000020 /* ShiftActivity.swift */; };
+		B7C0DE000000000000000024 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000023 /* AppShortcuts.swift */; };
 		B7C0DE000000000000000003 /* VolunTrackWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000004 /* VolunTrackWidget.swift */; };
 		B7C0DE000000000000000008 /* VolunTrackWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000007 /* VolunTrackWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -39,6 +40,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		B7C0DE000000000000000002 /* WidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridge.swift; sourceTree = "<group>"; };
 		B7C0DE000000000000000020 /* ShiftActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShiftActivity.swift; sourceTree = "<group>"; };
+		B7C0DE000000000000000023 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		B7C0DE000000000000000004 /* VolunTrackWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolunTrackWidget.swift; sourceTree = "<group>"; };
 		B7C0DE000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B7C0DE000000000000000006 /* VolunTrackWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolunTrackWidget.entitlements; sourceTree = "<group>"; };
@@ -112,6 +114,7 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				B7C0DE000000000000000002 /* WidgetBridge.swift */,
+				B7C0DE000000000000000023 /* AppShortcuts.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -252,6 +255,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				B7C0DE000000000000000001 /* WidgetBridge.swift in Sources */,
+				B7C0DE000000000000000024 /* AppShortcuts.swift in Sources */,
 				B7C0DE000000000000000021 /* ShiftActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
