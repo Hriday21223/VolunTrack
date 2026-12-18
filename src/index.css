@@ -826,3 +826,8 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
 @media (prefers-reduced-motion: reduce) {
   html:not(.native-app) .app-page-enter, .bell-ring, .flame-flicker, .flame-risk, .letter-wiggle, .letter-unfold, .recap-slide-in { animation: none; }
 }
+
+/* Log Hours: a missing box shakes when Save is pressed (#1599). */
+@keyframes field-shake { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-6px) } 40%, 80% { transform: translateX(6px) } }
+.field-shake { animation: field-shake 0.4s ease-in-out }
+@media (prefers-reduced-motion: reduce) { .field-shake { animation: none } }
