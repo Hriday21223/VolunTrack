@@ -4989,4 +4989,8 @@ export default {
   "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "Deixe os voluntários registrarem a entrada no celular sem ler o código. Eles também digitam um código que aparece aqui sob o nome deles, então precisam estar aqui. Dura 15 minutos.",
   "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "Agora olhe a tela do organizador: digite o código de 4 dígitos sob o seu nome. Ele muda em 2 minutos.",
   "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "O código de entrada de hoje do organizador já está preenchido. Toque em Registrar entrada quando chegar.",
+  "Check-out": "Saída",
+  "Couldn’t check you out": "Não foi possível registrar sua saída",
+  "One moment…": "Um momento…",
+  "Point your camera at the QR code on the organizer’s screen to check out.": "Aponte a câmera para o código QR na tela do organizador para registrar a saída.",
 }

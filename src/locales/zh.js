@@ -4990,4 +4990,8 @@ export default {
   "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "让志愿者无需扫码即可在手机上签到。他们还需输入这里名字下方显示的码，所以必须在现场。有效期 15 分钟。",
   "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "现在看组织者的屏幕：输入你名字下方的 4 位数字码。2 分钟后会更换。",
   "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "已填入组织者今天的签到码。到场后点签到。",
+  "Check-out": "签退",
+  "Couldn’t check you out": "无法为你签退",
+  "One moment…": "请稍候…",
+  "Point your camera at the QR code on the organizer’s screen to check out.": "将摄像头对准组织者屏幕上的二维码即可签退。",
 }

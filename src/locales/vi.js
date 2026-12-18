@@ -4990,4 +4990,8 @@ export default {
   "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "Cho phép tình nguyện viên điểm danh vào trên điện thoại mà không cần quét. Họ cũng nhập một mã hiện dưới tên họ ở đây, nên họ phải có mặt. Mã có hiệu lực 15 phút.",
   "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "Giờ hãy nhìn màn hình của người tổ chức: nhập mã 4 chữ số dưới tên bạn. Mã đổi sau 2 phút.",
   "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "Mã điểm danh vào hôm nay của người tổ chức đã được điền sẵn. Nhấn Điểm danh vào khi bạn đến nơi.",
+  "Check-out": "Điểm danh ra",
+  "Couldn’t check you out": "Không thể điểm danh ra cho bạn",
+  "One moment…": "Chờ một chút…",
+  "Point your camera at the QR code on the organizer’s screen to check out.": "Hướng camera vào mã QR trên màn hình người tổ chức để điểm danh ra.",
 }

@@ -4989,4 +4989,8 @@ export default {
   "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "স্বেচ্ছাসেবকদের স্ক্যান না করেই ফোনে চেক-ইন করতে দিন। তাদের এখানে নিজের নামের নিচে দেখানো একটি কোডও লিখতে হয়, তাই তাদের এখানে থাকতে হবে। এটি ১৫ মিনিট চলে।",
   "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "এখন আয়োজকের স্ক্রিনে দেখুন: আপনার নামের নিচের ৪ সংখ্যার কোডটি লিখুন। এটি ২ মিনিটে বদলে যাবে।",
   "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "আয়োজকের আজকের চেক-ইন কোড বসানো আছে। পৌঁছে চেক-ইন চাপুন।",
+  "Check-out": "চেক-আউট",
+  "Couldn’t check you out": "আপনার চেক-আউট করা যায়নি",
+  "One moment…": "এক মুহূর্ত…",
+  "Point your camera at the QR code on the organizer’s screen to check out.": "চেক-আউট করতে আয়োজকের স্ক্রিনের QR কোডের দিকে ক্যামেরা ধরুন।",
 }

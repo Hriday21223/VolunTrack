@@ -4989,4 +4989,8 @@ export default {
   "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "اسمح للمتطوعين بتسجيل الحضور من هواتفهم دون مسح. يكتبون أيضًا رمزًا يظهر هنا تحت اسمهم، لذا يجب أن يكونوا هنا. يبقى صالحًا 15 دقيقة.",
   "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "انظر الآن إلى شاشة المنظّم: اكتب الرمز المكوّن من 4 أرقام تحت اسمك. يتغيّر خلال دقيقتين.",
   "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "تم ملء رمز تسجيل الحضور لليوم من المنظّم. اضغط تسجيل الحضور عند وصولك.",
+  "Check-out": "تسجيل الانصراف",
+  "Couldn’t check you out": "تعذّر تسجيل انصرافك",
+  "One moment…": "لحظة…",
+  "Point your camera at the QR code on the organizer’s screen to check out.": "وجّه الكاميرا إلى رمز QR على شاشة المنظّم لتسجيل الانصراف.",
 }

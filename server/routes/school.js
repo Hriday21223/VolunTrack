@@ -7775,7 +7775,8 @@ router.post('/public-tasks/:id/checkin', checkinLimiter, requireDb, requireAuth(
     if (!screenCode) {
       const fresh = String(randomInt(0, 10000)).padStart(4, '0')
       await query("UPDATE public_task_signups SET screen_code = $2, screen_code_expires_at = now() + interval '2 minutes' WHERE id = $1", [signup.id, fresh])
-      return res.json({ screenCodeRequired: true, title: task.title })
+      // `leaving`: this scan checks them out, so the app words it that way.
+      return res.json({ screenCodeRequired: true, title: task.title, leaving: Boolean(signup.checked_in_at) })
     }
     const goodCode = signup.screen_live && signup.screen_code && screenCode.length === 4
       && timingSafeEqual(Buffer.from(screenCode), Buffer.from(signup.screen_code))
