@@ -785,7 +785,7 @@ export default function SchoolDashboard() {
       }
       action={
         // Students reach this page too and have no section menu.
-        <div className={`relative flex flex-wrap gap-2 ${isSchoolAdmin ? 'md:hidden' : ''}`}>
+        <div className={`native-tab-row relative flex flex-wrap gap-2 ${isSchoolAdmin ? 'md:hidden' : ''}`}>
           <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
           {isSchoolAdmin && (
             <TabLink data-tour="tab-students" to={tabHref({ tab: 'students', subTab: 'list' })} onSelect={() => { setTab('students'); setSubTab('list') }} className={`btn-sm relative z-[1] ${tab === 'students' ? 'is-active text-white' : 'btn-ghost'}`}>{tr('Students')}</TabLink>
@@ -832,7 +832,7 @@ export default function SchoolDashboard() {
             were actually on. It lives under School setup -> Billing now. */}
         {/* Each sub-tab bar sits at the top of the tab it belongs to. */}
         {tab === 'pdfs' && isSchoolAdmin && (
-          <div className="relative flex flex-wrap gap-2 mb-4">
+          <div className="native-tab-row relative flex flex-wrap gap-2 mb-4">
             <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
             <TabLink to={tabHref({ tab: 'pdfs', reportTab: 'documents' })} onSelect={() => { setReportTab('documents') }} className={`btn-sm relative z-[1] ${reportTab === 'documents' ? 'is-active text-white' : 'btn-ghost'}`}>
               <FileText className="w-3.5 h-3.5 mr-1" />{' '}{tr('Documents')}
@@ -844,7 +844,7 @@ export default function SchoolDashboard() {
         )}
 
         {tab === 'setup' && user?.role === 'school' && (
-          <div className="relative flex flex-wrap gap-2 mb-4">
+          <div className="native-tab-row relative flex flex-wrap gap-2 mb-4">
             <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
             <TabLink to={tabHref({ tab: 'setup', setupTab: 'staff' })} onSelect={() => { setSetupTab('staff') }} className={`btn-sm relative z-[1] ${setupTab === 'staff' ? 'is-active text-white' : 'btn-ghost'}`}>
               <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('Co-admins')}
@@ -1092,7 +1092,7 @@ export default function SchoolDashboard() {
               </Card>
             )}
 
-            <div className="relative flex flex-wrap gap-2 mb-4">
+            <div className="native-tab-row relative flex flex-wrap gap-2 mb-4">
               <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
               <TabLink to={tabHref({ tab: 'students', subTab: 'list' })} onSelect={() => { setSubTab('list') }} className={`btn-sm relative z-[1] ${subTab === 'list' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Search className="w-3.5 h-3.5 mr-1" />{' '}{tr('Student list ({n})', { n: students.length })}
