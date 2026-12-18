@@ -7723,6 +7723,7 @@ router.get('/public-tasks/:id/checkin', limiter, requireDb, kioskDevice, require
       allowWalkins: task.allow_walkins !== false,
       totalHours: totalStayHours(people),
       checkoutPinUntil: await checkoutPinUntil(task.id),
+      checkinPinUntil: await checkinPinUntil(task.id),
     })
   } catch (error) {
     console.error('checkin code failed:', error)
@@ -7925,6 +7926,113 @@ router.post('/public-tasks/:id/checkout-pin/use', checkinLimiter, requireDb, req
   } catch (error) {
     console.error('checkout by pin failed:', error)
     return res.status(500).json({ error: 'Could not check you out.' })
+  }
+})
+
+// --- Check-in code (#1597) ---------------------------------------------------
+// The check-out PIN's twin, for arriving: the organizer makes a 6-digit code on
+// the check-in screen and shows it or says it, and an approved volunteer types
+// it under Attendance to check in, for a phone whose camera can't scan the QR
+// code. Only a hash is kept, it lasts CHECKIN_PIN_MINUTES (shorter than the
+// check-out PIN, since it lets someone who isn't there yet be marked present),
+// and wrong tries count toward the kiosk's lock.
+const CHECKIN_PIN_MINUTES = 15
+
+function checkinPinHash(taskId, pin) {
+  return createHash('sha256').update(`voluntrack-checkin:${taskId}:${pin}`).digest('hex')
+}
+
+async function checkinPinUntil(taskId) {
+  const { rows } = await query(
+    'SELECT checkin_pin_expires_at FROM public_tasks WHERE id = $1 AND checkin_pin_expires_at > now()',
+    [taskId],
+  )
+  return rows[0]?.checkin_pin_expires_at || null
+}
+
+// POST: the organizer (or a co-host) makes a new check-in code. Shown once.
+router.post('/public-tasks/:id/checkin-pin', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const { rows } = await query(
+      'SELECT id, status, is_online, date BETWEEN CURRENT_DATE - 1 AND CURRENT_DATE + 1 AS today FROM public_tasks WHERE id = $1',
+      [req.params.id],
+    )
+    const task = rows[0]
+    if (!task) return res.status(404).json({ error: 'Task not found.' })
+    if (refuseTaskAccess(res, await canManageTask(task.id, req.auth.sub), "Only the task's organizer or a co-host can make a check-in code.")) return
+    if (await taskClosedOut(task.id)) return res.status(409).json({ error: CLOSED_OUT_ERROR, closedOut: true })
+    if (task.status === 'cancelled') return res.status(400).json({ error: 'This task was cancelled.' })
+    if (!task.today) return res.status(400).json({ error: 'A check-in code only works on the day of the task.' })
+    const pin = String(randomInt(0, 1000000)).padStart(6, '0')
+    const { rows: saved } = await query(
+      `UPDATE public_tasks SET checkin_pin_hash = $2, checkin_pin_expires_at = now() + make_interval(mins => $3)
+        WHERE id = $1 RETURNING checkin_pin_expires_at`,
+      [task.id, checkinPinHash(task.id, pin), CHECKIN_PIN_MINUTES],
+    )
+    return res.json({ pin, until: saved[0].checkin_pin_expires_at })
+  } catch (error) {
+    console.error('checkin pin failed:', error)
+    return res.status(500).json({ error: 'Could not make a check-in code.' })
+  }
+})
+
+// DELETE: the organizer turns the code off early.
+router.delete('/public-tasks/:id/checkin-pin', limiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    if (refuseTaskAccess(res, await canManageTask(req.params.id, req.auth.sub), "Only the task's organizer or a co-host can turn off the check-in code.")) return
+    await query('UPDATE public_tasks SET checkin_pin_hash = NULL, checkin_pin_expires_at = NULL WHERE id = $1', [req.params.id])
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('checkin pin off failed:', error)
+    return res.status(500).json({ error: 'Could not turn off the check-in code.' })
+  }
+})
+
+// POST { pin }: an approved volunteer checks in on their phone.
+router.post('/public-tasks/:id/checkin-pin/use', checkinLimiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, title, created_by, status, date, checkin_pin_hash,
+              checkin_pin_expires_at > now() AS pin_live,
+              date BETWEEN CURRENT_DATE - 1 AND CURRENT_DATE + 1 AS today
+         FROM public_tasks WHERE id = $1`,
+      [req.params.id],
+    )
+    const task = rows[0]
+    if (!task) return res.status(404).json({ error: 'Task not found.' })
+    if (task.status === 'cancelled') return res.status(400).json({ error: 'This task was cancelled.' })
+    if (!task.today) return res.status(400).json({ error: 'Check-in only works on the day of the task.' })
+    const { rows: signupRows } = await query(
+      "SELECT id, checked_in_at, kiosk_pin_fails FROM public_task_signups WHERE task_id = $1 AND user_id = $2 AND status = 'approved'",
+      [task.id, req.auth.sub],
+    )
+    const signup = signupRows[0]
+    if (!signup) return res.status(403).json({ error: "You aren't an approved volunteer for this task. Ask the organizer." })
+    if (signup.checked_in_at) {
+      return res.json({ state: 'checked_in', title: task.title, checkedInAt: signup.checked_in_at, already: true })
+    }
+    if (signup.kiosk_pin_fails >= KIOSK_MAX_FAILS) return res.status(423).json({ error: 'Too many wrong codes. Ask the organizer to unlock your name.', locked: true })
+    if (!task.pin_live || !task.checkin_pin_hash) {
+      return res.status(400).json({ error: "There's no check-in code right now. Ask the organizer to make one." })
+    }
+    const pin = String(req.body?.pin || '').trim()
+    const ok = /^\d{6}$/.test(pin)
+      && timingSafeEqual(Buffer.from(checkinPinHash(task.id, pin)), Buffer.from(task.checkin_pin_hash))
+    if (!ok) {
+      const { rows: f } = await query('UPDATE public_task_signups SET kiosk_pin_fails = kiosk_pin_fails + 1 WHERE id = $1 RETURNING kiosk_pin_fails', [signup.id])
+      const left = KIOSK_MAX_FAILS - f[0].kiosk_pin_fails
+      return res.status(401).json({ error: left > 0 ? `That code isn't right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong codes. Ask the organizer to unlock your name.', locked: left <= 0 })
+    }
+    const { rows: done } = await query(
+      `UPDATE public_task_signups SET checked_in_at = now(), attendance_status = 'present', attendance_marked_at = now(), kiosk_pin_fails = 0
+        WHERE id = $1 AND checked_in_at IS NULL RETURNING checked_in_at`,
+      [signup.id],
+    )
+    if (done.length > 0) tellParentsOfAttendance(req.auth.sub, task, 'in')
+    return res.json({ state: 'checked_in', title: task.title, checkedInAt: done[0]?.checked_in_at || signup.checked_in_at, jobs: await checkinJobs(task.id, req.auth.sub) })
+  } catch (error) {
+    console.error('checkin by pin failed:', error)
+    return res.status(500).json({ error: 'Could not check you in.' })
   }
 })
 

@@ -852,6 +852,9 @@ export async function initSchema() {
   // A check-out PIN the organizer makes for phones (#681): hashed, short-lived.
   try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkout_pin_hash TEXT') } catch {}
   try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkout_pin_expires_at TIMESTAMPTZ') } catch {}
+  // Check-in code (#1597): the same, for checking in without a scan.
+  try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkin_pin_hash TEXT') } catch {}
+  try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkin_pin_expires_at TIMESTAMPTZ') } catch {}
   // A parent must come with volunteers in 5th grade or younger (#649), and
   // who that parent is, from the sign-up.
   try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS young_need_parent BOOLEAN NOT NULL DEFAULT false`) } catch {}
