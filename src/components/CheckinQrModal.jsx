@@ -30,9 +30,9 @@ const PIN_TEXT = {
   checkin: {
     path: 'checkin-pin',
     title: () => tr('Check-in code'),
-    live: (time) => tr('Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.', { time }),
+    live: (time) => tr('Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.', { time }),
     on: (time) => tr('A check-in code is on until {time}. It’s shown only when it’s made, so make a new one if you need to see it.', { time }),
-    off: () => tr('For a phone that can’t scan the QR code, volunteers can check in with a code you make. It lasts 15 minutes.'),
+    off: () => tr('Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.'),
     make: () => tr('Make a check-in code'),
     remake: () => tr('Make a new code'),
     label: () => tr('Check-in code'),

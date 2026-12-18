@@ -4984,4 +4984,9 @@ export default {
   "Shared with you": "共有されたイベント",
   "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "このリンクのイベントは受付を終了しました。参加できるほかのイベントはこちらです。",
   "Volunteer with me: {title} on {date}. Sign up here:": "一緒にボランティアしよう：{title}（{date}）。申し込みはこちら：",
+  "Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.": "承認済みのボランティアはアプリの「出席」でこのコードを見られます。チェックインを押すと、ここに本人の名前の下に4桁のコードが表示され、それを入力するので、その場にいる人だけがチェックインできます。{time} まで使えます。",
+  "Code under your name": "名前の下のコード",
+  "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "スキャンせずにスマホでチェックインできるようにします。ここで名前の下に表示されるコードも入力するので、その場にいる必要があります。有効期間は15分です。",
+  "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "主催者の画面を見て、名前の下にある4桁のコードを入力してください。2分で変わります。",
+  "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "主催者の今日のチェックインコードが入力済みです。到着したらチェックインを押してください。",
 }

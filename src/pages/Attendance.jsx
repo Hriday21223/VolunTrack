@@ -46,23 +46,51 @@ const ATTENDANCE_META = {
 }
 
 // Check in on the phone with the code the organizer made (#1597), for an
-// approved volunteer whose camera can't scan the QR code.
+// approved volunteer whose camera can't scan the QR code. Today's code shows
+// here by itself while the organizer has one on (#1607); after it, a 4-digit
+// code appears under their name on the organizer's kiosk or Check-in QR
+// screen, which they type to prove they're there.
 function PhoneCheckin({ s, onChanged }) {
   const [pin, setPin] = useState('')
+  const [shown, setShown] = useState(null) // { pin, until } from the organizer
+  const [step, setStep] = useState('pin') // pin | screen
+  const [screen, setScreen] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const submit = async (e) => {
-    e.preventDefault()
+  const auth = { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` }
+
+  useEffect(() => {
+    let live = true
+    const load = () => {
+      if (document.hidden) return
+      fetch(`${apiUrl}/school/public-tasks/${s.id}/checkin-pin/mine`, { headers: auth })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!live || !d) return
+          setShown(d.pin ? d : null)
+          if (d.pin) setPin((p) => (p ? p : d.pin))
+        })
+        .catch(() => {})
+    }
+    load()
+    const id = setInterval(load, 20000)
+    return () => { live = false; clearInterval(id) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the token doesn't change here
+  }, [s.id])
+
+  const send = async (screenCode) => {
     setBusy(true)
     setMsg('')
     try {
       const res = await fetch(`${apiUrl}/school/public-tasks/${s.id}/checkin-pin/use`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
-        body: JSON.stringify({ pin }),
+        headers: { 'Content-Type': 'application/json', ...auth },
+        body: JSON.stringify(screenCode ? { pin, screenCode } : { pin }),
       })
       const body = await res.json().catch(() => ({}))
+      if (body.screenCodeExpired) { setStep('pin'); setScreen('') }
       if (!res.ok) throw new Error(body.error || tr('Could not check you in.'))
+      if (body.screenCodeRequired) { setStep('screen'); setScreen(''); return }
       setPin('')
       startShiftTimer({ taskId: s.id, title: body.title || s.title, checkedInAt: body.checkedInAt })
       onChanged?.(tr('You’re checked in. Have a great time!'))
@@ -72,19 +100,43 @@ function PhoneCheckin({ s, onChanged }) {
       setBusy(false)
     }
   }
+  const submit = (e) => { e.preventDefault(); send(step === 'screen' ? screen : '') }
+
   return (
     <form onSubmit={submit} className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
       <p className="text-sm font-medium flex items-center gap-1"><CheckCircle className="w-4 h-4" aria-hidden="true" />{' '}{tr('Here? Check in with a code')}</p>
-      <p className="text-xs text-earth-400 mt-0.5">{tr('Can’t scan the QR code? Type the check-in code the organizer gives you.')}</p>
-      <div className="flex flex-wrap items-center gap-2 mt-2">
-        <input
-          inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}"
-          value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          aria-label={tr('Check-in code')} placeholder="••••••"
-          className="input w-32 text-center tracking-[0.3em] text-lg"
-        />
-        <button type="submit" className="btn-primary btn-sm" disabled={busy || pin.length !== 6}>{busy ? tr('Checking in…') : tr('Check in')}</button>
-      </div>
+      {step === 'pin' ? (
+        <>
+          {shown ? (
+            <p className="text-xs text-earth-400 mt-0.5">{tr('Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.')}</p>
+          ) : (
+            <p className="text-xs text-earth-400 mt-0.5">{tr('Can’t scan the QR code? Type the check-in code the organizer gives you.')}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <input
+              inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}"
+              value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              aria-label={tr('Check-in code')} placeholder="••••••"
+              className="input w-32 text-center tracking-[0.3em] text-lg"
+            />
+            <button type="submit" className="btn-primary btn-sm" disabled={busy || pin.length !== 6}>{busy ? tr('Checking in…') : tr('Check in')}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-xs text-earth-400 mt-0.5">{tr('Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.')}</p>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <input
+              inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="\d{4}" autoFocus
+              value={screen} onChange={(e) => setScreen(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              aria-label={tr('Code under your name')} placeholder="••••"
+              className="input w-28 text-center tracking-[0.3em] text-lg"
+            />
+            <button type="submit" className="btn-primary btn-sm" disabled={busy || screen.length !== 4}>{busy ? tr('Checking in…') : tr('Check in')}</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => { setStep('pin'); setMsg('') }} disabled={busy}>{tr('Back')}</button>
+          </div>
+        </>
+      )}
       {msg && <p role="alert" className="text-sm mt-2 text-red-400">{msg}</p>}
     </form>
   )

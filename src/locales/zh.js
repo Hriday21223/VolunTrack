@@ -4985,4 +4985,9 @@ export default {
   "Shared with you": "分享给你的",
   "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "此链接中的活动已停止报名。这里有其他你可以参加的活动。",
   "Volunteer with me: {title} on {date}. Sign up here:": "和我一起做志愿者：{title}，{date}。在这里报名：",
+  "Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.": "已批准的志愿者会在应用的“出勤”中看到此码。他们点签到后，这里他们名字下方会出现一个 4 位数字码供其输入，因此只有在现场的人才能签到。有效至 {time}。",
+  "Code under your name": "你名字下方的码",
+  "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "让志愿者无需扫码即可在手机上签到。他们还需输入这里名字下方显示的码，所以必须在现场。有效期 15 分钟。",
+  "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "现在看组织者的屏幕：输入你名字下方的 4 位数字码。2 分钟后会更换。",
+  "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "已填入组织者今天的签到码。到场后点签到。",
 }
