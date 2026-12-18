@@ -4957,4 +4957,6 @@ export default {
   "Microphone": "マイク",
   "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "時間の記録で、入力する代わりに話して伝えるために使います。マイクをタップしたときだけ使います。",
   "Camera, location, microphone and notifications": "カメラ、位置情報、マイク、通知",
+  "Fill in what’s marked in red: {fields}": "赤で示された項目を入力してください：{fields}",
+  "Fill this in to save": "保存するには入力してください",
 }
