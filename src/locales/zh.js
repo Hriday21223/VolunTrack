@@ -4975,4 +4975,6 @@ export default {
   "Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.": "已签到的志愿者在手机上打开“出勤”，输入此码即可签退。有效至 {time}。",
   "Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.": "尚未签到的志愿者在手机上打开“出勤”，输入此码即可签到。有效至 {time}。",
   "You’re checked in. Have a great time!": "你已签到，祝你玩得开心！",
+  "Fill in what’s marked in red: {fields}": "请填写标红的内容：{fields}",
+  "Fill this in to save": "填写后才能保存",
 }

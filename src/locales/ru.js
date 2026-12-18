@@ -4974,4 +4974,6 @@ export default {
   "Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.": "Волонтёры, отметившие приход, открывают «Посещаемость» на телефоне и вводят этот код, чтобы отметить уход. Действует до {time}.",
   "Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.": "Волонтёры, ещё не отметившие приход, открывают «Посещаемость» на телефоне и вводят этот код, чтобы отметиться. Действует до {time}.",
   "You’re checked in. Have a great time!": "Приход отмечен. Хорошего времени!",
+  "Fill in what’s marked in red: {fields}": "Заполните то, что отмечено красным: {fields}",
+  "Fill this in to save": "Заполните, чтобы сохранить",
 }

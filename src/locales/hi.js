@@ -4974,4 +4974,6 @@ export default {
   "Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.": "जिन स्वयंसेवकों ने चेक-इन किया है, वे फ़ोन पर उपस्थिति खोलकर चेक-आउट के लिए यह लिखें। यह {time} तक चलेगा।",
   "Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.": "जिन स्वयंसेवकों ने अभी चेक-इन नहीं किया है, वे फ़ोन पर उपस्थिति खोलकर चेक-इन के लिए यह लिखें। यह {time} तक चलेगा।",
   "You’re checked in. Have a great time!": "आपका चेक-इन हो गया। अच्छा समय बिताएँ!",
+  "Fill in what’s marked in red: {fields}": "लाल रंग में दिखाए गए हिस्से भरें: {fields}",
+  "Fill this in to save": "सेव करने के लिए इसे भरें",
 }

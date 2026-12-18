@@ -4974,4 +4974,6 @@ export default {
   "Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.": "Les bénévoles arrivés ouvrent Présence sur leur téléphone et tapent ce code pour enregistrer leur départ. Il fonctionne jusqu’à {time}.",
   "Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.": "Les bénévoles pas encore arrivés ouvrent Présence sur leur téléphone et tapent ce code pour enregistrer leur arrivée. Il fonctionne jusqu’à {time}.",
   "You’re checked in. Have a great time!": "Votre arrivée est enregistrée. Bon moment !",
+  "Fill in what’s marked in red: {fields}": "Remplissez ce qui est marqué en rouge : {fields}",
+  "Fill this in to save": "À remplir pour enregistrer",
 }

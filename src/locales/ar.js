@@ -4974,4 +4974,6 @@ export default {
   "Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.": "يفتح المتطوعون الذين سجّلوا حضورهم صفحة الحضور على هواتفهم ويكتبون هذا لتسجيل الانصراف. يعمل حتى {time}.",
   "Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.": "يفتح المتطوعون الذين لم يسجّلوا حضورهم بعد صفحة الحضور على هواتفهم ويكتبون هذا لتسجيل الحضور. يعمل حتى {time}.",
   "You’re checked in. Have a great time!": "تم تسجيل حضورك. استمتع بوقتك!",
+  "Fill in what’s marked in red: {fields}": "املأ ما هو مُعلَّم باللون الأحمر: {fields}",
+  "Fill this in to save": "املأ هذا للحفظ",
 }

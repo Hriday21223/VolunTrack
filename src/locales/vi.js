@@ -4975,4 +4975,6 @@ export default {
   "Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.": "Tình nguyện viên đã điểm danh vào mở Điểm danh trên điện thoại và nhập mã này để điểm danh ra. Có hiệu lực đến {time}.",
   "Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.": "Tình nguyện viên chưa điểm danh vào mở Điểm danh trên điện thoại và nhập mã này để điểm danh vào. Có hiệu lực đến {time}.",
   "You’re checked in. Have a great time!": "Bạn đã điểm danh vào. Chúc bạn vui vẻ!",
+  "Fill in what’s marked in red: {fields}": "Hãy điền những mục được đánh dấu đỏ: {fields}",
+  "Fill this in to save": "Điền mục này để lưu",
 }

@@ -4974,4 +4974,6 @@ export default {
   "Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.": "チェックイン済みのボランティアはスマホで「出席」を開き、これを入力してチェックアウトします。{time} まで使えます。",
   "Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.": "まだチェックインしていないボランティアはスマホで「出席」を開き、これを入力してチェックインします。{time} まで使えます。",
   "You’re checked in. Have a great time!": "チェックインしました。楽しんでください！",
+  "Fill in what’s marked in red: {fields}": "赤で示された項目を入力してください：{fields}",
+  "Fill this in to save": "保存するには入力してください",
 }
