@@ -4957,4 +4957,6 @@ export default {
   "Microphone": "মাইক্রোফোন",
   "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "ঘণ্টা লেখার বদলে বলে জানাতে। শুধু মাইকে ট্যাপ করলে ব্যবহার হয়।",
   "Camera, location, microphone and notifications": "ক্যামেরা, অবস্থান, মাইক্রোফোন ও বিজ্ঞপ্তি",
+  "Fill in what’s marked in red: {fields}": "লাল চিহ্নিত অংশগুলো পূরণ করুন: {fields}",
+  "Fill this in to save": "সেভ করতে এটি পূরণ করুন",
 }

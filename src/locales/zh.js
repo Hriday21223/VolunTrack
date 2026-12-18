@@ -4958,4 +4958,6 @@ export default {
   "Microphone": "麦克风",
   "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "在记录时数时用说的代替打字。仅在你点按麦克风时使用。",
   "Camera, location, microphone and notifications": "相机、位置、麦克风和通知",
+  "Fill in what’s marked in red: {fields}": "请填写标红的内容：{fields}",
+  "Fill this in to save": "填写后才能保存",
 }

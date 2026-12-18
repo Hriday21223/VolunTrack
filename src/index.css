@@ -403,6 +403,14 @@ html.native-app .help-fab.native-hide { display: none; }
   html.native-app :is(.btn, .btn-sm, [role='tab'], .native-back, a.card, button.card):active { transform: none; }
 }
 
+/* Log Hours (#1595): a field Save found empty is marked in red until it's
+   filled in. Boxes without an .input (signature pad, file drop, a checkbox
+   question) get the ring on their wrapper, marked data-box. */
+.field-missing .input,
+.field-missing .input:focus { border-color: rgb(239 68 68); box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4); }
+.field-missing[data-box] { border-radius: 0.875rem; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.75); }
+.field-missing > .label, html.native-app .field-missing > .label { color: rgb(248 113 113); }
+
 /* Goal reached (#607): confetti behind the celebration card. */
 .confetti { position: absolute; inset: 0; pointer-events: none; }
 .confetti span {

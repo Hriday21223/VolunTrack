@@ -4957,4 +4957,6 @@ export default {
   "Microphone": "الميكروفون",
   "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "لتقول ما فعلته في تسجيل الساعات بدلًا من كتابته. يُستخدم فقط عندما تضغط على الميكروفون.",
   "Camera, location, microphone and notifications": "الكاميرا والموقع والميكروفون والإشعارات",
+  "Fill in what’s marked in red: {fields}": "املأ ما هو مُعلَّم باللون الأحمر: {fields}",
+  "Fill this in to save": "املأ هذا للحفظ",
 }
