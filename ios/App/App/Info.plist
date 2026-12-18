@@ -74,5 +74,16 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.voluntrack.voluntrack</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>voluntrack</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

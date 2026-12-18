@@ -8,7 +8,8 @@ import { getVerificationStatus } from '@/lib/supervisorNotify.js'
 import { createLogOnServer, syncUpdateLog, syncDeleteLog, syncPullLogs, flushLogOutbox } from '@/lib/logSync.js'
 import { notifySupervisor } from '@/lib/supervisorNotify.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
-import { updateWidget } from '@/lib/widget.js'
+import { updateStudentWidget, updateSignedOutWidget, refreshAccountWidget, watchAccountWidget } from '@/lib/widget.js'
+import { weekStreak } from '@/lib/streak.js'
 import { hoursForGoal } from '@/lib/goalProgress.js'
 import { pushGoals, syncGoals } from '@/lib/goalSync.js'
 
@@ -390,19 +391,25 @@ export function DataProvider({ children }) {
     }).catch(() => {})
   }, [])
 
-  // The Android home-screen widget shows the same numbers as the dashboard:
-  // counted hours toward the primary goal (all hours when there's no goal).
+  // The phone widgets (#519, #1563). A student's shows the same numbers as
+  // the dashboard: counted hours toward the primary goal (all hours when
+  // there's no goal) and the weekly streak. Every other account's comes from
+  // the server's counts, refreshed when the app opens or comes back.
   useEffect(() => {
-    if (!user || (user.role !== 'student' && user.role !== 'volunteer')) {
-      updateWidget({ hours: 0, goal: 0, signedIn: false })
+    if (!user) { updateSignedOutWidget(); return }
+    if (user.role === 'student') {
+      const counted = countedLogs(logs)
+      const goal = goals.find((g) => g.primary) || goals[0]
+      updateStudentWidget({
+        hours: goal ? hoursForGoal(goal, counted) : counted.reduce((s, l) => s + (Number(l.hours) || 0), 0),
+        goal: goal ? Number(goal.targetHours) || 0 : 0,
+        streak: weekStreak(logs),
+      })
       return
     }
-    const counted = countedLogs(logs)
-    const goal = goals.find((g) => g.primary) || goals[0]
-    updateWidget({
-      hours: goal ? hoursForGoal(goal, counted) : counted.reduce((s, l) => s + (Number(l.hours) || 0), 0),
-      goal: goal ? Number(goal.targetHours) || 0 : 0,
-    })
+    if (user.role === 'admin') { updateSignedOutWidget(); return }
+    watchAccountWidget()
+    refreshAccountWidget({ force: true })
   }, [user, logs, goals])
 
   return (

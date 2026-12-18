@@ -28,6 +28,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 class AppBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(ScreenGuardPlugin())
+        bridge?.registerPluginInstance(ProgressWidgetPlugin())
     }
 }
 

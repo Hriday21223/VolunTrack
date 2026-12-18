@@ -1,0 +1,120 @@
+// What the phone widgets show (#1563), worked out on the device so it's in
+// the person's language. One shape for every account and both platforms:
+//
+//   { signedIn, value, label, sub, progress, path, actionLabel, actionPath }
+//
+//   value     the big number or word ("12.5", "3", "Sat")
+//   label     what it is ("of 40 hours", "entries to check")
+//   sub       one more line (streak, next event, "Goal reached")
+//   progress  0–1 for a ring/bar, or -1 for none
+//   path      the page a tap opens; actionLabel/actionPath the button's
+//
+// Students: hours toward the goal their Dashboard ring shows, and their
+// weekly streak. Everyone else: the counts from GET /api/widget.
+//
+// The translator is passed in (widget.js passes tr) so the tests can run
+// without the app's language files.
+const fill = (text, vars) => (vars ? text.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m)) : text)
+
+const fmt = (n) => {
+  const r = Math.round((Number(n) || 0) * 10) / 10
+  return String(r)
+}
+
+export const SIGNED_OUT = { signedIn: false, value: '', label: '', sub: '', progress: -1, path: '/', actionLabel: '', actionPath: '' }
+
+export function studentWidget({ hours, goal, streak }, tr = fill) {
+  const hasGoal = goal > 0
+  let sub
+  if (streak?.current > 0) {
+    sub = streak.current === 1 ? tr('🔥 1-week streak') : tr('🔥 {n}-week streak', { n: streak.current })
+    if (streak.freezes > 0) sub += ` · 🧊${streak.freezes}`
+  } else if (hasGoal) {
+    sub = hours >= goal ? tr('Goal reached') : tr('{n} to go', { n: fmt(goal - hours) })
+  } else {
+    sub = tr('Set a goal')
+  }
+  return {
+    signedIn: true,
+    value: fmt(hours),
+    label: hasGoal ? tr('of {goal} hours', { goal: fmt(goal) }) : tr('hours'),
+    sub,
+    progress: hasGoal ? Math.max(0, Math.min(1, hours / goal)) : -1,
+    path: '/dashboard',
+    actionLabel: tr('Log hours'),
+    actionPath: '/log',
+  }
+}
+
+/** Short day name for a yyyy-MM-dd date, relative to `today` (a yyyy-MM-dd). */
+export function dayLabel(date, today, locale, tr = fill) {
+  if (!date) return ''
+  if (date === today) return tr('Today')
+  const [y, m, d] = date.split('-').map(Number)
+  const [ty, tm, td] = today.split('-').map(Number)
+  const diff = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 864e5)
+  if (diff === 1) return tr('Tomorrow')
+  const opts = diff < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' }
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, { ...opts, timeZone: 'UTC' })
+}
+
+export function summaryWidget(s, { today, locale, tr = fill } = {}) {
+  if (!s || typeof s !== 'object') return null
+  const base = { signedIn: true, progress: -1, actionLabel: '', actionPath: '' }
+  if (s.kind === 'parent') {
+    return {
+      ...base,
+      value: fmt(s.weekHours),
+      label: tr('hours this week'),
+      sub: s.children === 0 ? tr('Link your child in Family')
+        : s.childName ? s.childName
+          : tr('{n} children', { n: s.children }),
+      path: '/parent',
+    }
+  }
+  if (s.kind === 'school') {
+    return {
+      ...base,
+      value: String(s.toCheck || 0),
+      label: s.toCheck === 1 ? tr('entry to check') : tr('entries to check'),
+      sub: tr('{h} hours this week', { h: fmt(s.weekHours) }),
+      path: '/school/dashboard/students/review',
+      actionLabel: s.toCheck ? tr('Check hours') : '',
+      actionPath: s.toCheck ? '/school/dashboard/students/review' : '',
+    }
+  }
+  if (s.kind === 'host') {
+    if (!s.next) {
+      return {
+        ...base,
+        value: String(s.pending || 0),
+        label: s.pending === 1 ? tr('sign-up waiting') : tr('sign-ups waiting'),
+        sub: tr('No upcoming events'),
+        path: '/my-tasks',
+        actionLabel: tr('Post an event'),
+        actionPath: '/my-tasks',
+      }
+    }
+    const spots = Number(s.next.spots) || 0
+    return {
+      ...base,
+      value: dayLabel(s.next.date, today, locale, tr),
+      label: s.next.title,
+      sub: s.pending
+        ? tr('{taken} of {spots} spots · {n} waiting', { taken: s.next.taken, spots, n: s.pending })
+        : tr('{taken} of {spots} spots', { taken: s.next.taken, spots }),
+      progress: spots > 0 ? Math.max(0, Math.min(1, s.next.taken / spots)) : -1,
+      path: '/my-tasks',
+    }
+  }
+  if (s.kind === 'org') {
+    return {
+      ...base,
+      value: fmt(s.weekHours),
+      label: tr('hours this week'),
+      sub: s.schools === 1 ? tr('across 1 school') : tr('across {n} schools', { n: s.schools }),
+      path: '/organization/dashboard/hours',
+    }
+  }
+  return null
+}
