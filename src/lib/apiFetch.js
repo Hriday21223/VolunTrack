@@ -77,6 +77,11 @@ function withDevice(url, init) {
   let path = ''
   try { path = new URL(url, window.location.origin).pathname } catch { return init }
   if (!SIGN_IN_PATH.test(path)) return init
+  // The phone-app robot's own build (#1581, .github/workflows/app-check.yml)
+  // signs in without the CAPTCHA the way the website robot does: the server
+  // accepts it only for the robot's own account (turnstileUnlessMonitor).
+  // Never set in a build anyone else gets, so this is empty and unused.
+  if (import.meta.env.VITE_MONITOR_KEY && /\/auth\/login$/.test(path)) init.headers.set('x-monitor-key', import.meta.env.VITE_MONITOR_KEY)
   const id = deviceId()
   if (!id) return init
   init.headers.set('X-Device-Id', id)

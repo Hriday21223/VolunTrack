@@ -1,0 +1,160 @@
+name: App check
+
+# The phone-app robot (#1581): builds the iPhone and Android apps against the
+# live server, opens each in a simulator / emulator with Maestro (.maestro/),
+# checks the welcome screen appears, signs in as the robot account and opens
+# the main tabs. Daily, and on pull requests that change the apps.
+#
+# Scheduled and manual runs report to the backend as kind "app"
+# (scripts/app-check-report.mjs → POST /api/status/live-checks), which emails
+# the admin when a check fails twice in a row and shows the runs in
+# Admin → Incidents → Phone app checks. Pull-request runs report nothing and
+# go red instead, so a change that breaks the app is caught before merging.
+#
+# Secrets: MONITOR_EMAIL / MONITOR_PASSWORD / MONITOR_SECRET (the website
+# robot's) and CRON_SECRET. The robot's build carries MONITOR_SECRET so it can
+# sign in without the CAPTCHA; it stays on the runner and is never uploaded.
+
+on:
+  schedule:
+    - cron: '41 13 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'android/**'
+      - '.maestro/**'
+      - 'capacitor.config.json'
+      - '.github/workflows/app-check.yml'
+      - 'scripts/app-check-report.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VITE_TURNSTILE_SITE_KEY: ''
+  VITE_MONITOR_KEY: ${{ secrets.MONITOR_SECRET }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build the web part and copy it into the app
+        run: |
+          npm ci
+          npx vite build --mode app
+          npx cap sync android
+      - name: Build the Android app
+        working-directory: android
+        run: ./gradlew -q assembleDebug
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the robot on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            mkdir -p app-check/android/shots
+            maestro test --format junit --output app-check/android/report.xml --test-output-dir app-check/android/shots -e EMAIL="${{ secrets.MONITOR_EMAIL }}" -e PASSWORD="${{ secrets.MONITOR_PASSWORD }}" .maestro/1-opens.yaml .maestro/2-sign-in.yaml || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app-check-android
+          path: app-check/android
+          if-no-files-found: ignore
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Build the web part and copy it into the app
+        run: |
+          npm ci
+          npx vite build --mode app
+          npx cap sync ios
+      - name: Build the iPhone app for the simulator
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: Start an iPhone simulator and install the app
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run the robot on the iPhone simulator
+        run: |
+          mkdir -p app-check/ios/shots
+          maestro --device "$UDID" test --format junit --output app-check/ios/report.xml --test-output-dir app-check/ios/shots \
+            -e EMAIL="${{ secrets.MONITOR_EMAIL }}" -e PASSWORD="${{ secrets.MONITOR_PASSWORD }}" \
+            .maestro/1-opens.yaml .maestro/2-sign-in.yaml || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app-check-ios
+          path: app-check/ios
+          if-no-files-found: ignore
+
+  report:
+    needs: [android, ios]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-check-*
+          path: downloaded
+      - name: Gather the results
+        run: |
+          mkdir -p app-check
+          [ -d downloaded/app-check-ios ] && cp -r downloaded/app-check-ios app-check/ios || true
+          [ -d downloaded/app-check-android ] && cp -r downloaded/app-check-android app-check/android || true
+      - name: Report
+        env:
+          IOS_RESULT: ${{ needs.ios.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          # Only scheduled and manual runs report; a pull request goes red instead.
+          CRON_SECRET: ${{ github.event_name != 'pull_request' && secrets.CRON_SECRET || '' }}
+        run: node scripts/app-check-report.mjs app-check

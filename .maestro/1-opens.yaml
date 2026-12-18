@@ -1,0 +1,10 @@
+appId: com.voluntrack.voluntrack
+name: App opens
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Create an account"
+    timeout: 60000
+- assertVisible: "Sign in"
+- takeScreenshot: 01-welcome

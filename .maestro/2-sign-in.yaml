@@ -1,0 +1,41 @@
+appId: com.voluntrack.voluntrack
+name: App signs in and opens the main screens
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Create an account"
+    timeout: 60000
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Email or username"
+    timeout: 30000
+- tapOn: "you@school.edu"
+- inputText: ${EMAIL}
+- tapOn: "••••••••"
+- inputText: ${PASSWORD}
+- hideKeyboard
+# Leave Keep me signed in off: the robot has no Face ID to unlock it with.
+- tapOn: "Keep me signed in"
+- takeScreenshot: 02-sign-in
+- tapOn:
+    text: "Sign in"
+    index: 1
+# The free server can take a minute to wake up.
+- extendedWaitUntil:
+    visible: "Log Hours"
+    timeout: 90000
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 03-dashboard
+- tapOn: "Log Hours"
+- waitForAnimationToEnd
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 04-log-hours
+- tapOn: "Profile"
+- waitForAnimationToEnd
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 05-profile
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 06-settings
