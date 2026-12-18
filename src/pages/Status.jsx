@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { isNativeApp } from '@/lib/platform.js'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Activity, CheckCircle2, XCircle, Globe, Clock, Database, Cpu, Monitor, Eye, AlertTriangle, Bell, Server, List, Mail, Tag, Bug, Lightbulb } from 'lucide-react'
 import Card from '@/components/Card.jsx'
@@ -276,8 +277,14 @@ export default function Status() {
     { name: 'Email delivery', ok: emailOk, critical: false, detail: unknownDetail ?? (!emailConfigured ? 'not configured' : emailOk ? 'connected' : 'unreachable') },
     { name: 'Local Storage', ok: storageOk, critical: true, detail: storageOk ? 'ready' : 'unavailable' },
     { name: 'Session Storage', ok: sessionOk, critical: false, detail: sessionOk ? 'ready' : 'unavailable' },
-    { name: 'Service Worker', ok: swStatus === 'active' || swStatus === 'none', critical: false, detail: swStatus },
-    { name: 'Cache API', ok: cacheOk, critical: false, detail: cacheOk ? 'ready' : 'unavailable' },
+    // The phone apps carry the site's files inside them, so they need no
+    // service worker or offline cache; their web view doesn't offer one.
+    isNativeApp
+      ? { name: 'Service Worker', ok: true, critical: false, detail: 'not needed in the app' }
+      : { name: 'Service Worker', ok: swStatus === 'active' || swStatus === 'none', critical: false, detail: swStatus },
+    isNativeApp && !cacheOk
+      ? { name: 'Cache API', ok: true, critical: false, detail: 'not needed in the app' }
+      : { name: 'Cache API', ok: cacheOk, critical: false, detail: cacheOk ? 'ready' : 'unavailable' },
     { name: 'Connection', ok: online, critical: false, detail: online ? 'online' : 'offline' },
   ]
 
