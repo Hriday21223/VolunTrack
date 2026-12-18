@@ -18,6 +18,7 @@ import Toast from '@/components/Toast.jsx'
 import QRCode from 'qrcode'
 import { format, parseISO } from 'date-fns'
 import { isNativeApp } from '@/lib/platform.js'
+import { openAppPermissions } from '@/lib/appPermissions.js'
 import PasskeySettings from '@/components/PasskeySettings.jsx'
 import BlockedOrganizers from '@/components/BlockedOrganizers.jsx'
 import CalendarFeedCard from '@/components/CalendarFeedCard.jsx'
@@ -1839,6 +1840,14 @@ export default function Settings() {
           )}
 
           <PushNotificationsCard role={user?.role} />
+
+          {isNativeApp && (
+            <Card>
+              <h3 className="font-display font-semibold mb-2 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Camera, location and notifications')}</h3>
+              <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">{tr('See what VolunTrack can use on this phone, and allow what you need.')}</p>
+              <button type="button" className="btn-ghost" onClick={openAppPermissions}>{tr('Check app permissions')}</button>
+            </Card>
+          )}
 
           {['school', 'org', 'volunteer'].includes(user?.role) && <ApiKeysCard />}
           {['school', 'org', 'volunteer'].includes(user?.role) && <WebhooksCard />}

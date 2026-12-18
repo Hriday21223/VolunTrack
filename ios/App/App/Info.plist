@@ -42,7 +42,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>VolunTrack uses Face ID to unlock the app when you choose to stay signed in, and to confirm your passkey when you sign in.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>VolunTrack uses your location, only when you tap Use current location, to fill in where you volunteered.</string>
+	<string>VolunTrack uses your location, only when you tap Use current location or turn on nearby tasks, to fill in where you volunteered and find events near you.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>VolunTrack lets you attach a photo from your library as proof of your volunteer hours.</string>
 	<key>NSSupportsLiveActivities</key>
