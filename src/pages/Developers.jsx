@@ -217,7 +217,7 @@ export default function Developers() {
               <thead><tr className="border-b border-earth-200 dark:border-white/10"><th className="py-2 pr-3">Endpoint</th><th className="py-2 pr-3">Permission</th><th className="py-2">What it returns</th></tr></thead>
               <tbody>
                 {ENDPOINTS.map(([m, p, s, d]) => (
-                  <tr key={p} className="border-b border-earth-100 dark:border-white/5 align-top">
+                  <tr key={`${m} ${p}`} className="border-b border-earth-100 dark:border-white/5 align-top">
                     <td className="py-2 pr-3 font-mono whitespace-nowrap">{m} {p}</td>
                     <td className="py-2 pr-3 font-mono whitespace-nowrap">{s}</td>
                     <td className="py-2">{d}</td>
