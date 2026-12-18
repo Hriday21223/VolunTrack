@@ -7,10 +7,11 @@ import PublicHeader from '@/components/PublicHeader.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
-import { fmtDate } from '@/utils/date.js'
+import { fmtDate, fmtClock } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
 import Turnstile from '@/components/Turnstile.jsx'
 import { turnstileEnabled } from '@/lib/turnstile.js'
+import { useQueryParam } from '@/lib/useQueryParam.js'
 
 // /volunteer-opportunities (the owner's request, Nov 27): anyone can browse
 // the open volunteer opportunities near them without an account; signing up
@@ -79,6 +80,16 @@ export default function PublicOpportunities() {
     })
   }, [tasks, search, category, onlineOnly])
 
+  // An organizer's shared link (#1605): /volunteer-opportunities?task=<id>.
+  // Signed in, it opens in the app's Opportunities page; signed out, that
+  // event is shown first and marked.
+  const [sharedId] = useQueryParam('task')
+  useEffect(() => {
+    if (user && sharedId) nav(`/opportunities?task=${encodeURIComponent(sharedId)}`, { replace: true })
+  }, [user, sharedId, nav])
+  const sharedTask = sharedId ? (tasks || []).find((t) => t.id === sharedId) : null
+  const listed = sharedTask ? [sharedTask, ...shown.filter((t) => t.id !== sharedId)] : shown
+
   // Signed in: open it in the app. Signed out: the sign-up dialog.
   const [signingUp, setSigningUp] = useState(null)
   const signUp = (t) => {
@@ -111,23 +122,27 @@ export default function PublicOpportunities() {
           </label>
         </Card>
 
+        {sharedId && tasks && !failed && !sharedTask && (
+          <p className="mt-6 text-center text-sm text-earth-500 dark:text-earth-400" role="status">{tr('The event in this link isn’t open for sign-up anymore. Here are others you can join.')}</p>
+        )}
         {tasks === null ? (
           <p className="mt-8 text-center text-earth-500">{tr('Loading opportunities…')}</p>
         ) : failed ? (
           <p className="mt-8 text-center text-earth-500">{tr('Couldn’t load opportunities. Try again in a moment.')}</p>
-        ) : shown.length === 0 ? (
+        ) : listed.length === 0 ? (
           <p className="mt-8 text-center text-earth-500">{tr('No volunteer opportunities available right now.')}</p>
         ) : (
           <ul className="mt-6 space-y-3">
-            {shown.map((t) => {
+            {listed.map((t) => {
               const left = t.slots_total ? Math.max(0, Number(t.slots_total) - Number(t.slots_filled || 0)) : null
               return (
                 <li key={t.id}>
-                  <Card className="flex flex-col sm:flex-row sm:items-start gap-4">
+                  <Card className={`flex flex-col sm:flex-row sm:items-start gap-4 ${t.id === sharedId ? 'ring-2 ring-brand-500' : ''}`}>
                     <div className="flex-1 min-w-0 space-y-1.5">
+                      {t.id === sharedId && <p className="text-xs font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-400">{tr('Shared with you')}</p>}
                       <h2 className="text-lg font-semibold">{t.title}</h2>
                       <p className="text-sm text-earth-500 dark:text-earth-400 flex flex-wrap gap-x-4 gap-y-1">
-                        <span className="inline-flex items-center gap-1"><Calendar className="w-4 h-4" aria-hidden="true" />{fmtDate(t.date)}{t.time ? ` · ${t.time}` : ''}</span>
+                        <span className="inline-flex items-center gap-1"><Calendar className="w-4 h-4" aria-hidden="true" />{fmtDate(t.date)}{t.time ? ` · ${fmtClock(t.time)}` : ''}</span>
                         <span className="inline-flex items-center gap-1">
                           {t.is_online ? <Globe className="w-4 h-4" aria-hidden="true" /> : <MapPin className="w-4 h-4" aria-hidden="true" />}
                           {t.is_online ? tr('Online') : (t.location || '')}

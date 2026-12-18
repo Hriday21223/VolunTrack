@@ -856,6 +856,12 @@ export async function initSchema() {
   // A check-out PIN the organizer makes for phones (#681): hashed, short-lived.
   try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkout_pin_hash TEXT') } catch {}
   try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkout_pin_expires_at TIMESTAMPTZ') } catch {}
+  // Check-in code (#1597): the same, for checking in without a scan.
+  try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkin_pin_hash TEXT') } catch {}
+  try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkin_pin_expires_at TIMESTAMPTZ') } catch {}
+  // Shown in the app to the event's approved volunteers on the day (#1607);
+  // checking in still needs the code from the organizer's screen.
+  try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS checkin_pin TEXT') } catch {}
   // A parent must come with volunteers in 5th grade or younger (#649), and
   // who that parent is, from the sign-up.
   try { await query(`ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS young_need_parent BOOLEAN NOT NULL DEFAULT false`) } catch {}
@@ -3955,6 +3961,28 @@ export async function initSchema() {
     CREATE TABLE IF NOT EXISTS wallet_apple_devices (
       device_id   TEXT NOT NULL,
       serial      TEXT NOT NULL REFERENCES wallet_cards(serial) ON DELETE CASCADE,
+      push_token  TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (device_id, serial)
+    )
+  `)
+  // Event badges saved to a wallet (#1613): what the ticket last showed
+  // (check-in time, hours), so a check-in or check-out updates it by itself.
+  await query(`
+    CREATE TABLE IF NOT EXISTS wallet_badges (
+      serial      TEXT PRIMARY KEY,
+      signup_id   TEXT NOT NULL REFERENCES public_task_signups(id) ON DELETE CASCADE,
+      apple       BOOLEAN NOT NULL DEFAULT false,
+      google      BOOLEAN NOT NULL DEFAULT false,
+      shown       TEXT,
+      updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `)
+  await query('CREATE INDEX IF NOT EXISTS wallet_badges_signup_idx ON wallet_badges (signup_id)')
+  await query(`
+    CREATE TABLE IF NOT EXISTS wallet_badge_devices (
+      device_id   TEXT NOT NULL,
+      serial      TEXT NOT NULL REFERENCES wallet_badges(serial) ON DELETE CASCADE,
       push_token  TEXT NOT NULL,
       created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (device_id, serial)

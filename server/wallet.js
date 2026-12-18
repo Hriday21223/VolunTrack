@@ -265,7 +265,7 @@ function buildPkpass(passJson) {
 // --- Event badge as a wallet ticket (#732) -------------------------------------
 // The same QR code as the on-screen badge (staff open /badge/<code>, which
 // checks it live), so a cancelled sign-up stops working even on a saved ticket.
-const badgeSerial = (code) => crypto.createHash('sha256').update(`voluntrack-badge:${code}`).digest('hex').slice(0, 32)
+export const badgeSerial = (code) => crypto.createHash('sha256').update(`voluntrack-badge:${code}`).digest('hex').slice(0, 32)
 const badgeUrl = (code) => `${site()}/badge/${code}`
 const nextDay = (date) => { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().replace(/\.\d{3}Z$/, 'Z') }
 
@@ -278,15 +278,50 @@ export function badgeWhen(date, time) {
   return `${day} · ${((h + 11) % 12) + 1}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`
 }
 
+// "1:05 PM" in the event's time zone, for Google (Apple formats times itself).
+export function clockIn(iso, zone) {
+  try {
+    return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone || 'America/Chicago' })
+  } catch {
+    return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' })
+  }
+}
+const hoursText = (h) => `${h} ${h === 1 ? 'hour' : 'hours'}`
+
+/** Where the volunteer is with the event, as the ticket shows it (#1613). */
+export function badgeStatus(badge) {
+  if (badge.checkedOutAt) return { state: 'out', text: `Checked out · ${hoursText(badge.hours)}` }
+  if (badge.checkedInAt) return { state: 'in', text: 'Checked in' }
+  return { state: 'none', text: 'Not checked in yet' }
+}
+
+/** What the ticket shows that can change, so a change is noticed. */
+export const badgeFingerprint = (badge) => JSON.stringify([badge.title, badge.date, badge.time, badge.location, badge.checkedInAt, badge.checkedOutAt, badge.hours])
+
 export function appleBadgeJson(badge, place) {
   const field = (key, label, value) => ({ key, label, value: String(value) })
+  const time = (key, label, iso, extra = {}) => ({ key, label, value: iso, dateStyle: 'PKDateStyleNone', timeStyle: 'PKDateStyleShort', ...extra })
   const when = badgeWhen(badge.date, badge.time)
+  const serial = badgeSerial(badge.code)
+  const ws = appleWebServiceUrl()
+  const status = badgeStatus(badge)
+  // On a change, the phone shows the field's changeMessage as a notice.
+  const statusFields = status.state === 'out'
+    ? [
+        { ...field('hours', 'HOURS', hoursText(badge.hours)), changeMessage: 'Checked out: %@' },
+        time('in', 'IN', badge.checkedInAt),
+        time('out', 'OUT', badge.checkedOutAt),
+      ]
+    : status.state === 'in'
+      ? [time('in', 'CHECKED IN', badge.checkedInAt, { changeMessage: 'Checked in at %@' })]
+      : [field('status', 'STATUS', status.text)]
   const qr = { format: 'PKBarcodeFormatQR', message: badgeUrl(badge.code), messageEncoding: 'iso-8859-1', altText: 'Staff: scan to check' }
   return {
     formatVersion: 1,
     passTypeIdentifier: process.env.APPLE_PASS_TYPE_ID,
     teamIdentifier: process.env.APPLE_TEAM_ID,
-    serialNumber: badgeSerial(badge.code),
+    ...(ws ? { webServiceURL: ws, authenticationToken: appleAuthToken(serial) } : {}),
+    serialNumber: serial,
     organizationName: 'VolunTrack',
     description: `Volunteer badge: ${badge.title}`,
     logoText: 'VolunTrack',
@@ -299,30 +334,41 @@ export function appleBadgeJson(badge, place) {
     ...(place ? { locations: [{ ...place, relevantText: `Your volunteer badge for ${badge.title}` }] } : {}),
     eventTicket: {
       primaryFields: [field('event', 'VOLUNTEER', badge.title)],
-      secondaryFields: [field('name', 'NAME', badge.name)],
+      secondaryFields: [field('name', 'NAME', badge.name), ...statusFields],
       auxiliaryFields: [field('when', 'WHEN', when), ...(badge.location ? [field('where', 'WHERE', badge.location)] : [])],
       backFields: [
         ...(badge.organizer ? [field('organizer', 'Organized by', badge.organizer)] : []),
-        field('about', 'About', `Your approved volunteer badge. Staff scan the code to check it with VolunTrack. If the event or your sign-up is cancelled, the code stops working. ${site()}`),
+        field('about', 'About', `Your approved volunteer badge. Staff scan the code to check it with VolunTrack. If the event or your sign-up is cancelled, the code stops working. ${ws ? 'The ticket updates by itself when you check in or out.' : ''} ${site()}`),
       ],
     },
   }
 }
 
-/** The badge's .pkpass, or null when Apple Wallet isn't set up. */
-export function appleBadgePass(badge, place) {
-  if (!appleWalletConfigured()) return null
-  return buildPkpass(appleBadgeJson(badge, place))
+/** Remembers that this sign-up's badge is in `wallet` ('apple' | 'google'). */
+export async function rememberBadge(signupId, wallet, badge) {
+  if (!signupId) return
+  const col = wallet === 'apple' ? 'apple' : 'google'
+  await query(
+    `INSERT INTO wallet_badges (serial, signup_id, ${col}, shown, updated_at) VALUES ($1, $2, true, $3, now())
+     ON CONFLICT (serial) DO UPDATE SET ${col} = true,
+       updated_at = CASE WHEN wallet_badges.shown IS DISTINCT FROM EXCLUDED.shown THEN now() ELSE wallet_badges.updated_at END,
+       shown = EXCLUDED.shown`,
+    [badgeSerial(badge.code), signupId, badgeFingerprint(badge)],
+  )
 }
 
-/** A "Save to Google Wallet" link for the badge, or null when not configured. */
-export function googleBadgeSaveUrl(badge) {
-  const sa = googleAccount()
-  if (!sa) return null
-  const issuer = process.env.GOOGLE_WALLET_ISSUER_ID
+/** The badge's .pkpass, or null when Apple Wallet isn't set up. */
+export async function appleBadgePass(badge, place, signupId) {
+  if (!appleWalletConfigured()) return null
+  const file = buildPkpass(appleBadgeJson(badge, place))
+  await rememberBadge(signupId, 'apple', badge).catch((e) => console.error('wallet badge record failed:', e.message))
+  return file
+}
+
+export function googleBadgeObject(issuer, badge, zone) {
   const text = (id, header, body) => ({ id, header, body: String(body) })
   const lang = (value) => ({ defaultValue: { language: 'en-US', value } })
-  const object = {
+  return {
     id: `${issuer}.vtb_${badgeSerial(badge.code)}`,
     classId: `${issuer}.voluntrack_badge`,
     state: 'ACTIVE',
@@ -333,11 +379,29 @@ export function googleBadgeSaveUrl(badge) {
     header: lang(badge.title),
     barcode: { type: 'QR_CODE', value: badgeUrl(badge.code), alternateText: 'Staff: scan to check' },
     textModulesData: [
+      text('status', 'Status', badge.checkedInAt && !badge.checkedOutAt ? `Checked in at ${clockIn(badge.checkedInAt, zone)}` : badgeStatus(badge).text),
+      ...(badge.checkedOutAt ? [text('times', 'In / out', `${clockIn(badge.checkedInAt, zone)} – ${clockIn(badge.checkedOutAt, zone)}`)] : []),
       text('when', 'When', badgeWhen(badge.date, badge.time)),
       ...(badge.location ? [text('where', 'Where', badge.location)] : []),
       ...(badge.organizer ? [text('organizer', 'Organized by', badge.organizer)] : []),
     ],
   }
+}
+
+/** Updates a saved Google badge in place (#1613). */
+export async function updateGoogleBadge(badge, zone) {
+  const sa = googleAccount()
+  if (!sa) return false
+  return updateExistingGoogleObject(sa, googleBadgeObject(process.env.GOOGLE_WALLET_ISSUER_ID, badge, zone))
+}
+
+/** A "Save to Google Wallet" link for the badge, or null when not configured. */
+export async function googleBadgeSaveUrl(badge, zone, signupId) {
+  const sa = googleAccount()
+  if (!sa) return null
+  const object = googleBadgeObject(process.env.GOOGLE_WALLET_ISSUER_ID, badge, zone)
+  await updateExistingGoogleObject(sa, object)
+  await rememberBadge(signupId, 'google', badge).catch((e) => console.error('wallet badge record failed:', e.message))
   const jwt = signRs256({
     iss: sa.client_email,
     aud: 'google',

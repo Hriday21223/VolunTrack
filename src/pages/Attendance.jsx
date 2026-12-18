@@ -20,7 +20,7 @@ import { tr } from '@/lib/i18n.js'
 import { ParentPinEntry } from '@/components/ParentOkDialogs.jsx'
 import { shiftText } from '@/lib/taskShifts.js'
 import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
-import { endShiftTimer } from '@/lib/shiftTimer.js'
+import { endShiftTimer, startShiftTimer } from '@/lib/shiftTimer.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -43,6 +43,103 @@ const ATTENDANCE_META = {
   present: { label: tr('Present'), icon: CheckCircle, className: 'text-emerald-400' },
   absent: { label: tr('Absent'), icon: XCircle, className: 'text-red-400' },
   excused: { label: tr('Excused'), icon: MinusCircle, className: 'text-amber-400' },
+}
+
+// Check in on the phone with the code the organizer made (#1597), for an
+// approved volunteer whose camera can't scan the QR code. Today's code shows
+// here by itself while the organizer has one on (#1607); after it, a 4-digit
+// code appears under their name on the organizer's kiosk or Check-in QR
+// screen, which they type to prove they're there.
+function PhoneCheckin({ s, onChanged }) {
+  const [pin, setPin] = useState('')
+  const [shown, setShown] = useState(null) // { pin, until } from the organizer
+  const [step, setStep] = useState('pin') // pin | screen
+  const [screen, setScreen] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const auth = { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` }
+
+  useEffect(() => {
+    let live = true
+    const load = () => {
+      if (document.hidden) return
+      fetch(`${apiUrl}/school/public-tasks/${s.id}/checkin-pin/mine`, { headers: auth })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!live || !d) return
+          setShown(d.pin ? d : null)
+          if (d.pin) setPin((p) => (p ? p : d.pin))
+        })
+        .catch(() => {})
+    }
+    load()
+    const id = setInterval(load, 20000)
+    return () => { live = false; clearInterval(id) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the token doesn't change here
+  }, [s.id])
+
+  const send = async (screenCode) => {
+    setBusy(true)
+    setMsg('')
+    try {
+      const res = await fetch(`${apiUrl}/school/public-tasks/${s.id}/checkin-pin/use`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...auth },
+        body: JSON.stringify(screenCode ? { pin, screenCode } : { pin }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (body.screenCodeExpired) { setStep('pin'); setScreen('') }
+      if (!res.ok) throw new Error(body.error || tr('Could not check you in.'))
+      if (body.screenCodeRequired) { setStep('screen'); setScreen(''); return }
+      setPin('')
+      startShiftTimer({ taskId: s.id, title: body.title || s.title, checkedInAt: body.checkedInAt })
+      onChanged?.(tr('You’re checked in. Have a great time!'))
+    } catch (err) {
+      setMsg(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const submit = (e) => { e.preventDefault(); send(step === 'screen' ? screen : '') }
+
+  return (
+    <form onSubmit={submit} className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+      <p className="text-sm font-medium flex items-center gap-1"><CheckCircle className="w-4 h-4" aria-hidden="true" />{' '}{tr('Here? Check in with a code')}</p>
+      {step === 'pin' ? (
+        <>
+          {shown ? (
+            <p className="text-xs text-earth-400 mt-0.5">{tr('Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.')}</p>
+          ) : (
+            <p className="text-xs text-earth-400 mt-0.5">{tr('Can’t scan the QR code? Type the check-in code the organizer gives you.')}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <input
+              inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}"
+              value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              aria-label={tr('Check-in code')} placeholder="••••••"
+              className="input w-32 text-center tracking-[0.3em] text-lg"
+            />
+            <button type="submit" className="btn-primary btn-sm" disabled={busy || pin.length !== 6}>{busy ? tr('Checking in…') : tr('Check in')}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-xs text-earth-400 mt-0.5">{tr('Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.')}</p>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <input
+              inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="\d{4}" autoFocus
+              value={screen} onChange={(e) => setScreen(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              aria-label={tr('Code under your name')} placeholder="••••"
+              className="input w-28 text-center tracking-[0.3em] text-lg"
+            />
+            <button type="submit" className="btn-primary btn-sm" disabled={busy || screen.length !== 4}>{busy ? tr('Checking in…') : tr('Check in')}</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => { setStep('pin'); setMsg('') }} disabled={busy}>{tr('Back')}</button>
+          </div>
+        </>
+      )}
+      {msg && <p role="alert" className="text-sm mt-2 text-red-400">{msg}</p>}
+    </form>
+  )
 }
 
 // Check out on the phone with the PIN the organizer made (#681), for a
@@ -78,12 +175,12 @@ function PhoneCheckout({ s, onChanged }) {
   return (
     <form onSubmit={submit} className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
       <p className="text-sm font-medium flex items-center gap-1"><LogOut className="w-4 h-4" aria-hidden="true" />{' '}{tr('Leaving? Check out')}</p>
-      <p className="text-xs text-earth-400 mt-0.5">{tr('Checked in at {time}. Type the check-out PIN the organizer gives you.', { time: format(new Date(s.checked_in_at), 'h:mm a') })}</p>
+      <p className="text-xs text-earth-400 mt-0.5">{tr('Checked in at {time}. Type the check-out code the organizer gives you.', { time: format(new Date(s.checked_in_at), 'h:mm a') })}</p>
       <div className="flex flex-wrap items-center gap-2 mt-2">
         <input
           inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}"
           value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          aria-label={tr('Check-out PIN')} placeholder="••••••"
+          aria-label={tr('Check-out code')} placeholder="••••••"
           className="input w-32 text-center tracking-[0.3em] text-lg"
         />
         <button type="submit" className="btn-primary btn-sm" disabled={busy || pin.length !== 6}>{busy ? tr('Checking out…') : tr('Check out')}</button>
@@ -178,6 +275,9 @@ function SignupRow({ s, onChanged, canRate }) {
       </div>
       {/* Meeting point, day-of contact, and on the day "Running late" / "Can't make it" (#438). */}
       {!isPast && <DayOfPanel task={s} onDone={(msg) => onChanged?.(msg)} onError={(msg) => onChanged?.(msg, true)} />}
+      {!cancelled && s.signup_status === 'approved' && dayOf(s.date) === todayDay() && !s.checked_in_at && !s.is_online && (
+        <PhoneCheckin s={s} onChanged={onChanged} />
+      )}
       {!cancelled && s.signup_status === 'approved' && dayOf(s.date) === todayDay() && s.checked_in_at && !s.checked_out_at && (
         <PhoneCheckout s={s} onChanged={onChanged} />
       )}
@@ -234,7 +334,7 @@ export default function Attendance() {
   const past = signups.filter((s) => !isUpcoming(s))
 
   return (
-    <AppLayout title={tr('Attendance')} subtitle={tr('Your signup and attendance status across tasks')} action={canRate ? <ScanCheckinButton autoOpen={scan === '1'} onAutoOpened={clearScan} /> : undefined}>
+    <AppLayout title={tr('Attendance')} subtitle={tr('Your signup and attendance status across tasks')} action={canRate ? <ScanCheckinButton autoOpen={scan === '1'} onAutoOpened={clearScan} leaving={signups.some((s) => s.signup_status === 'approved' && s.checked_in_at && !s.checked_out_at && dayOf(s.date) === todayDay())} /> : undefined}>
       <div className="max-w-3xl mx-auto space-y-6">
         {loading ? (
           <Card><p className="text-center text-earth-500 py-8">{tr('Loading…')}</p></Card>
