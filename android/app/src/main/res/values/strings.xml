@@ -8,4 +8,11 @@
     <string name="widget_description">Your hours, events or entries to check, at a glance</string>
     <string name="widget_open_app">Open VolunTrack</string>
     <string name="widget_log_hours">+ Log hours</string>
+    <!-- App shortcuts (#1567) -->
+    <string name="shortcut_log_short">Log hours</string>
+    <string name="shortcut_log_long">Log volunteer hours</string>
+    <string name="shortcut_hours_short">My hours</string>
+    <string name="shortcut_hours_long">See my volunteer hours</string>
+    <string name="shortcut_scan_short">Check in</string>
+    <string name="shortcut_scan_long">Scan a check-in code</string>
 </resources>

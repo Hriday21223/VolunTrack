@@ -4924,4 +4924,9 @@ export default {
   "Checked out. The organizer will review your hours.": "تم تسجيل الخروج. سيراجع المنظم ساعاتك.",
   "Scan the QR code again when you leave.": "امسح رمز QR مرة أخرى عند المغادرة.",
   "Volunteer shift": "نوبة تطوع",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "تجميد السلسلة: كل 4 أسابيع متتالية تكسب 🧊 تجميدًا (حتى 2). إذا فاتك أسبوع، يحافظ التجميد على سلسلتك.",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "كل يوم اثنين تصلك ملاحظة قصيرة \"أسبوعك\": ساعات الأسبوع الماضي وسلسلتك وما هو قادم. أوقفها من الإعدادات.",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "أدوات الهاتف للجميع: أضف VolunTrack إلى الشاشة الرئيسية في iPhone أو Android (أو شاشة القفل في iPhone) لترى ساعاتك أو ساعات أطفالك أو الإدخالات التي تحتاج مراجعة أو حدثك القادم.",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "مؤقت النوبة المباشر: بعد تسجيل دخولك برمز QR، يعرض التطبيق ساعة تعمل على شاشة القفل أو في الإشعارات حتى تسجّل خروجك.",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "الاختصارات: قل لـ Siri \"Log hours in VolunTrack\"، أو اضغط مطولًا على أيقونة التطبيق في Android، لتسجيل الساعات أو رؤية ساعاتك أو مسح رمز تسجيل الدخول.",
 }

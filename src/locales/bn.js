@@ -4924,4 +4924,9 @@ export default {
   "Checked out. The organizer will review your hours.": "চেক-আউট হয়েছে। আয়োজক আপনার ঘণ্টা পর্যালোচনা করবেন।",
   "Scan the QR code again when you leave.": "যাওয়ার সময় আবার QR কোড স্ক্যান করুন।",
   "Volunteer shift": "স্বেচ্ছাসেবা শিফট",
+  "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.": "স্ট্রিক ফ্রিজ: টানা প্রতি ৪ সপ্তাহে একটি 🧊 ফ্রিজ পাবেন (সর্বোচ্চ ২টি)। এক সপ্তাহ বাদ গেলে ফ্রিজ আপনার স্ট্রিক ধরে রাখে।",
+  "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.": "প্রতি সোমবার আপনি একটি ছোট \"আপনার সপ্তাহ\" নোট পাবেন: গত সপ্তাহের ঘণ্টা, আপনার স্ট্রিক আর সামনে কী আছে। সেটিংসে বন্ধ করুন।",
+  "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "সবার জন্য ফোন উইজেট: আপনার iPhone বা Android হোম স্ক্রিনে (বা iPhone লক স্ক্রিনে) VolunTrack যোগ করে দেখুন আপনার ঘণ্টা, সন্তানের ঘণ্টা, যাচাই করার এন্ট্রি বা পরের ইভেন্ট।",
+  "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "লাইভ শিফট টাইমার: QR কোড দিয়ে চেক-ইন করার পর, চেক-আউট না করা পর্যন্ত অ্যাপ আপনার লক স্ক্রিনে বা নোটিফিকেশনে চলমান ঘড়ি দেখায়।",
+  "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "শর্টকাট: Siri-কে বলুন \"Log hours in VolunTrack\", বা Android-এ অ্যাপ আইকন চেপে ধরুন, ঘণ্টা লগ করতে, আপনার ঘণ্টা দেখতে বা চেক-ইন কোড স্ক্যান করতে।",
 }

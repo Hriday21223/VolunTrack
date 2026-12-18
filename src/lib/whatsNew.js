@@ -3,6 +3,17 @@
 // shows a dot until the viewer opens the page. `for` limits an item to roles.
 export const WHATS_NEW = [
   {
+    id: '2026-12-17-1',
+    date: '2026-12-17',
+    items: [
+      { text: "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.", for: ["student"] },
+      { text: "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.", for: ["student", "volunteer"] },
+      { text: "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event." },
+      { text: "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.", for: ["student", "volunteer"] },
+      { text: "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code." },
+    ],
+  },
+  {
     id: '2026-12-13-6',
     date: '2026-12-13',
     items: [

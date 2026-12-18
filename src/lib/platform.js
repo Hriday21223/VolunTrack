@@ -49,13 +49,16 @@ export async function startNativeApp() {
     // APP_BACK_EVENT); then Back walks the page history, and only on the home
     // page does it leave the app.
     const { App } = await import('@capacitor/app')
-    // The home-screen widget opens voluntrack://app/<path> (#519): go to that
+    // The home-screen widget and app shortcuts open voluntrack://app/<path>
+    // (#519, #1567): go to that
     // page, on a cold start (getLaunchUrl) or while running (appUrlOpen).
     const openAppUrl = (url) => {
-      const match = /^voluntrack:\/\/app(\/[\w/-]*)?$/.exec(String(url || ''))
+      // A plain path, plus a simple query for the app shortcuts (#1567,
+      // e.g. /attendance?scan=1).
+      const match = /^voluntrack:\/\/app(\/[\w/-]*)?(\?[\w=&-]*)?$/.exec(String(url || ''))
       if (!match) return
-      const path = match[1] || '/'
-      if (window.location.pathname === path) return
+      const path = (match[1] || '/') + (match[2] || '')
+      if (window.location.pathname + window.location.search === path) return
       window.history.pushState({}, '', path)
       window.dispatchEvent(new PopStateEvent('popstate'))
     }

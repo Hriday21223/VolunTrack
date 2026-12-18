@@ -22,9 +22,17 @@ function parseCheckinQr(text) {
 // "Scan check-in code": scans the organizer's QR code with the camera inside
 // the page (or the app), then opens the check-in page, so nobody has to leave
 // the app for the phone's camera and sign in again in the browser.
-export default function ScanCheckinButton({ className = 'btn-primary text-sm', label }) {
+// autoOpen: open the camera at once, for the "Scan check-in code" app
+// shortcut (Siri / Google Assistant / long-press on the icon, #1567, which
+// opens /attendance?scan=1); onAutoOpened then drops it from the address.
+export default function ScanCheckinButton({ className = 'btn-primary text-sm', label, autoOpen = false, onAutoOpened }) {
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!autoOpen) return
+    setOpen(true)
+    onAutoOpened?.()
+  }, [autoOpen, onAutoOpened])
   const [err, setErr] = useState('')
   const scanner = useRef(null)
 
