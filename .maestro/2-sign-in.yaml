@@ -10,17 +10,29 @@ name: App signs in and opens the main screens
 - extendedWaitUntil:
     visible: "Email or username"
     timeout: 30000
-- tapOn: "you@school.edu"
+# Tapping a field's label puts the cursor in it (placeholders aren't
+# readable on Android). "Password" is also the tab at the top, hence below.
+- tapOn: "Email or username"
 - inputText: ${EMAIL}
-- tapOn: "••••••••"
+- tapOn:
+    text: "Password"
+    below: "Email or username"
 - inputText: ${PASSWORD}
 - hideKeyboard
 # Leave Keep me signed in off: the robot has no Face ID to unlock it with.
+- scrollUntilVisible:
+    element: "Keep me signed in"
+    direction: DOWN
 - tapOn: "Keep me signed in"
 - takeScreenshot: 02-sign-in
+- scrollUntilVisible:
+    element:
+      text: "Sign in.*"
+      below: "Forgot\\?"
+    direction: UP
 - tapOn:
-    text: "Sign in"
-    index: 1
+    text: "Sign in.*"
+    below: "Forgot\\?"
 # The free server can take a minute to wake up.
 - extendedWaitUntil:
     visible: "Log Hours"
