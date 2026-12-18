@@ -4940,4 +4940,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. 回到这里，连按三次侧边按钮（旧设备为主屏幕按钮），然后轻点“开始”。",
   "To end it, triple-click again and enter the Guided Access passcode.": "要结束，请再次连按三次并输入引导式访问密码。",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "如果没有出现“固定此应用？”提示，请在“设置”→“安全”→“应用固定”中开启应用固定，然后再次轻点“锁定此屏幕”。退出签到机界面即可取消固定。",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "此版本的应用暂不支持通行密钥。请改用密码登录。",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "此版本的应用暂不支持通行密钥。请使用下面的其他方式。",
 }

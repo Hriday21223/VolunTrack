@@ -4940,4 +4940,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Quay lại đây, bấm ba lần nút sườn (nút Home trên thiết bị cũ), rồi chạm Bắt đầu.",
   "To end it, triple-click again and enter the Guided Access passcode.": "Để kết thúc, bấm ba lần lần nữa và nhập mật mã Truy cập được hướng dẫn.",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Nếu không thấy thông báo “Ghim ứng dụng này?”, hãy bật Ghim ứng dụng trong Cài đặt → Bảo mật → Ghim ứng dụng, rồi chạm Khóa màn hình này lần nữa. Thoát ki-ốt sẽ bỏ ghim.",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "Phiên bản ứng dụng này chưa dùng được khóa truy cập. Hãy đăng nhập bằng mật khẩu.",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "Phiên bản ứng dụng này chưa dùng được khóa truy cập. Hãy dùng cách khác bên dưới.",
 }

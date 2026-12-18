@@ -4939,4 +4939,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. यहाँ वापस आएँ और साइड बटन (पुराने डिवाइस पर होम बटन) तीन बार दबाएँ, फिर Start पर टैप करें।",
   "To end it, triple-click again and enter the Guided Access passcode.": "इसे बंद करने के लिए फिर से तीन बार दबाएँ और गाइडेड एक्सेस पासकोड डालें।",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "अगर “इस ऐप को पिन करें?” संदेश नहीं आया, तो सेटिंग्स → सुरक्षा → ऐप पिनिंग चालू करें, फिर दोबारा “इस स्क्रीन को लॉक करें” पर टैप करें। कियोस्क से बाहर निकलने पर पिन हट जाता है।",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "ऐप के इस संस्करण में अभी पासकी उपलब्ध नहीं हैं। इसके बजाय अपने पासवर्ड से साइन इन करें।",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "ऐप के इस संस्करण में अभी पासकी उपलब्ध नहीं हैं। नीचे कोई दूसरा तरीका इस्तेमाल करें।",
 }

@@ -4939,4 +4939,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Volte aqui, clique três vezes no botão lateral (o botão de Início em aparelhos mais antigos) e toque em Iniciar.",
   "To end it, triple-click again and enter the Guided Access passcode.": "Para encerrar, clique três vezes de novo e digite o código do Acesso Guiado.",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Se a mensagem “Fixar este app?” não apareceu, ative Fixar apps em Configurações → Segurança → Fixar apps e toque em Bloquear esta tela de novo. Sair do quiosque desafixa.",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "As chaves de acesso ainda não estão disponíveis nesta versão do app. Entre com sua senha.",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "As chaves de acesso ainda não estão disponíveis nesta versão do app. Use outra opção abaixo.",
 }
