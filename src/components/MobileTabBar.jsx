@@ -1,12 +1,14 @@
-import { NavLink, useLocation, useSearchParams, Link } from 'react-router-dom'
+import { NavLink, useLocation, useSearchParams, Link, useNavigate } from 'react-router-dom'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { useState, useRef, useEffect } from 'react'
-import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Plus, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, MapPin, X, ChevronRight } from 'lucide-react'
+import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Plus, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, MapPin, X, ChevronRight, LogOut } from 'lucide-react'
 import { cn } from '@/utils/cn.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { isNativeApp, APP_BACK_EVENT } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
 import { canOpen } from '@/lib/roleAccess.js'
+import { inTestSession } from '@/lib/testSession.js'
+import { okToSignOut } from '@/lib/signOutGuard.js'
 
 // Labels here match Sidebar.jsx exactly (same route, same label) so the
 // nav doesn't appear to rename itself between desktop and mobile. "Log"
@@ -114,7 +116,8 @@ function opensKeyboard(el) {
 export default function MobileTabBar() {
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const unseen = useWhatsNewDot()
   const [moreOpen, setMoreOpen] = useState(false)
   const sheetRef = useRef(null)
@@ -226,6 +229,21 @@ export default function MobileTabBar() {
                   </NavLink>
                 )
               })}
+              {/* Sign out right here (#1611), not only under Settings. */}
+              <div className="my-2 mx-4 border-t border-earth-200/50 dark:border-white/10" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!inTestSession(user) && !(await okToSignOut())) return
+                  setMoreOpen(false)
+                  logout()
+                  navigate('/login')
+                }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-500/10"
+              >
+                <LogOut className="w-5 h-5" />
+                <span className="font-medium text-sm flex-1 text-left">{tr('Sign out')}</span>
+              </button>
             </nav>
           </div>
         </div>
