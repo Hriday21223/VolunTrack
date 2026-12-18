@@ -25,7 +25,8 @@ function parseCheckinQr(text) {
 // autoOpen: open the camera at once, for the "Scan check-in code" app
 // shortcut (Siri / Google Assistant / long-press on the icon, #1567, which
 // opens /attendance?scan=1); onAutoOpened then drops it from the address.
-export default function ScanCheckinButton({ className = 'btn-primary text-sm', label, autoOpen = false, onAutoOpened }) {
+export default function ScanCheckinButton({ className = 'btn-primary text-sm', label, autoOpen = false, onAutoOpened, leaving = false }) {
+  const title = leaving ? tr('Scan to check out') : tr('Scan check-in code')
   const nav = useNavigate()
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -78,7 +79,7 @@ export default function ScanCheckinButton({ className = 'btn-primary text-sm', l
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={`${className} inline-flex items-center gap-1.5`}>
-        <ScanLine className="w-4 h-4" /> {label || tr('Scan check-in code')}
+        <ScanLine className="w-4 h-4" /> {label || title}
       </button>
       {/* Portaled: the page header (backdrop-blur) would otherwise trap a fixed overlay inside it. */}
       {open && createPortal(
@@ -86,13 +87,13 @@ export default function ScanCheckinButton({ className = 'btn-primary text-sm', l
           <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0f1813] p-5 text-white shadow-soft">
             <div className="flex items-start justify-between gap-3">
               <h2 id="scan-checkin-title" className="font-display font-semibold text-lg flex items-center gap-2">
-                <ScanLine className="w-5 h-5 text-brand-400" /> {tr('Scan check-in code')}
+                <ScanLine className="w-5 h-5 text-brand-400" /> {title}
               </h2>
               <button onClick={() => setOpen(false)} className="btn-ghost p-1" aria-label={tr('Close')}><X className="w-5 h-5" /></button>
             </div>
             <div id="checkin-qr-reader" className="mt-4 overflow-hidden rounded-xl bg-black min-h-[240px]" />
             {err && <p className="text-sm text-amber-300 mt-3" role="alert">{err}</p>}
-            <p className="text-sm text-earth-400 mt-3">{tr('Point your camera at the QR code on the organizer\'s screen: once when you arrive, and again when you leave.')}</p>
+            <p className="text-sm text-earth-400 mt-3">{leaving ? tr('Point your camera at the QR code on the organizer’s screen to check out.') : tr('Point your camera at the QR code on the organizer\'s screen: once when you arrive, and again when you leave.')}</p>
           </div>
         </div>,
         document.body,

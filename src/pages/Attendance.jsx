@@ -334,7 +334,7 @@ export default function Attendance() {
   const past = signups.filter((s) => !isUpcoming(s))
 
   return (
-    <AppLayout title={tr('Attendance')} subtitle={tr('Your signup and attendance status across tasks')} action={canRate ? <ScanCheckinButton autoOpen={scan === '1'} onAutoOpened={clearScan} /> : undefined}>
+    <AppLayout title={tr('Attendance')} subtitle={tr('Your signup and attendance status across tasks')} action={canRate ? <ScanCheckinButton autoOpen={scan === '1'} onAutoOpened={clearScan} leaving={signups.some((s) => s.signup_status === 'approved' && s.checked_in_at && !s.checked_out_at && dayOf(s.date) === todayDay())} /> : undefined}>
       <div className="max-w-3xl mx-auto space-y-6">
         {loading ? (
           <Card><p className="text-center text-earth-500 py-8">{tr('Loading…')}</p></Card>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { CheckCircle, Clock, LogIn, AlertTriangle, UserPlus } from 'lucide-react'
+import { CheckCircle, Clock, LogIn, AlertTriangle, UserPlus, LogOut } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import { useData } from '@/hooks/useData.jsx'
@@ -35,6 +35,8 @@ export default function CheckIn() {
   const [busy, setBusy] = useState(false)
   // Walk-ins (#765): not signed up, so offer to join at the door.
   const [walkIn, setWalkIn] = useState(null)
+  // This scan checks them out (the server says so), so word everything that way.
+  const [leaving, setLeaving] = useState(false)
 
   const send = useCallback(async (pinValue, { join = false } = {}) => {
     const res = await fetch(`${apiUrl}/school/public-tasks/${encodeURIComponent(taskId)}/checkin`, {
@@ -45,9 +47,9 @@ export default function CheckIn() {
     const body = await res.json().catch(() => ({}))
     if (body.walkInOffer) { setWalkIn({ title: body.title }); return }
     setWalkIn(null)
-    if (body.screenCodeRequired) { setPinNeeded(true); if (pinValue) setError(body.error || ''); return }
+    if (body.screenCodeRequired) { if (!pinValue) setLeaving(Boolean(body.leaving)); setPinNeeded(true); if (pinValue) setError(body.error || ''); return }
     setPinNeeded(false)
-    if (!res.ok) throw new Error(body.error || 'Could not check you in.')
+    if (!res.ok) throw new Error(body.error || tr('Could not check you in.'))
     setError('')
     setResult(body)
     setJobOpen(body?.state === 'checked_in' && hasJobs(body.jobs))
@@ -73,6 +75,7 @@ export default function CheckIn() {
     setError('')
     if (!code) { setError(tr("This link has no check-in code. Scan the QR code on the organizer's screen.")); return }
     setPinNeeded(false)
+    setLeaving(false)
     send('').catch((e) => setError(e.message))
   }, [code, taskId, visit, send])
 
@@ -93,19 +96,19 @@ export default function CheckIn() {
   }, [result, refreshLogs])
 
   let icon = <Clock className="w-10 h-10 text-earth-400" />
-  let heading = tr('Checking you in…')
+  let heading = tr('One moment…')
   let lines = []
   if (walkIn && !pinNeeded) {
     icon = <UserPlus className="w-10 h-10 text-brand-400" />
     heading = tr('Join as a walk-in?')
     lines = [tr('You didn’t sign up for {title}. Join now and check in, and your hours go to the organizer to sign.', { title: walkIn.title })]
   } else if (pinNeeded) {
-    icon = <LogIn className="w-10 h-10 text-brand-400" />
+    icon = leaving ? <LogOut className="w-10 h-10 text-brand-400" /> : <LogIn className="w-10 h-10 text-brand-400" />
     heading = tr('Look at the organizer’s screen')
     lines = [tr('A 4-digit code is showing under your name. Type it here within 2 minutes.')]
   } else if (error) {
     icon = <AlertTriangle className="w-10 h-10 text-amber-400" />
-    heading = tr("Couldn't check you in")
+    heading = leaving ? tr('Couldn’t check you out') : tr("Couldn't check you in")
     lines = [error]
   } else if (result?.state === 'checked_in') {
     icon = <LogIn className="w-10 h-10 text-brand-400" />
@@ -126,7 +129,7 @@ export default function CheckIn() {
   }
 
   return (
-    <AppLayout title={tr('Check-in')} subtitle={tr('Volunteer task')}>
+    <AppLayout title={leaving || result?.state === 'checked_out' || result?.state === 'done' ? tr('Check-out') : tr('Check-in')} subtitle={tr('Volunteer task')}>
       <div className="max-w-md mx-auto">
         <Card className="text-center py-8">
           <div className="grid place-items-center">{icon}</div>
@@ -147,12 +150,12 @@ export default function CheckIn() {
                 aria-label={tr('Code from the organizer’s screen')}
               />
               {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-              <button type="submit" className="btn-primary" disabled={busy || pin.length !== 4}>{busy ? tr('Checking…') : tr('Check in')}</button>
+              <button type="submit" className="btn-primary" disabled={busy || pin.length !== 4}>{busy ? tr('Checking…') : leaving ? tr('Check out') : tr('Check in')}</button>
             </form>
           )}
           {!pinNeeded && (result?.state === 'checked_in' || error) && (
             <div className="mt-5 flex justify-center">
-              <ScanCheckinButton label={result?.state === 'checked_in' ? tr('Scan to check out') : tr('Scan again')} />
+              <ScanCheckinButton leaving={result?.state === 'checked_in'} label={result?.state === 'checked_in' ? tr('Scan to check out') : tr('Scan again')} />
             </div>
           )}
           {result?.state === 'checked_in' && <CheckinJob jobs={result.jobs} tone="light" />}

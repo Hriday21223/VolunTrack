@@ -4989,4 +4989,8 @@ export default {
   "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "Позвольте волонтёрам отмечаться на телефоне без сканирования. Они также вводят код, который появляется здесь под их именем, поэтому должны быть на месте. Действует 15 минут.",
   "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "Теперь посмотрите на экран организатора: введите 4-значный код под вашим именем. Он сменится через 2 минуты.",
   "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "Сегодняшний код прихода от организатора уже введён. Нажмите «Отметиться», когда будете на месте.",
+  "Check-out": "Уход",
+  "Couldn’t check you out": "Не удалось отметить ваш уход",
+  "One moment…": "Минутку…",
+  "Point your camera at the QR code on the organizer’s screen to check out.": "Наведите камеру на QR-код на экране организатора, чтобы отметить уход.",
 }
