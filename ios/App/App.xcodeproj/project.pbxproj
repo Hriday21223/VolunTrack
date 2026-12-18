@@ -23,6 +23,10 @@
 		B7C0DE000000000000000024 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000023 /* AppShortcuts.swift */; };
 		B7C0DE000000000000000003 /* VolunTrackWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000004 /* VolunTrackWidget.swift */; };
 		B7C0DE000000000000000008 /* VolunTrackWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000007 /* VolunTrackWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B7C0DE000000000000000031 /* VolunTrackWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000030 /* VolunTrackWatchApp.swift */; };
+		B7C0DE000000000000000033 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000032 /* Assets.xcassets */; };
+		B7C0DE00000000000000003B /* VolunTrackWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000034 /* VolunTrackWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B7C0DE000000000000000042 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C0DE000000000000000041 /* WatchBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +49,10 @@
 		B7C0DE000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B7C0DE000000000000000006 /* VolunTrackWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VolunTrackWidget.entitlements; sourceTree = "<group>"; };
 		B7C0DE000000000000000007 /* VolunTrackWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VolunTrackWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7C0DE000000000000000030 /* VolunTrackWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolunTrackWatchApp.swift; sourceTree = "<group>"; };
+		B7C0DE000000000000000032 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B7C0DE000000000000000034 /* VolunTrackWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VolunTrackWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7C0DE000000000000000041 /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -59,6 +67,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B7C0DE00000000000000003A /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B7C0DE00000000000000003B /* VolunTrackWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
@@ -68,6 +87,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = B7C0DE00000000000000000A;
 			remoteInfo = VolunTrackWidget;
+		};
+		B7C0DE00000000000000003C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B7C0DE000000000000000036;
+			remoteInfo = VolunTrackWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -87,6 +113,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B7C0DE000000000000000038 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -96,6 +129,7 @@
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				B7C0DE000000000000000009 /* VolunTrackWidget */,
+				B7C0DE000000000000000035 /* VolunTrackWatch */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -105,6 +139,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				B7C0DE000000000000000007 /* VolunTrackWidget.appex */,
+				B7C0DE000000000000000034 /* VolunTrackWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -115,6 +150,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				B7C0DE000000000000000002 /* WidgetBridge.swift */,
 				B7C0DE000000000000000023 /* AppShortcuts.swift */,
+				B7C0DE000000000000000041 /* WatchBridge.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -139,6 +175,15 @@
 			path = VolunTrackWidget;
 			sourceTree = "<group>";
 		};
+		B7C0DE000000000000000035 /* VolunTrackWatch */ = {
+			isa = PBXGroup;
+			children = (
+				B7C0DE000000000000000030 /* VolunTrackWatchApp.swift */,
+				B7C0DE000000000000000032 /* Assets.xcassets */,
+			);
+			path = VolunTrackWatch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -150,11 +195,13 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				B7C0DE00000000000000000E /* Embed Foundation Extensions */,
+				B7C0DE00000000000000003A /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				B7C0DE00000000000000000F /* PBXTargetDependency */,
+				B7C0DE00000000000000003D /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -181,6 +228,23 @@
 			productReference = B7C0DE000000000000000007 /* VolunTrackWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		B7C0DE000000000000000036 /* VolunTrackWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7C0DE000000000000000040 /* Build configuration list for PBXNativeTarget "VolunTrackWatch" */;
+			buildPhases = (
+				B7C0DE000000000000000037 /* Sources */,
+				B7C0DE000000000000000038 /* Frameworks */,
+				B7C0DE000000000000000039 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VolunTrackWatch;
+			productName = VolunTrackWatch;
+			productReference = B7C0DE000000000000000034 /* VolunTrackWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -196,6 +260,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					B7C0DE00000000000000000A = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
+					B7C0DE000000000000000036 = {
 						CreatedOnToolsVersion = 27.3;
 						ProvisioningStyle = Automatic;
 					};
@@ -219,6 +287,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				B7C0DE00000000000000000A /* VolunTrackWidget */,
+				B7C0DE000000000000000036 /* VolunTrackWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -245,6 +314,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B7C0DE000000000000000039 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7C0DE000000000000000033 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -257,6 +334,7 @@
 				B7C0DE000000000000000001 /* WidgetBridge.swift in Sources */,
 				B7C0DE000000000000000024 /* AppShortcuts.swift in Sources */,
 				B7C0DE000000000000000021 /* ShiftActivity.swift in Sources */,
+				B7C0DE000000000000000042 /* WatchBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +347,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B7C0DE000000000000000037 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7C0DE000000000000000031 /* VolunTrackWatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -276,6 +362,11 @@
 			isa = PBXTargetDependency;
 			target = B7C0DE00000000000000000A /* VolunTrackWidget */;
 			targetProxy = B7C0DE000000000000000010 /* PBXContainerItemProxy */;
+		};
+		B7C0DE00000000000000003D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B7C0DE000000000000000036 /* VolunTrackWatch */;
+			targetProxy = B7C0DE00000000000000003C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -425,6 +516,8 @@
 				MARKETING_VERSION = 0.16.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.voluntrack.voluntrack;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 5.0;
@@ -447,6 +540,8 @@
 				);
 				MARKETING_VERSION = 0.16.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.voluntrack.voluntrack;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
@@ -506,6 +601,60 @@
 			};
 			name = Release;
 		};
+		B7C0DE00000000000000003E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1600;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = VolunTrack;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.voluntrack.voluntrack;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.voluntrack.voluntrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		B7C0DE00000000000000003F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1600;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = VolunTrack;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.voluntrack.voluntrack;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.voluntrack.voluntrack.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -532,6 +681,15 @@
 			buildConfigurations = (
 				B7C0DE000000000000000011 /* Debug */,
 				B7C0DE000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B7C0DE000000000000000040 /* Build configuration list for PBXNativeTarget "VolunTrackWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B7C0DE00000000000000003E /* Debug */,
+				B7C0DE00000000000000003F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

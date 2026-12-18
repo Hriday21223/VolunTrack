@@ -45,12 +45,14 @@ public class ProgressWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         defaults.set(data, forKey: Self.key)
         WidgetCenter.shared.reloadAllTimelines()
+        WatchBridge.shared.send(content)
         call.resolve()
     }
 
     @objc func clear(_ call: CAPPluginCall) {
         UserDefaults(suiteName: Self.appGroup)?.removeObject(forKey: Self.key)
         WidgetCenter.shared.reloadAllTimelines()
+        WatchBridge.shared.send(["signedIn": false])
         call.resolve()
     }
 }

@@ -30,7 +30,8 @@ export default function AppWelcome() {
           </p>
         </div>
 
-        <div className="space-y-3">
+        {/* Phone-width on iPad, Mac and Apple Vision Pro windows (#1573). */}
+        <div className="mx-auto w-full max-w-md space-y-3">
           <Link to="/login" className="btn-primary flex w-full items-center justify-center gap-2 py-4 text-base">
             {tr('Sign in')}{' '}<ArrowRight className="h-5 w-5" />
           </Link>
