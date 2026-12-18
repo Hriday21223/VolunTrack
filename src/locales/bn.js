@@ -4984,4 +4984,9 @@ export default {
   "Shared with you": "আপনার সাথে শেয়ার করা",
   "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "এই লিংকের ইভেন্টে আর সাইন আপ করা যায় না। এখানে অন্য ইভেন্ট আছে যেগুলোতে যোগ দিতে পারেন।",
   "Volunteer with me: {title} on {date}. Sign up here:": "আমার সাথে স্বেচ্ছাসেবা করুন: {title}, {date}। এখানে সাইন আপ করুন:",
+  "Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.": "অনুমোদিত স্বেচ্ছাসেবকরা অ্যাপে উপস্থিতির নিচে এই কোড দেখেন। চেক-ইন চাপলে এখানে তাদের নামের নিচে একটি ৪ সংখ্যার কোড আসে যা তাদের লিখতে হয়, তাই শুধু এখানে উপস্থিতরাই চেক-ইন করতে পারেন। এটি {time} পর্যন্ত কাজ করবে।",
+  "Code under your name": "আপনার নামের নিচের কোড",
+  "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "স্বেচ্ছাসেবকদের স্ক্যান না করেই ফোনে চেক-ইন করতে দিন। তাদের এখানে নিজের নামের নিচে দেখানো একটি কোডও লিখতে হয়, তাই তাদের এখানে থাকতে হবে। এটি ১৫ মিনিট চলে।",
+  "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "এখন আয়োজকের স্ক্রিনে দেখুন: আপনার নামের নিচের ৪ সংখ্যার কোডটি লিখুন। এটি ২ মিনিটে বদলে যাবে।",
+  "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "আয়োজকের আজকের চেক-ইন কোড বসানো আছে। পৌঁছে চেক-ইন চাপুন।",
 }

@@ -4984,4 +4984,9 @@ export default {
   "Shared with you": "تمت مشاركته معك",
   "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "لم يعد التسجيل مفتوحًا للفعالية في هذا الرابط. إليك فعاليات أخرى يمكنك الانضمام إليها.",
   "Volunteer with me: {title} on {date}. Sign up here:": "تطوّع معي: {title} في {date}. سجّل من هنا:",
+  "Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.": "يرى المتطوعون المقبولون هذا الرمز في صفحة الحضور في التطبيق. عند الضغط على تسجيل الحضور يظهر هنا تحت اسمهم رمز من 4 أرقام عليهم كتابته، فلا يسجّل الحضور إلا الموجودون هنا. يعمل حتى {time}.",
+  "Code under your name": "الرمز تحت اسمك",
+  "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "اسمح للمتطوعين بتسجيل الحضور من هواتفهم دون مسح. يكتبون أيضًا رمزًا يظهر هنا تحت اسمهم، لذا يجب أن يكونوا هنا. يبقى صالحًا 15 دقيقة.",
+  "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "انظر الآن إلى شاشة المنظّم: اكتب الرمز المكوّن من 4 أرقام تحت اسمك. يتغيّر خلال دقيقتين.",
+  "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "تم ملء رمز تسجيل الحضور لليوم من المنظّم. اضغط تسجيل الحضور عند وصولك.",
 }

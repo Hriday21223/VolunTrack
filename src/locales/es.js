@@ -4985,4 +4985,9 @@ export default {
   "Shared with you": "Compartido contigo",
   "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "El evento de este enlace ya no admite inscripciones. Aquí tienes otros a los que puedes unirte.",
   "Volunteer with me: {title} on {date}. Sign up here:": "Haz voluntariado conmigo: {title} el {date}. Inscríbete aquí:",
+  "Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.": "Los voluntarios aprobados ven este código en Asistencia en la app. Al tocar Registrar entrada, aparece aquí un código de 4 dígitos bajo su nombre que deben escribir, así solo pueden registrarse quienes están aquí. Funciona hasta las {time}.",
+  "Code under your name": "Código bajo tu nombre",
+  "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "Permite que los voluntarios registren su entrada en el teléfono sin escanear. También escriben un código que aparece aquí bajo su nombre, así que deben estar aquí. Dura 15 minutos.",
+  "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "Ahora mira la pantalla del organizador: escribe el código de 4 dígitos bajo tu nombre. Cambia en 2 minutos.",
+  "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "Ya está puesto el código de entrada de hoy del organizador. Toca Registrar entrada cuando llegues.",
 }

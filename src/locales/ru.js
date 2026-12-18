@@ -4984,4 +4984,9 @@ export default {
   "Shared with you": "Вам прислали",
   "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "Запись на мероприятие по этой ссылке закрыта. Вот другие, к которым можно присоединиться.",
   "Volunteer with me: {title} on {date}. Sign up here:": "Волонтёрьте со мной: {title}, {date}. Записывайтесь здесь:",
+  "Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.": "Одобренные волонтёры видят этот код в разделе «Посещаемость» в приложении. Когда они нажимают «Отметиться», здесь под их именем появляется 4-значный код, который нужно ввести, — так отметиться могут только те, кто на месте. Действует до {time}.",
+  "Code under your name": "Код под вашим именем",
+  "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "Позвольте волонтёрам отмечаться на телефоне без сканирования. Они также вводят код, который появляется здесь под их именем, поэтому должны быть на месте. Действует 15 минут.",
+  "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "Теперь посмотрите на экран организатора: введите 4-значный код под вашим именем. Он сменится через 2 минуты.",
+  "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "Сегодняшний код прихода от организатора уже введён. Нажмите «Отметиться», когда будете на месте.",
 }

@@ -4985,4 +4985,9 @@ export default {
   "Shared with you": "Được chia sẻ với bạn",
   "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "Sự kiện trong liên kết này không còn mở đăng ký. Đây là những sự kiện khác bạn có thể tham gia.",
   "Volunteer with me: {title} on {date}. Sign up here:": "Cùng tình nguyện với mình: {title} vào {date}. Đăng ký tại đây:",
+  "Approved volunteers see this code under Attendance in the app. When they tap Check in, a 4-digit code shows under their name here for them to type, so only people who are here can check in. It works until {time}.": "Tình nguyện viên đã được duyệt thấy mã này trong mục Điểm danh trên ứng dụng. Khi họ nhấn Điểm danh vào, một mã 4 chữ số hiện dưới tên họ ở đây để họ nhập, nên chỉ người có mặt mới điểm danh được. Có hiệu lực đến {time}.",
+  "Code under your name": "Mã dưới tên bạn",
+  "Let volunteers check in on their phone without scanning. They also type a code that shows under their name here, so they must be here. It lasts 15 minutes.": "Cho phép tình nguyện viên điểm danh vào trên điện thoại mà không cần quét. Họ cũng nhập một mã hiện dưới tên họ ở đây, nên họ phải có mặt. Mã có hiệu lực 15 phút.",
+  "Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.": "Giờ hãy nhìn màn hình của người tổ chức: nhập mã 4 chữ số dưới tên bạn. Mã đổi sau 2 phút.",
+  "Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.": "Mã điểm danh vào hôm nay của người tổ chức đã được điền sẵn. Nhấn Điểm danh vào khi bạn đến nơi.",
 }
