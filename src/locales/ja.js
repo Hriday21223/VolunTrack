@@ -4921,4 +4921,7 @@ export default {
   "{taken} of {spots} spots": "{spots}枠中 {taken}枠",
   "🔥 1-week streak": "🔥 1週連続",
   "🔥 {n}-week streak": "🔥 {n}週連続",
+  "Checked out. The organizer will review your hours.": "チェックアウトしました。主催者があなたの時間を確認します。",
+  "Scan the QR code again when you leave.": "帰るときにもう一度QRコードをスキャンしてください。",
+  "Volunteer shift": "ボランティアのシフト",
 }

@@ -4922,4 +4922,7 @@ export default {
   "{taken} of {spots} spots": "{taken}/{spots} 个名额",
   "🔥 1-week streak": "🔥 已连续 1 周",
   "🔥 {n}-week streak": "🔥 已连续 {n} 周",
+  "Checked out. The organizer will review your hours.": "已签退。组织者会审核你的时长。",
+  "Scan the QR code again when you leave.": "离开时再次扫描二维码。",
+  "Volunteer shift": "志愿班次",
 }

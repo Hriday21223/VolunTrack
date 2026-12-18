@@ -8,6 +8,7 @@ import { tr } from '@/lib/i18n.js'
 import ScanCheckinButton from '@/components/ScanCheckinButton.jsx'
 import CheckinJob from '@/components/CheckinJob.jsx'
 import { hasJobs } from '@/lib/checkinJobs.js'
+import { startShiftTimer, endShiftTimer } from '@/lib/shiftTimer.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '')
@@ -74,6 +75,12 @@ export default function CheckIn() {
     setPinNeeded(false)
     send('').catch((e) => setError(e.message))
   }, [code, taskId, visit, send])
+
+  // The live shift timer in the phone app (#1565).
+  useEffect(() => {
+    if (result?.state === 'checked_in') startShiftTimer({ taskId, title: result.title, checkedInAt: result.checkedInAt })
+    else if (result?.state === 'checked_out' || result?.state === 'done') endShiftTimer({ title: result.title, hours: result.hours, leftEarly: result.leftEarly })
+  }, [result, taskId])
 
   // The new entry is on the server; bring it to this device.
   useEffect(() => {

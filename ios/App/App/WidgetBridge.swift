@@ -1,6 +1,9 @@
 import Capacitor
 import Foundation
 import WidgetKit
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 /// Hands the Home Screen and Lock Screen widgets what to show (#1563), the
 /// iOS twin of Android's ProgressWidgetPlugin. The web app works out the text
@@ -49,5 +52,79 @@ public class ProgressWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         UserDefaults(suiteName: Self.appGroup)?.removeObject(forKey: Self.key)
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
+    }
+}
+
+
+/// The live shift timer (#1565): a Live Activity on the Lock Screen and in the
+/// Dynamic Island while a volunteer is checked in, started and ended by the
+/// web app (src/lib/shiftTimer.js) after a QR check-in or check-out. Local
+/// only: no push token is asked for, so nothing about the shift leaves the
+/// phone. A no-op before iOS 16.2 or when Live Activities are turned off.
+@objc(ShiftTimerPlugin)
+public class ShiftTimerPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "ShiftTimerPlugin"
+    public let jsName = "ShiftTimer"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+    ]
+
+    private func clip(_ s: String?, _ max: Int) -> String {
+        String((s ?? "").prefix(max))
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *) else { call.resolve(["shown": false]); return }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(["shown": false]); return }
+        let startedMs = call.getDouble("startedAt") ?? Date().timeIntervalSince1970 * 1000
+        let startedAt = Date(timeIntervalSince1970: startedMs / 1000)
+        let attributes = ShiftAttributes(
+            title: clip(call.getString("title"), 80),
+            startedAt: startedAt,
+            path: clip(call.getString("path") ?? "/attendance", 120),
+            checkedInLabel: clip(call.getString("checkedInLabel"), 30)
+        )
+        let state = ShiftAttributes.ContentState(ended: false, line: clip(call.getString("line"), 100))
+        Task {
+            // One shift at a time: a new check-in replaces any earlier one.
+            for activity in Activity<ShiftAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            do {
+                // A shift ends by itself after 12 hours on the server, so the
+                // activity can go stale after that.
+                let content = ActivityContent(state: state, staleDate: startedAt.addingTimeInterval(12 * 3600))
+                _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+                call.resolve(["shown": true])
+            } catch {
+                call.resolve(["shown": false])
+            }
+        }
+        #else
+        call.resolve(["shown": false])
+        #endif
+    }
+
+    @objc func end(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit)
+        guard #available(iOS 16.2, *) else { call.resolve(); return }
+        let line = call.getString("line")
+        Task {
+            for activity in Activity<ShiftAttributes>.activities {
+                if let line = line, !line.isEmpty {
+                    // Leave the result on the Lock Screen for a while.
+                    let final = ActivityContent(state: ShiftAttributes.ContentState(ended: true, line: String(line.prefix(100))), staleDate: nil)
+                    await activity.end(final, dismissalPolicy: .after(Date().addingTimeInterval(15 * 60)))
+                } else {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+            call.resolve()
+        }
+        #else
+        call.resolve()
+        #endif
     }
 }

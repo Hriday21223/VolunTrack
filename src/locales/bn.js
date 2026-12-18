@@ -4921,4 +4921,7 @@ export default {
   "{taken} of {spots} spots": "{spots}টির মধ্যে {taken}টি জায়গা",
   "🔥 1-week streak": "🔥 ১ সপ্তাহের স্ট্রিক",
   "🔥 {n}-week streak": "🔥 {n} সপ্তাহের স্ট্রিক",
+  "Checked out. The organizer will review your hours.": "চেক-আউট হয়েছে। আয়োজক আপনার ঘণ্টা পর্যালোচনা করবেন।",
+  "Scan the QR code again when you leave.": "যাওয়ার সময় আবার QR কোড স্ক্যান করুন।",
+  "Volunteer shift": "স্বেচ্ছাসেবা শিফট",
 }

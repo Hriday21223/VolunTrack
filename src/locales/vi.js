@@ -4922,4 +4922,7 @@ export default {
   "{taken} of {spots} spots": "{taken}/{spots} chỗ",
   "🔥 1-week streak": "🔥 Chuỗi 1 tuần",
   "🔥 {n}-week streak": "🔥 Chuỗi {n} tuần",
+  "Checked out. The organizer will review your hours.": "Đã điểm danh ra. Người tổ chức sẽ xem lại số giờ của bạn.",
+  "Scan the QR code again when you leave.": "Quét lại mã QR khi bạn rời đi.",
+  "Volunteer shift": "Ca tình nguyện",
 }
