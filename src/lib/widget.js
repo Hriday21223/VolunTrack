@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { SIGNED_OUT, studentWidget, summaryWidget } from './widgetContent.js'
+import { SIGNED_OUT, studentWidget, summaryWidget, watchEvents } from './widgetContent.js'
 import { language, tr } from './i18n.js'
 import { todayLocal } from '@/utils/date.js'
 
@@ -51,11 +51,37 @@ export async function refreshAccountWidget({ force = false } = {}) {
   } catch { /* offline: the widget keeps what it had */ }
 }
 
-export function watchAccountWidget() {
+// The Apple Watch's upcoming events and their sign-up status (#1577),
+// iPhone only (Android has no watch app). Same pace as the counts above.
+let lastEvents = 0
+let lastEventsKey = ''
+
+export async function refreshWatchEvents({ force = false } = {}) {
+  if (platform !== 'ios') return
+  let token = null
+  try { token = localStorage.getItem('voluntrack:auth_token') } catch { /* storage blocked */ }
+  if (!token) return
+  if (!force && Date.now() - lastEvents < MIN_GAP_MS) return
+  lastEvents = Date.now()
+  try {
+    const res = await fetch(`${apiUrl}/widget/events`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!res.ok) return
+    const { events } = await res.json()
+    const list = watchEvents(events, { today: todayLocal(), locale: language, tr })
+    const key = JSON.stringify(list)
+    if (key === lastEventsKey) return
+    lastEventsKey = key
+    ProgressWidget.events({ events: list }).catch(() => {})
+  } catch { /* offline: the watch keeps what it had */ }
+}
+
+export function watchAccountWidget({ counts = true } = {}) {
   if (!enabled || watching) return
   watching = true
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') refreshAccountWidget()
+    if (document.visibilityState !== 'visible') return
+    if (counts) refreshAccountWidget()
+    refreshWatchEvents()
   })
 }
 
@@ -63,5 +89,7 @@ export function clearWidget() {
   if (!enabled) return
   last = ''
   lastFetch = 0
+  lastEvents = 0
+  lastEventsKey = ''
   ProgressWidget.clear().catch(() => {})
 }

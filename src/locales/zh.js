@@ -4930,4 +4930,6 @@ export default {
   "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "人人可用的手机小组件：把 VolunTrack 添加到 iPhone 或 Android 主屏幕（或 iPhone 锁定屏幕），查看你的时长、孩子的时长、待审核记录或下一个活动。",
   "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "实时班次计时：用二维码签到后，手机应用会在锁定屏幕或通知中显示计时器，直到你签退。",
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "快捷指令：对 Siri 说“Log hours in VolunTrack”，或在 Android 上长按应用图标，即可记录时长、查看时长或扫描签到码。",
+  "Waitlist #{n}": "候补第 {n} 位",
+  "Waiting for your parent": "等待你的家长",
 }

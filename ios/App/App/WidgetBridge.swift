@@ -17,6 +17,7 @@ public class ProgressWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "events", returnType: CAPPluginReturnPromise),
     ]
 
     static let appGroup = "group.com.voluntrack.voluntrack"
@@ -52,7 +53,24 @@ public class ProgressWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func clear(_ call: CAPPluginCall) {
         UserDefaults(suiteName: Self.appGroup)?.removeObject(forKey: Self.key)
         WidgetCenter.shared.reloadAllTimelines()
-        WatchBridge.shared.send(["signedIn": false])
+        WatchBridge.shared.reset()
+        call.resolve()
+    }
+
+    /// The person's upcoming event sign-ups and their status (#1577), for the
+    /// Apple Watch only: [{ title, when, status, statusText }], already in
+    /// their language (src/lib/widgetContent.js watchEvents).
+    @objc func events(_ call: CAPPluginCall) {
+        let raw = call.getArray("events", JSObject.self) ?? []
+        let list: [[String: String]] = raw.prefix(5).map { e in
+            [
+                "title": clip(e["title"] as? String, 60),
+                "when": clip(e["when"] as? String, 40),
+                "status": clip(e["status"] as? String, 20),
+                "statusText": clip(e["statusText"] as? String, 40),
+            ]
+        }
+        WatchBridge.shared.send(["events": list])
         call.resolve()
     }
 }

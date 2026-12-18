@@ -4930,4 +4930,6 @@ export default {
   "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "Widgets para todos: añade VolunTrack a la pantalla de inicio de tu iPhone o Android (o a la pantalla de bloqueo del iPhone) para ver tus horas, las de tus hijos, las entradas por revisar o tu próximo evento.",
   "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "Cronómetro de turno: después de registrar tu entrada con el código QR, la app muestra un reloj en marcha en la pantalla de bloqueo o en tus notificaciones hasta que salgas.",
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Atajos: dile a Siri \"Log hours in VolunTrack\", o mantén pulsado el icono de la app en Android, para registrar horas, ver tus horas o escanear un código de entrada.",
+  "Waitlist #{n}": "Lista de espera n.º {n}",
+  "Waiting for your parent": "Esperando a tu padre o madre",
 }

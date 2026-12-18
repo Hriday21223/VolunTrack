@@ -4929,4 +4929,6 @@ export default {
   "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "みんなのためのウィジェット：iPhoneやAndroidのホーム画面（またはiPhoneのロック画面）にVolunTrackを追加して、自分の時間、子どもの時間、確認待ちの記録、次のイベントを確認できます。",
   "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "シフトのライブタイマー：QRコードでチェックインすると、チェックアウトするまでロック画面や通知に経過時間が表示されます。",
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "ショートカット：Siriに「Log hours in VolunTrack」と話しかけるか、Androidでアプリのアイコンを長押しして、時間の記録、時間の確認、チェックインコードの読み取りができます。",
+  "Waitlist #{n}": "キャンセル待ち {n} 番",
+  "Waiting for your parent": "保護者の承認待ち",
 }

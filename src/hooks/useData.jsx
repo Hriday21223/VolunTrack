@@ -8,7 +8,7 @@ import { getVerificationStatus } from '@/lib/supervisorNotify.js'
 import { createLogOnServer, syncUpdateLog, syncDeleteLog, syncPullLogs, flushLogOutbox } from '@/lib/logSync.js'
 import { notifySupervisor } from '@/lib/supervisorNotify.js'
 import { useAuth } from '@/hooks/useAuth.jsx'
-import { updateStudentWidget, updateSignedOutWidget, refreshAccountWidget, watchAccountWidget } from '@/lib/widget.js'
+import { updateStudentWidget, updateSignedOutWidget, refreshAccountWidget, watchAccountWidget, refreshWatchEvents } from '@/lib/widget.js'
 import { weekStreak } from '@/lib/streak.js'
 import { hoursForGoal } from '@/lib/goalProgress.js'
 import { pushGoals, syncGoals } from '@/lib/goalSync.js'
@@ -405,11 +405,14 @@ export function DataProvider({ children }) {
         goal: goal ? Number(goal.targetHours) || 0 : 0,
         streak: weekStreak(logs),
       })
+      watchAccountWidget({ counts: false })
+      refreshWatchEvents()
       return
     }
     if (user.role === 'admin') { updateSignedOutWidget(); return }
     watchAccountWidget()
     refreshAccountWidget({ force: true })
+    refreshWatchEvents({ force: true })
   }, [user, logs, goals])
 
   return (

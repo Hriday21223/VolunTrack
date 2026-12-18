@@ -118,3 +118,34 @@ export function summaryWidget(s, { today, locale, tr = fill } = {}) {
   }
   return null
 }
+
+const STATUS_TEXT = {
+  approved: 'Approved',
+  pending: 'Waiting for approval',
+  parent_pending: 'Waiting for your parent',
+  cancelled: 'Cancelled',
+}
+
+/** "18:30" → the locale's short time ("6:30 PM"); anything else as it is. */
+export function timeLabel(time, locale) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(time || ''))
+  if (!m) return time ? String(time) : ''
+  return new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2]))).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+}
+
+/**
+ * The Apple Watch's upcoming events (#1577), from GET /api/widget/events:
+ * [{ title, when, status, statusText }], status one of approved, pending,
+ * parent_pending, waitlisted, cancelled.
+ */
+export function watchEvents(list, { today, locale, tr = fill } = {}) {
+  if (!Array.isArray(list)) return []
+  return list.slice(0, 5).map((e) => {
+    const status = (e.status in STATUS_TEXT || e.status === 'waitlisted') ? e.status : 'pending'
+    const statusText = status === 'waitlisted'
+      ? (e.place ? tr('Waitlist #{n}', { n: e.place }) : tr('On the waitlist'))
+      : tr(STATUS_TEXT[status])
+    const when = [dayLabel(e.date, today, locale, tr), timeLabel(e.time, locale)].filter(Boolean).join(' · ')
+    return { title: String(e.title || '').slice(0, 60), when, status, statusText }
+  })
+}
