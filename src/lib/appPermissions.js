@@ -16,6 +16,9 @@ export function permissionsFor(role) {
   const list = []
   if (role && !['parent', 'org'].includes(role)) list.push('camera')
   if (role === 'student' || role === 'volunteer') list.push('location')
+  // Say it to log it (#1524) is on Log Hours, students only, and only where
+  // the web view can turn speech into text (iPhone; not Android's WebView).
+  if (role === 'student' && (window.SpeechRecognition || window.webkitSpeechRecognition)) list.push('microphone')
   if (role) list.push('notifications')
   return list
 }
@@ -41,17 +44,17 @@ export async function currentStatus(kind) {
     return p === 'granted' || p === 'denied' ? p : 'unknown'
   }
   try {
-    const name = kind === 'location' ? 'geolocation' : 'camera'
+    const name = kind === 'location' ? 'geolocation' : kind
     const r = await navigator.permissions?.query({ name })
     if (r?.state === 'granted' || r?.state === 'denied') return r.state
   } catch { /* not every web view can say */ }
   return 'unknown'
 }
 
-async function askCamera() {
+async function askMedia(constraints) {
   if (!navigator.mediaDevices?.getUserMedia) return 'denied'
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+    const stream = await navigator.mediaDevices.getUserMedia(constraints)
     stream.getTracks().forEach((t) => t.stop())
     return 'granted'
   } catch (e) {
@@ -81,7 +84,8 @@ async function askNotifications() {
 
 /** From a tap only. */
 export function askPermission(kind) {
-  if (kind === 'camera') return askCamera()
+  if (kind === 'camera') return askMedia({ video: true })
+  if (kind === 'microphone') return askMedia({ audio: true })
   if (kind === 'location') return askLocation()
   return askNotifications()
 }

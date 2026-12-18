@@ -4954,4 +4954,7 @@ export default {
   "To fill in where you volunteered and find events near you. Used only when you ask for it.": "यह भरने के लिए कि आपने कहाँ स्वयंसेवा की और अपने पास के इवेंट खोजने के लिए। केवल तभी उपयोग होता है जब आप कहें।",
   "To scan QR codes for check-in and take photos of your proof or a paper hours log.": "चेक-इन के QR कोड स्कैन करने और अपने प्रमाण या कागज़ी घंटे लॉग की फ़ोटो लेने के लिए।",
   "Your phone will ask you for each one. You can say no, and change it any time in your phone’s settings.": "आपका फ़ोन हर एक के लिए पूछेगा। आप मना कर सकते हैं, और कभी भी फ़ोन की सेटिंग में बदल सकते हैं।",
+  "Microphone": "माइक्रोफ़ोन",
+  "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "घंटे दर्ज करते समय टाइप करने के बजाय बोलकर बताने के लिए। केवल माइक पर टैप करने पर उपयोग होता है।",
+  "Camera, location, microphone and notifications": "कैमरा, स्थान, माइक्रोफ़ोन और सूचनाएँ",
 }

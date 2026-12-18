@@ -1843,7 +1843,7 @@ export default function Settings() {
 
           {isNativeApp && (
             <Card>
-              <h3 className="font-display font-semibold mb-2 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Camera, location and notifications')}</h3>
+              <h3 className="font-display font-semibold mb-2 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Camera, location, microphone and notifications')}</h3>
               <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">{tr('See what VolunTrack can use on this phone, and allow what you need.')}</p>
               <button type="button" className="btn-ghost" onClick={openAppPermissions}>{tr('Check app permissions')}</button>
             </Card>

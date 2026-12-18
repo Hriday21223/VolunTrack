@@ -4954,4 +4954,7 @@ export default {
   "To fill in where you volunteered and find events near you. Used only when you ask for it.": "ボランティアをした場所の入力や近くのイベント探しに使います。あなたが求めたときだけ使います。",
   "To scan QR codes for check-in and take photos of your proof or a paper hours log.": "チェックイン用の QR コードを読み取り、証明や紙の時間記録を撮影するために使います。",
   "Your phone will ask you for each one. You can say no, and change it any time in your phone’s settings.": "スマートフォンが一つずつ確認します。断ることもでき、いつでもスマートフォンの設定で変更できます。",
+  "Microphone": "マイク",
+  "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "時間の記録で、入力する代わりに話して伝えるために使います。マイクをタップしたときだけ使います。",
+  "Camera, location, microphone and notifications": "カメラ、位置情報、マイク、通知",
 }

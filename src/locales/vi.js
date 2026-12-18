@@ -4955,4 +4955,7 @@ export default {
   "To fill in where you volunteered and find events near you. Used only when you ask for it.": "Để điền nơi bạn đã tình nguyện và tìm sự kiện gần bạn. Chỉ dùng khi bạn yêu cầu.",
   "To scan QR codes for check-in and take photos of your proof or a paper hours log.": "Để quét mã QR khi điểm danh và chụp ảnh bằng chứng hoặc sổ giờ giấy.",
   "Your phone will ask you for each one. You can say no, and change it any time in your phone’s settings.": "Điện thoại sẽ hỏi bạn từng mục. Bạn có thể từ chối và đổi bất cứ lúc nào trong phần cài đặt của điện thoại.",
+  "Microphone": "Micrô",
+  "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "Để nói việc bạn đã làm ở Ghi giờ thay vì gõ. Chỉ dùng khi bạn chạm vào micrô.",
+  "Camera, location, microphone and notifications": "Máy ảnh, vị trí, micrô và thông báo",
 }

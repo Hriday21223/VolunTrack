@@ -4954,4 +4954,7 @@ export default {
   "To fill in where you volunteered and find events near you. Used only when you ask for it.": "Pour indiquer où vous avez fait du bénévolat et trouver des événements près de chez vous. Utilisé seulement quand vous le demandez.",
   "To scan QR codes for check-in and take photos of your proof or a paper hours log.": "Pour scanner les QR codes d’enregistrement et photographier votre justificatif ou une feuille d’heures papier.",
   "Your phone will ask you for each one. You can say no, and change it any time in your phone’s settings.": "Votre téléphone vous demandera pour chacun. Vous pouvez refuser, et changer d’avis à tout moment dans les réglages du téléphone.",
+  "Microphone": "Micro",
+  "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "Pour dire ce que vous avez fait dans Saisir des heures au lieu de l’écrire. Utilisé seulement quand vous touchez le micro.",
+  "Camera, location, microphone and notifications": "Appareil photo, position, micro et notifications",
 }
