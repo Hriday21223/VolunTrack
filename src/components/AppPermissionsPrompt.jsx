@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Camera, MapPin, Bell, Check, ShieldCheck } from 'lucide-react'
+import { Camera, MapPin, Mic, Bell, Check, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { tr } from '@/lib/i18n.js'
 import { isNativeApp } from '@/lib/platform.js'
@@ -10,6 +10,7 @@ import { permissionsFor, wasAsked, markAsked, currentStatus, askPermission, OPEN
 const ITEMS = {
   camera: { icon: Camera, title: tr('Camera'), why: tr('To scan QR codes for check-in and take photos of your proof or a paper hours log.') },
   location: { icon: MapPin, title: tr('Location'), why: tr('To fill in where you volunteered and find events near you. Used only when you ask for it.') },
+  microphone: { icon: Mic, title: tr('Microphone'), why: tr('To say what you did on Log Hours instead of typing it. Used only when you tap the mic.') },
   notifications: { icon: Bell, title: tr('Notifications'), why: tr('For your reminders, and when your hours are approved or someone messages you.') },
 }
 

@@ -4955,4 +4955,7 @@ export default {
   "To fill in where you volunteered and find events near you. Used only when you ask for it.": "用于填写你做志愿服务的地点并查找你附近的活动。仅在你需要时使用。",
   "To scan QR codes for check-in and take photos of your proof or a paper hours log.": "用于扫描签到二维码，以及拍摄证明或纸质时数记录的照片。",
   "Your phone will ask you for each one. You can say no, and change it any time in your phone’s settings.": "手机会逐一询问你。你可以拒绝，并随时在手机设置中更改。",
+  "Microphone": "麦克风",
+  "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "在记录时数时用说的代替打字。仅在你点按麦克风时使用。",
+  "Camera, location, microphone and notifications": "相机、位置、麦克风和通知",
 }

@@ -335,7 +335,8 @@ Paste into *App Review Information → Notes* (Apple) / *App access* (Play):
 >
 > Camera is used only to scan a sign-in QR code or photograph proof; location
 > only when the user taps "Use current location" or turns on nearby tasks.
-> After sign-in, one optional screen explains camera, location and
+> After sign-in, one optional screen explains camera, location, microphone
+> (students, for speaking an entry on Log Hours; iPhone only) and
 > notifications with an Allow button for each and "Not now"; every system
 > prompt comes from a tap, and nothing is required to use the app.
 
