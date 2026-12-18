@@ -4977,4 +4977,12 @@ export default {
   "You’re checked in. Have a great time!": "Bạn đã điểm danh vào. Chúc bạn vui vẻ!",
   "Fill in what’s marked in red: {fields}": "Hãy điền những mục được đánh dấu đỏ: {fields}",
   "Fill this in to save": "Điền mục này để lưu",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "Bất kỳ ai có liên kết hoặc mã QR này đều có thể xem sự kiện và đăng ký. Hãy đặt mã QR lên áp phích hoặc tờ rơi.",
+  "Couldn’t copy. Press and hold the link to copy it.": "Không sao chép được. Nhấn giữ liên kết để sao chép.",
+  "QR code for this event": "Mã QR cho sự kiện này",
+  "Save QR code": "Lưu mã QR",
+  "Share this event": "Chia sẻ sự kiện này",
+  "Shared with you": "Được chia sẻ với bạn",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "Sự kiện trong liên kết này không còn mở đăng ký. Đây là những sự kiện khác bạn có thể tham gia.",
+  "Volunteer with me: {title} on {date}. Sign up here:": "Cùng tình nguyện với mình: {title} vào {date}. Đăng ký tại đây:",
 }

@@ -4977,4 +4977,12 @@ export default {
   "You’re checked in. Have a great time!": "Ya registraste tu entrada. ¡Que lo disfrutes!",
   "Fill in what’s marked in red: {fields}": "Completa lo que está marcado en rojo: {fields}",
   "Fill this in to save": "Complétalo para guardar",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "Cualquiera con este enlace o código QR puede ver el evento e inscribirse. Pon el código QR en un cartel o folleto.",
+  "Couldn’t copy. Press and hold the link to copy it.": "No se pudo copiar. Mantén pulsado el enlace para copiarlo.",
+  "QR code for this event": "Código QR de este evento",
+  "Save QR code": "Guardar código QR",
+  "Share this event": "Compartir este evento",
+  "Shared with you": "Compartido contigo",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "El evento de este enlace ya no admite inscripciones. Aquí tienes otros a los que puedes unirte.",
+  "Volunteer with me: {title} on {date}. Sign up here:": "Haz voluntariado conmigo: {title} el {date}. Inscríbete aquí:",
 }

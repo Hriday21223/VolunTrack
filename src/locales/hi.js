@@ -4976,4 +4976,12 @@ export default {
   "You’re checked in. Have a great time!": "आपका चेक-इन हो गया। अच्छा समय बिताएँ!",
   "Fill in what’s marked in red: {fields}": "लाल रंग में दिखाए गए हिस्से भरें: {fields}",
   "Fill this in to save": "सेव करने के लिए इसे भरें",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "इस लिंक या QR कोड वाला कोई भी व्यक्ति इवेंट देख सकता है और साइन अप कर सकता है। QR कोड को पोस्टर या पर्चे पर लगाएँ।",
+  "Couldn’t copy. Press and hold the link to copy it.": "कॉपी नहीं हो सका। कॉपी करने के लिए लिंक को दबाकर रखें।",
+  "QR code for this event": "इस इवेंट का QR कोड",
+  "Save QR code": "QR कोड सेव करें",
+  "Share this event": "यह इवेंट शेयर करें",
+  "Shared with you": "आपके साथ शेयर किया गया",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "इस लिंक वाले इवेंट के लिए अब साइन अप बंद है। ये रहे दूसरे इवेंट जिनमें आप शामिल हो सकते हैं।",
+  "Volunteer with me: {title} on {date}. Sign up here:": "मेरे साथ स्वयंसेवा करें: {title}, {date} को। यहाँ साइन अप करें:",
 }

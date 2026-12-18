@@ -4976,4 +4976,12 @@ export default {
   "You’re checked in. Have a great time!": "チェックインしました。楽しんでください！",
   "Fill in what’s marked in red: {fields}": "赤で示された項目を入力してください：{fields}",
   "Fill this in to save": "保存するには入力してください",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "このリンクやQRコードがあれば、誰でもイベントを見て申し込めます。QRコードをポスターやチラシに載せましょう。",
+  "Couldn’t copy. Press and hold the link to copy it.": "コピーできませんでした。リンクを長押ししてコピーしてください。",
+  "QR code for this event": "このイベントのQRコード",
+  "Save QR code": "QRコードを保存",
+  "Share this event": "このイベントを共有",
+  "Shared with you": "共有されたイベント",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "このリンクのイベントは受付を終了しました。参加できるほかのイベントはこちらです。",
+  "Volunteer with me: {title} on {date}. Sign up here:": "一緒にボランティアしよう：{title}（{date}）。申し込みはこちら：",
 }
