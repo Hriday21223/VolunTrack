@@ -4977,4 +4977,12 @@ export default {
   "You’re checked in. Have a great time!": "你已签到，祝你玩得开心！",
   "Fill in what’s marked in red: {fields}": "请填写标红的内容：{fields}",
   "Fill this in to save": "填写后才能保存",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "任何拿到此链接或二维码的人都可以查看活动并报名。可以把二维码印在海报或传单上。",
+  "Couldn’t copy. Press and hold the link to copy it.": "无法复制。请长按链接进行复制。",
+  "QR code for this event": "此活动的二维码",
+  "Save QR code": "保存二维码",
+  "Share this event": "分享此活动",
+  "Shared with you": "分享给你的",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "此链接中的活动已停止报名。这里有其他你可以参加的活动。",
+  "Volunteer with me: {title} on {date}. Sign up here:": "和我一起做志愿者：{title}，{date}。在这里报名：",
 }

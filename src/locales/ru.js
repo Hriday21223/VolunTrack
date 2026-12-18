@@ -4976,4 +4976,12 @@ export default {
   "You’re checked in. Have a great time!": "Приход отмечен. Хорошего времени!",
   "Fill in what’s marked in red: {fields}": "Заполните то, что отмечено красным: {fields}",
   "Fill this in to save": "Заполните, чтобы сохранить",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "Любой, у кого есть эта ссылка или QR-код, может посмотреть мероприятие и записаться. Разместите QR-код на плакате или листовке.",
+  "Couldn’t copy. Press and hold the link to copy it.": "Не удалось скопировать. Нажмите и удерживайте ссылку, чтобы скопировать её.",
+  "QR code for this event": "QR-код этого мероприятия",
+  "Save QR code": "Сохранить QR-код",
+  "Share this event": "Поделиться мероприятием",
+  "Shared with you": "Вам прислали",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "Запись на мероприятие по этой ссылке закрыта. Вот другие, к которым можно присоединиться.",
+  "Volunteer with me: {title} on {date}. Sign up here:": "Волонтёрьте со мной: {title}, {date}. Записывайтесь здесь:",
 }

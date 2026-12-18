@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Tablet, ChevronDown, ChevronUp, MapPin, Calendar as CalIcon, Users, Clock, Phone, CheckCircle, XCircle, MinusCircle, Plus, Send, GraduationCap, Pencil, Lock, Unlock, Mail, Ban, Heart, BarChart3, Download, FileSpreadsheet, QrCode, Copy, Printer, FileSignature, FileText } from 'lucide-react'
+import { Tablet, ChevronDown, ChevronUp, MapPin, Calendar as CalIcon, Users, Clock, Phone, CheckCircle, XCircle, MinusCircle, Plus, Send, GraduationCap, Pencil, Lock, Unlock, Mail, Ban, Heart, BarChart3, Download, FileSpreadsheet, QrCode, Copy, Printer, FileSignature, FileText, Share2 } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
@@ -13,6 +13,7 @@ import { todayLocal, fmtClock, fmtDate } from '@/utils/date.js'
 import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
 import CheckinQrModal from '@/components/CheckinQrModal.jsx'
 import KioskDevicesModal from '@/components/KioskDevicesModal.jsx'
+import ShareEventModal from '@/components/ShareEventModal.jsx'
 import TaskJobsPanel from '@/components/TaskJobsPanel.jsx'
 import OrganizerStats from '@/components/OrganizerStats.jsx'
 import TaskDetailFields, { OnlineToggle } from '@/components/TaskDetailFields.jsx'
@@ -141,6 +142,7 @@ export default function MyTasks() {
   const [cancellingId, setCancellingId] = useState(null)
   const [checkinTask, setCheckinTask] = useState(null)
   const [kioskTask, setKioskTask] = useState(null)
+  const [shareTask, setShareTask] = useState(null)
   const [paperFor, setPaperFor] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [messagingId, setMessagingId] = useState(null)
@@ -929,6 +931,11 @@ export default function MyTasks() {
                   {/* A posted task used to be unchangeable — these four are
                       the verbs an organizer has always needed. */}
                   <div className="flex flex-wrap gap-2 mb-4">
+                    {t.status === 'open' && (
+                      <button onClick={() => setShareTask(t)} className="btn-sm btn-secondary" disabled={actionBusy}>
+                        <Share2 className="w-3.5 h-3.5 mr-1" /> {tr('Share')}
+                      </button>
+                    )}
                     {t.status !== 'cancelled' && (
                       <>
                         {/* Roster tools; a signed-off event has no roster (#865). */}
@@ -1441,6 +1448,7 @@ export default function MyTasks() {
         </div>
       )}
 
+      {shareTask && <ShareEventModal task={shareTask} onClose={() => setShareTask(null)} />}
       {kioskTask && <KioskDevicesModal task={kioskTask} onClose={() => setKioskTask(null)} />}
       {checkinTask && <CheckinQrModal task={checkinTask} onClose={() => { setCheckinTask(null); loadTasks() }} />}
       <Toast open={toast} onClose={() => setToast(false)}>{toastMsg}</Toast>

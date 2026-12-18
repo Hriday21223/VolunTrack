@@ -4976,4 +4976,12 @@ export default {
   "You’re checked in. Have a great time!": "আপনার চেক-ইন হয়ে গেছে। ভালো সময় কাটান!",
   "Fill in what’s marked in red: {fields}": "লাল চিহ্নিত অংশগুলো পূরণ করুন: {fields}",
   "Fill this in to save": "সেভ করতে এটি পূরণ করুন",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "এই লিংক বা QR কোড যার কাছে আছে, সে ইভেন্টটি দেখে সাইন আপ করতে পারবে। QR কোডটি পোস্টার বা লিফলেটে দিন।",
+  "Couldn’t copy. Press and hold the link to copy it.": "কপি করা যায়নি। কপি করতে লিংকটি চেপে ধরে রাখুন।",
+  "QR code for this event": "এই ইভেন্টের QR কোড",
+  "Save QR code": "QR কোড সেভ করুন",
+  "Share this event": "এই ইভেন্ট শেয়ার করুন",
+  "Shared with you": "আপনার সাথে শেয়ার করা",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "এই লিংকের ইভেন্টে আর সাইন আপ করা যায় না। এখানে অন্য ইভেন্ট আছে যেগুলোতে যোগ দিতে পারেন।",
+  "Volunteer with me: {title} on {date}. Sign up here:": "আমার সাথে স্বেচ্ছাসেবা করুন: {title}, {date}। এখানে সাইন আপ করুন:",
 }

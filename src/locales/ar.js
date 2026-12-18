@@ -4976,4 +4976,12 @@ export default {
   "You’re checked in. Have a great time!": "تم تسجيل حضورك. استمتع بوقتك!",
   "Fill in what’s marked in red: {fields}": "املأ ما هو مُعلَّم باللون الأحمر: {fields}",
   "Fill this in to save": "املأ هذا للحفظ",
+  "Anyone with this link or QR code can see the event and sign up. Put the QR code on a poster or flyer.": "يمكن لأي شخص لديه هذا الرابط أو رمز QR رؤية الفعالية والتسجيل فيها. ضع رمز QR على ملصق أو منشور.",
+  "Couldn’t copy. Press and hold the link to copy it.": "تعذّر النسخ. اضغط مطولًا على الرابط لنسخه.",
+  "QR code for this event": "رمز QR لهذه الفعالية",
+  "Save QR code": "حفظ رمز QR",
+  "Share this event": "مشاركة هذه الفعالية",
+  "Shared with you": "تمت مشاركته معك",
+  "The event in this link isn’t open for sign-up anymore. Here are others you can join.": "لم يعد التسجيل مفتوحًا للفعالية في هذا الرابط. إليك فعاليات أخرى يمكنك الانضمام إليها.",
+  "Volunteer with me: {title} on {date}. Sign up here:": "تطوّع معي: {title} في {date}. سجّل من هنا:",
 }
