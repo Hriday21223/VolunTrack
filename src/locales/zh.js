@@ -4889,4 +4889,12 @@ export default {
   "your school’s goal": "学校的目标",
   "{n} sessions logged": "已记录 {n} 次",
   "{pct}% of {goal}": "{goal} 的 {pct}%",
+  "1 more week to earn a streak freeze": "再坚持 1 周即可获得一次连续记录保护",
+  "1 streak freeze saved": "已存 1 次连续记录保护",
+  "A streak freeze covered last week": "上周由一次连续记录保护补上了",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "每连续 4 周可获得一次保护（最多 2 次）。一次保护可补上一周没有记录的时间，让你的连续记录不断。",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "每连续 4 周记录时长即可获得一次连续记录保护，最多可存 2 次。如果你错过一周，已存的保护会自动补上，连续记录继续（被补上的那周不计入次数）。连续两周没有记录仍会中断连续记录。",
+  "What is a streak freeze?": "什么是连续记录保护？",
+  "{n} more weeks to earn a streak freeze": "再坚持 {n} 周即可获得一次连续记录保护",
+  "{n} streak freezes saved": "已存 {n} 次连续记录保护",
 }

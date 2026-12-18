@@ -4888,4 +4888,12 @@ export default {
   "your school’s goal": "a meta da sua escola",
   "{n} sessions logged": "{n} sessões registradas",
   "{pct}% of {goal}": "{pct}% de {goal}",
+  "1 more week to earn a streak freeze": "Mais 1 semana para ganhar um congelamento de sequência",
+  "1 streak freeze saved": "1 congelamento de sequência guardado",
+  "A streak freeze covered last week": "Um congelamento de sequência cobriu a semana passada",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "Cada 4 semanas seguidas rendem um congelamento (até 2). Um congelamento cobre uma semana sem horas, e sua sequência continua.",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "Cada 4 semanas seguidas registrando horas rendem um congelamento de sequência, e você pode guardar até 2. Se perder uma semana, um congelamento guardado a cobre automaticamente e sua sequência continua (a semana congelada não soma). Duas semanas seguidas sem horas ainda encerram a sequência.",
+  "What is a streak freeze?": "O que é um congelamento de sequência?",
+  "{n} more weeks to earn a streak freeze": "Mais {n} semanas para ganhar um congelamento de sequência",
+  "{n} streak freezes saved": "{n} congelamentos de sequência guardados",
 }

@@ -1227,6 +1227,26 @@ function StreakChip({ streak }) {
           ? tr('Log hours this week to keep it going')
           : best > current ? tr('Best: {n} weeks', { n: best }) : tr('Your best yet')}
       </div>
+      <FreezeNote streak={streak} />
+    </div>
+  )
+}
+
+// Streak freezes (#1559): how many are saved, and whether one covered last week.
+function FreezeNote({ streak }) {
+  const { freezes = 0, frozenLastWeek, nextFreezeIn } = streak
+  const text = frozenLastWeek
+    ? tr('A streak freeze covered last week')
+    : freezes === 1 ? tr('1 streak freeze saved')
+      : freezes > 1 ? tr('{n} streak freezes saved', { n: freezes })
+        : nextFreezeIn === 1 ? tr('1 more week to earn a streak freeze')
+          : tr('{n} more weeks to earn a streak freeze', { n: nextFreezeIn })
+  return (
+    <div
+      className="mt-0.5 text-[0.6875rem] text-sky-300"
+      title={tr('Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.')}
+    >
+      <span aria-hidden="true">🧊</span> {text}
     </div>
   )
 }
