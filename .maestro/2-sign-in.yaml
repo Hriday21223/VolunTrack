@@ -36,9 +36,16 @@ name: App signs in and opens the main screens
     timeout: 90000
 # The one-time "Allow VolunTrack to use these?" screen (#1589): the robot
 # says Not now, so no system prompts open.
-- tapOn:
-    text: "Not now"
+- extendedWaitUntil:
+    visible: "Allow VolunTrack to use these?"
+    timeout: 15000
     optional: true
+- runFlow:
+    when:
+      visible: "Allow VolunTrack to use these?"
+    commands:
+      - tapOn: "Not now"
+- assertNotVisible: "Allow VolunTrack to use these?"
 - assertNotVisible: "Something went wrong"
 - takeScreenshot: 03-dashboard
 - tapOn: "Log Hours"
