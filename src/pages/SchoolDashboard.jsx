@@ -410,8 +410,12 @@ export default function SchoolDashboard() {
         fetch(`${apiUrl}/school/info?id=${user.schoolId}`, { headers }),
       ])
       if (infoRes.ok) { const d = await infoRes.json(); setSchoolInfo(d.school) }
-      const notifRes = await fetch(`${apiUrl}/school/admin/notifications?schoolId=${user.schoolId}`, { headers })
-      if (notifRes.ok) { const d = await notifRes.json(); setAdminNotifs(d.notifications || []) }
+      // Payment notices are for the school's admins; a linked student only
+      // sees the upload card here.
+      if (isSchoolAdmin) {
+        const notifRes = await fetch(`${apiUrl}/school/admin/notifications?schoolId=${user.schoolId}`, { headers })
+        if (notifRes.ok) { const d = await notifRes.json(); setAdminNotifs(d.notifications || []) }
+      }
       if (pdfRes.ok) {
         const data = await pdfRes.json()
         setPdfs(data.pdfs || [])

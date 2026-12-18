@@ -47,10 +47,31 @@ async function getCredential(optionsJSON) {
   return startAuthentication({ optionsJSON })
 }
 
+const errorText = (err) => `${err?.name || ''} ${err?.code || ''} ${err?.message || ''} ${err?.data?.native?.failureReason || ''}`
+
+/**
+ * The app isn't linked to the website, so the phone refuses passkeys for it
+ * (#1587): iOS says "Application … is not associated with domain …",
+ * Android that the app's signature doesn't match the site's assetlinks.json.
+ * Happens in a personal test build, or before APPLE_TEAM_ID /
+ * ANDROID_CERT_SHA256 publish the association files. Nothing the person can
+ * fix, so it gets its own plain message instead of looking like a cancel.
+ */
+export function isPasskeyAppNotLinked(err) {
+  return /not associated with (the )?domain|associated domain|RP ID .*(not|cannot).*(associated|validated)|assetlinks|does not match.*(signature|digital asset)/i.test(errorText(err))
+}
+
 // The user closing the system sheet isn't an error worth a red message.
 export function isPasskeyCancel(err) {
-  const s = `${err?.name || ''} ${err?.code || ''} ${err?.message || ''}`
-  return /NotAllowedError|cancel/i.test(s)
+  if (isPasskeyAppNotLinked(err)) return false
+  return /NotAllowedError|cancel/i.test(errorText(err))
+}
+
+/** Adding a passkey in Settings failed: what to tell them (null = say nothing). */
+export function addPasskeyErrorMessage(err) {
+  if (isPasskeyAppNotLinked(err)) return tr('Passkeys aren’t available in this version of the app yet. Sign in with your password instead.')
+  if (isPasskeyCancel(err)) return null
+  return err?.message || tr('Passkey check didn’t work.')
 }
 
 /**
@@ -85,7 +106,10 @@ export function waitForFocus(ms = 30000) {
  * ways on the screen (authenticator, emailed code, backup code).
  */
 export function passkeyErrorMessage(err) {
-  const s = `${err?.name || ''} ${err?.code || ''} ${err?.message || ''}`
+  const s = errorText(err)
+  if (isPasskeyAppNotLinked(err)) {
+    return tr('Passkeys aren’t available in this version of the app yet. Use a different way below.')
+  }
   if (/NotSupported|not supported|isn.t supported|PublicKeyCredential/i.test(s)) {
     return tr('This browser can’t use passkeys. Use a different way below.')
   }

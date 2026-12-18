@@ -214,7 +214,8 @@ purpose *App Functionality* — matching `PrivacyInfo.xcprivacy`:
 - Identifiers → User ID, Device ID (the random sign-in-device id, and a push
   token only if notifications are turned on)
 - Location → Precise Location (only when the user taps *Use current location*
-  or turns on nearby tasks)
+  or turns on nearby tasks; the after-sign-in permissions screen only asks
+  for the OK and keeps no location)
 - User Content → Photos or Videos (proof photos, task cover photos), Other User Content (entries, app
   reviews, questions to task organizers, and reports about volunteer
   tasks), Customer Support
@@ -334,6 +335,10 @@ Paste into *App Review Information → Notes* (Apple) / *App access* (Play):
 >
 > Camera is used only to scan a sign-in QR code or photograph proof; location
 > only when the user taps "Use current location" or turns on nearby tasks.
+> After sign-in, one optional screen explains camera, location, microphone
+> (students, for speaking an entry on Log Hours; iPhone only) and
+> notifications with an Allow button for each and "Not now"; every system
+> prompt comes from a tap, and nothing is required to use the app.
 
 **Guideline 4.2 (minimum functionality)** is the main rejection risk for an
 app that shares its UI with a website. The note above lists the native
