@@ -4939,4 +4939,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. ここに戻り、サイドボタン（古い機種ではホームボタン）をトリプルクリックして「開始」をタップします。",
   "To end it, triple-click again and enter the Guided Access passcode.": "終了するには、もう一度トリプルクリックしてアクセスガイドのパスコードを入力します。",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "「このアプリを固定しますか？」が出ない場合は、「設定」→「セキュリティ」→「アプリ固定」をオンにして、もう一度「この画面をロック」をタップしてください。キオスクを終了すると固定が解除されます。",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "このバージョンのアプリではまだパスキーを使えません。パスワードでサインインしてください。",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "このバージョンのアプリではまだパスキーを使えません。下の別の方法を使ってください。",
 }

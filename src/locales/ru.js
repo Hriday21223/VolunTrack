@@ -4939,4 +4939,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Вернитесь сюда, трижды нажмите боковую кнопку (кнопку «Домой» на старых устройствах) и коснитесь «Начать».",
   "To end it, triple-click again and enter the Guided Access passcode.": "Чтобы выйти, снова трижды нажмите кнопку и введите код Гид-доступа.",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Если не появилось сообщение «Закрепить приложение?», включите закрепление в Настройках → Безопасность → Закрепление приложений и снова нажмите «Заблокировать этот экран». Выход из киоска снимает закрепление.",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "В этой версии приложения ключи доступа пока недоступны. Войдите с паролем.",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "В этой версии приложения ключи доступа пока недоступны. Выберите другой способ ниже.",
 }

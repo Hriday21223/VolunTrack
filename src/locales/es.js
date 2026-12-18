@@ -4940,4 +4940,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Vuelve aquí, pulsa tres veces el botón lateral (el botón de inicio en dispositivos antiguos) y toca Iniciar.",
   "To end it, triple-click again and enter the Guided Access passcode.": "Para terminar, pulsa tres veces otra vez e introduce el código del Acceso guiado.",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Si no apareció el mensaje «¿Fijar esta app?», activa Fijar apps en Ajustes → Seguridad → Fijar apps y vuelve a tocar Bloquear esta pantalla. Al salir del quiosco se desfija.",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "Las llaves de acceso aún no están disponibles en esta versión de la app. Inicia sesión con tu contraseña.",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "Las llaves de acceso aún no están disponibles en esta versión de la app. Usa otra forma de abajo.",
 }

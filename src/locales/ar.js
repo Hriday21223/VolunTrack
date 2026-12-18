@@ -4939,4 +4939,6 @@ export default {
   "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. ارجع إلى هنا واضغط الزر الجانبي ثلاث مرات (زر الشاشة الرئيسية في الأجهزة الأقدم)، ثم اضغط بدء.",
   "To end it, triple-click again and enter the Guided Access passcode.": "لإنهائه، اضغط ثلاث مرات مرة أخرى وأدخل رمز الوصول الموجّه.",
   "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "إذا لم تظهر رسالة «تثبيت هذا التطبيق؟»، فعّل تثبيت التطبيقات من الإعدادات ← الأمان ← تثبيت التطبيقات، ثم اضغط قفل هذه الشاشة مرة أخرى. الخروج من الكشك يلغي التثبيت.",
+  "Passkeys aren’t available in this version of the app yet. Sign in with your password instead.": "مفاتيح المرور غير متاحة بعد في هذا الإصدار من التطبيق. سجّل الدخول بكلمة المرور بدلاً من ذلك.",
+  "Passkeys aren’t available in this version of the app yet. Use a different way below.": "مفاتيح المرور غير متاحة بعد في هذا الإصدار من التطبيق. استخدم طريقة أخرى أدناه.",
 }

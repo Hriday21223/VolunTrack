@@ -3,7 +3,7 @@ import { KeyRound, Trash2 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDate } from '@/utils/date.js'
 import {
-  passkeysAvailable, addPasskey, listPasskeys, removePasskey, defaultPasskeyName, isPasskeyCancel,
+  passkeysAvailable, addPasskey, listPasskeys, removePasskey, defaultPasskeyName, isPasskeyCancel, addPasskeyErrorMessage,
 } from '@/lib/passkey.js'
 import { tr } from '@/lib/i18n.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
@@ -42,7 +42,8 @@ export default function PasskeySettings() {
       if (result?.backupCodes?.length) setBackupCodes(result.backupCodes)
       await load()
     } catch (e) {
-      if (!isPasskeyCancel(e)) setErr(e.message)
+      const message = addPasskeyErrorMessage(e)
+      if (message) setErr(message)
     } finally {
       setBusy(false)
     }
