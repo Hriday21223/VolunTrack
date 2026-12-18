@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Html5Qrcode } from 'html5-qrcode'
 import { Search, CheckCircle2, XCircle, ScanLine, Delete, Lock } from 'lucide-react'
+import KioskLockBar from '@/components/KioskLockBar.jsx'
 
 // /events/kiosk/:id (#1087): a self check-in tablet at the door of one of our
 // in-person events for schools, like the Task Maker kiosk (#668). An admin
@@ -225,6 +226,7 @@ export default function EventKiosk() {
         </div>
         <button type="button" onClick={() => setExiting(true)} className="text-xs text-white/40 underline shrink-0 mt-2">Staff</button>
       </div>
+      <div className="mt-4"><KioskLockBar /></div>
 
       {error && <p role="alert" className="mt-4 text-red-300">{error}</p>}
 

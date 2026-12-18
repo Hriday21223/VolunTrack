@@ -4932,4 +4932,12 @@ export default {
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "快捷指令：对 Siri 说“Log hours in VolunTrack”，或在 Android 上长按应用图标，即可记录时长、查看时长或扫描签到码。",
   "Waitlist #{n}": "候补第 {n} 位",
   "Waiting for your parent": "等待你的家长",
+  "Lock this screen": "锁定此屏幕",
+  "Lock this device to the kiosk so volunteers can’t open other apps.": "将此设备锁定在签到机界面，志愿者就无法打开其他应用。",
+  "Guided Access is on: volunteers can’t leave the kiosk.": "引导式访问已开启：志愿者无法离开签到机界面。",
+  "This screen is pinned: volunteers can’t leave the kiosk.": "此屏幕已固定：志愿者无法离开签到机界面。",
+  "1. Turn on Guided Access in Settings → Accessibility → Guided Access, and set a passcode.": "1. 在“设置”→“辅助功能”→“引导式访问”中打开引导式访问，并设置密码。",
+  "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. 回到这里，连按三次侧边按钮（旧设备为主屏幕按钮），然后轻点“开始”。",
+  "To end it, triple-click again and enter the Guided Access passcode.": "要结束，请再次连按三次并输入引导式访问密码。",
+  "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "如果没有出现“固定此应用？”提示，请在“设置”→“安全”→“应用固定”中开启应用固定，然后再次轻点“锁定此屏幕”。退出签到机界面即可取消固定。",
 }

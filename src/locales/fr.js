@@ -4931,4 +4931,12 @@ export default {
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Raccourcis : dites « Log hours in VolunTrack » à Siri, ou appuyez longuement sur l’icône de l’appli sur Android, pour noter des heures, voir vos heures ou scanner un code d’arrivée.",
   "Waitlist #{n}": "Liste d'attente nº {n}",
   "Waiting for your parent": "En attente de ton parent",
+  "Lock this screen": "Verrouiller cet écran",
+  "Lock this device to the kiosk so volunteers can’t open other apps.": "Verrouille cet appareil sur la borne pour que les bénévoles ne puissent pas ouvrir d’autres apps.",
+  "Guided Access is on: volunteers can’t leave the kiosk.": "L’Accès guidé est activé : les bénévoles ne peuvent pas quitter la borne.",
+  "This screen is pinned: volunteers can’t leave the kiosk.": "Cet écran est épinglé : les bénévoles ne peuvent pas quitter la borne.",
+  "1. Turn on Guided Access in Settings → Accessibility → Guided Access, and set a passcode.": "1. Active l’Accès guidé dans Réglages → Accessibilité → Accès guidé et choisis un code.",
+  "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Reviens ici, appuie trois fois sur le bouton latéral (le bouton principal sur les anciens appareils), puis touche Démarrer.",
+  "To end it, triple-click again and enter the Guided Access passcode.": "Pour l’arrêter, appuie de nouveau trois fois et saisis le code de l’Accès guidé.",
+  "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Si le message « Épingler cette app ? » n’est pas apparu, active l’épinglage d’apps dans Paramètres → Sécurité → Épinglage d’application, puis touche à nouveau Verrouiller cet écran. Quitter la borne la désépingle.",
 }

@@ -4931,4 +4931,12 @@ export default {
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "الاختصارات: قل لـ Siri \"Log hours in VolunTrack\"، أو اضغط مطولًا على أيقونة التطبيق في Android، لتسجيل الساعات أو رؤية ساعاتك أو مسح رمز تسجيل الدخول.",
   "Waitlist #{n}": "قائمة الانتظار رقم {n}",
   "Waiting for your parent": "بانتظار وليّ أمرك",
+  "Lock this screen": "قفل هذه الشاشة",
+  "Lock this device to the kiosk so volunteers can’t open other apps.": "اقفل هذا الجهاز على الكشك حتى لا يتمكن المتطوعون من فتح تطبيقات أخرى.",
+  "Guided Access is on: volunteers can’t leave the kiosk.": "الوصول الموجّه مفعّل: لا يمكن للمتطوعين مغادرة الكشك.",
+  "This screen is pinned: volunteers can’t leave the kiosk.": "هذه الشاشة مثبّتة: لا يمكن للمتطوعين مغادرة الكشك.",
+  "1. Turn on Guided Access in Settings → Accessibility → Guided Access, and set a passcode.": "1. فعّل الوصول الموجّه من الإعدادات ← تسهيلات الاستخدام ← الوصول الموجّه، وعيّن رمز دخول.",
+  "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. ارجع إلى هنا واضغط الزر الجانبي ثلاث مرات (زر الشاشة الرئيسية في الأجهزة الأقدم)، ثم اضغط بدء.",
+  "To end it, triple-click again and enter the Guided Access passcode.": "لإنهائه، اضغط ثلاث مرات مرة أخرى وأدخل رمز الوصول الموجّه.",
+  "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "إذا لم تظهر رسالة «تثبيت هذا التطبيق؟»، فعّل تثبيت التطبيقات من الإعدادات ← الأمان ← تثبيت التطبيقات، ثم اضغط قفل هذه الشاشة مرة أخرى. الخروج من الكشك يلغي التثبيت.",
 }
