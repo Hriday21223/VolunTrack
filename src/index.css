@@ -380,6 +380,20 @@ html.native-app .native-actions > a { scroll-snap-align: start; }
 html.native-app :is(.native-action, .native-badge > span:first-child) { transition: transform 120ms ease; }
 html.native-app :is(a:active > .native-action, .native-badge:active > span:first-child) { transform: scale(0.92); }
 
+/* A row of section tabs (school and organization dashboards) stays on one
+   line and scrolls sideways, like a phone app's tab strip, instead of
+   wrapping into a block of buttons. */
+html.native-app .native-tab-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+html.native-app .native-tab-row::-webkit-scrollbar { display: none; }
+html.native-app .native-tab-row > * { flex-shrink: 0; white-space: nowrap; scroll-snap-align: start; }
+html.native-app .native-title-action:has(> .native-tab-row) { flex-basis: 100%; }
+
 /* The floating Help button is the website's; in the app Help is in More. */
 html.native-app .help-fab.native-hide { display: none; }
 
@@ -388,6 +402,14 @@ html.native-app .help-fab.native-hide { display: none; }
   html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > * { animation: none; }
   html.native-app :is(.btn, .btn-sm, [role='tab'], .native-back, a.card, button.card):active { transform: none; }
 }
+
+/* Log Hours (#1595): a field Save found empty is marked in red until it's
+   filled in. Boxes without an .input (signature pad, file drop, a checkbox
+   question) get the ring on their wrapper, marked data-box. */
+.field-missing .input,
+.field-missing .input:focus { border-color: rgb(239 68 68); box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4); }
+.field-missing[data-box] { border-radius: 0.875rem; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.75); }
+.field-missing > .label, html.native-app .field-missing > .label { color: rgb(248 113 113); }
 
 /* Goal reached (#607): confetti behind the celebration card. */
 .confetti { position: absolute; inset: 0; pointer-events: none; }
@@ -804,3 +826,8 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
 @media (prefers-reduced-motion: reduce) {
   html:not(.native-app) .app-page-enter, .bell-ring, .flame-flicker, .flame-risk, .letter-wiggle, .letter-unfold, .recap-slide-in { animation: none; }
 }
+
+/* Log Hours: a missing box shakes when Save is pressed (#1599). */
+@keyframes field-shake { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-6px) } 40%, 80% { transform: translateX(6px) } }
+.field-shake { animation: field-shake 0.4s ease-in-out }
+@media (prefers-reduced-motion: reduce) { .field-shake { animation: none } }

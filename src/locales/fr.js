@@ -4957,4 +4957,6 @@ export default {
   "Microphone": "Micro",
   "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "Pour dire ce que vous avez fait dans Saisir des heures au lieu de l’écrire. Utilisé seulement quand vous touchez le micro.",
   "Camera, location, microphone and notifications": "Appareil photo, position, micro et notifications",
+  "Fill in what’s marked in red: {fields}": "Remplissez ce qui est marqué en rouge : {fields}",
+  "Fill this in to save": "À remplir pour enregistrer",
 }

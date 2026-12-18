@@ -4958,4 +4958,6 @@ export default {
   "Microphone": "Micrô",
   "To say what you did on Log Hours instead of typing it. Used only when you tap the mic.": "Để nói việc bạn đã làm ở Ghi giờ thay vì gõ. Chỉ dùng khi bạn chạm vào micrô.",
   "Camera, location, microphone and notifications": "Máy ảnh, vị trí, micrô và thông báo",
+  "Fill in what’s marked in red: {fields}": "Hãy điền những mục được đánh dấu đỏ: {fields}",
+  "Fill this in to save": "Điền mục này để lưu",
 }

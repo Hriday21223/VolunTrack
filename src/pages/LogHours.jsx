@@ -129,6 +129,9 @@ export default function LogHours({ editId, onCloseEdit }) {
   // Saved with no connection: the toast says it's waiting on this device (#635).
   const [savedOffline, setSavedOffline] = useState(false)
   const [error, setError] = useState('')
+  // Set by a Save with fields left empty: those fields are then marked in
+  // red until they're filled in (#1595).
+  const [attempted, setAttempted] = useState(false)
   // An earlier entry this one looks like (#636). Set when Save is pressed;
   // pressing Save again with the same details saves anyway.
   const [dupe, setDupe] = useState(null)
@@ -351,10 +354,52 @@ export default function LogHours({ editId, onCloseEdit }) {
     setError('')
   }
 
+  // What still has to be filled in before Save works, in the order it's on
+  // the page. Only empty fields: wrong values keep their own messages below.
+  const missingList = () => {
+    const out = []
+    const add = (key, label) => out.push({ key, label })
+    if (!form.activity.trim()) add('activity', tr('Activity'))
+    if (!form.date) add('date', tr('Date'))
+    if (!form.startTime) add('startTime', tr('Start time'))
+    if (!form.endTime) add('endTime', tr('End time'))
+    if (required.locationRequired && !form.location.trim()) add('location', tr('Location'))
+    if (required.orgNameRequired && !form.orgName.trim()) add('orgName', tr('Organization name'))
+    if (required.supervisorNameRequired && !form.supervisorName.trim()) add('supervisorName', tr('Supervisor name'))
+    if (required.supervisorEmailRequired && !form.supervisorEmail.trim()) add('supervisorEmail', tr('Supervisor email'))
+    if (signsInPerson && !form.supervisorSignature) add('supervisorSignature', tr('Supervisor signature'))
+    for (const field of customFields) {
+      const v = form.customFields?.[field.key]
+      if (field.required && (v === undefined || v === null || v === false || String(v).trim() === '')) add(`cf:${field.key}`, field.label)
+    }
+    if (required.proofRequired && !form.proof && !cleanProofLink(form.proofLink).url) add('proof', signing.signedFormUpload ? tr('Signed form') : tr('Proof'))
+    return out
+  }
+  const missing = attempted ? missingList() : []
+  const miss = (key) => missing.some((m) => m.key === key)
+  const need = (key) => (miss(key) ? 'field-missing' : '')
+
   const onSubmit = async (e) => {
     e.preventDefault()
     if (savingRef.current) return
     setError('')
+    const missingNow = missingList()
+    if (missingNow.length > 0) {
+      setAttempted(true)
+      // No message listing them (#1599): the boxes themselves turn red and
+      // give a little shake, and the page goes to the first one.
+      requestAnimationFrame(() => {
+        for (const box of document.querySelectorAll('.field-missing')) {
+          box.classList.remove('field-shake')
+          void box.offsetWidth // restart the animation on every press
+          box.classList.add('field-shake')
+        }
+        const el = document.querySelector(`[data-field="${CSS.escape(missingNow[0].key)}"]`)
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        el?.querySelector('input:not([type=hidden]):not([type=file]), textarea, select')?.focus({ preventScroll: true })
+      })
+      return
+    }
     if (!form.activity.trim()) { setError(tr('Please enter an activity name.')); return }
     if (hours <= 0)             { setError(tr('The start and end times are the same.')); return }
     if (required.locationRequired && !form.location.trim()) { setError(tr('Please enter a location or use the button below to detect it.')); return }
@@ -449,6 +494,7 @@ export default function LogHours({ editId, onCloseEdit }) {
         editLog(editId, payload)
         setSavedOffline(false)
         setToast(true)
+        setAttempted(false)
         onCloseEdit?.()
       } else {
         const created = addLog(payload)
@@ -456,6 +502,7 @@ export default function LogHours({ editId, onCloseEdit }) {
         setRepeatedFrom(null)
         setSavedOffline(typeof navigator !== 'undefined' && navigator.onLine === false)
         setToast(true)
+        setAttempted(false)
         hapticSuccess()
         burstFrom(null) // particle feedback from the Save button (#1396)
         if (signoffRoute === 'inPerson' || signoffRoute === 'organizer') {
@@ -527,7 +574,7 @@ export default function LogHours({ editId, onCloseEdit }) {
       subtitle={tr('Capture the who, what, when, and where of your service.')}
     >
       <UnsentBanner />
-      <form onSubmit={onSubmit} className="grid lg:grid-cols-3 gap-5">
+      <form onSubmit={onSubmit} noValidate className="grid lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {!editId && (
             <ScanPaperLog
@@ -591,13 +638,14 @@ export default function LogHours({ editId, onCloseEdit }) {
           <Card>
             <SectionTitle>{tr('Activity')}</SectionTitle>
             <div className="grid sm:grid-cols-2 gap-4">
-              <div>
+              <div data-field="activity" className={need('activity')}>
                 <label className="label">{tr('What did you do? *')}</label>
                 <input aria-label={tr('What did you do? *')}
                   className="input"
                   placeholder={tr('Park cleanup, food drive, tutoring…')}
                   value={form.activity} onChange={onChange('activity')} required
                 />
+                <MissingNote show={miss('activity')} />
               </div>
               <div>
                 <label className="label">{tr('Category')}</label>
@@ -632,17 +680,20 @@ export default function LogHours({ editId, onCloseEdit }) {
           <Card>
             <SectionTitle>{tr('When')}</SectionTitle>
             <div className="grid sm:grid-cols-3 gap-4">
-              <div>
+              <div data-field="date" className={need('date')}>
                 <label className="label">{tr('Date *')}</label>
                 <input aria-label={tr('Date *')} className="input" type="date" required max={policy.logRules?.allowFutureHours ? format(addDays(new Date(), 365), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')} min={editId ? undefined : earliestLogDate(policy.logRules) || undefined} value={form.date} onChange={onChange('date')} />
+                <MissingNote show={miss('date')} />
               </div>
-              <div>
+              <div data-field="startTime" className={need('startTime')}>
                 <label className="label">{tr('Start time *')}</label>
                 <input aria-label={tr('Start time *')} className="input" type="time" required value={form.startTime} onChange={onStartTime} />
+                <MissingNote show={miss('startTime')} />
               </div>
-              <div>
+              <div data-field="endTime" className={need('endTime')}>
                 <label className="label">{tr('End time *')}</label>
                 <input aria-label={tr('End time *')} className="input" type="time" required value={form.endTime} onChange={onChange('endTime')} />
+                <MissingNote show={miss('endTime')} />
               </div>
             </div>
             <div className="mt-4 text-sm text-earth-600 dark:text-earth-300">
@@ -656,7 +707,7 @@ export default function LogHours({ editId, onCloseEdit }) {
             {/* Location gets the full width: beside Notes, with the "Current"
                 button next to it, a place name was cut off while typing. */}
             <div className="grid gap-4">
-              <div>
+              <div data-field="location" className={need('location')}>
                 <label className="label">{tr('Location')}{' '}{required.locationRequired ? '*' : ''}</label>
                 <LocationPicker
                   address={form.location}
@@ -666,6 +717,7 @@ export default function LogHours({ editId, onCloseEdit }) {
                   required={required.locationRequired}
                   onChange={({ address, lat, lng }) => setForm((f) => ({ ...f, location: address, latitude: lat, longitude: lng }))}
                 />
+                <MissingNote show={miss('location')} />
               </div>
               <div>
                 <label className="label">{tr('Notes')}</label>
@@ -691,7 +743,7 @@ export default function LogHours({ editId, onCloseEdit }) {
               {tr('The nonprofit or group you volunteered with — many schools require this on a verification form.')}
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field icon={Building2} label={`${tr('Organization name')} ${required.orgNameRequired ? '*' : ''}`} value={form.orgName} onChange={onChange('orgName')} placeholder={tr('Riverside Food Bank')} />
+              <Field icon={Building2} label={`${tr('Organization name')} ${required.orgNameRequired ? '*' : ''}`} fieldKey="orgName" missing={miss('orgName')} value={form.orgName} onChange={onChange('orgName')} placeholder={tr('Riverside Food Bank')} />
               <Field icon={Phone}     label={tr('Organization phone')} value={form.orgPhone} onChange={onChange('orgPhone')} placeholder="(555) 123-4567" type="tel" />
               <div className="sm:col-span-2">
                 <label className="label flex items-center gap-1.5"><MapPin className="w-4 h-4" />{' '}{tr('Organization address')}</label>
@@ -735,8 +787,8 @@ export default function LogHours({ editId, onCloseEdit }) {
               {tr('Capture who can vouch for this work. Schools typically require a name and email.')}
             </p>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field icon={User}        label={`${tr('Supervisor name')} ${required.supervisorNameRequired ? '*' : ''}`}  value={form.supervisorName} onChange={onChange('supervisorName')} placeholder={tr('Mr. Johnson')} required={required.supervisorNameRequired} />
-              <Field icon={Mail}        label={`${tr('Supervisor email')} ${required.supervisorEmailRequired ? '*' : ''}`} value={form.supervisorEmail} onChange={onChange('supervisorEmail')} placeholder={tr('johnson@school.edu')} type="email" required={required.supervisorEmailRequired} />
+              <Field icon={User}        label={`${tr('Supervisor name')} ${required.supervisorNameRequired ? '*' : ''}`}  fieldKey="supervisorName" missing={miss('supervisorName')} value={form.supervisorName} onChange={onChange('supervisorName')} placeholder={tr('Mr. Johnson')} required={required.supervisorNameRequired} />
+              <Field icon={Mail}        label={`${tr('Supervisor email')} ${required.supervisorEmailRequired ? '*' : ''}`} fieldKey="supervisorEmail" missing={miss('supervisorEmail')} value={form.supervisorEmail} onChange={onChange('supervisorEmail')} placeholder={tr('johnson@school.edu')} type="email" required={required.supervisorEmailRequired} />
               {canText && form.supervisorEmail?.trim() && !organizerOnFile && (!form.verificationStatus || form.verificationStatus === 'none') && (
                 <div className="sm:col-span-2">
                   <Field icon={Phone} label={tr('Supervisor mobile (optional)')} value={form.supervisorPhone || ''} onChange={onChange('supervisorPhone')} placeholder={tr('(555) 123-4567')} type="tel" />
@@ -801,7 +853,7 @@ export default function LogHours({ editId, onCloseEdit }) {
                     />
                     {tr('They’re next to me now — have them sign here instead')}
                   </label>
-                  {signerHere && <SignatureField label={tr('Organizer signature *')} form={form} setForm={setForm} field="supervisorSignature" />}
+                  {signerHere && <SignatureField label={tr('Organizer signature *')} form={form} setForm={setForm} field="supervisorSignature" missing={miss('supervisorSignature')} />}
                 </div>
               )}
 
@@ -825,7 +877,7 @@ export default function LogHours({ editId, onCloseEdit }) {
                       label={tr('Supervisor signature *')}
                       form={form}
                       setForm={setForm}
-                      field="supervisorSignature"
+                      field="supervisorSignature" missing={miss('supervisorSignature')}
                       help="Hand them your device to sign. Add their name under Supervisor verification."
                     />
                   ) : (
@@ -915,6 +967,7 @@ export default function LogHours({ editId, onCloseEdit }) {
                     field={field}
                     value={form.customFields?.[field.key]}
                     onChange={setCustomField(field.key)}
+                    missing={miss(`cf:${field.key}`)}
                   />
                 ))}
               </div>
@@ -954,11 +1007,14 @@ export default function LogHours({ editId, onCloseEdit }) {
                 ? tr('Upload a photo or scan of your school’s form, signed.')
                 : tr('Upload a photo of a sign-in sheet, a thank-you email, or any supporting document.')}
             </p>
-            <FileDrop
-              value={form.proof}
-              onFile={(f) => setForm((s) => ({ ...s, proof: f }))}
-              onClear={() => setForm((s) => ({ ...s, proof: null }))}
-            />
+            <div data-field="proof" data-box className={need('proof')}>
+              <FileDrop
+                value={form.proof}
+                onFile={(f) => setForm((s) => ({ ...s, proof: f }))}
+                onClear={() => setForm((s) => ({ ...s, proof: null }))}
+              />
+            </div>
+            <MissingNote show={miss('proof')} />
             {/* Only students at a school can give a link (#955): it's for the school to open. */}
             {(user?.schoolId || form.proofLink) && (
             <div className="mt-4">
@@ -1043,17 +1099,26 @@ const FORM_SIGNING_STEPS = {
 }
 
 // A signature pad bound to one form field (a PNG data URL).
-function SignatureField({ label, form, setForm, field, help }) {
+function SignatureField({ label, form, setForm, field, help, missing = false }) {
   return (
-    <div className="mt-4 first:mt-0">
-      <label className="label flex items-center gap-1.5">{label}</label>
-      <SignaturePad
-        value={form[field]}
-        onChange={(sig) => setForm((f) => ({ ...f, [field]: sig }))}
-      />
+    <div className="mt-4 first:mt-0" data-field={field}>
+      <label className={`label flex items-center gap-1.5 ${missing ? 'text-red-400' : ''}`}>{label}</label>
+      <div data-box className={missing ? 'field-missing' : ''}>
+        <SignaturePad
+          value={form[field]}
+          onChange={(sig) => setForm((f) => ({ ...f, [field]: sig }))}
+        />
+      </div>
+      <MissingNote show={missing} />
       {help && <p className="text-xs text-earth-400 mt-1">{help}</p>}
     </div>
   )
+}
+
+// Under a field that Save found empty.
+function MissingNote({ show }) {
+  if (!show) return null
+  return <p className="text-xs font-medium text-red-500 dark:text-red-400 mt-1" role="alert">{tr('Fill this in to save')}</p>
 }
 
 function SectionTitle({ children, icon: Icon }) {
@@ -1069,7 +1134,16 @@ function SectionTitle({ children, icon: Icon }) {
 // CUSTOM_FIELD_TYPES in server/requirements.js), so an unknown type can only
 // come from a policy newer than this build — it falls through to a text box
 // rather than rendering nothing and quietly losing the answer.
-function CustomField({ field, value, onChange }) {
+function CustomField({ missing = false, ...props }) {
+  return (
+    <div data-field={`cf:${props.field.key}`} data-box={props.field.type === 'checkbox' || undefined} className={`${props.field.type === 'textarea' ? 'sm:col-span-2' : ''} ${missing ? 'field-missing' : ''}`}>
+      <CustomFieldInput {...props} />
+      <MissingNote show={missing} />
+    </div>
+  )
+}
+
+function CustomFieldInput({ field, value, onChange }) {
   const label = (
     <label className="label flex items-center gap-1.5">
       {field.label}{field.required ? ' *' : ''}
@@ -1137,11 +1211,12 @@ function CustomField({ field, value, onChange }) {
   )
 }
 
-function Field({ icon: Icon, label, ...rest }) {
+function Field({ icon: Icon, label, fieldKey, missing = false, ...rest }) {
   return (
-    <div>
+    <div data-field={fieldKey} className={missing ? 'field-missing' : ''}>
       <label className="label flex items-center gap-1.5">{Icon && <Icon className="w-4 h-4" />}{label}</label>
-      <input className="input" {...rest} />
+      <input className="input" aria-invalid={missing || undefined} {...rest} />
+      <MissingNote show={missing} />
     </div>
   )
 }
