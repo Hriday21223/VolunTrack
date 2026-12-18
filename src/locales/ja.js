@@ -4896,4 +4896,10 @@ export default {
   "What is a streak freeze?": "ストリーク・フリーズとは？",
   "{n} more weeks to earn a streak freeze": "あと{n}週でストリーク・フリーズを獲得",
   "{n} streak freezes saved": "ストリーク・フリーズ {n} 回分を保存中",
+  "\"Your week\" on Mondays": "毎週月曜の「あなたの1週間」",
+  "Could not save your notification preference.": "通知の設定を保存できませんでした。",
+  "Off. We won't send you the Monday note.": "オフ。月曜のお知らせは送りません。",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "オン。毎週月曜に、先週の時間、ストリーク、目標までの残りをお知らせします。",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "オン。毎週月曜に、今週のイベントと確認待ちの申し込みをお知らせします。",
+  "Your week": "あなたの1週間",
 }

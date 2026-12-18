@@ -4896,4 +4896,10 @@ export default {
   "What is a streak freeze?": "O que é um congelamento de sequência?",
   "{n} more weeks to earn a streak freeze": "Mais {n} semanas para ganhar um congelamento de sequência",
   "{n} streak freezes saved": "{n} congelamentos de sequência guardados",
+  "\"Your week\" on Mondays": "\"Sua semana\" às segundas",
+  "Could not save your notification preference.": "Não foi possível salvar sua preferência de notificações.",
+  "Off. We won't send you the Monday note.": "Desativado. Não enviaremos a nota de segunda-feira.",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "Ativado. Toda segunda você recebe uma nota com as horas da semana passada, sua sequência e quanto falta para sua meta.",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "Ativado. Toda segunda você recebe uma nota com seus eventos da semana e as inscrições esperando por você.",
+  "Your week": "Sua semana",
 }

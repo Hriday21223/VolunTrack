@@ -4896,4 +4896,10 @@ export default {
   "What is a streak freeze?": "স্ট্রিক ফ্রিজ কী?",
   "{n} more weeks to earn a streak freeze": "স্ট্রিক ফ্রিজ পেতে আর {n} সপ্তাহ",
   "{n} streak freezes saved": "{n}টি স্ট্রিক ফ্রিজ জমা আছে",
+  "\"Your week\" on Mondays": "সোমবারে \"আপনার সপ্তাহ\"",
+  "Could not save your notification preference.": "আপনার নোটিফিকেশন পছন্দ সংরক্ষণ করা যায়নি।",
+  "Off. We won't send you the Monday note.": "বন্ধ। আমরা আপনাকে সোমবারের নোট পাঠাব না।",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "চালু। প্রতি সোমবার আপনি একটি নোট পাবেন, যাতে গত সপ্তাহের ঘণ্টা, আপনার স্ট্রিক এবং লক্ষ্য থেকে কতটা দূরে তা থাকবে।",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "চালু। প্রতি সোমবার আপনি একটি নোট পাবেন, যাতে এই সপ্তাহের আপনার ইভেন্ট আর অপেক্ষমাণ সাইন-আপ থাকবে।",
+  "Your week": "আপনার সপ্তাহ",
 }

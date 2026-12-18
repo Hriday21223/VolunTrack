@@ -38,6 +38,7 @@ import yearShareRouter from './yearShare.js'
 import comebackRouter from './comeback.js'
 import progressRouter from './progress.js'
 import adviserDigestRouter from './adviserDigest.js'
+import yourWeekRouter from './yourWeek.js'
 import interestsRouter from './interests.js'
 import handoverRouter from './handover.js'
 import shiftsRouter from './shifts.js'
@@ -349,6 +350,7 @@ const MOUNTED_ROUTERS = [
   ['comeback', '/api/comeback', comebackRouter],
   ['progress', '/api/progress', progressRouter],
   ['adviser-digest', '/api/adviser-digest', adviserDigestRouter],
+  ['your-week', '/api/your-week', yourWeekRouter],
   ['interests', '/api/interests', interestsRouter],
   ['handover', '/api/handover', handoverRouter],
   ['shifts', '/api/shifts', shiftsRouter],

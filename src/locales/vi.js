@@ -4897,4 +4897,10 @@ export default {
   "What is a streak freeze?": "Lượt giữ chuỗi là gì?",
   "{n} more weeks to earn a streak freeze": "Thêm {n} tuần nữa để nhận một lượt giữ chuỗi",
   "{n} streak freezes saved": "Đã lưu {n} lượt giữ chuỗi",
+  "\"Your week\" on Mondays": "\"Tuần của bạn\" vào thứ Hai",
+  "Could not save your notification preference.": "Không thể lưu tùy chọn thông báo của bạn.",
+  "Off. We won't send you the Monday note.": "Đang tắt. Chúng tôi sẽ không gửi ghi chú thứ Hai cho bạn.",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "Đang bật. Mỗi thứ Hai bạn nhận một ghi chú về số giờ tuần trước, chuỗi của bạn và bạn còn cách mục tiêu bao xa.",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "Đang bật. Mỗi thứ Hai bạn nhận một ghi chú về các sự kiện trong tuần và những lượt đăng ký đang chờ bạn.",
+  "Your week": "Tuần của bạn",
 }

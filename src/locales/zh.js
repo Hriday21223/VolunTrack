@@ -4897,4 +4897,10 @@ export default {
   "What is a streak freeze?": "什么是连续记录保护？",
   "{n} more weeks to earn a streak freeze": "再坚持 {n} 周即可获得一次连续记录保护",
   "{n} streak freezes saved": "已存 {n} 次连续记录保护",
+  "\"Your week\" on Mondays": "每周一的“你的一周”",
+  "Could not save your notification preference.": "无法保存你的通知偏好。",
+  "Off. We won't send you the Monday note.": "已关闭。我们不会给你发送周一提醒。",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "已开启。每周一你会收到一条提醒，包含上周的时长、连续记录和距离目标还有多远。",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "已开启。每周一你会收到一条提醒，包含本周的活动和等你处理的报名。",
+  "Your week": "你的一周",
 }
