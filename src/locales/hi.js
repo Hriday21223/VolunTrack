@@ -4931,4 +4931,12 @@ export default {
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "शॉर्टकट: Siri से \"Log hours in VolunTrack\" कहें, या Android पर ऐप आइकन दबाकर रखें, और घंटे लॉग करें, अपने घंटे देखें या चेक-इन कोड स्कैन करें।",
   "Waitlist #{n}": "प्रतीक्षा सूची #{n}",
   "Waiting for your parent": "आपके माता-पिता की प्रतीक्षा",
+  "Lock this screen": "इस स्क्रीन को लॉक करें",
+  "Lock this device to the kiosk so volunteers can’t open other apps.": "इस डिवाइस को कियोस्क पर लॉक करें ताकि स्वयंसेवक दूसरे ऐप न खोल सकें।",
+  "Guided Access is on: volunteers can’t leave the kiosk.": "गाइडेड एक्सेस चालू है: स्वयंसेवक कियोस्क से बाहर नहीं जा सकते।",
+  "This screen is pinned: volunteers can’t leave the kiosk.": "यह स्क्रीन पिन है: स्वयंसेवक कियोस्क से बाहर नहीं जा सकते।",
+  "1. Turn on Guided Access in Settings → Accessibility → Guided Access, and set a passcode.": "1. सेटिंग्स → एक्सेसिबिलिटी → गाइडेड एक्सेस में गाइडेड एक्सेस चालू करें और पासकोड सेट करें।",
+  "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. यहाँ वापस आएँ और साइड बटन (पुराने डिवाइस पर होम बटन) तीन बार दबाएँ, फिर Start पर टैप करें।",
+  "To end it, triple-click again and enter the Guided Access passcode.": "इसे बंद करने के लिए फिर से तीन बार दबाएँ और गाइडेड एक्सेस पासकोड डालें।",
+  "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "अगर “इस ऐप को पिन करें?” संदेश नहीं आया, तो सेटिंग्स → सुरक्षा → ऐप पिनिंग चालू करें, फिर दोबारा “इस स्क्रीन को लॉक करें” पर टैप करें। कियोस्क से बाहर निकलने पर पिन हट जाता है।",
 }

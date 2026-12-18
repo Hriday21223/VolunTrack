@@ -6,6 +6,7 @@ import { Lock, LogIn, LogOut, CheckCircle, Delete } from 'lucide-react'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import { tr } from '@/lib/i18n.js'
 import CheckinJob from '@/components/CheckinJob.jsx'
+import KioskLockBar from '@/components/KioskLockBar.jsx'
 import { hasJobs } from '@/lib/checkinJobs.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -276,6 +277,7 @@ export default function Kiosk({ device = false }) {
         </div>
         {!device && <button type="button" className="text-sm text-white/60 underline" onClick={() => setOrganizer({ action: 'exit' })}>{tr('Organizer: exit kiosk')}</button>}
       </div>
+      <KioskLockBar />
       {error && <p role="alert" className="text-red-300 mb-4">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-yellow-400/15 text-yellow-100 p-3 mb-4">{notice}</p>}
       <p className="text-white/70 mb-4">{tr('Tap your name, then enter the 6-digit PIN from your approval email.')}</p>

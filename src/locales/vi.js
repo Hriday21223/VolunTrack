@@ -4932,4 +4932,12 @@ export default {
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Phím tắt: nói \"Log hours in VolunTrack\" với Siri, hoặc nhấn giữ biểu tượng ứng dụng trên Android, để ghi giờ, xem số giờ hoặc quét mã điểm danh.",
   "Waitlist #{n}": "Danh sách chờ #{n}",
   "Waiting for your parent": "Đang chờ phụ huynh của bạn",
+  "Lock this screen": "Khóa màn hình này",
+  "Lock this device to the kiosk so volunteers can’t open other apps.": "Khóa thiết bị này vào ki-ốt để tình nguyện viên không mở được ứng dụng khác.",
+  "Guided Access is on: volunteers can’t leave the kiosk.": "Truy cập được hướng dẫn đang bật: tình nguyện viên không thể rời ki-ốt.",
+  "This screen is pinned: volunteers can’t leave the kiosk.": "Màn hình này đã được ghim: tình nguyện viên không thể rời ki-ốt.",
+  "1. Turn on Guided Access in Settings → Accessibility → Guided Access, and set a passcode.": "1. Bật Truy cập được hướng dẫn trong Cài đặt → Trợ năng → Truy cập được hướng dẫn và đặt mật mã.",
+  "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Quay lại đây, bấm ba lần nút sườn (nút Home trên thiết bị cũ), rồi chạm Bắt đầu.",
+  "To end it, triple-click again and enter the Guided Access passcode.": "Để kết thúc, bấm ba lần lần nữa và nhập mật mã Truy cập được hướng dẫn.",
+  "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Nếu không thấy thông báo “Ghim ứng dụng này?”, hãy bật Ghim ứng dụng trong Cài đặt → Bảo mật → Ghim ứng dụng, rồi chạm Khóa màn hình này lần nữa. Thoát ki-ốt sẽ bỏ ghim.",
 }

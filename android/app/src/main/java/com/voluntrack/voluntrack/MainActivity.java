@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         // by hand, before the bridge starts.
         registerPlugin(ProgressWidgetPlugin.class);
         registerPlugin(ScreenGuardPlugin.class);
+        registerPlugin(KioskLockPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

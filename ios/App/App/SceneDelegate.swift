@@ -30,6 +30,7 @@ class AppBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ScreenGuardPlugin())
         bridge?.registerPluginInstance(ProgressWidgetPlugin())
         bridge?.registerPluginInstance(ShiftTimerPlugin())
+        bridge?.registerPluginInstance(KioskLockPlugin())
     }
 }
 
@@ -153,5 +154,62 @@ public class ScreenGuardPlugin: CAPPlugin, CAPBridgedPlugin {
         secureField = nil
         placeholder = nil
         originalSuperlayer = nil
+    }
+}
+
+/// Locks the iPhone or iPad to the check-in kiosk (#1585,
+/// src/lib/kioskLock.js) with Guided Access. An app can only start it by
+/// itself on a supervised device (a school's managed iPad with Autonomous
+/// Single App Mode allowed); everywhere else the organizer starts it with a
+/// triple-click, and the kiosk shows the steps. Either way the app reports
+/// whether it's on, and tells the page the moment that changes.
+@objc(KioskLockPlugin)
+public class KioskLockPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "KioskLockPlugin"
+    public let jsName = "KioskLock"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
+    ]
+
+    override public func load() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(changed),
+            name: UIAccessibility.guidedAccessStatusDidChangeNotification, object: nil)
+    }
+
+    private func state(started: Bool? = nil) -> [String: Any] {
+        var out: [String: Any] = ["supported": true, "active": UIAccessibility.isGuidedAccessEnabled, "kind": "guided-access"]
+        if let started { out["started"] = started }
+        return out
+    }
+
+    @objc func changed() {
+        notifyListeners("change", data: state())
+    }
+
+    @objc func status(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(self.state()) }
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if UIAccessibility.isGuidedAccessEnabled { call.resolve(self.state(started: true)); return }
+            UIAccessibility.requestGuidedAccessSession(enabled: true) { ok in
+                DispatchQueue.main.async { call.resolve(self.state(started: ok)) }
+            }
+        }
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            // Ends only a session the app started (supervised devices); one
+            // started by a triple-click ends with a triple-click and its passcode.
+            guard UIAccessibility.isGuidedAccessEnabled else { call.resolve(self.state()); return }
+            UIAccessibility.requestGuidedAccessSession(enabled: false) { _ in
+                DispatchQueue.main.async { call.resolve(self.state()) }
+            }
+        }
     }
 }

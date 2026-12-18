@@ -4931,4 +4931,12 @@ export default {
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Atalhos: diga \"Log hours in VolunTrack\" à Siri, ou toque e segure o ícone do app no Android, para registrar horas, ver suas horas ou escanear um código de check-in.",
   "Waitlist #{n}": "Lista de espera nº {n}",
   "Waiting for your parent": "Aguardando seu responsável",
+  "Lock this screen": "Bloquear esta tela",
+  "Lock this device to the kiosk so volunteers can’t open other apps.": "Bloqueie este aparelho no quiosque para que os voluntários não abram outros apps.",
+  "Guided Access is on: volunteers can’t leave the kiosk.": "O Acesso Guiado está ativado: os voluntários não podem sair do quiosque.",
+  "This screen is pinned: volunteers can’t leave the kiosk.": "Esta tela está fixada: os voluntários não podem sair do quiosque.",
+  "1. Turn on Guided Access in Settings → Accessibility → Guided Access, and set a passcode.": "1. Ative o Acesso Guiado em Ajustes → Acessibilidade → Acesso Guiado e defina um código.",
+  "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Volte aqui, clique três vezes no botão lateral (o botão de Início em aparelhos mais antigos) e toque em Iniciar.",
+  "To end it, triple-click again and enter the Guided Access passcode.": "Para encerrar, clique três vezes de novo e digite o código do Acesso Guiado.",
+  "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Se a mensagem “Fixar este app?” não apareceu, ative Fixar apps em Configurações → Segurança → Fixar apps e toque em Bloquear esta tela de novo. Sair do quiosque desafixa.",
 }

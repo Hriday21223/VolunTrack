@@ -4931,4 +4931,12 @@ export default {
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Быстрые команды: скажите Siri «Log hours in VolunTrack» или нажмите и удерживайте значок приложения на Android, чтобы записать часы, посмотреть их или отсканировать код отметки.",
   "Waitlist #{n}": "Лист ожидания № {n}",
   "Waiting for your parent": "Ждём ответа родителя",
+  "Lock this screen": "Заблокировать этот экран",
+  "Lock this device to the kiosk so volunteers can’t open other apps.": "Закрепите устройство на киоске, чтобы волонтёры не могли открыть другие приложения.",
+  "Guided Access is on: volunteers can’t leave the kiosk.": "Гид-доступ включён: волонтёры не могут выйти из киоска.",
+  "This screen is pinned: volunteers can’t leave the kiosk.": "Экран закреплён: волонтёры не могут выйти из киоска.",
+  "1. Turn on Guided Access in Settings → Accessibility → Guided Access, and set a passcode.": "1. Включите Гид-доступ в Настройках → Универсальный доступ → Гид-доступ и задайте код-пароль.",
+  "2. Come back here and triple-click the side button (the Home button on older devices), then tap Start.": "2. Вернитесь сюда, трижды нажмите боковую кнопку (кнопку «Домой» на старых устройствах) и коснитесь «Начать».",
+  "To end it, triple-click again and enter the Guided Access passcode.": "Чтобы выйти, снова трижды нажмите кнопку и введите код Гид-доступа.",
+  "If no “Pin this app?” message appeared, turn on App pinning in Settings → Security → App pinning, then tap Lock this screen again. Exiting the kiosk unpins it.": "Если не появилось сообщение «Закрепить приложение?», включите закрепление в Настройках → Безопасность → Закрепление приложений и снова нажмите «Заблокировать этот экран». Выход из киоска снимает закрепление.",
 }
