@@ -120,6 +120,10 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Run the robot on the iPhone simulator
+        env:
+          # A cold simulator on the hosted Mac can take a few minutes to start
+          # Maestro's driver; the default gave up once.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '360000'
         run: |
           mkdir -p app-check/ios/shots
           maestro --device "$UDID" test --format junit --output app-check/ios/report.xml --test-output-dir app-check/ios/shots \

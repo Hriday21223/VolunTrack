@@ -45,10 +45,13 @@ name: App signs in and opens the main screens
 - waitForAnimationToEnd
 - assertNotVisible: "Something went wrong"
 - takeScreenshot: 04-log-hours
-- tapOn: "Profile"
+# In the app the tab bar says Me, and Settings is in the More sheet.
+- tapOn: "Me"
 - waitForAnimationToEnd
 - assertNotVisible: "Something went wrong"
 - takeScreenshot: 05-profile
+- tapOn: "More"
+- waitForAnimationToEnd
 - tapOn: "Settings"
 - waitForAnimationToEnd
 - assertNotVisible: "Something went wrong"
