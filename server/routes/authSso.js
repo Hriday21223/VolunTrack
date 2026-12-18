@@ -61,7 +61,7 @@ function emailDomain(email) {
 // Microsoft issuers are https://login.microsoftonline.com/<tenant-id>/v2.0, so
 // the tenant a connection is pinned to can be read straight off the issuer.
 function entraTenantId(issuer) {
-  const m = /login\.microsoftonline\.com\/([^/]+)\//.exec(String(issuer || ''))
+  const m = /^https:\/\/login\.microsoftonline\.com\/([^/]+)\//.exec(String(issuer || ''))
   return m ? m[1].toLowerCase() : null
 }
 

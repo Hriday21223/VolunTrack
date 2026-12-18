@@ -1,7 +1,10 @@
 import validator from 'validator'
 
 // Same rule as entraTenantId() in routes/authSso.js.
-const isEntra = (issuer) => /^https:\/\/login\.microsoftonline\.com\/[^/]+\/?$/.test(String(issuer || ''))
+// Anchored to the start (CodeQL #61) so a lookalike issuer that merely
+// contains the Microsoft host can't count as Entra; the tenant must be followed
+// by a path, as in https://login.microsoftonline.com/<tenant>/v2.0.
+const isEntra = (issuer) => /^https:\/\/login\.microsoftonline\.com\/[^/]+\//.test(String(issuer || ''))
 
 // The email address to trust from an ID token (#1398). Microsoft Entra's
 // `email` claim is the mailbox attribute, which a tenant's admins (or an app
