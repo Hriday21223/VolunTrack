@@ -6,12 +6,35 @@ import Foundation
 
 let watchAppGroup = "group.com.voluntrack.voluntrack"
 
+/// One upcoming event sign-up and where it stands (#1577), worded on the phone.
+struct WatchEvent: Codable, Equatable, Hashable {
+    var title: String
+    var when: String
+    /// approved, pending, parent_pending, waitlisted or cancelled
+    var status: String
+    var statusText: String
+}
+
 struct WatchContent: Codable, Equatable {
     var signedIn: Bool = false
     var value: String = ""
     var label: String = ""
     var sub: String = ""
     var progress: Double = -1
+    var events: [WatchEvent] = []
+
+    private enum CodingKeys: String, CodingKey { case signedIn, value, label, sub, progress, events }
+
+    // Copies saved before events existed still load.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        signedIn = try c.decodeIfPresent(Bool.self, forKey: .signedIn) ?? false
+        value = try c.decodeIfPresent(String.self, forKey: .value) ?? ""
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        sub = try c.decodeIfPresent(String.self, forKey: .sub) ?? ""
+        progress = try c.decodeIfPresent(Double.self, forKey: .progress) ?? -1
+        events = try c.decodeIfPresent([WatchEvent].self, forKey: .events) ?? []
+    }
 
     static let key = "voluntrack.watch"
     static var store: UserDefaults { UserDefaults(suiteName: watchAppGroup) ?? .standard }
@@ -34,6 +57,15 @@ struct WatchContent: Codable, Equatable {
         label = String((dict["label"] as? String ?? "").prefix(80))
         sub = String((dict["sub"] as? String ?? "").prefix(80))
         progress = dict["progress"] as? Double ?? -1
+        let list = dict["events"] as? [[String: Any]] ?? []
+        events = list.prefix(5).map { e in
+            WatchEvent(
+                title: String((e["title"] as? String ?? "").prefix(60)),
+                when: String((e["when"] as? String ?? "").prefix(40)),
+                status: String((e["status"] as? String ?? "pending").prefix(20)),
+                statusText: String((e["statusText"] as? String ?? "").prefix(40))
+            )
+        }
     }
 
     func save() {

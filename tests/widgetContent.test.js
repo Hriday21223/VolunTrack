@@ -51,3 +51,22 @@ test('unknown answers draw nothing', () => {
   assert.equal(summaryWidget({ kind: 'nope' }), null)
   assert.equal(SIGNED_OUT.signedIn, false)
 })
+
+test('watchEvents: status text, day and time for the Apple Watch (#1577)', async () => {
+  const { watchEvents, timeLabel } = await import('../src/lib/widgetContent.js')
+  const list = watchEvents([
+    { title: 'Food bank', date: '2026-12-17', time: '18:30', status: 'approved' },
+    { title: 'Park cleanup', date: '2026-12-18', time: null, status: 'pending' },
+    { title: 'Toy drive', date: '2026-12-20', time: '09:00', status: 'waitlisted', place: 2 },
+    { title: 'Shelter', date: '2026-12-21', status: 'cancelled' },
+    { title: 'Odd', date: '2026-12-22', status: 'weird' },
+  ], { today: '2026-12-17', locale: 'en-US' })
+  assert.equal(list[0].when, `Today · ${timeLabel('18:30', 'en-US')}`)
+  assert.equal(list[0].statusText, 'Approved')
+  assert.equal(list[1].when, 'Tomorrow')
+  assert.equal(list[1].statusText, 'Waiting for approval')
+  assert.equal(list[2].statusText, 'Waitlist #2')
+  assert.equal(list[3].status, 'cancelled')
+  assert.equal(list[4].status, 'pending')
+  assert.deepEqual(watchEvents(null), [])
+})

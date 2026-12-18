@@ -4929,4 +4929,6 @@ export default {
   "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.": "Виджеты для всех: добавьте VolunTrack на главный экран iPhone или Android (или на экран блокировки iPhone), чтобы видеть свои часы, часы детей, записи на проверку или ближайшее событие.",
   "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.": "Таймер смены: после отметки по QR-коду приложение показывает идущие часы на экране блокировки или в уведомлениях, пока вы не отметите уход.",
   "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.": "Быстрые команды: скажите Siri «Log hours in VolunTrack» или нажмите и удерживайте значок приложения на Android, чтобы записать часы, посмотреть их или отсканировать код отметки.",
+  "Waitlist #{n}": "Лист ожидания № {n}",
+  "Waiting for your parent": "Ждём ответа родителя",
 }

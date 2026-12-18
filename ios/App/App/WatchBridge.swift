@@ -9,7 +9,10 @@ import WatchConnectivity
 /// watch, and on iPad, Mac and Apple Vision Pro, which can't pair one.
 final class WatchBridge: NSObject, WCSessionDelegate {
     static let shared = WatchBridge()
-    private var pending: [String: Any]?
+    /// Everything the watch has been sent: the numbers and the events
+    /// (#1577) arrive separately, and the application context keeps only the
+    /// newest dictionary, so each send carries all of it.
+    private var context: [String: Any] = [:]
 
     private override init() {
         super.init()
@@ -19,18 +22,30 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     }
 
     func send(_ content: [String: Any]) {
+        DispatchQueue.main.async {
+            self.context.merge(content) { _, new in new }
+            self.flush()
+        }
+    }
+
+    /// Signed out: the watch forgets the numbers and the events.
+    func reset() {
+        DispatchQueue.main.async {
+            self.context = ["signedIn": false, "events": [[String: String]]()]
+            self.flush()
+        }
+    }
+
+    private func flush() {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
-        guard session.activationState == .activated else { pending = content; return }
+        guard session.activationState == .activated else { return }
         guard session.isPaired, session.isWatchAppInstalled else { return }
-        try? session.updateApplicationContext(content)
+        try? session.updateApplicationContext(context)
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        if state == .activated, let content = pending {
-            pending = nil
-            send(content)
-        }
+        if state == .activated, !context.isEmpty { DispatchQueue.main.async { self.flush() } }
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}

@@ -108,6 +108,40 @@ async function orgSummary(userId) {
   return { kind: 'org', schools: rows[0]?.schools || 0, weekHours: round(rows[0]?.hours) }
 }
 
+// The Apple Watch's list of the person's own upcoming event sign-ups and
+// where each stands (#1577): approved, waiting for the host or a parent,
+// waitlisted (with their place) or cancelled by the host. Only their own,
+// titles cut short, the next five.
+async function upcomingSignups(userId) {
+  const { rows } = await query(
+    `SELECT t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time,
+            CASE WHEN t.status = 'cancelled' THEN 'cancelled' ELSE s.status END AS status,
+            CASE WHEN s.status = 'waitlisted' THEN (
+              SELECT COUNT(*)::int + 1 FROM public_task_signups w
+               WHERE w.task_id = s.task_id AND w.status = 'waitlisted' AND w.signed_up_at < s.signed_up_at
+            ) END AS place
+       FROM public_task_signups s JOIN public_tasks t ON t.id = s.task_id
+      WHERE s.user_id = $1 AND t.date >= current_date
+        AND s.status IN ('pending', 'approved', 'waitlisted', 'parent_pending')
+      ORDER BY t.date, t.time NULLS LAST
+      LIMIT 5`,
+    [userId],
+  )
+  return rows.map((r) => ({ title: String(r.title).slice(0, 60), date: r.date, time: r.time || null, status: r.status, place: r.place ?? null }))
+}
+
+// GET /api/widget/events
+router.get('/events', limiter, requireAuth('student', 'volunteer', 'parent', 'school', 'school_staff', 'org'), async (req, res) => {
+  if (!hasDatabase()) return res.status(503).json({ error: 'Server database is not configured.' })
+  try {
+    res.set('Cache-Control', 'private, no-store')
+    return res.json({ events: await upcomingSignups(req.auth.sub) })
+  } catch (error) {
+    console.error('widget events failed:', error)
+    return res.status(500).json({ error: 'Could not load your events.' })
+  }
+})
+
 // GET /api/widget
 router.get('/', limiter, requireAuth('parent', 'school', 'school_staff', 'volunteer', 'org'), async (req, res) => {
   if (!hasDatabase()) return res.status(503).json({ error: 'Server database is not configured.' })

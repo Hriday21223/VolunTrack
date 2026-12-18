@@ -65,6 +65,9 @@ struct ContentView: View {
                     if !c.sub.isEmpty {
                         Text(c.sub).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
+                    if !c.events.isEmpty {
+                        EventsList(events: c.events)
+                    }
                 } else {
                     Image(systemName: "iphone")
                         .font(.system(size: 34))
@@ -82,6 +85,54 @@ struct ContentView: View {
             .padding(.vertical, 6)
         }
         .navigationTitle("VolunTrack")
+    }
+}
+
+/// The person's upcoming event sign-ups and their status (#1577).
+struct EventsList: View {
+    let events: [WatchEvent]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Upcoming events", comment: "Watch app, heading over the person's event sign-ups")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.top, 6)
+            ForEach(events, id: \.self) { e in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(e.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    if !e.when.isEmpty {
+                        Text(e.when).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    StatusChip(status: e.status, text: e.statusText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
+                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+            }
+        }
+    }
+}
+
+struct StatusChip: View {
+    let status: String
+    let text: String
+
+    private var look: (icon: String, color: Color) {
+        switch status {
+        case "approved": return ("checkmark.circle.fill", brandLight)
+        case "waitlisted": return ("list.number", Color(red: 0.55, green: 0.75, blue: 1))
+        case "cancelled": return ("xmark.circle.fill", Color(red: 1, green: 0.45, blue: 0.45))
+        default: return ("clock.fill", Color(red: 1, green: 0.78, blue: 0.35))
+        }
+    }
+
+    var body: some View {
+        Label(text, systemImage: look.icon)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(look.color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 
