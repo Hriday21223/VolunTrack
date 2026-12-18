@@ -21,6 +21,7 @@ import SlowServerNotice from '@/components/SlowServerNotice.jsx'
 import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
+import AppPermissionsPrompt from '@/components/AppPermissionsPrompt.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import HelpAssistant from '@/components/HelpAssistant.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
@@ -281,6 +282,7 @@ function Shell() {
       <MobileTabBar />
       <BadgeToasts badgeIds={pendingBadges} onDone={dismissBadges} />
       <LegalUpdateGate />
+      <AppPermissionsPrompt />
       <AwayLock />
       <TestAccountBanner />
       <ReminderToasts />
