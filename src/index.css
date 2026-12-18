@@ -380,6 +380,20 @@ html.native-app .native-actions > a { scroll-snap-align: start; }
 html.native-app :is(.native-action, .native-badge > span:first-child) { transition: transform 120ms ease; }
 html.native-app :is(a:active > .native-action, .native-badge:active > span:first-child) { transform: scale(0.92); }
 
+/* A row of section tabs (school and organization dashboards) stays on one
+   line and scrolls sideways, like a phone app's tab strip, instead of
+   wrapping into a block of buttons. */
+html.native-app .native-tab-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+html.native-app .native-tab-row::-webkit-scrollbar { display: none; }
+html.native-app .native-tab-row > * { flex-shrink: 0; white-space: nowrap; scroll-snap-align: start; }
+html.native-app .native-title-action:has(> .native-tab-row) { flex-basis: 100%; }
+
 /* The floating Help button is the website's; in the app Help is in More. */
 html.native-app .help-fab.native-hide { display: none; }
 

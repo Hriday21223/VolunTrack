@@ -354,7 +354,7 @@ export default function OrganizationDashboard() {
           : tr('Export hours across your schools')
       }
       action={
-        <div className="relative flex flex-wrap gap-2 md:hidden">
+        <div className="native-tab-row relative flex flex-wrap gap-2 md:hidden">
           <SlidingHighlight selector=":scope > .is-active" watch={tab} className="rounded-xl bg-brand-600 shadow-soft" />
           <TabLink data-tour="org-schools-tab" to={orgPathFor('schools')} onSelect={() => { setTab('schools') }} className={`btn-sm relative z-[1] ${tab === 'schools' ? 'is-active text-white' : 'btn-ghost'}`}>
             <School className="w-3.5 h-3.5 mr-1" />{' '}{tr('Schools')}
