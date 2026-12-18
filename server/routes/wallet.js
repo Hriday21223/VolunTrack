@@ -61,7 +61,7 @@ router.get('/badge/:taskId/google', limiter, requireDb, requireAuth(...ROLES), a
   try {
     const r = await loadBadge(req.params.taskId, req.auth.sub)
     if (r.error) return res.status(r.status).json({ error: r.error })
-    const url = googleBadgeSaveUrl(r.badge)
+    const url = await googleBadgeSaveUrl(r.badge, r.zone, r.signupId)
     if (!url) return res.status(404).json({ error: 'Google Wallet isn\'t available yet.' })
     return res.json({ url })
   } catch (error) {
@@ -92,7 +92,7 @@ router.get('/badge-apple/:token.pkpass', limiter, requireDb, async (req, res) =>
   try {
     const r = await loadBadge(ids[1], ids[0])
     if (r.error) return res.status(r.status).type('text/plain').send(r.error)
-    const pass = appleBadgePass(r.badge, r.place)
+    const pass = await appleBadgePass(r.badge, r.place, r.signupId)
     if (!pass) return res.status(404).type('text/plain').send('Apple Wallet isn\'t available yet.')
     res.set('Content-Type', 'application/vnd.apple.pkpass')
     res.set('Content-Disposition', 'attachment; filename="volunteer-badge.pkpass"')
@@ -113,6 +113,12 @@ const ws = express.Router()
 const ID = /^[A-Za-z0-9._-]{1,128}$/
 const ourType = (t) => t === process.env.APPLE_PASS_TYPE_ID
 const cardBySerial = async (serial) => (await query('SELECT user_id, serial, updated_at FROM wallet_cards WHERE serial = $1 AND apple', [serial])).rows[0] || null
+// An event badge saved to Apple Wallet (#1613), with whose sign-up it is.
+const badgeBySerial = async (serial) => (await query(
+  `SELECT b.serial, b.updated_at, s.task_id, s.user_id FROM wallet_badges b JOIN public_task_signups s ON s.id = b.signup_id
+    WHERE b.serial = $1 AND b.apple`,
+  [serial],
+)).rows[0] || null
 // Express 4 doesn't catch a rejected async handler, so each one is wrapped.
 const safe = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => {
   console.error('apple wallet web service failed:', e.message)
@@ -126,9 +132,10 @@ ws.post('/v1/devices/:device/registrations/:type/:serial', safe(async (req, res)
   const pushToken = String(req.body?.pushToken || '')
   if (!ourType(type) || !ID.test(device) || !/^[A-Fa-f0-9]{16,200}$/.test(pushToken)) return res.sendStatus(400)
   if (!appleAuthOk(serial, req.get('authorization'))) return res.sendStatus(401)
-  if (!(await cardBySerial(serial))) return res.sendStatus(404)
+  const table = (await cardBySerial(serial)) ? 'wallet_apple_devices' : (await badgeBySerial(serial)) ? 'wallet_badge_devices' : null
+  if (!table) return res.sendStatus(404)
   const { rows } = await query(
-    `INSERT INTO wallet_apple_devices (device_id, serial, push_token) VALUES ($1, $2, $3)
+    `INSERT INTO ${table} (device_id, serial, push_token) VALUES ($1, $2, $3)
      ON CONFLICT (device_id, serial) DO UPDATE SET push_token = EXCLUDED.push_token
      RETURNING (xmax = 0) AS created`,
     [device, serial, pushToken],
@@ -143,7 +150,10 @@ ws.get('/v1/devices/:device/registrations/:type', safe(async (req, res) => {
   const since = Number(req.query.passesUpdatedSince) || 0
   const { rows } = await query(
     `SELECT c.serial, c.updated_at FROM wallet_apple_devices d JOIN wallet_cards c ON c.serial = d.serial
-      WHERE d.device_id = $1 AND date_trunc('second', c.updated_at) > to_timestamp($2)`,
+      WHERE d.device_id = $1 AND date_trunc('second', c.updated_at) > to_timestamp($2)
+     UNION ALL
+     SELECT b.serial, b.updated_at FROM wallet_badge_devices d JOIN wallet_badges b ON b.serial = d.serial
+      WHERE d.device_id = $1 AND date_trunc('second', b.updated_at) > to_timestamp($2)`,
     [device, since],
   )
   if (!rows.length) return res.sendStatus(204)
@@ -156,12 +166,19 @@ ws.get('/v1/passes/:type/:serial', safe(async (req, res) => {
   const { type, serial } = req.params
   if (!ourType(type)) return res.sendStatus(400)
   if (!appleAuthOk(serial, req.get('authorization'))) return res.sendStatus(401)
-  const card = await cardBySerial(serial)
+  const card = (await cardBySerial(serial)) || (await badgeBySerial(serial))
   if (!card) return res.sendStatus(404)
   const since = Date.parse(req.get('if-modified-since') || '')
   const updated = new Date(card.updated_at)
   if (since && Math.floor(updated.getTime() / 1000) <= Math.floor(since / 1000)) return res.sendStatus(304)
-  const pass = await applePass(card.user_id)
+  let pass = null
+  if (card.task_id) {
+    // The badge's rules are checked again: a cancelled sign-up gets no new ticket.
+    const r = await loadBadge(card.task_id, card.user_id)
+    if (!r.error) pass = await appleBadgePass(r.badge, r.place, r.signupId)
+  } else {
+    pass = await applePass(card.user_id)
+  }
   if (!pass) return res.sendStatus(404)
   res.set('Content-Type', 'application/vnd.apple.pkpass')
   res.set('Last-Modified', updated.toUTCString())
@@ -175,6 +192,7 @@ ws.delete('/v1/devices/:device/registrations/:type/:serial', safe(async (req, re
   if (!ourType(type) || !ID.test(device)) return res.sendStatus(400)
   if (!appleAuthOk(serial, req.get('authorization'))) return res.sendStatus(401)
   await query('DELETE FROM wallet_apple_devices WHERE device_id = $1 AND serial = $2', [device, serial])
+  await query('DELETE FROM wallet_badge_devices WHERE device_id = $1 AND serial = $2', [device, serial])
   return res.sendStatus(200)
 }))
 

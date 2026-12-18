@@ -3962,6 +3962,28 @@ export async function initSchema() {
       PRIMARY KEY (device_id, serial)
     )
   `)
+  // Event badges saved to a wallet (#1613): what the ticket last showed
+  // (check-in time, hours), so a check-in or check-out updates it by itself.
+  await query(`
+    CREATE TABLE IF NOT EXISTS wallet_badges (
+      serial      TEXT PRIMARY KEY,
+      signup_id   TEXT NOT NULL REFERENCES public_task_signups(id) ON DELETE CASCADE,
+      apple       BOOLEAN NOT NULL DEFAULT false,
+      google      BOOLEAN NOT NULL DEFAULT false,
+      shown       TEXT,
+      updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `)
+  await query('CREATE INDEX IF NOT EXISTS wallet_badges_signup_idx ON wallet_badges (signup_id)')
+  await query(`
+    CREATE TABLE IF NOT EXISTS wallet_badge_devices (
+      device_id   TEXT NOT NULL,
+      serial      TEXT NOT NULL REFERENCES wallet_badges(serial) ON DELETE CASCADE,
+      push_token  TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (device_id, serial)
+    )
+  `)
 
   // Jobs at an event (#759, server/taskJobs.js): the organizer's list, which
   // approved volunteers claim from their badge or the organizer assigns; shown

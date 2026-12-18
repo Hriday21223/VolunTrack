@@ -4,6 +4,15 @@
 // cancelled or over. The badge code is made once per sign-up.
 import { query } from './db.js'
 import { generateToken } from './ids.js'
+import { MAX_HOURS_PER_ENTRY } from './validate.js'
+
+// Quarter hours between check-in and check-out, the same rule as the scan
+// check-out's entry (server/routes/school.js scannedHours).
+export function stayHours(inAt, outAt) {
+  if (!inAt || !outAt) return null
+  const quarters = Math.round((new Date(outAt) - new Date(inAt)) / (15 * 60 * 1000))
+  return Math.min(MAX_HOURS_PER_ENTRY, Math.max(1, quarters) / 4)
+}
 
 export const newBadgeCode = () => generateToken().replace(/[^A-Za-z0-9]/g, '').slice(0, 12)
 
@@ -12,7 +21,7 @@ export async function loadBadge(taskId, userId) {
   const { rows } = await query(
     `SELECT s.id, s.status, s.badge_code, s.checked_in_at, s.checked_out_at, u.name,
             t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.location, t.is_online, t.creator_name, t.status AS task_status,
-            t.latitude, t.longitude, t.date < CURRENT_DATE - 1 AS past
+            t.latitude, t.longitude, t.time_zone, t.date < CURRENT_DATE - 1 AS past
        FROM public_task_signups s JOIN users u ON u.id = s.user_id JOIN public_tasks t ON t.id = s.task_id
       WHERE s.task_id = $1 AND s.user_id = $2`,
     [taskId, userId],
@@ -44,7 +53,11 @@ export async function loadBadge(taskId, userId) {
       // For the badge's "volunteering for" timer (#847): the app counts up from these.
       checkedInAt: b.checked_in_at ? new Date(b.checked_in_at).toISOString() : null,
       checkedOutAt: b.checked_out_at ? new Date(b.checked_out_at).toISOString() : null,
+      hours: stayHours(b.checked_in_at, b.checked_out_at),
     },
+    // Only for the wallet ticket's updates (#1613); never sent to the app.
+    signupId: b.id,
+    zone: b.time_zone || 'America/Chicago',
     // Only for the wallet ticket's "near the place" reminder; never sent to the app.
     place: !online && b.latitude != null && b.longitude != null ? { latitude: Number(b.latitude), longitude: Number(b.longitude) } : null,
   }
