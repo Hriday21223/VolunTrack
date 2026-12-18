@@ -124,6 +124,16 @@ are required because the target is universal (`TARGETED_DEVICE_FAMILY =
 "1,2"`); setting it to `1` (iPhone only) removes that requirement, at the
 cost of the app running letterboxed on iPads.
 
+Other Apple devices (#1573): the same app is offered on Apple Silicon Macs and
+Apple Vision Pro as "Designed for iPad" (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD`
+and `SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD`); in App Store Connect → Pricing and
+Availability keep "Make this app available" ticked for Mac and Apple Vision Pro.
+The Apple Watch app (`VolunTrackWatch`, bundle id
+`com.voluntrack.voluntrack.watchkitapp`) ships inside the iPhone app; it shows
+only what the phone sends it (no account, no network), so the App Privacy
+answers don't change. Apple Watch screenshots (e.g. 416×496) are needed once
+the watch app is uploaded.
+
 ## Privacy — Google Play "Data safety"
 
 - **Does your app collect or share any of the required user data types?** Yes
