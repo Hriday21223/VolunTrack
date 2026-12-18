@@ -15,7 +15,8 @@ export default function AppWelcome() {
         <div className="absolute -right-20 bottom-40 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl" />
       </div>
 
-      <div className="relative flex min-h-screen flex-col px-6 pb-10">
+      {/* pb-28 keeps the settings above the floating Help button (#1571). */}
+      <div className="relative flex min-h-screen flex-col px-6 pb-28">
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           {/* The same artwork as the home-screen icon (resources/icon-only.png). */}
           <img

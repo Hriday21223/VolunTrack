@@ -38,6 +38,42 @@ function Answer({ item, open, onToggle }) {
   )
 }
 
+const TEXT_FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]'
+const isTextField = (el) => !!el?.matches?.(TEXT_FIELD)
+const CONTENT = 'a, button, input, select, textarea, label, img, svg, video, canvas, [role="button"], [role="switch"]'
+
+// True when something people read or tap is under the Help button. Plain
+// containers (cards, backgrounds) don't count; text, links, fields, buttons
+// and pictures do.
+function fabCoversContent(fab) {
+  const r = fab.getBoundingClientRect()
+  if (!r.width || !r.height) return false
+  for (const fx of [0.08, 0.3, 0.5, 0.7, 0.92]) {
+    for (const fy of [0.15, 0.5, 0.85]) {
+      const x = r.left + r.width * fx
+      const y = r.top + r.height * fy
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (fab.contains(el)) continue
+        if (el === document.body || el === document.documentElement) break
+        if (el.closest(CONTENT)) return true
+        const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+        if (hasText) {
+          // The text itself must reach this point, not just its box.
+          const range = document.createRange()
+          for (const n of el.childNodes) {
+            if (n.nodeType !== 3 || !n.textContent.trim()) continue
+            range.selectNodeContents(n)
+            for (const b of range.getClientRects()) {
+              if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) return true
+            }
+          }
+        }
+      }
+    }
+  }
+  return false
+}
+
 // The help assistant (#1122): a chat-style box on every page, for visitors
 // and signed-in people alike, that answers from the FAQ. Free and private:
 // no AI service, nothing typed leaves the device (src/lib/helpAssistant.js).
@@ -62,6 +98,38 @@ export default function HelpAssistant() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
   }, [])
+  // Never cover the page (#1571): when the button would sit on top of text,
+  // a link, a field or a button, or while the keyboard is up for typing, it
+  // steps aside (fades out) until there's room again. Checked after each page
+  // change, when scrolling stops and on resize.
+  const fabRef = useRef(null)
+  const [blocked, setBlocked] = useState(false)
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    let timer = 0
+    const check = () => {
+      const fab = fabRef.current
+      if (!fab) return
+      setBlocked(fabCoversContent(fab))
+    }
+    const later = (ms = 150) => { clearTimeout(timer); timer = setTimeout(check, ms) }
+    const t1 = setTimeout(check, 300)
+    const t2 = setTimeout(check, 1500)
+    const onFocusIn = (e) => { if (isTextField(e.target) && window.innerWidth < 768) setTyping(true) }
+    const onFocusOut = () => { setTyping(false); later(300) }
+    const onScroll = () => later()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('focusout', onFocusOut)
+    return () => {
+      clearTimeout(timer); clearTimeout(t1); clearTimeout(t2)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('focusout', onFocusOut)
+    }
+  }, [loc.pathname, loc.search])
   const [text, setText] = useState('')
   const [turns, setTurns] = useState([]) // { id, question, result }
   const nextId = useRef(0)
@@ -145,7 +213,10 @@ export default function HelpAssistant() {
       <button
         type="button"
         onClick={openPanel}
-        className={`help-fab fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden ${collapsed ? 'is-collapsed' : ''} ${nativeHide ? 'native-hide' : ''}`}
+        ref={fabRef}
+        aria-hidden={blocked || typing ? 'true' : undefined}
+        tabIndex={blocked || typing ? -1 : undefined}
+        className={`help-fab fixed z-40 right-4 ${isNativeApp && !user ? 'bottom-6' : 'bottom-24'} md:right-6 md:bottom-6 flex items-center gap-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white shadow-lg px-4 py-3 text-sm font-semibold print:hidden transition-opacity ${collapsed ? 'is-collapsed' : ''} ${nativeHide ? 'native-hide' : ''} ${blocked || typing ? 'opacity-0 pointer-events-none' : ''}`}
         aria-label={tr('Help assistant')}
         onMouseEnter={() => setCollapsed(false)}
         onFocus={() => setCollapsed(false)}
