@@ -4888,4 +4888,12 @@ export default {
   "your school’s goal": "цели вашей школы",
   "{n} sessions logged": "Записано занятий: {n}",
   "{pct}% of {goal}": "{pct}% от {goal}",
+  "1 more week to earn a streak freeze": "Ещё 1 неделя — и вы получите заморозку серии",
+  "1 streak freeze saved": "1 заморозка серии в запасе",
+  "A streak freeze covered last week": "Прошлую неделю покрыла заморозка серии",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "Каждые 4 недели подряд дают заморозку (не больше 2). Заморозка покрывает одну неделю без часов, и серия продолжается.",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "Каждые 4 недели подряд с записанными часами дают заморозку серии; можно хранить до 2. Если вы пропустите неделю, сохранённая заморозка покроет её автоматически, и серия продолжится (замороженная неделя не добавляется к счёту). Две пустые недели подряд всё равно прерывают серию.",
+  "What is a streak freeze?": "Что такое заморозка серии?",
+  "{n} more weeks to earn a streak freeze": "Ещё недель до заморозки серии: {n}",
+  "{n} streak freezes saved": "Заморозок серии в запасе: {n}",
 }

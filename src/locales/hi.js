@@ -4888,4 +4888,12 @@ export default {
   "your school’s goal": "आपके स्कूल का लक्ष्य",
   "{n} sessions logged": "{n} सत्र दर्ज",
   "{pct}% of {goal}": "{goal} का {pct}%",
+  "1 more week to earn a streak freeze": "स्ट्रीक फ़्रीज़ पाने के लिए 1 और हफ़्ता",
+  "1 streak freeze saved": "1 स्ट्रीक फ़्रीज़ बचा है",
+  "A streak freeze covered last week": "पिछले हफ़्ते को एक स्ट्रीक फ़्रीज़ ने बचा लिया",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "लगातार हर 4 हफ़्ते पर एक फ़्रीज़ मिलता है (अधिकतम 2)। एक फ़्रीज़ बिना घंटों वाले एक हफ़्ते को कवर करता है, ताकि आपकी स्ट्रीक चलती रहे।",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "लगातार हर 4 हफ़्ते घंटे दर्ज करने पर एक स्ट्रीक फ़्रीज़ मिलता है, और आप 2 तक बचा सकते हैं। अगर कोई हफ़्ता छूट जाए, तो बचा हुआ फ़्रीज़ उसे अपने आप कवर कर देता है और आपकी स्ट्रीक चलती रहती है (वह हफ़्ता गिनती में नहीं जुड़ता)। लगातार दो खाली हफ़्ते स्ट्रीक को खत्म कर देते हैं।",
+  "What is a streak freeze?": "स्ट्रीक फ़्रीज़ क्या है?",
+  "{n} more weeks to earn a streak freeze": "स्ट्रीक फ़्रीज़ पाने के लिए {n} और हफ़्ते",
+  "{n} streak freezes saved": "{n} स्ट्रीक फ़्रीज़ बचे हैं",
 }

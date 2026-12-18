@@ -4888,4 +4888,12 @@ export default {
   "your school’s goal": "学校の目標",
   "{n} sessions logged": "{n} 回記録済み",
   "{pct}% of {goal}": "{goal}の{pct}%",
+  "1 more week to earn a streak freeze": "あと1週でストリーク・フリーズを獲得",
+  "1 streak freeze saved": "ストリーク・フリーズ 1 回分を保存中",
+  "A streak freeze covered last week": "先週はストリーク・フリーズで守られました",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "4週連続ごとにフリーズを1回獲得できます（最大2回）。フリーズは時間を記録しなかった1週をカバーし、ストリークが続きます。",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "4週連続で時間を記録するごとにストリーク・フリーズを1回獲得し、最大2回まで保存できます。1週休んでも、保存したフリーズが自動でカバーし、ストリークは続きます（その週は回数に加わりません）。2週続けて記録がないとストリークは途切れます。",
+  "What is a streak freeze?": "ストリーク・フリーズとは？",
+  "{n} more weeks to earn a streak freeze": "あと{n}週でストリーク・フリーズを獲得",
+  "{n} streak freezes saved": "ストリーク・フリーズ {n} 回分を保存中",
 }

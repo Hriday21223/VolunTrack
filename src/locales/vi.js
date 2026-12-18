@@ -4889,4 +4889,12 @@ export default {
   "your school’s goal": "mục tiêu của trường bạn",
   "{n} sessions logged": "Đã ghi {n} buổi",
   "{pct}% of {goal}": "{pct}% của {goal}",
+  "1 more week to earn a streak freeze": "Thêm 1 tuần nữa để nhận một lượt giữ chuỗi",
+  "1 streak freeze saved": "Đã lưu 1 lượt giữ chuỗi",
+  "A streak freeze covered last week": "Một lượt giữ chuỗi đã bù cho tuần trước",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "Cứ 4 tuần liên tiếp bạn nhận một lượt giữ chuỗi (tối đa 2). Một lượt sẽ bù cho một tuần không có giờ, để chuỗi của bạn tiếp tục.",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "Cứ 4 tuần liên tiếp bạn ghi giờ sẽ nhận một lượt giữ chuỗi, và có thể lưu tối đa 2. Nếu bạn bỏ lỡ một tuần, lượt đã lưu sẽ tự động bù cho tuần đó và chuỗi vẫn tiếp tục (tuần được bù không tính thêm). Hai tuần liền không có giờ vẫn làm chuỗi kết thúc.",
+  "What is a streak freeze?": "Lượt giữ chuỗi là gì?",
+  "{n} more weeks to earn a streak freeze": "Thêm {n} tuần nữa để nhận một lượt giữ chuỗi",
+  "{n} streak freezes saved": "Đã lưu {n} lượt giữ chuỗi",
 }

@@ -4889,4 +4889,12 @@ export default {
   "your school’s goal": "la meta de tu escuela",
   "{n} sessions logged": "{n} sesiones registradas",
   "{pct}% of {goal}": "{pct}% de {goal}",
+  "1 more week to earn a streak freeze": "1 semana más para ganar una protección de racha",
+  "1 streak freeze saved": "1 protección de racha guardada",
+  "A streak freeze covered last week": "Una protección de racha cubrió la semana pasada",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "Cada 4 semanas seguidas ganas una protección (hasta 2). Una protección cubre una semana sin horas, así tu racha sigue.",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "Cada 4 semanas seguidas en las que registras horas ganas una protección de racha, y puedes guardar hasta 2. Si te saltas una semana, una protección guardada la cubre automáticamente y tu racha sigue (esa semana no suma). Dos semanas seguidas sin horas terminan la racha.",
+  "What is a streak freeze?": "¿Qué es una protección de racha?",
+  "{n} more weeks to earn a streak freeze": "{n} semanas más para ganar una protección de racha",
+  "{n} streak freezes saved": "{n} protecciones de racha guardadas",
 }

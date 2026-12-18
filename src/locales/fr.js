@@ -4888,4 +4888,12 @@ export default {
   "your school’s goal": "l'objectif de votre école",
   "{n} sessions logged": "{n} séances enregistrées",
   "{pct}% of {goal}": "{pct} % de {goal}",
+  "1 more week to earn a streak freeze": "Encore 1 semaine pour gagner un gel de série",
+  "1 streak freeze saved": "1 gel de série en réserve",
+  "A streak freeze covered last week": "Un gel de série a couvert la semaine dernière",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "Chaque série de 4 semaines vous rapporte un gel (jusqu'à 2). Un gel couvre une semaine sans heures, et votre série continue.",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "Chaque série de 4 semaines où vous enregistrez des heures vous rapporte un gel de série, et vous pouvez en garder 2. Si vous manquez une semaine, un gel en réserve la couvre automatiquement et votre série continue (la semaine gelée ne compte pas). Deux semaines vides d'affilée mettent fin à la série.",
+  "What is a streak freeze?": "Qu'est-ce qu'un gel de série ?",
+  "{n} more weeks to earn a streak freeze": "Encore {n} semaines pour gagner un gel de série",
+  "{n} streak freezes saved": "{n} gels de série en réserve",
 }

@@ -52,7 +52,7 @@ export default function NativeHomeHero({ total, sessions, thisMonth, ringValue, 
                 : <Link to="/settings?section=profile" className="text-brand-300 underline-offset-2">{tr('Set a goal to fill the ring')}</Link>}
             </p>
             <Mini icon={Clock} label={tr('This month')} value={fmtHours(thisMonth)} />
-            <Mini icon={Flame} label={tr('Week streak')} value={String(streak?.current || 0)} hot={streak?.current > 0} />
+            <Mini icon={Flame} label={tr('Week streak')} value={`${streak?.current || 0}${streak?.freezes ? ` · 🧊${streak.freezes}` : ''}`} hot={streak?.current > 0} />
             <Mini icon={Award} label={tr('Badges')} value={`${badges.earned}/${badges.total}`} />
           </div>
         </div>

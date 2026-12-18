@@ -4888,4 +4888,12 @@ export default {
   "your school’s goal": "هدف مدرستك",
   "{n} sessions logged": "تم تسجيل {n} جلسة",
   "{pct}% of {goal}": "{pct}% من {goal}",
+  "1 more week to earn a streak freeze": "أسبوع واحد إضافي لتحصل على تجميد للسلسلة",
+  "1 streak freeze saved": "تجميد واحد للسلسلة محفوظ",
+  "A streak freeze covered last week": "غطّى تجميد للسلسلة الأسبوع الماضي",
+  "Every 4 weeks in a row earns a freeze (up to 2). A freeze covers one week with no hours, so your streak keeps going.": "كل 4 أسابيع متتالية تمنحك تجميدًا (حتى 2). يغطي التجميد أسبوعًا واحدًا بلا ساعات، فتستمر سلسلتك.",
+  "Every 4 weeks in a row that you log hours earns a streak freeze, and you can save up to 2. If you miss a week, a saved freeze covers it automatically and your streak keeps going (the frozen week doesn't add to the count). Two empty weeks in a row still end the streak.": "كل 4 أسابيع متتالية تسجّل فيها ساعات تمنحك تجميدًا للسلسلة، ويمكنك حفظ ما يصل إلى 2. إذا فاتك أسبوع، يغطيه تجميد محفوظ تلقائيًا وتستمر سلسلتك (ولا يُضاف الأسبوع المجمّد إلى العدد). أما أسبوعان فارغان متتاليان فينهيان السلسلة.",
+  "What is a streak freeze?": "ما هو تجميد السلسلة؟",
+  "{n} more weeks to earn a streak freeze": "{n} أسابيع إضافية لتحصل على تجميد للسلسلة",
+  "{n} streak freezes saved": "{n} تجميدات للسلسلة محفوظة",
 }
