@@ -58,6 +58,7 @@ const KIND_LABELS = {
   report_rejected: tr('Report sent back'),
   goal_reached: tr('Goal reached'),
   rate_task: tr('Rate an event'),
+  your_week: tr('Your week'),
   // The admin panel is English only.
   admin_chat: 'Team chat',
   admin_ok_request: 'Needs your OK',

@@ -4896,4 +4896,10 @@ export default {
   "What is a streak freeze?": "Qu'est-ce qu'un gel de série ?",
   "{n} more weeks to earn a streak freeze": "Encore {n} semaines pour gagner un gel de série",
   "{n} streak freezes saved": "{n} gels de série en réserve",
+  "\"Your week\" on Mondays": "« Votre semaine » le lundi",
+  "Could not save your notification preference.": "Impossible d'enregistrer votre préférence de notifications.",
+  "Off. We won't send you the Monday note.": "Désactivé. Nous ne vous enverrons pas la note du lundi.",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "Activé. Chaque lundi, vous recevez une note avec les heures de la semaine dernière, votre série et votre progression vers votre objectif.",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "Activé. Chaque lundi, vous recevez une note avec vos événements de la semaine et les inscriptions qui vous attendent.",
+  "Your week": "Votre semaine",
 }

@@ -4897,4 +4897,10 @@ export default {
   "What is a streak freeze?": "¿Qué es una protección de racha?",
   "{n} more weeks to earn a streak freeze": "{n} semanas más para ganar una protección de racha",
   "{n} streak freezes saved": "{n} protecciones de racha guardadas",
+  "\"Your week\" on Mondays": "\"Tu semana\" los lunes",
+  "Could not save your notification preference.": "No se pudo guardar tu preferencia de notificaciones.",
+  "Off. We won't send you the Monday note.": "Desactivado. No te enviaremos la nota del lunes.",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "Activado. Cada lunes recibes una nota con las horas de la semana pasada, tu racha y cuánto te falta para tu meta.",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "Activado. Cada lunes recibes una nota con tus eventos de la semana y las inscripciones que te esperan.",
+  "Your week": "Tu semana",
 }

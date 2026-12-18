@@ -4896,4 +4896,10 @@ export default {
   "What is a streak freeze?": "ما هو تجميد السلسلة؟",
   "{n} more weeks to earn a streak freeze": "{n} أسابيع إضافية لتحصل على تجميد للسلسلة",
   "{n} streak freezes saved": "{n} تجميدات للسلسلة محفوظة",
+  "\"Your week\" on Mondays": "\"أسبوعك\" كل يوم اثنين",
+  "Could not save your notification preference.": "تعذّر حفظ تفضيل الإشعارات.",
+  "Off. We won't send you the Monday note.": "متوقف. لن نرسل لك ملاحظة يوم الاثنين.",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "مفعّل. كل يوم اثنين تصلك ملاحظة واحدة بساعات الأسبوع الماضي وسلسلتك ومدى قربك من هدفك.",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "مفعّل. كل يوم اثنين تصلك ملاحظة واحدة بفعالياتك لهذا الأسبوع والتسجيلات التي بانتظارك.",
+  "Your week": "أسبوعك",
 }

@@ -4896,4 +4896,10 @@ export default {
   "What is a streak freeze?": "Что такое заморозка серии?",
   "{n} more weeks to earn a streak freeze": "Ещё недель до заморозки серии: {n}",
   "{n} streak freezes saved": "Заморозок серии в запасе: {n}",
+  "\"Your week\" on Mondays": "«Ваша неделя» по понедельникам",
+  "Could not save your notification preference.": "Не удалось сохранить настройку уведомлений.",
+  "Off. We won't send you the Monday note.": "Выключено. Мы не будем присылать понедельничную заметку.",
+  "On. Every Monday you get one note with last week's hours, your streak and how close you are to your goal.": "Включено. Каждый понедельник вы получаете заметку: часы за прошлую неделю, ваша серия и сколько осталось до цели.",
+  "On. Every Monday you get one note with your events for the week and any sign-ups waiting for you.": "Включено. Каждый понедельник вы получаете заметку: ваши мероприятия на неделю и записи, которые ждут вас.",
+  "Your week": "Ваша неделя",
 }

@@ -1,0 +1,76 @@
+name: Your week (Monday note)
+
+# Every Monday, one bell note (and push) to students and Volunteer Task Makers
+# (#1561): last week's hours, streak and goal for students; this week's events
+# and waiting sign-ups for event hosts. Same shape as adviser-digest.yml:
+# Render's free tier has no cron, so the schedule lives here and the work
+# happens on the backend (server/yourWeek.js). The only secret is CRON_SECRET.
+#
+# Idempotency is the backend's: your_week_sends (user_id, week_start) is
+# claimed before each note, so a duplicate run sends nobody a second one. The
+# response carries counts only.
+
+on:
+  schedule:
+    # Mondays 13:30 UTC (7:30 AM US Central), after the adviser email.
+    - cron: '30 13 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Count who would get it instead of sending
+        type: boolean
+        default: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the Your week endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BACKEND_URL: ${{ vars.PUBLIC_BACKEND_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || false }}
+        run: |
+          set -uo pipefail
+          # Retry only when no HTTP response came back at all (a Render cold
+          # start). Any actual status is final: 503 means the backend is
+          # unconfigured, which retrying cannot fix, and a 2xx is done.
+          url="$BACKEND_URL/api/your-week/internal/run"
+          body="$(mktemp)"
+          attempt=1
+          while :; do
+            code=$(curl -sS -X POST \
+              --connect-timeout 30 --max-time 900 \
+              -o "$body" -w '%{http_code}' \
+              -H "x-cron-key: $CRON_SECRET" \
+              -H 'content-type: application/json' \
+              -d "{\"dryRun\": $DRY_RUN }" \
+              "$url") || code=000
+            echo "HTTP $code"
+            cat "$body"; echo
+            # 503 + maintenance: the database is down or MAINTENANCE_MODE is on
+            # (#1061). Skip this run quietly instead of failing and emailing.
+            if [ "$code" = 503 ] && grep -q '"maintenance":true' "$body"; then echo "::warning::VolunTrack is down for maintenance; skipped this run."; exit 0; fi
+            case "$code" in
+              2??)
+                exit 0
+                ;;
+              503)
+                echo "::error::backend returned 503 (unconfigured CRON_SECRET or database) — retrying will not help."
+                exit 1
+                ;;
+              000)
+                : # no HTTP response: likely a cold start, worth a retry
+                ;;
+              *)
+                echo "::error::unexpected HTTP $code from the Your week endpoint."
+                exit 1
+                ;;
+            esac
+            if [ "$attempt" -ge 3 ]; then
+              echo "::error::backend unreachable after $attempt attempts."
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            sleep 30
+          done

@@ -22,6 +22,7 @@ import PasskeySettings from '@/components/PasskeySettings.jsx'
 import BlockedOrganizers from '@/components/BlockedOrganizers.jsx'
 import CalendarFeedCard from '@/components/CalendarFeedCard.jsx'
 import ComebackEmailCard from '@/components/ComebackEmailCard.jsx'
+import YourWeekCard from '@/components/YourWeekCard.jsx'
 import PushNotificationsCard from '@/components/PushNotificationsCard.jsx'
 import ApiKeysCard from '@/components/ApiKeysCard.jsx'
 import WebhooksCard from '@/components/WebhooksCard.jsx'
@@ -1844,6 +1845,7 @@ export default function Settings() {
 
           {(user?.role === 'student' || user?.role === 'volunteer') && <CalendarFeedCard />}
 
+          {(user?.role === 'student' || user?.role === 'volunteer') && <YourWeekCard role={user?.role} />}
           {user?.role === 'student' && <ComebackEmailCard />}
           {user?.role === 'student' && <MonthlyProgressEmailCard />}
           {['school', 'school_staff', 'org'].includes(user?.role) && <AdviserDigestEmailCard />}

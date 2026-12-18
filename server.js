@@ -92,6 +92,7 @@ import yearShareRoutes from './server/routes/yearShare.js'
 import comebackRoutes from './server/routes/comeback.js'
 import progressRoutes from './server/routes/progress.js'
 import adviserDigestRoutes from './server/routes/adviserDigest.js'
+import yourWeekRoutes from './server/routes/yourWeek.js'
 import inviteRoutes from './server/routes/invites.js'
 import handoverRoutes from './server/routes/handover.js'
 import referenceRoutes from './server/routes/references.js'
@@ -317,6 +318,7 @@ app.use('/api/year-share', yearShareRoutes)
 app.use('/api/comeback', comebackRoutes)
 app.use('/api/progress', progressRoutes)
 app.use('/api/adviser-digest', adviserDigestRoutes)
+app.use('/api/your-week', yourWeekRoutes)
 app.use('/api/invites', inviteRoutes)
 app.use('/api/handover', handoverRoutes)
 app.use('/api/references', referenceRoutes)

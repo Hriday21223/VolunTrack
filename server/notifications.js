@@ -69,6 +69,8 @@ export const NOTIFICATION_KINDS = new Set([
   // Messages with your school (#1174): a new message for the student, or
   // for the school's admins and co-admins.
   'school_message',
+  // Monday note for students and event hosts (#1561, server/yourWeek.js).
+  'your_week',
   // To admins (#1275): Team chat, the owner's OK, an Inbox conversation
   // handed to you, someone waiting in the help desk, time off, meetings.
   'admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned',

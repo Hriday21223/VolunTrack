@@ -4022,5 +4022,16 @@ export async function initSchema() {
       PRIMARY KEY (parent_id, child_id)
     )`)
   } catch (error) { console.error('family_leave_pins migration failed:', error.message) }
+  // "Your week" Monday note for students and event hosts (#1561): the switch,
+  // and one claim per person per week so a second run sends nothing.
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS your_week_opt_out BOOLEAN NOT NULL DEFAULT false') } catch {}
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS your_week_sends (
+      user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      week_start  DATE NOT NULL,
+      sent_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, week_start)
+    )`)
+  } catch (error) { console.error('your_week_sends migration failed:', error.message) }
   return true
 }
