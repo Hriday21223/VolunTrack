@@ -132,7 +132,8 @@ The Apple Watch app (`VolunTrackWatch`, bundle id
 `com.voluntrack.voluntrack.watchkitapp`) ships inside the iPhone app; it shows
 only what the phone sends it (no account, no network), so the App Privacy
 answers don't change. Apple Watch screenshots (e.g. 416×496) are needed once
-the watch app is uploaded.
+the watch app is uploaded. It also adds watch face complications (hours,
+ring and streak), which use the same data.
 
 ## Privacy — Google Play "Data safety"
 
