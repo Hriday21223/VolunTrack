@@ -21,11 +21,38 @@ function hoursText(n) {
   return v === 1 ? '1 hour' : `${v} hours`
 }
 
-// A 6-digit check-out PIN for phones (#681): the organizer makes one, says it
-// aloud or shows it, and checked-in volunteers type it under Attendance to
-// check out. The server keeps only a hash, so the PIN shows just once here;
-// it lasts 30 minutes and a new one replaces it.
-function CheckoutPinSection({ taskId, until, onChange }) {
+// 6-digit codes for phones whose camera can't scan the QR code. The organizer
+// makes one, says it aloud or shows it, and volunteers type it under
+// Attendance: the check-in code (#1597, lasts 15 minutes) to arrive, the
+// check-out PIN (#681, 30 minutes) to leave. The server keeps only a hash, so
+// a code shows just once here, and a new one replaces it.
+const PIN_TEXT = {
+  checkin: {
+    path: 'checkin-pin',
+    title: () => tr('Check-in code'),
+    live: (time) => tr('Volunteers who haven’t checked in yet open Attendance on their phone and type this to check in. It works until {time}.', { time }),
+    on: (time) => tr('A check-in code is on until {time}. It’s shown only when it’s made, so make a new one if you need to see it.', { time }),
+    off: () => tr('For a phone that can’t scan the QR code, volunteers can check in with a code you make. It lasts 15 minutes.'),
+    make: () => tr('Make a check-in code'),
+    remake: () => tr('Make a new code'),
+    label: () => tr('Check-in code'),
+    failed: () => tr('Could not change the check-in code.'),
+  },
+  checkout: {
+    path: 'checkout-pin',
+    title: () => tr('Check-out code'),
+    live: (time) => tr('Volunteers who checked in open Attendance on their phone and type this to check out. It works until {time}.', { time }),
+    on: (time) => tr('A check-out code is on until {time}. It’s shown only when it’s made, so make a new one if you need to see it.', { time }),
+    off: () => tr('Instead of scanning again, volunteers can check out on their phone with a code you make. It lasts 30 minutes.'),
+    make: () => tr('Make a check-out code'),
+    remake: () => tr('Make a new code'),
+    label: () => tr('Check-out code'),
+    failed: () => tr('Could not change the check-out code.'),
+  },
+}
+
+function PinSection({ kind, taskId, until, onChange }) {
+  const text = PIN_TEXT[kind]
   const [pin, setPin] = useState(null) // { pin, until }
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -33,12 +60,12 @@ function CheckoutPinSection({ taskId, until, onChange }) {
     setBusy(true)
     setMsg('')
     try {
-      const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/checkout-pin`, {
+      const res = await fetch(`${apiUrl}/school/public-tasks/${taskId}/${text.path}`, {
         method,
         headers: { Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
       })
       const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(body.error || 'Could not change the check-out PIN.')
+      if (!res.ok) throw new Error(body.error || text.failed())
       setPin(method === 'POST' ? body : null)
       onChange?.()
     } catch (e) {
@@ -49,20 +76,20 @@ function CheckoutPinSection({ taskId, until, onChange }) {
   }
   const live = pin && new Date(pin.until) > new Date() ? pin : null
   return (
-    <div className="mt-3 border-t border-white/10 pt-3">
-      <p className="text-sm font-medium">{tr('Check-out PIN for phones')}</p>
+    <div className="mt-3 border-t border-white/10 pt-3" data-pin-kind={kind}>
+      <p className="text-sm font-medium">{text.title()}</p>
       {live ? (
         <>
-          <p className="text-4xl font-bold tracking-[0.3em] text-yellow-300 my-2" aria-label={`Check-out PIN ${live.pin.split('').join(' ')}`}>{live.pin}</p>
-          <p className="text-xs text-earth-400">{tr('Volunteers who checked in open')} <strong>{tr('Attendance')}</strong> on their phone and type this to check out. It works until {clock(live.until)}.</p>
+          <p className="text-4xl font-bold tracking-[0.3em] text-yellow-300 my-2" aria-label={`${text.label()} ${live.pin.split('').join(' ')}`}>{live.pin}</p>
+          <p className="text-xs text-earth-400">{text.live(clock(live.until))}</p>
         </>
       ) : until ? (
-        <p className="text-xs text-earth-400 mt-1">A check-out PIN is on until {clock(until)}. It's shown only when it's made, so make a new one if you need to see it.</p>
+        <p className="text-xs text-earth-400 mt-1">{text.on(clock(until))}</p>
       ) : (
-        <p className="text-xs text-earth-400 mt-1">{tr('Instead of scanning again, volunteers can check out on their phone with a PIN you make. It lasts 30 minutes.')}</p>
+        <p className="text-xs text-earth-400 mt-1">{text.off()}</p>
       )}
       <div className="flex flex-wrap gap-2 mt-2">
-        <button type="button" onClick={() => call('POST')} disabled={busy} className="btn-secondary btn-sm">{live || until ? 'Make a new PIN' : 'Make a check-out PIN'}</button>
+        <button type="button" onClick={() => call('POST')} disabled={busy} className="btn-secondary btn-sm">{live || until ? text.remake() : text.make()}</button>
         {(live || until) && <button type="button" onClick={() => call('DELETE')} disabled={busy} className="btn-ghost btn-sm">{tr('Turn off')}</button>}
       </div>
       {msg && <p className="text-sm text-red-400 mt-1" role="alert">{msg}</p>}
@@ -250,7 +277,8 @@ export default function CheckinQrModal({ task, onClose }) {
             </div>
           )}
           {closeMsg && <p className={`text-sm mt-2 ${closeMsg.ok ? 'text-emerald-300' : 'text-red-400'}`} role="status">{closeMsg.text}</p>}
-          {inCount > 0 && <CheckoutPinSection taskId={task.id} until={data?.checkoutPinUntil} onChange={load} />}
+          <PinSection kind="checkin" taskId={task.id} until={data?.checkinPinUntil} onChange={load} />
+          <PinSection kind="checkout" taskId={task.id} until={data?.checkoutPinUntil} onChange={load} />
         </div>
       </div>
     </div>
