@@ -386,9 +386,14 @@ export default function LogHours({ editId, onCloseEdit }) {
     const missingNow = missingList()
     if (missingNow.length > 0) {
       setAttempted(true)
-      setError(tr('Fill in what’s marked in red: {fields}', { fields: missingNow.map((m) => m.label).join(', ') }))
-      // Take them to the first one.
+      // No message listing them (#1599): the boxes themselves turn red and
+      // give a little shake, and the page goes to the first one.
       requestAnimationFrame(() => {
+        for (const box of document.querySelectorAll('.field-missing')) {
+          box.classList.remove('field-shake')
+          void box.offsetWidth // restart the animation on every press
+          box.classList.add('field-shake')
+        }
         const el = document.querySelector(`[data-field="${CSS.escape(missingNow[0].key)}"]`)
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
         el?.querySelector('input:not([type=hidden]):not([type=file]), textarea, select')?.focus({ preventScroll: true })
