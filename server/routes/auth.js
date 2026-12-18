@@ -447,6 +447,13 @@ async function issueEmailOtp(row, purpose) {
     console.log(`[dev] No email provider configured — ${purpose} code for ${forLog(row.email)}: ${code}`)
     return null
   }
+  // The @test.com fixtures are never emailed (test.com is someone else's
+  // domain). Outside production the code goes to the server log instead.
+  if (/@test\.com$/i.test(String(row.email || ''))) {
+    if (process.env.NODE_ENV !== 'production') console.log(`[dev] ${purpose} code for ${forLog(row.email)}: ${code} — not emailed (@test.com)`)
+    else console.log(`[email otp] ${purpose} code — not emailed (@test.com)`)
+    return null
+  }
   const sent = await sendEmailOtpEmail({ to: row.email, code, minutes: SIGNUP_CODE_TTL_MINUTES, language: row.language, purpose })
   if (!sent.sent) {
     await query('DELETE FROM email_otp_codes WHERE user_id = $1', [row.id])
