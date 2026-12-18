@@ -799,17 +799,19 @@ export async function initSchema() {
   // PUT /api/auth/me/language so emails (server/emailStrings.js) can follow
   // it. NULL = never told us, which gets English.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS language TEXT`) } catch {}
-  try { await query(`ALTER TABLE users ADD CONSTRAINT users_language_check CHECK (language IS NULL OR language IN ('en','es'))`) } catch {}
-  // Vietnamese and Chinese (#637): widen the check.
+  // The app's languages: English and Spanish, then Vietnamese and Chinese
+  // (#637), then seven more (#834). One step that replaces the check only
+  // when it isn't already the full list: the older narrower steps failed on
+  // every start once accounts used the newer languages (#1579).
   try {
-    await query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_language_check`)
-    await query(`ALTER TABLE users ADD CONSTRAINT users_language_check CHECK (language IS NULL OR language IN ('en','es','vi','zh'))`)
+    const { rows } = await query(
+      `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'users_language_check' AND conrelid = 'users'::regclass`,
+    )
+    if (!rows[0] || !rows[0].def.includes("'ja'")) {
+      await query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_language_check`)
+      await query(`ALTER TABLE users ADD CONSTRAINT users_language_check CHECK (language IS NULL OR language IN ('en','es','vi','zh','hi','ar','pt','fr','bn','ru','ja'))`)
+    }
   } catch (error) { console.error('language check migration failed:', error.message) }
-  // Seven more app languages (#834).
-  try {
-    await query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_language_check`)
-    await query(`ALTER TABLE users ADD CONSTRAINT users_language_check CHECK (language IS NULL OR language IN ('en','es','vi','zh','hi','ar','pt','fr','bn','ru','ja'))`)
-  } catch (error) { console.error('language check migration (#834) failed:', error.message) }
 
   // A student's chosen causes (activity categories) for the "For you" row on
   // Opportunities (server/routes/interests.js).
