@@ -478,7 +478,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
   const deleteWarning = 'Delete this group and all its messages for everyone in it?'
 
   return (
-    <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[16rem_1fr] [&>*]:min-w-0">
       <Card className="p-2 h-fit">
         <label className="relative block mb-2" htmlFor="admin-chat-search">
           <span className="sr-only">Search the chats</span>

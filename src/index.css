@@ -831,3 +831,7 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
 @keyframes field-shake { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-6px) } 40%, 80% { transform: translateX(6px) } }
 .field-shake { animation: field-shake 0.4s ease-in-out }
 @media (prefers-reduced-motion: reduce) { .field-shake { animation: none } }
+
+/* A row that scrolls sideways without a visible scrollbar (admin tabs on phones, #1615). */
+.scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }

@@ -120,7 +120,7 @@ export default function NativeAppLayout({ title, action, children }) {
       {/* The title keeps its full width; an action that doesn't fit beside it
           (a wide button, a dashboard's section tabs) moves to its own line. */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2 px-5 pb-3 pt-1">
-        <div className="min-w-fit max-w-full flex-1">
+        <div className="flex-[1_0_auto] max-w-full min-w-0">
           {title && <h1 className="native-large-title font-display text-[2.125rem] font-bold leading-tight tracking-tight truncate">{title}</h1>}
         </div>
         {action && <div className="native-title-action min-w-0 max-w-full">{action}</div>}

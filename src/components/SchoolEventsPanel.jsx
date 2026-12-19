@@ -223,7 +223,7 @@ export default function SchoolEventsPanel({ audience = 'schools' }) {
                       {ev.signupInApp && <> · {ev.signedUp || 0}{ev.capacity ? ` of ${ev.capacity}` : ''} signed up{ev.waitlisted ? <span className="text-amber-500"> · {ev.waitlisted} on the waitlist</span> : ''}</>}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     {ev.signupInApp && <Link to={`/events/checkin/${encodeURIComponent(ev.id)}`} className="btn-primary btn-sm inline-flex items-center gap-1" title="Opens the check-in page (best on a phone at the door)"><ScanLine className="w-3.5 h-3.5" aria-hidden="true" /> Check-in · {ev.checkedIn || 0}/{ev.signedUp || 0}</Link>}
                     <button type="button" onClick={() => setSlidesFor(ev)} className="btn-ghost btn-sm inline-flex items-center gap-1"><Presentation className="w-3.5 h-3.5" aria-hidden="true" /> Slides</button>
                     {ev.published && <a href={`/events?id=${encodeURIComponent(ev.id)}`} target="_blank" rel="noopener noreferrer" className="btn-ghost btn-sm inline-flex items-center gap-1"><ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> View</a>}
