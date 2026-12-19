@@ -5,7 +5,7 @@ import { sinceText } from '@/lib/adminPayText.js'
 // Check in / check out for co-admins (#1277), on the desk row at the top of
 // the admin panel and on the Pay tab. Checking in needs a 6-digit code emailed
 // to the co-admin; checking out is one tap, no code (always shown, greyed
-// until they're checked in). The owner doesn't check in.
+// until they're checked in). The owner checks in the same way (#1623).
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/admin/pay`
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -37,7 +37,7 @@ export default function AdminCheckIn({ onChange, big = false }) {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', load); window.removeEventListener(CHANGED, load) }
   }, [load])
 
-  if (!me || me.isMain) return null
+  if (!me) return null
 
   const post = async (path, body) => {
     setBusy(true); setMsg(null)

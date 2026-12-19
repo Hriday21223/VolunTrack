@@ -138,8 +138,6 @@ router.get('/me', ...admin, async (req, res) => {
 router.post('/checkin/send', codeLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   const me = req.auth.sub
   try {
-    const { isMain } = await adminAccess(me)
-    if (isMain) return res.status(400).json({ error: 'You’re the owner, so you don’t check in.' })
     await endForgotten()
     const { rows: [open] } = await query('SELECT 1 FROM admin_shifts WHERE user_id = $1 AND ended_at IS NULL', [me])
     if (open) return res.status(409).json({ error: 'You’re already checked in.' })
