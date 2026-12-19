@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { Search, Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus } from 'lucide-react'
 import { schoolLock } from '@/lib/schoolLock.js'
 import { NavLink, Link, useLocation } from 'react-router-dom'
@@ -41,7 +41,7 @@ function menuFor(user, role, adminNav) {
   if (role === 'admin') {
     const groups = visibleGroups(adminNav.tabs).map((g) => ({
       to: `/admin/${g.tabs[0].id}`, label: g.label, icon: g.icon, tour: `nav-admin-${g.id}`,
-      adminTabs: g.tabs.map((t) => t.id), badge: groupBadge(g, adminNav.badges),
+      adminTabs: g.tabs.map((t) => t.id), adminTabItems: g.tabs, badge: groupBadge(g, adminNav.badges),
     }))
     return [...groups, ...items.filter((i) => i.to !== '/admin')]
   }
@@ -191,11 +191,11 @@ export default function Sidebar() {
         )}
       </div>
 
-      <nav className="relative px-4 py-3 flex-1 space-y-1">
+      <nav className="relative px-4 py-3 flex-1 space-y-1 overflow-y-auto">
         <SlidingHighlight selector=".is-active" watch={`${pathname}|${adminTab}|${items.length}`} className="rounded-2xl bg-brand-700/10 shadow-sm shadow-brand-500/10" />
-        {items.map(({ to, label, icon: Icon, section, home, tour, adminTabs, badge }) => (
+        {items.map(({ to, label, icon: Icon, section, home, tour, adminTabs, adminTabItems, badge }) => (
+          <Fragment key={to}>
           <NavLink
-            key={to}
             to={to}
             data-tour={tour || `nav${to.replace(/\//g, '-')}`}
             end={to === '/'}
@@ -213,6 +213,33 @@ export default function Sidebar() {
             {badge > 0 && !adminTabs?.includes(adminTab) && <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[0.625rem] font-bold flex items-center justify-center">{badge > 9 ? '9+' : badge}</span>}
             {to === '/whats-new' && unseen && <span className="ml-auto w-2 h-2 rounded-full bg-brand-400" aria-label={tr('New')} />}
           </NavLink>
+          {/* The open admin section's tabs, under it (#1617). */}
+          {adminTabItems && adminTabItems.length > 1 && adminTabs.includes(adminTab) && (
+            <div className="relative z-[1] ml-6 pl-3 border-l border-white/10 space-y-0.5 py-1" data-testid="sidebar-admin-tabs">
+              {adminTabItems.map((t) => {
+                const TabIcon = t.icon
+                const on = adminTab === t.id
+                const n = adminNav.badges?.[t.id] || 0
+                return (
+                  <Link
+                    key={t.id}
+                    to={`/admin/${t.id}`}
+                    title={t.title}
+                    aria-current={on ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-[0.8125rem] transition',
+                      on ? 'bg-white/10 text-white font-semibold' : 'text-earth-400 hover:bg-white/5 hover:text-white',
+                    )}
+                  >
+                    <TabIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t.label}</span>
+                    {n > 0 && <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[0.625rem] font-bold flex items-center justify-center">{n > 9 ? '9+' : n}</span>}
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+          </Fragment>
         ))}
       </nav>
 
