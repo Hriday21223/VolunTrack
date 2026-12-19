@@ -255,7 +255,11 @@ function TeamPay() {
   const [open, setOpen] = useState(null)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState([])
-  const load = useCallback(() => { call(`/team?range=${range}`).then(setD).catch((e) => setError(e.message)) }, [range])
+  const [mine, setMine] = useState(null)
+  const load = useCallback(() => {
+    call(`/team?range=${range}`).then(setD).catch((e) => setError(e.message))
+    call(`/me?range=${range}`).then((x) => setMine(x.summary)).catch(() => {})
+  }, [range])
   const loadSaved = useCallback(() => { call('/saved-rates').then((x) => setSaved(x.rates)).catch(() => {}) }, [])
   useEffect(() => { load() }, [load])
   useEffect(() => { loadSaved() }, [loadSaved])
@@ -276,6 +280,11 @@ function TeamPay() {
       <div className="grid grid-cols-2 gap-3 mb-4">
         <Stat label={`Earned ${RANGES.find(([k]) => k === range)[1].toLowerCase()} (${dayText(d.from)} – ${dayText(d.to)})`} value={money(totalEarned)} testid="team-earned" />
         <Stat label="You owe now" value={money(totalOwed)} testid="team-owed" />
+      </div>
+      <div className="mb-4 rounded-xl border border-earth-200 dark:border-earth-700 p-3" data-testid="owner-checkin">
+        <p className="text-sm font-semibold mb-1">Your own time</p>
+        <p className="text-xs text-earth-500 mb-2">You check in and out like everyone on the team.{mine ? ` ${hoursText(mine.minutes)} checked in ${RANGES.find(([k]) => k === range)[1].toLowerCase()}.` : ''}</p>
+        <AdminCheckIn big onChange={load} />
       </div>
       {d.people.length === 0 ? <p className="text-sm text-earth-500">No co-admins yet. Invite one in System → Admin team.</p> : (
         <ul className="divide-y divide-earth-200 dark:divide-earth-800 rounded-xl border border-earth-200 dark:border-earth-700" data-testid="team-pay">
