@@ -7,6 +7,7 @@ import RefundCalculator from '@/components/RefundCalculator.jsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare, LifeBuoy, CalendarClock } from 'lucide-react'
+import AutoGrowTextarea from '@/components/AutoGrowTextarea'
 import CouponsDialog from '@/components/CouponsDialog.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
@@ -3571,8 +3572,9 @@ export default function Admin() {
                           )}
                         </button>
                       </div>
-                      <textarea
-                        className="input w-full text-sm text-earth-700 dark:text-earth-300 min-h-[160px] resize-y"
+                      <AutoGrowTextarea
+                        className="input w-full text-sm text-earth-700 dark:text-earth-300 leading-relaxed"
+                        aria-label="Reply draft"
                         value={drafts[id]}
                         onChange={(e) => setDrafts((prev) => ({ ...prev, [id]: e.target.value }))}
                       />
