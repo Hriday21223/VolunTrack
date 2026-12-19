@@ -187,6 +187,9 @@ function StudentHandbook() {
         <p>{tr('Generate a PDF report of all your logged hours from the Reports page. You can preview, download, or print it. If you\'re linked to a school, you can submit the report directly for review, and see its approve/reject status there.')}</p>
       </Section>
 
+      <Section title={tr('Location at events')}>
+        <p>{tr('After you check in to an event, Attendance shows Share my location until I check out. If you turn it on, the organizer and your parents can see where you are, so nobody gets lost. It stops when you check out, and your location is never saved. Keep VolunTrack open and your phone on Wi-Fi or data. If you\'re under 13, a parent has to allow it first from their account.')}</p>
+      </Section>
       <Section title={tr('Event messages')}>
         <p>{tr('Once you\'re approved for an event, press Event messages on Attendance to open its group chat with the organizer and the other volunteers. Everyone in the event sees what you write, and your linked parents can read it too. Other volunteers see your first name and last initial. Never share your phone number or address there. Mute an event if you don\'t want notices, and use Report on any message that worries you.')}</p>
       </Section>
@@ -290,6 +293,9 @@ function ParentHandbook() {
         <p className="mt-2">{tr('If the dashboard can\'t load, that\'s almost always a temporary connection issue — use \"Try again\" rather than assuming something is wrong with the link.')}</p>
       </Section>
 
+      <Section title={tr('Location at events')}>
+        <p>{tr('If your child is checked in to an event and chose to share their location, their card on the Family page shows where they are on a map. You only see it while they\'re checked in, and it\'s never saved. For a child under 13, press Allow location sharing at events on their card first; you can stop allowing it any time.')}</p>
+      </Section>
       <Section title={tr('Event messages')}>
         <p>{tr('When your child is approved for an event, its card has Event messages: the group chat between the organizer and the volunteers. You can read everything in it, but not write. There are no private chats between organizers and volunteers.')}</p>
       </Section>
@@ -371,6 +377,7 @@ function VolunteerHandbook() {
           <li><strong>{tr('Co-hosts')}</strong>{' '}{tr('— add up to 3 other Task Maker accounts to help approve sign-ups, take attendance and sign off hours. Only you can edit or cancel the task.')}</li>
           <li><strong>{tr('Questions')}</strong>{' '}{tr('— answer students\' questions on the task; answers are shown to everyone who can see it.')}</li>
           <li><strong>{tr('Message volunteers')}</strong>{' '}{tr('to send everyone you\'ve approved a note.')}</li>
+          <li><strong>{tr('Where volunteers are')}</strong>{' '}{tr('— on the event day, see on a map the checked-in volunteers who chose to share their location. It stops when they check out and is never saved.')}</li>
           <li><strong>{tr('Event messages')}</strong>{' '}{tr('— a group chat for the event. You and your co-hosts post, approved volunteers can reply, and their parents can read along. You can delete any message in it, and tick Also email it to reach people without the app. It closes once the event is signed off.')}</li>
           <li><strong>{tr('Waitlist')}</strong>{' '}{tr('— when spots free up, the next person moves up automatically.')}</li>
           <li><strong>{tr('On the day')}</strong>{tr(', show the check-in QR code; volunteers who are running late show a badge with their rough arrival time, and you\'re notified if someone can\'t make it. Print a sign-in sheet if you prefer paper.')}</li>

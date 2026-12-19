@@ -26,6 +26,7 @@ import MakeChildAccount from '@/components/MakeChildAccount.jsx'
 import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryParam.js'
 import DisabledHint from '@/components/DisabledHint.jsx'
 import EventChatButton from '@/components/EventChatButton.jsx'
+import ChildLocation from '@/components/ChildLocation.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // family-link and child-card render in mutually exclusive branches (no
@@ -385,6 +386,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
         </p>
       )}
 
+      <ChildLocation childId={child.id} childName={firstName} />
       <ChildTasks tasks={child.tasks} />
 
       {logs.length === 0 ? (

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { fmtClock, fmtDate } from '@/utils/date.js'
 import CancelSignup from '@/components/CancelSignup.jsx'
 import EventChatButton from '@/components/EventChatButton.jsx'
+import ShareLocationCard from '@/components/ShareLocationCard.jsx'
 import InviteFriends from '@/components/InviteFriends.jsx'
 import VolunteerWithMe from '@/components/VolunteerWithMe.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
@@ -282,6 +283,10 @@ function SignupRow({ s, onChanged, canRate }) {
       )}
       {!cancelled && s.signup_status === 'approved' && dayOf(s.date) === todayDay() && s.checked_in_at && !s.checked_out_at && (
         <PhoneCheckout s={s} onChanged={onChanged} />
+      )}
+      {/* Live location while checked in (#1629): off until they turn it on. */}
+      {!cancelled && s.signup_status === 'approved' && s.checked_in_at && !s.checked_out_at && !s.is_online && (
+        <ShareLocationCard taskId={s.id} />
       )}
       {/* The organizer's thank-you note — the server sends it only to those it went to. */}
       {s.thanks?.message && (

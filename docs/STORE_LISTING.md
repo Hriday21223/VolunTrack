@@ -150,7 +150,7 @@ ring and streak), which use the same data.
 | Personal info → Other info (school grade, which the student or their school sets, and which a school's class roster can fill in; date of birth at sign-up, *processed ephemerally*: used for the age rules, never stored) | Yes | No | Required for an account (date of birth); grade optional | App functionality |
 | Personal info → Phone number (an emergency phone a linked parent adds for their child's events; encrypted; shown only to that event's organizer around the day of the event, never exported) | Yes | No | Optional | App functionality |
 | Location → Approximate location | Yes | No | Optional | App functionality |
-| Location → Precise location | Yes | No | Optional | App functionality |
+| Location → Precise location (also, if the volunteer turns it on, their live position while checked in to an event, shown to its organizer and their linked parents; *processed ephemerally*: kept in memory for at most two minutes, never stored, #1629) | Yes | No | Optional | App functionality |
 | Photos and videos → Photos (proof of service; an organizer's task cover photo; a photo of a paper hours log — read on the device and not collected; only if the optional AI reader is switched on is it sent to our AI provider, processed ephemerally and not stored) | Yes | No | Optional | App functionality |
 | Files and docs | Yes | No | Optional | App functionality |
 | App activity → Other user-generated content (hours, descriptions, supervisor contacts (a supervisor's mobile number only if the student adds one for a text, deleted after 30 days), app reviews, contact-form messages, optional first names of guests brought to a task, references the student asks for (the writer's name, email and text), names typed to agree to an event's waiver and, for minors, a parent's name and email; for students in a school, the notes their school writes: private adviser notes, and the reason a submitted report or an hours entry was sent back) | Yes | No | Required | App functionality |
@@ -214,9 +214,12 @@ purpose *App Functionality* — matching `PrivacyInfo.xcprivacy`:
   mobile number a student adds for a text)
 - Identifiers → User ID, Device ID (the random sign-in-device id, and a push
   token only if notifications are turned on)
-- Location → Precise Location (only when the user taps *Use current location*
-  or turns on nearby tasks; the after-sign-in permissions screen only asks
-  for the OK and keeps no location)
+- Location → Precise Location (only when the user taps *Use current location*,
+  turns on nearby tasks, or turns on *Share my location until I check out*
+  while checked in to an event (#1629: shown to the event's organizer and the
+  volunteer's linked parents, kept only in server memory for two minutes,
+  never stored); the after-sign-in permissions screen only asks for the OK
+  and keeps no location)
 - User Content → Photos or Videos (proof photos, task cover photos), Other User Content (entries, app
   reviews, questions to task organizers, event group messages (#1625) and
   messages with your school, and reports about volunteer tasks and messages),
@@ -336,7 +339,9 @@ Paste into *App Review Information → Notes* (Apple) / *App access* (Play):
 > posting.
 >
 > Camera is used only to scan a sign-in QR code or photograph proof; location
-> only when the user taps "Use current location" or turns on nearby tasks.
+> only when the user taps "Use current location", turns on nearby tasks, or
+> chooses to share where they are while checked in to an event (with the
+> organizer and their parents; it stops at check-out and is never stored).
 > After sign-in, one optional screen explains camera, location, microphone
 > (students, for speaking an entry on Log Hours; iPhone only) and
 > notifications with an Allow button for each and "Not now"; every system
