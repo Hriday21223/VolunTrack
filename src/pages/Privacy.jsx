@@ -35,7 +35,7 @@ export default function Privacy() {
 
       <main id="main" className="max-w-3xl mx-auto px-4 md:px-8 pb-20">
         <h1 className="text-3xl md:text-4xl font-bold text-center">Privacy Policy</h1>
-        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: December 12, 2026</p>
+        <p className="text-center text-earth-500 dark:text-earth-400 mt-2 text-sm">Last updated: December 19, 2026</p>
         <AudiencePicker audience={audience} setAudience={setAudience} page="Privacy Policy" />
 
         <LegalAudienceContext.Provider value={audience}>
@@ -174,6 +174,7 @@ export default function Privacy() {
           <Section title="Data Retention">
             <p>We keep your data for as long as your account exists.</p>
             <p className="mt-2"><strong>Accounts nobody uses.</strong> We note when an account was last used while signed in. If nobody signs in to an account for 18 months, we email it 30 days and 7 days before, then mark it inactive: it can&apos;t be signed in to until it&apos;s made active again, by our team when you contact us or, for a student, by their school. Nothing in it is deleted, and signing in before then keeps it active.</p>
+            <P who="S P V O"><strong>Event messages.</strong> Each volunteer task has group messages for its organizer, co-hosts and approved volunteers; a volunteer&apos;s linked parents can read them but not write. We store each message, who wrote it and when, and for each person when they last read the chat and whether they muted it. Volunteers are shown to each other by first name and last initial; organizers by their name. There are no private one-to-one chats. When someone reports a message, the message and the reason go to our team. The chat closes when the event is signed off, and its messages are deleted 30 days after the event.</P>
             <P who="S C"><strong>Messages with your school.</strong> A student linked to a school can write to that school from Help. Only the school&apos;s admins and co-admins can read these messages, and we keep them for one year. A school can also ask students for their school ID number when they join; it&apos;s used to check it&apos;s really them, for example before an inactive account is made active again.</P>
             <p className="mt-2">Some things outlive an account on purpose, or are beyond our reach:</p>
             <ul className="list-disc pl-5 space-y-1.5 mt-2">

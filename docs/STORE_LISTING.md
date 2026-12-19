@@ -154,6 +154,7 @@ ring and streak), which use the same data.
 | Photos and videos → Photos (proof of service; an organizer's task cover photo; a photo of a paper hours log — read on the device and not collected; only if the optional AI reader is switched on is it sent to our AI provider, processed ephemerally and not stored) | Yes | No | Optional | App functionality |
 | Files and docs | Yes | No | Optional | App functionality |
 | App activity → Other user-generated content (hours, descriptions, supervisor contacts (a supervisor's mobile number only if the student adds one for a text, deleted after 30 days), app reviews, contact-form messages, optional first names of guests brought to a task, references the student asks for (the writer's name, email and text), names typed to agree to an event's waiver and, for minors, a parent's name and email; for students in a school, the notes their school writes: private adviser notes, and the reason a submitted report or an hours entry was sent back) | Yes | No | Required | App functionality |
+| Messages → Other in-app messages (event group messages between an event's organizer, co-hosts and approved volunteers, which a volunteer's linked parents can read; deleted 30 days after the event (#1625); and a student's messages with their school, kept one year) | Yes | No | Optional | App functionality |
 | App activity → Other actions (whether the account was created on the website, Android or iPhone) | Yes | No | Required for an account | Analytics |
 | Device or other IDs (a push notification token, only if notifications are turned on in Settings → Notifications; deleted on sign-out or when turned off) | Yes | No | Optional | App functionality |
 | Device or other IDs (sign-in devices, #886: a random id the app keeps on the device, stored only as a hash with a "Chrome on macOS"-style label and first/last sign-in dates, so we can email the account when it signs in on a new device; deleted with the account) | Yes | No | Required (signed-in accounts) | App functionality, Account management, Fraud prevention / security |
@@ -170,7 +171,7 @@ entries naming that partner; like a supervisor link, it's part of the
 verification the school runs, so *Shared* stays No.
 
 Not collected: financial info (school invoices are paid by bank transfer outside
-the app), contacts, messages, health, audio, web history, advertising IDs,
+the app), contacts, emails or SMS, health, audio, web history, advertising IDs,
 diagnostics, and no analytics beyond the one sign-up fact in the table
 (`users.signup_platform`, read from the request's origin when an account is
 created and used only for the admin's sign-up counts) — and **no biometric data**: Face ID / Touch ID /
@@ -217,8 +218,9 @@ purpose *App Functionality* — matching `PrivacyInfo.xcprivacy`:
   or turns on nearby tasks; the after-sign-in permissions screen only asks
   for the OK and keeps no location)
 - User Content → Photos or Videos (proof photos, task cover photos), Other User Content (entries, app
-  reviews, questions to task organizers, and reports about volunteer
-  tasks), Customer Support
+  reviews, questions to task organizers, event group messages (#1625) and
+  messages with your school, and reports about volunteer tasks and messages),
+  Customer Support
   (contact-form messages, live help chats with the team and their ratings)
 
 *Not linked to the user*, *not used for tracking*, purpose *App Functionality*:

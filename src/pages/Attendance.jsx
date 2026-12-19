@@ -6,6 +6,7 @@ import { format } from 'date-fns'
 import { Link } from 'react-router-dom'
 import { fmtClock, fmtDate } from '@/utils/date.js'
 import CancelSignup from '@/components/CancelSignup.jsx'
+import EventChatButton from '@/components/EventChatButton.jsx'
 import InviteFriends from '@/components/InviteFriends.jsx'
 import VolunteerWithMe from '@/components/VolunteerWithMe.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
@@ -239,6 +240,7 @@ function SignupRow({ s, onChanged, canRate }) {
               {s.my_job ? <><span className="font-semibold">{tr('Your job:')}</span>{' '}{s.my_job}</> : tr('This event has jobs. Open your badge to pick one.')}
             </p>
           )}
+          {!cancelled && s.signup_status === 'approved' && <div><EventChatButton taskId={s.id} className="mt-2" /></div>}
           {showBadge && <VolunteerBadge taskId={s.id} onClose={() => setShowBadge(false)} />}
           {!cancelled && !isPast && s.signup_status === 'parent_pending' && (
             <>

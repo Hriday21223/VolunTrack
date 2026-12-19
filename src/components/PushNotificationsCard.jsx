@@ -14,7 +14,7 @@ const GROUPS = [
   { key: 'tasks', label: () => tr('Volunteer tasks'), help: () => tr('Sign-ups approved, a waitlist spot, new tasks, answers, thank-you notes.') },
   { key: 'family', label: () => tr('Family'), help: () => tr('Cheers from a parent, and tasks waiting for a parent’s OK.') },
   { key: 'reminders', label: () => tr('Reminders'), help: () => tr('Deadlines coming up and reminders to log hours.') },
-  { key: 'messages', label: () => tr('Messages with your school'), help: () => tr('A new message from your school, or from a student.') },
+  { key: 'messages', label: () => tr('Messages'), help: () => tr('A new message from your school or a student, or in an event you’re in.') },
   // Admin only, and the admin panel is English only (#1275).
   { key: 'team', label: () => 'Admin team', help: () => 'Team chat messages, requests for your OK and their answers, Inbox conversations given to you, people waiting in the help desk, time off and meetings.' },
 ]
@@ -23,11 +23,11 @@ const GROUPS = [
 // actually get. Hidden groups stay on server-side (cleanPrefs defaults to on).
 const GROUPS_FOR_ROLE = {
   student: ['hours', 'tasks', 'family', 'reminders', 'messages'],
-  volunteer: ['hours', 'tasks'],
+  volunteer: ['hours', 'tasks', 'messages'],
   parent: ['family', 'hours'],
   school: ['tasks', 'messages'],
   school_staff: ['tasks', 'messages'],
-  org: ['tasks'],
+  org: ['tasks', 'messages'],
   admin: ['team'],
 }
 
