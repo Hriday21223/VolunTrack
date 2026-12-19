@@ -5093,4 +5093,11 @@ export default {
   "School and organization accounts work on the website": "Tài khoản trường học và tổ chức dùng trên trang web",
   "School and organization accounts work on the website. These open it in your browser.": "Tài khoản trường học và tổ chức dùng trên trang web. Các mục này sẽ mở trang web trong trình duyệt của bạn.",
   "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "Ứng dụng VolunTrack dành cho học sinh, phụ huynh và người tổ chức sự kiện. Trường học, cố vấn câu lạc bộ, đồng cố vấn và tổ chức dùng VolunTrack trên trang web, trên máy tính hoặc trong trình duyệt điện thoại của bạn.",
+  "Couldn’t check that code. Check your connection and try again.": "Không kiểm tra được mã đó. Hãy kiểm tra kết nối và thử lại.",
+  "Have a school code?": "Bạn có mã trường không?",
+  "No school found with that code. Check it with your adviser.": "Không tìm thấy trường nào với mã đó. Hãy hỏi lại cố vấn của bạn.",
+  "Use code": "Dùng mã",
+  "Volunteer hours with VolunTrack": "Giờ tình nguyện với VolunTrack",
+  "Your adviser gives you this. The app then shows your school’s logo and colours.": "Cố vấn của bạn sẽ đưa mã này. Sau đó ứng dụng hiện logo và màu sắc của trường bạn.",
+  "Your school’s code": "Mã trường của bạn",
 }

@@ -52,6 +52,22 @@ export function setTenantCode(code) {
 function tenantCode() {
   try { return localStorage.getItem(CODE_KEY) || '' } catch { return '' }
 }
+// The remembered school code, to fill in the school step after sign-up.
+export const rememberedTenantCode = tenantCode
+
+// Looks a typed school code up (the app's "Have a school code?", #1635).
+// Resolves to the school (as resolveTenant does) or null when no school has
+// that code; throws when the server can't be reached.
+export async function lookUpSchoolCode(typed) {
+  const code = String(typed || '').trim().toLowerCase().replace(/\s+/g, '')
+  if (!/^[a-z]+-?\d{3,5}$/.test(code)) return null
+  const res = await fetch(`${apiUrl}/tenant/by-code/${encodeURIComponent(code)}`)
+  if (!res.ok) throw new Error('lookup failed')
+  const data = await res.json()
+  if (!data?.tenant) return null
+  setTenantCode(code)
+  return data.tenant
+}
 
 export function resolveTenant() {
   if (typeof window === 'undefined') return Promise.resolve(null)

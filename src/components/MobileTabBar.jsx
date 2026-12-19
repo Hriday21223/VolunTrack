@@ -15,6 +15,7 @@ import { okToSignOut } from '@/lib/signOutGuard.js'
 // also lives in the floating FAB below for quick access, but still gets a
 // labeled entry here since the FAB alone has no room for text.
 import { useWhatsNewDot } from '@/hooks/useWhatsNewDot.js'
+import { useSchoolLook } from '@/lib/schoolLook.js'
 const CORE_ITEMS = {
   student: [
     { to: '/',             label: 'Dashboard',     icon: Home },
@@ -117,6 +118,7 @@ export default function MobileTabBar() {
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const { user, logout } = useAuth()
+  const schoolLook = useSchoolLook()
   const navigate = useNavigate()
   const unseen = useWhatsNewDot()
   const [moreOpen, setMoreOpen] = useState(false)
@@ -288,6 +290,8 @@ export default function MobileTabBar() {
             )}
           >
             <Icon className="h-6 w-6 shrink-0" strokeWidth={active ? 2.4 : 1.8} />
+            {/* The school's colour marks the open tab (#1635); decoration only. */}
+            {schoolLook?.color && <span className="-mt-0.5 h-1 w-1 rounded-full" style={{ backgroundColor: active ? schoolLook.color : 'transparent' }} aria-hidden="true" />}
             {/* Truncates rather than overlapping its neighbours at a larger text size. */}
             <span className="block max-w-full truncate px-0.5">{tr(label)}</span>
           </NavLink>
@@ -301,7 +305,7 @@ export default function MobileTabBar() {
       <>
         <nav
           className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0b161c]/95 backdrop-blur-xl"
-          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)', ...(schoolLook?.color ? { borderTopColor: schoolLook.color } : {}) }}
         >
           <ul className="grid items-end px-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
             {coreItems.slice(0, half).map(tabLink)}
