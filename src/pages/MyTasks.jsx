@@ -14,6 +14,7 @@ import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
 import CheckinQrModal from '@/components/CheckinQrModal.jsx'
 import KioskDevicesModal from '@/components/KioskDevicesModal.jsx'
 import ShareEventModal from '@/components/ShareEventModal.jsx'
+import EventChatButton from '@/components/EventChatButton.jsx'
 import TaskJobsPanel from '@/components/TaskJobsPanel.jsx'
 import OrganizerStats from '@/components/OrganizerStats.jsx'
 import TaskDetailFields, { OnlineToggle } from '@/components/TaskDetailFields.jsx'
@@ -936,6 +937,7 @@ export default function MyTasks() {
                         <Share2 className="w-3.5 h-3.5 mr-1" /> {tr('Share')}
                       </button>
                     )}
+                    {t.status !== 'cancelled' && !t.closed_out && <EventChatButton taskId={t.id} />}
                     {t.status !== 'cancelled' && (
                       <>
                         {/* Roster tools; a signed-off event has no roster (#865). */}

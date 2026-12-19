@@ -37,6 +37,7 @@ import { orgLockGuard } from './server/orgLock.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
 import schoolChatRoutes from './server/routes/schoolChat.js'
+import eventChatRoutes from './server/routes/eventChat.js'
 import { adminActivityLogger } from './server/adminActivity.js'
 import { adminPermissionGuard } from './server/adminPermissions.js'
 import authSsoRoutes from './server/routes/authSso.js'
@@ -275,6 +276,7 @@ app.use('/api/admin/customers', adminCustomersRoutes)
 app.use('/api/email-events', emailEventsRoutes)
 app.use('/api/help-desk', helpDeskRoutes)
 app.use('/api/school-chat', schoolChatRoutes)
+app.use('/api/event-chat', eventChatRoutes)
 // Organizer profiles; ahead of /api/school, which has no /organizers routes.
 app.use('/api/school/organizers', organizerProfileRoutes)
 app.use('/api/school', schoolRoutes)

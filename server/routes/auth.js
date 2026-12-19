@@ -690,7 +690,7 @@ const EXPORT_SOURCES = [
   ['family_weekly_goals', 'parent_id'], ['family_weekly_goals', 'child_id'], ['emergency_contacts', 'parent_id'],
   ['log_cheers', 'parent_id'], ['organizer_follows', 'user_id'], ['user_blocks', 'blocker_id'],
   ['club_members', 'user_id'], ['club_assignment_entries', 'user_id'], ['public_tasks', 'created_by'],
-  ['task_cohosts', 'user_id'], ['task_thanks', 'sender_id'], ['school_messages', 'sender_id'],
+  ['task_cohosts', 'user_id'], ['task_thanks', 'sender_id'], ['school_messages', 'sender_id'], ['event_chat_messages', 'sender_id'],
   ['api_keys', 'created_by'], ['webhook_endpoints', 'created_by'], ['passkeys', 'user_id'],
   ['push_devices', 'user_id'], ['user_social_logins', 'user_id'], ['wallet_cards', 'user_id'],
   ['pdf_uploads', 'user_id'], ['school_transfers', 'user_id'], ['school_student_invites', 'user_id'],
