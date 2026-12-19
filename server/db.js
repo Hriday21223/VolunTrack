@@ -1058,6 +1058,10 @@ export async function initSchema() {
 
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS account_code TEXT UNIQUE`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS account_code TEXT UNIQUE`) } catch {}
+  // A username students and parents may pick to sign in with (#1619), stored
+  // lowercase. Parent-made child accounts keep theirs in the email (#1372).
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT`) } catch {}
+  try { await query(`CREATE UNIQUE INDEX IF NOT EXISTS users_username_key ON users (username) WHERE username IS NOT NULL`) } catch {}
   try { await backfillAccountCodes('schools') } catch (error) { console.error('school account_code backfill failed:', error) }
   try { await backfillAccountCodes('organizations') } catch (error) { console.error('organization account_code backfill failed:', error) }
 

@@ -8,6 +8,7 @@ import { query, hasDatabase, getPool, nextAccountCode, assignReferralCode, settl
 import { createHash, createHmac, timingSafeEqual, randomInt } from 'crypto'
 import { uid, generateToken } from '../ids.js'
 import { inviterGoingTo } from './invites.js'
+import { setStudentUsername } from '../usernames.js'
 import { loadBadge } from '../badge.js'
 import { registerTaskJobRoutes, checkinJobs } from '../taskJobs.js'
 import { joinAsWalkIn } from '../walkIns.js'
@@ -645,7 +646,7 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
 
     const { rows } = await query(
       `SELECT id, name, email, grade, created_at, (parental_consent_status = 'pending') AS consent_pending,
-              (inactive_at IS NOT NULL) AS inactive FROM users
+              (inactive_at IS NOT NULL) AS inactive, username, (auth_provider = 'sso') AS sso FROM users
        WHERE school_id = $1 AND role = 'student'
        ORDER BY created_at DESC`,
       [userRows[0].school_id],
@@ -691,6 +692,25 @@ router.post('/students/:id/reactivate/send-pin', limiter, requireDb, requireAuth
   } catch (error) {
     console.error('school reactivate pin failed:', error)
     return res.status(500).json({ error: 'Could not send the PIN.' })
+  }
+})
+
+// PUT /students/:id/username { username } (#1619): the school's admin or a
+// co-admin (within their club scope) sets or removes a student's username to
+// sign in with. Empty removes it. The student's password is unchanged.
+router.put('/students/:id/username', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  try {
+    const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+    const { rows: [st] } = await query(
+      "SELECT id, auth_provider FROM users WHERE id = $1 AND role = 'student' AND school_id = $2",
+      [String(req.params.id), me?.school_id || null],
+    )
+    if (!st || !inScope(await clubScope(req.auth.sub), st.id)) return res.status(404).json({ error: 'Student not found.' })
+    const r = await setStudentUsername(st, req.body?.username)
+    return r.error ? res.status(r.status).json({ error: r.error }) : res.json(r)
+  } catch (error) {
+    console.error('student username failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the username.' })
   }
 })
 
