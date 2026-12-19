@@ -9,6 +9,7 @@ import Card from '@/components/Card.jsx'
 import { clearWelcomePending, readWelcomePending } from '@/lib/welcome.js'
 import { tr } from '@/lib/i18n.js'
 import { todayLocal } from '@/utils/date.js'
+import { rememberedTenantCode } from '@/lib/tenant.js'
 import { STARTER_GOALS, starterGoal } from '@/lib/starterGoals.js'
 import StarterGoalChips from '@/components/StarterGoalChips.jsx'
 
@@ -42,7 +43,7 @@ export default function Welcome() {
   const [goal, setGoal] = useState({ title: '', targetHours: '25', deadline: '' })
   const [goalErr, setGoalErr] = useState('')
 
-  const [schoolCode, setSchoolCode] = useState(pending?.schoolCode || '')
+  const [schoolCode, setSchoolCode] = useState(pending?.schoolCode || rememberedTenantCode() || '')
   // idle | busy | linked | transfer | error
   const [join, setJoin] = useState({ status: 'idle', message: '' })
 

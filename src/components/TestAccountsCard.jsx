@@ -3,6 +3,8 @@ import { FlaskConical, KeyRound } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { useAuth, ADMIN_RETURN_KEY } from '@/hooks/useAuth.jsx'
+import { isNativeApp } from '@/lib/platform.js'
+import { websiteOnlyRole } from '@/lib/appRoles.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const base = `${apiUrl}/admin/test-accounts`
@@ -95,7 +97,8 @@ export default function TestAccountsCard() {
             <button type="button" onClick={() => setSettingPin(true)} className="text-xs text-earth-500 hover:underline">Change PIN</button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {info.accounts.map((a) => (
+            {/* School and organization accounts are website-only in the apps (#1633). */}
+            {info.accounts.filter((a) => !(isNativeApp && websiteOnlyRole(a.role))).map((a) => (
               <button
                 key={a.role} type="button" onClick={() => signIn(a.role)}
                 disabled={busy !== null || pin.length !== 6 || !info.secondStep || info.lockedSeconds > 0}
@@ -105,6 +108,7 @@ export default function TestAccountsCard() {
               </button>
             ))}
           </div>
+          {isNativeApp && <p className="text-xs text-earth-400">The school and organization test accounts are on the website only, like the real ones.</p>}
           {info.lockedSeconds > 0 && <p className="text-sm text-red-500">Locked after too many wrong PINs. Try again in {Math.ceil(info.lockedSeconds / 60)} minutes.</p>}
           {info.accounts.some((a) => !a.exists) && <p className="text-xs text-earth-400">The first sign-in creates the test accounts and the “Live Test School” club.</p>}
         </div>

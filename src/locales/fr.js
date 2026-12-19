@@ -5092,4 +5092,11 @@ export default {
   "School and organization accounts work on the website": "Les comptes d’école et d’organisation fonctionnent sur le site web",
   "School and organization accounts work on the website. These open it in your browser.": "Les comptes d’école et d’organisation fonctionnent sur le site web. Ces options l’ouvrent dans votre navigateur.",
   "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "L’application VolunTrack est destinée aux élèves, aux parents et aux organisateurs d’événements. Les écoles, responsables de club, co-responsables et organisations utilisent VolunTrack sur le site web, sur un ordinateur ou dans le navigateur de votre téléphone.",
+  "Couldn’t check that code. Check your connection and try again.": "Impossible de vérifier ce code. Vérifiez votre connexion et réessayez.",
+  "Have a school code?": "Vous avez un code d’école ?",
+  "No school found with that code. Check it with your adviser.": "Aucune école ne correspond à ce code. Vérifiez-le auprès de votre responsable.",
+  "Use code": "Utiliser le code",
+  "Volunteer hours with VolunTrack": "Heures de bénévolat avec VolunTrack",
+  "Your adviser gives you this. The app then shows your school’s logo and colours.": "Votre responsable vous le donne. L’application affiche ensuite le logo et les couleurs de votre école.",
+  "Your school’s code": "Le code de votre école",
 }

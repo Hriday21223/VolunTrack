@@ -5092,4 +5092,11 @@ export default {
   "School and organization accounts work on the website": "学校・団体のアカウントはウェブサイトで使えます",
   "School and organization accounts work on the website. These open it in your browser.": "学校・団体のアカウントはウェブサイトで使えます。これらはブラウザでウェブサイトを開きます。",
   "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "VolunTrack アプリは生徒、保護者、イベント主催者向けです。学校、クラブ顧問、副顧問、団体は、パソコンまたはスマホのブラウザでウェブサイトから VolunTrack を使います。",
+  "Couldn’t check that code. Check your connection and try again.": "そのコードを確認できませんでした。接続を確認してもう一度お試しください。",
+  "Have a school code?": "学校コードをお持ちですか？",
+  "No school found with that code. Check it with your adviser.": "そのコードの学校が見つかりません。顧問の先生に確認してください。",
+  "Use code": "コードを使う",
+  "Volunteer hours with VolunTrack": "VolunTrack でボランティア時間を記録",
+  "Your adviser gives you this. The app then shows your school’s logo and colours.": "顧問の先生からもらえます。入力すると、アプリに学校のロゴと色が表示されます。",
+  "Your school’s code": "学校のコード",
 }

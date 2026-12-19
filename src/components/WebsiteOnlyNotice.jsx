@@ -38,7 +38,7 @@ export default function WebsiteOnlyNotice() {
   const { user, logout } = useAuth()
   if (!isNativeApp || !user || !websiteOnlyRole(user.role)) return null
   return (
-    <div className="fixed inset-0 z-[220] grid place-items-center bg-earth-50 dark:bg-[#08110c] p-4" role="dialog" aria-modal="true" aria-labelledby="website-only-title">
+    <div style={{ top: 'var(--test-banner, 0px)' }} className="fixed inset-0 z-[220] grid place-items-center bg-earth-50 dark:bg-[#08110c] p-4" role="dialog" aria-modal="true" aria-labelledby="website-only-title">
       <WebsiteOnlyCard signedIn onSignOut={() => logout()} />
     </div>
   )
