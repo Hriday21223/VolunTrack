@@ -305,7 +305,7 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
         })}
       </div>
       {current && current.tabs.length > 1 && (
-        <div ref={subRef} className="relative flex flex-nowrap md:flex-wrap gap-1.5 overflow-x-auto md:overflow-visible scrollbar-none -mx-4 px-4 md:mx-0 md:px-0 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
+        <div ref={subRef} className="relative flex md:hidden flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4 border-t border-earth-200/50 dark:border-earth-800 pt-2" data-testid="admin-subtabs">
           <SlidingHighlight selector=".is-active" watch={`${tab}|${current.id}`} className="rounded-xl bg-brand-500/15" />
           {current.tabs.map((t) => {
             const Icon = t.icon
@@ -620,6 +620,8 @@ export default function Admin() {
   }, [])
 
   useEffect(() => { loadIncidents() }, [loadIncidents])
+  // Opening the tab (from the side menu or the phone's tab row) reloads the list, as its tab button did.
+  useEffect(() => { if (tab === 'incidents') loadIncidents() }, [tab, loadIncidents])
 
   const submitIncident = async () => {
     if (!newIncident.service.trim()) return
