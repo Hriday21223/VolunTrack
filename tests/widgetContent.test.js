@@ -19,16 +19,45 @@ test('student without a goal or streak', () => {
   assert.equal(studentWidget({ hours: 45, goal: 40, streak: null }).sub, 'Goal reached')
 })
 
-test('parent, school, organization', () => {
+test('parent: hours, or a child at an event', () => {
   assert.deepEqual(
     [summaryWidget({ kind: 'parent', children: 1, childName: 'Maya', weekHours: 6.5 }).sub, summaryWidget({ kind: 'parent', children: 2, weekHours: 1 }).sub],
     ['Maya', '2 children'],
   )
-  const s = summaryWidget({ kind: 'school', toCheck: 1, weekHours: 42.5 })
-  assert.equal(s.label, 'entry to check')
-  assert.equal(s.actionPath, '/school/dashboard/students/review')
-  assert.equal(summaryWidget({ kind: 'school', toCheck: 0, weekHours: 0 }).actionLabel, '')
-  assert.equal(summaryWidget({ kind: 'org', schools: 3, weekHours: 10 }).sub, 'across 3 schools')
+  const at = summaryWidget({ kind: 'parent', children: 1, atEvent: { childId: 'u1', childName: 'Maya', title: 'Park cleanup', sharing: true } })
+  assert.equal(at.value, 'Checked in')
+  assert.equal(at.label, 'Maya')
+  assert.equal(at.sub, 'Park cleanup')
+  assert.equal(at.path, '/parent?child=u1')
+  assert.equal(at.actionLabel, 'See where')
+  assert.equal(summaryWidget({ kind: 'parent', atEvent: { childId: 'u1', childName: 'Maya', title: 'X', sharing: false } }).actionLabel, '')
+})
+
+test('schools and organizations have no widget', () => {
+  assert.equal(summaryWidget({ kind: 'school', toCheck: 1, weekHours: 2 }), null)
+  assert.equal(summaryWidget({ kind: 'org', schools: 3, weekHours: 10 }), null)
+})
+
+test('event host: check-ins on the event day', () => {
+  const h = summaryWidget({ kind: 'host', pending: 0, next: null, today: { taskId: 't1', title: 'Park cleanup', approved: 12, checkedIn: 8 } })
+  assert.equal(h.value, '8')
+  assert.equal(h.label, 'of 12 checked in')
+  assert.equal(h.sub, 'Park cleanup')
+  assert.equal(h.progress, 8 / 12)
+  assert.equal(h.path, '/my-tasks?task=t1')
+  assert.equal(summaryWidget({ kind: 'host', today: { taskId: 't1', title: 'X', approved: 0, checkedIn: 0 } }).progress, -1)
+})
+
+test('admin: things waiting, help line first', () => {
+  const a = summaryWidget({ kind: 'admin', inbox: 2, helpLine: 1, feedback: 0, approvals: 1 })
+  assert.equal(a.value, '4')
+  assert.equal(a.label, 'things waiting')
+  assert.equal(a.sub, '2 in Inbox · 1 in help line · 1 need your OK')
+  assert.equal(a.path, '/admin/help-desk')
+  const quiet = summaryWidget({ kind: 'admin', inbox: 0, helpLine: 0, feedback: 0, approvals: 0 })
+  assert.equal(quiet.sub, 'All caught up')
+  assert.equal(quiet.actionLabel, '')
+  assert.equal(summaryWidget({ kind: 'admin', inbox: 1, helpLine: 0 }).label, 'thing waiting')
 })
 
 test('event host: next event or none', () => {

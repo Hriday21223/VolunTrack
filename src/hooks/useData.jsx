@@ -409,10 +409,12 @@ export function DataProvider({ children }) {
       refreshWatchEvents()
       return
     }
-    if (user.role === 'admin') { updateSignedOutWidget(); return }
+    // Widgets are for students, parents, Task Makers and admins (#1631);
+    // school and organization accounts see "Open VolunTrack".
+    if (!['parent', 'volunteer', 'admin'].includes(user.role)) { updateSignedOutWidget(); return }
     watchAccountWidget()
     refreshAccountWidget({ force: true })
-    refreshWatchEvents({ force: true })
+    if (user.role !== 'admin') refreshWatchEvents({ force: true })
   }, [user, logs, goals])
 
   return (

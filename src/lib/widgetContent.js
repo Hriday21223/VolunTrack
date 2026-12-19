@@ -10,7 +10,8 @@
 //   path      the page a tap opens; actionLabel/actionPath the button's
 //
 // Students: hours toward the goal their Dashboard ring shows, and their
-// weekly streak. Everyone else: the counts from GET /api/widget.
+// weekly streak. Parents, Task Makers and admins: the counts from
+// GET /api/widget. School and organization accounts have no widget (#1631).
 //
 // The translator is passed in (widget.js passes tr) so the tests can run
 // without the app's language files.
@@ -62,6 +63,19 @@ export function summaryWidget(s, { today, locale, tr = fill } = {}) {
   if (!s || typeof s !== 'object') return null
   const base = { signedIn: true, progress: -1, actionLabel: '', actionPath: '' }
   if (s.kind === 'parent') {
+    // A child checked in at an event right now (#1631).
+    if (s.atEvent) {
+      const card = `/parent?child=${encodeURIComponent(s.atEvent.childId)}`
+      return {
+        ...base,
+        value: tr('Checked in'),
+        label: s.atEvent.childName || '',
+        sub: s.atEvent.title,
+        path: card,
+        actionLabel: s.atEvent.sharing ? tr('See where') : '',
+        actionPath: s.atEvent.sharing ? card : '',
+      }
+    }
     return {
       ...base,
       value: fmt(s.weekHours),
@@ -72,18 +86,22 @@ export function summaryWidget(s, { today, locale, tr = fill } = {}) {
       path: '/parent',
     }
   }
-  if (s.kind === 'school') {
-    return {
-      ...base,
-      value: String(s.toCheck || 0),
-      label: s.toCheck === 1 ? tr('entry to check') : tr('entries to check'),
-      sub: tr('{h} hours this week', { h: fmt(s.weekHours) }),
-      path: '/school/dashboard/students/review',
-      actionLabel: s.toCheck ? tr('Check hours') : '',
-      actionPath: s.toCheck ? '/school/dashboard/students/review' : '',
-    }
-  }
   if (s.kind === 'host') {
+    // On an event day (#1631): how many approved volunteers are checked in.
+    if (s.today) {
+      const { approved = 0, checkedIn = 0 } = s.today
+      const path = `/my-tasks?task=${encodeURIComponent(s.today.taskId)}`
+      return {
+        ...base,
+        value: String(checkedIn),
+        label: tr('of {n} checked in', { n: approved }),
+        sub: s.today.title,
+        progress: approved > 0 ? Math.max(0, Math.min(1, checkedIn / approved)) : -1,
+        path,
+        actionLabel: tr('Check-in QR'),
+        actionPath: path,
+      }
+    }
     if (!s.next) {
       return {
         ...base,
@@ -107,13 +125,26 @@ export function summaryWidget(s, { today, locale, tr = fill } = {}) {
       path: '/my-tasks',
     }
   }
-  if (s.kind === 'org') {
+  // Admins (#1631): English, like the admin panel. Only their own areas'
+  // counts arrive from the server.
+  if (s.kind === 'admin') {
+    const parts = [
+      [s.inbox, 'in Inbox', '/admin/inbox'],
+      [s.helpLine, 'in help line', '/admin/help-desk'],
+      [s.feedback, 'bugs & requests', '/admin/feedback'],
+      [s.approvals, 'need your OK', '/admin/today'],
+    ].filter(([n]) => Number(n) > 0)
+    const total = parts.reduce((n, [c]) => n + Number(c), 0)
+    // A person waiting in the help line comes first: they're waiting live.
+    const first = (s.helpLine > 0 ? parts.find((p) => p[2] === '/admin/help-desk') : parts[0]) || null
     return {
       ...base,
-      value: fmt(s.weekHours),
-      label: tr('hours this week'),
-      sub: s.schools === 1 ? tr('across 1 school') : tr('across {n} schools', { n: s.schools }),
-      path: '/organization/dashboard/hours',
+      value: String(total),
+      label: total === 1 ? 'thing waiting' : 'things waiting',
+      sub: total ? parts.map(([n, what]) => `${n} ${what}`).join(' · ') : 'All caught up',
+      path: first ? first[2] : '/admin/today',
+      actionLabel: first ? 'Open' : '',
+      actionPath: first ? first[2] : '',
     }
   }
   return null

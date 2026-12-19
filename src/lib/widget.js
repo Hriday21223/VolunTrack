@@ -29,7 +29,7 @@ export function updateSignedOutWidget() {
   send(SIGNED_OUT)
 }
 
-// Parents, advisers, event hosts and organizations: counts from the server,
+// Parents, event hosts and admins (#1631): counts from the server,
 // asked for when the app opens and when it comes back, at most every few
 // minutes.
 const MIN_GAP_MS = 5 * 60 * 1000
@@ -44,7 +44,7 @@ export async function refreshAccountWidget({ force = false } = {}) {
   if (!force && Date.now() - lastFetch < MIN_GAP_MS) return
   lastFetch = Date.now()
   try {
-    const res = await fetch(`${apiUrl}/widget`, { headers: { Authorization: `Bearer ${token}` } })
+    const res = await fetch(`${apiUrl}/widget?today=${todayLocal()}`, { headers: { Authorization: `Bearer ${token}` } })
     if (!res.ok) return
     const content = summaryWidget(await res.json(), { today: todayLocal(), locale: language, tr })
     if (content) send(content)

@@ -5084,4 +5084,6 @@ export default {
   "Only if you choose. After you check in, you can turn on Share my location until I check out on Attendance. Then the organizer, co-hosts and your linked parents can see where you are on a map. It stops when you check out, and your location is never saved, so there is no history. Under 13s need a parent to allow it first. It needs VolunTrack open and Wi-Fi or data.": "あなたが選んだ場合だけです。チェックイン後、出席ページで「チェックアウトまで位置情報を共有」をオンにできます。すると主催者、共同主催者、つながっている保護者が地図であなたの居場所を見られます。チェックアウトで止まり、位置情報は保存されないので履歴は残りません。13歳未満は先に保護者の許可が必要です。VolunTrack を開いたまま、Wi-Fi かモバイルデータが必要です。",
   "— on the event day, see on a map the checked-in volunteers who chose to share their location. It stops when they check out and is never saved.": "— イベント当日、チェックイン済みで位置情報の共有を選んだボランティアを地図で確認できます。チェックアウトで止まり、保存はされません。",
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "ボランティアは、イベントにチェックインしている間、主催者と自分の保護者に位置情報を共有できるようになりました。本人がオンにするまでオフで、13歳未満は保護者の許可が必要です。チェックアウトで止まり、位置情報は保存されません。",
+  "See where": "居場所を見る",
+  "of {n} checked in": "/ {n} 人チェックイン",
 }

@@ -5085,4 +5085,6 @@ export default {
   "Only if you choose. After you check in, you can turn on Share my location until I check out on Attendance. Then the organizer, co-hosts and your linked parents can see where you are on a map. It stops when you check out, and your location is never saved, so there is no history. Under 13s need a parent to allow it first. It needs VolunTrack open and Wi-Fi or data.": "只有你选择时才会。签到后，你可以在“出勤”页面打开“共享我的位置直到签退”。这时组织者、协办者和已关联的家长可以在地图上看到你在哪里。签退后就会停止，你的位置从不保存，因此没有历史记录。未满 13 岁需要家长先允许。需要保持 VolunTrack 打开并连接 Wi-Fi 或移动数据。",
   "— on the event day, see on a map the checked-in volunteers who chose to share their location. It stops when they check out and is never saved.": "— 活动当天，在地图上查看已签到并选择共享位置的志愿者。他们签退后就会停止，且从不保存。",
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "志愿者现在可以在活动签到期间选择与组织者和自己的家长共享位置。默认关闭，需要自己打开；未满 13 岁需家长同意；签退时停止，位置从不保存。",
+  "See where": "查看位置",
+  "of {n} checked in": "/ {n} 人已签到",
 }
