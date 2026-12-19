@@ -805,6 +805,10 @@ export default function Opportunities() {
                       {seriesBusy === t.series_id ? tr('Signing up…') : tr('Sign up for all {n} dates', { n: seriesOpen(t).length })}
                     </button>
                   )}
+                  {/* Said at every sign-up (#1629): location is optional and only while checked in. */}
+                  {!t.my_signup_status && !t.is_online && !t.my_too_young && (
+                    <span className="text-[0.6875rem] text-earth-500 text-right max-w-[11rem]">{tr('If you choose, the organizer can see where you are only while you’re checked in.')}</span>
+                  )}
                   {full && !t.my_signup_status && (
                     <span className="text-xs text-earth-500">{tr('Full')}{Number(t.waitlist_count) > 0 ? ` · ${tr('{n} waiting', { n: t.waitlist_count })}` : ''}</span>
                   )}

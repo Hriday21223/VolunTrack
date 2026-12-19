@@ -3039,6 +3039,12 @@ export async function initSchema() {
       )
     `)
   } catch (error) { console.error('event chat tables failed:', error.message) }
+  // Live location at events (#1629, server/liveLocation.js): only the switches
+  // live here. share_location is the volunteer's own choice for one sign-up;
+  // live_location_parent_ok_at is a parent's OK for an under-13. The location
+  // itself is never stored in the database.
+  try { await query('ALTER TABLE public_task_signups ADD COLUMN IF NOT EXISTS share_location BOOLEAN NOT NULL DEFAULT false') } catch {}
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS live_location_parent_ok_at TIMESTAMPTZ') } catch {}
 
   // Live help desk (#1128): a visitor or signed-in person chats with the
   // admin team from the help box. token_hash is the visitor's credential

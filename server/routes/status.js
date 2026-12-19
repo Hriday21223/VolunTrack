@@ -69,6 +69,7 @@ import emailEventsRouter from './emailEvents.js'
 import helpDeskRouter from './helpDesk.js'
 import schoolChatRouter from './schoolChat.js'
 import eventChatRouter from './eventChat.js'
+import liveLocationRouter from './liveLocation.js'
 
 function frontendUrl() {
   return process.env.FRONTEND_URL || 'http://localhost:5173'
@@ -324,6 +325,7 @@ const MOUNTED_ROUTERS = [
   ['admin', '/api/help-desk', helpDeskRouter],
   ['school', '/api/school-chat', schoolChatRouter],
   ['events', '/api/event-chat', eventChatRouter],
+  ['events', '/api/live-location', liveLocationRouter],
   ['school', '/api/school', schoolRouter],
   ['embed', '/api/embed', embedRouter],
   ['wallet', '/api/wallet', walletRouter],

@@ -14,6 +14,7 @@ import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
 import CheckinQrModal from '@/components/CheckinQrModal.jsx'
 import KioskDevicesModal from '@/components/KioskDevicesModal.jsx'
 import ShareEventModal from '@/components/ShareEventModal.jsx'
+import VolunteerLocationsModal from '@/components/VolunteerLocationsModal.jsx'
 import EventChatButton from '@/components/EventChatButton.jsx'
 import TaskJobsPanel from '@/components/TaskJobsPanel.jsx'
 import OrganizerStats from '@/components/OrganizerStats.jsx'
@@ -145,6 +146,7 @@ export default function MyTasks() {
   const [checkinTask, setCheckinTask] = useState(null)
   const [kioskTask, setKioskTask] = useState(null)
   const [shareTask, setShareTask] = useState(null)
+  const [locationsTask, setLocationsTask] = useState(null)
   const [paperFor, setPaperFor] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [messagingId, setMessagingId] = useState(null)
@@ -938,6 +940,12 @@ export default function MyTasks() {
                       </button>
                     )}
                     {t.status !== 'cancelled' && !t.closed_out && <EventChatButton taskId={t.id} />}
+                    {/* Live location on the event day (#1629). */}
+                    {t.status !== 'cancelled' && !t.closed_out && !t.is_online && t.date === localToday() && (
+                      <button onClick={() => setLocationsTask(t)} className="btn-sm btn-secondary" disabled={actionBusy}>
+                        <MapPin className="w-3.5 h-3.5 mr-1" /> {tr('Where volunteers are')}
+                      </button>
+                    )}
                     {t.status === 'open' && (
                       <button onClick={() => setShareTask(t)} className="btn-sm btn-secondary" disabled={actionBusy}>
                         <Share2 className="w-3.5 h-3.5 mr-1" /> {tr('Share')}
@@ -1445,6 +1453,7 @@ export default function MyTasks() {
       )}
 
       {shareTask && <ShareEventModal task={shareTask} onClose={() => setShareTask(null)} />}
+      {locationsTask && <VolunteerLocationsModal task={locationsTask} onClose={() => setLocationsTask(null)} />}
       {kioskTask && <KioskDevicesModal task={kioskTask} onClose={() => setKioskTask(null)} />}
       {checkinTask && <CheckinQrModal task={checkinTask} onClose={() => { setCheckinTask(null); loadTasks() }} />}
       <Toast open={toast} onClose={() => setToast(false)}>{toastMsg}</Toast>
