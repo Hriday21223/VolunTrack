@@ -305,6 +305,12 @@ Paste into *App Review Information → Notes* (Apple) / *App access* (Play):
 > you can log hours (Log Hours tab), attach proof, request supervisor
 > verification, and see goals and badges.
 >
+> **Who the app is for:** students, parents and event hosts (Volunteer Task
+> Makers). School, club adviser, co-adviser and organization accounts use
+> VolunTrack on the website only: if one signs in to the app, it shows a
+> screen pointing to the website, with Sign out, and the app's sign-up page
+> sends schools and organizations to the website.
+>
 > **Why sign-in is required:** a student's hours are records their school
 > reviews and approves, and that a linked parent can follow, so they belong
 > to an account rather than one device. School single sign-on appears only

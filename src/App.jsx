@@ -22,6 +22,7 @@ import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AppPermissionsPrompt from '@/components/AppPermissionsPrompt.jsx'
+import WebsiteOnlyNotice, { WebsiteOnlyPage } from '@/components/WebsiteOnlyNotice.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import HelpAssistant from '@/components/HelpAssistant.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
@@ -195,8 +196,8 @@ function Shell() {
               user in mid-render, and PublicOnly would bounce them to "/"
               before this page can honour its own returnTo. */}
           <Route path="/auth/sso/return" element={<SsoReturn />} />
-          <Route path="/school/register" element={<SchoolRegister />} />
-          <Route path="/organization/register" element={<OrganizationRegister />} />
+          <Route path="/school/register" element={isNativeApp ? <WebsiteOnlyPage path="/school/register" /> : <SchoolRegister />} />
+          <Route path="/organization/register" element={isNativeApp ? <WebsiteOnlyPage path="/organization/register" /> : <OrganizationRegister />} />
           <Route path="/about"           element={<About />} />
           <Route path="/contact"         element={<Contact />} />
           <Route path="/for-schools"     element={<ForSchools />} />
@@ -286,6 +287,7 @@ function Shell() {
       <BadgeToasts badgeIds={pendingBadges} onDone={dismissBadges} />
       <LegalUpdateGate />
       <AppPermissionsPrompt />
+      <WebsiteOnlyNotice />
       <AwayLock />
       <TestAccountBanner />
       <ReminderToasts />

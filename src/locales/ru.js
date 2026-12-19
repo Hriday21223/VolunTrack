@@ -5086,4 +5086,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "Теперь волонтёры могут, пока отмечены на мероприятии, делиться местоположением с организатором и своими родителями. По умолчанию это выключено, детям младше 13 нужно согласие родителя, передача прекращается при выходе, а местоположение никогда не сохраняется.",
   "See where": "Где сейчас",
   "of {n} checked in": "из {n} отметились",
+  "Can schools and organizations use the phone app?": "Могут ли школы и организации пользоваться мобильным приложением?",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "Нет. Приложение предназначено для учеников, родителей и организаторов мероприятий. Аккаунты школ, руководителей клубов, их помощников и организаций пользуются VolunTrack на сайте — с компьютера или в браузере телефона. Если такой аккаунт войдёт в приложение, оно покажет ссылку на сайт.",
+  "Open the website": "Открыть сайт",
+  "School and organization accounts work on the website": "Аккаунты школ и организаций работают на сайте",
+  "School and organization accounts work on the website. These open it in your browser.": "Аккаунты школ и организаций работают на сайте. Эти кнопки откроют его в браузере.",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "Приложение VolunTrack предназначено для учеников, родителей и организаторов мероприятий. Школы, руководители клубов, их помощники и организации пользуются VolunTrack на сайте — с компьютера или в браузере телефона.",
 }

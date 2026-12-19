@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { ScrollText } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { tr } from '@/lib/i18n.js'
+import { isNativeApp } from '@/lib/platform.js'
+import { websiteOnlyRole } from '@/lib/appRoles.js'
 import { legalVersionFor, legalChangesFor, legalSummaryFor, legalAudienceFor } from '@/lib/legal.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -20,6 +22,8 @@ export default function LegalUpdateGate() {
   try { token = localStorage.getItem('voluntrack:auth_token') } catch { /* private mode */ }
   const version = legalVersionFor(user?.role)
   if (!user || !token || user.legalVersion === version) return null
+  // The app shows WebsiteOnlyNotice to these accounts instead (#1633).
+  if (isNativeApp && websiteOnlyRole(user.role)) return null
   if (pathname === '/terms' || pathname === '/privacy' || pathname === '/refunds') return null
   const firstTime = !user.legalVersion
   const isSchool = ['school', 'school_staff', 'org'].includes(user.role)

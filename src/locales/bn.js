@@ -5086,4 +5086,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "এখন স্বেচ্ছাসেবকরা ইভেন্টে চেক-ইন থাকা অবস্থায় আয়োজক ও নিজের অভিভাবকের সঙ্গে লোকেশন শেয়ার করতে বেছে নিতে পারেন। তারা চালু না করা পর্যন্ত এটি বন্ধ থাকে, ১৩-এর কম বয়সীদের অভিভাবকের অনুমতি লাগে, চেক-আউটে এটি থামে, আর লোকেশন কখনো সংরক্ষণ হয় না।",
   "See where": "কোথায় দেখুন",
   "of {n} checked in": "/ {n} জন চেক-ইন",
+  "Can schools and organizations use the phone app?": "স্কুল ও সংগঠন কি ফোন অ্যাপ ব্যবহার করতে পারে?",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "না। অ্যাপটি ছাত্রছাত্রী, অভিভাবক ও ইভেন্ট আয়োজকদের জন্য। স্কুল, ক্লাব উপদেষ্টা, সহ-উপদেষ্টা ও সংগঠনের অ্যাকাউন্ট VolunTrack ওয়েবসাইটে ব্যবহার করে, কম্পিউটারে বা ফোনের ব্রাউজারে। এর কোনো অ্যাকাউন্ট অ্যাপে সাইন ইন করলে ওয়েবসাইটের লিঙ্ক দেখায়।",
+  "Open the website": "ওয়েবসাইট খুলুন",
+  "School and organization accounts work on the website": "স্কুল ও সংগঠনের অ্যাকাউন্ট ওয়েবসাইটে কাজ করে",
+  "School and organization accounts work on the website. These open it in your browser.": "স্কুল ও সংগঠনের অ্যাকাউন্ট ওয়েবসাইটে কাজ করে। এগুলো আপনার ব্রাউজারে ওয়েবসাইট খোলে।",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "VolunTrack অ্যাপ ছাত্রছাত্রী, অভিভাবক ও ইভেন্ট আয়োজকদের জন্য। স্কুল, ক্লাব উপদেষ্টা, সহ-উপদেষ্টা ও সংগঠন VolunTrack ওয়েবসাইটে ব্যবহার করে, কম্পিউটারে বা আপনার ফোনের ব্রাউজারে।",
 }

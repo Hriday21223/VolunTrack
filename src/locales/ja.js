@@ -5086,4 +5086,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "ボランティアは、イベントにチェックインしている間、主催者と自分の保護者に位置情報を共有できるようになりました。本人がオンにするまでオフで、13歳未満は保護者の許可が必要です。チェックアウトで止まり、位置情報は保存されません。",
   "See where": "居場所を見る",
   "of {n} checked in": "/ {n} 人チェックイン",
+  "Can schools and organizations use the phone app?": "学校や団体はスマホアプリを使えますか？",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "いいえ。アプリは生徒、保護者、イベント主催者向けです。学校、クラブ顧問、副顧問、団体のアカウントは、パソコンまたはスマホのブラウザでウェブサイトから VolunTrack を使います。これらのアカウントでアプリにサインインすると、ウェブサイトへのリンクが表示されます。",
+  "Open the website": "ウェブサイトを開く",
+  "School and organization accounts work on the website": "学校・団体のアカウントはウェブサイトで使えます",
+  "School and organization accounts work on the website. These open it in your browser.": "学校・団体のアカウントはウェブサイトで使えます。これらはブラウザでウェブサイトを開きます。",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "VolunTrack アプリは生徒、保護者、イベント主催者向けです。学校、クラブ顧問、副顧問、団体は、パソコンまたはスマホのブラウザでウェブサイトから VolunTrack を使います。",
 }

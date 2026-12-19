@@ -5087,4 +5087,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "志愿者现在可以在活动签到期间选择与组织者和自己的家长共享位置。默认关闭，需要自己打开；未满 13 岁需家长同意；签退时停止，位置从不保存。",
   "See where": "查看位置",
   "of {n} checked in": "/ {n} 人已签到",
+  "Can schools and organizations use the phone app?": "学校和组织可以使用手机应用吗？",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "不可以。应用面向学生、家长和活动主办者。学校、社团指导老师、协同指导老师和组织账户请在网站上使用 VolunTrack，可用电脑或手机浏览器。如果这些账户登录应用，会看到前往网站的链接。",
+  "Open the website": "打开网站",
+  "School and organization accounts work on the website": "学校和组织账户请在网站上使用",
+  "School and organization accounts work on the website. These open it in your browser.": "学校和组织账户请在网站上使用。点这些会在浏览器中打开网站。",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "VolunTrack 应用面向学生、家长和活动主办者。学校、社团指导老师、协同指导老师和组织请在网站上使用 VolunTrack，可用电脑或手机浏览器。",
 }

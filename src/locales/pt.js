@@ -5086,4 +5086,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "Agora os voluntários podem escolher compartilhar a localização em um evento durante o check-in, com o organizador e com os próprios responsáveis. Fica desligado até a pessoa ativar, menores de 13 anos precisam da permissão de um responsável, para no check-out e a localização nunca é salva.",
   "See where": "Ver onde",
   "of {n} checked in": "de {n} com check-in",
+  "Can schools and organizations use the phone app?": "Escolas e organizações podem usar o app de celular?",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "Não. O app é para estudantes, pais e organizadores de eventos. Contas de escolas, orientadores de clube, coorientadores e organizações usam o VolunTrack no site, no computador ou no navegador do celular. Se uma dessas contas entrar no app, verá um link para o site.",
+  "Open the website": "Abrir o site",
+  "School and organization accounts work on the website": "Contas de escolas e organizações funcionam no site",
+  "School and organization accounts work on the website. These open it in your browser.": "Contas de escolas e organizações funcionam no site. Estas opções o abrem no seu navegador.",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "O app VolunTrack é para estudantes, pais e organizadores de eventos. Escolas, orientadores de clube, coorientadores e organizações usam o VolunTrack no site, no computador ou no navegador do celular.",
 }
