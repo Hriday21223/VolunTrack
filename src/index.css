@@ -343,11 +343,13 @@ html.native-app .input {
   border-color: transparent;
   background-color: #15262d;
   border-radius: 0.75rem;
-  min-height: 2.875rem;
   font-size: 1rem;
   /* No padding-left/right here: it would beat pl-10 / pr-10 on inputs with a
      search icon or a show-password button, putting the icon over the text. */
 }
+/* Not on text boxes: it beat their own min-h-[…] and squeezed long drafts
+   to two lines (#1621). */
+html.native-app .input:not(textarea) { min-height: 2.875rem; }
 html.native-app .input:focus { border-color: transparent; box-shadow: 0 0 0 2px rgba(95, 160, 98, 0.55); }
 html.native-app .label { font-size: 0.8125rem; font-weight: 500; color: #9fb2ad; margin-bottom: 0.375rem; }
 
