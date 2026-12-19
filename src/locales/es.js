@@ -5087,4 +5087,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "Ahora los voluntarios pueden elegir compartir su ubicación en un evento mientras están registrados, con el organizador y sus propios padres. Está desactivado hasta que lo activen, los menores de 13 necesitan el permiso de uno de sus padres, se detiene al salir y la ubicación nunca se guarda.",
   "See where": "Ver dónde",
   "of {n} checked in": "de {n} registrados",
+  "Can schools and organizations use the phone app?": "¿Pueden las escuelas y organizaciones usar la app del teléfono?",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "No. La app es para estudiantes, padres y organizadores de eventos. Las cuentas de escuelas, asesores de club, coasesores y organizaciones usan VolunTrack en el sitio web, en una computadora o en el navegador del teléfono. Si una de estas cuentas inicia sesión en la app, verá un enlace al sitio web.",
+  "Open the website": "Abrir el sitio web",
+  "School and organization accounts work on the website": "Las cuentas de escuelas y organizaciones funcionan en el sitio web",
+  "School and organization accounts work on the website. These open it in your browser.": "Las cuentas de escuelas y organizaciones funcionan en el sitio web. Estas opciones lo abren en tu navegador.",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "La app de VolunTrack es para estudiantes, padres y organizadores de eventos. Las escuelas, asesores de club, coasesores y organizaciones usan VolunTrack en el sitio web, en una computadora o en el navegador de tu teléfono.",
 }

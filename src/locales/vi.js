@@ -5087,4 +5087,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "Giờ đây tình nguyện viên có thể chọn chia sẻ vị trí tại sự kiện khi đã check-in, với người tổ chức và phụ huynh của mình. Tính năng tắt cho đến khi họ bật, trẻ dưới 13 tuổi cần phụ huynh cho phép, nó dừng khi check-out và vị trí không bao giờ được lưu.",
   "See where": "Xem ở đâu",
   "of {n} checked in": "trên {n} đã check-in",
+  "Can schools and organizations use the phone app?": "Trường học và tổ chức có dùng được ứng dụng điện thoại không?",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "Không. Ứng dụng dành cho học sinh, phụ huynh và người tổ chức sự kiện. Tài khoản trường học, cố vấn câu lạc bộ, đồng cố vấn và tổ chức dùng VolunTrack trên trang web, trên máy tính hoặc trong trình duyệt của điện thoại. Nếu một trong các tài khoản này đăng nhập vào ứng dụng, ứng dụng sẽ hiện đường dẫn đến trang web.",
+  "Open the website": "Mở trang web",
+  "School and organization accounts work on the website": "Tài khoản trường học và tổ chức dùng trên trang web",
+  "School and organization accounts work on the website. These open it in your browser.": "Tài khoản trường học và tổ chức dùng trên trang web. Các mục này sẽ mở trang web trong trình duyệt của bạn.",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "Ứng dụng VolunTrack dành cho học sinh, phụ huynh và người tổ chức sự kiện. Trường học, cố vấn câu lạc bộ, đồng cố vấn và tổ chức dùng VolunTrack trên trang web, trên máy tính hoặc trong trình duyệt điện thoại của bạn.",
 }

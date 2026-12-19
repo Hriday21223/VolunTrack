@@ -26,6 +26,8 @@ import { legalAudienceFor } from '@/lib/legal.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { saveChallengeEverywhere } from '@/lib/challengeSync.js'
 import { todayLocal } from '@/utils/date.js'
+import { siteUrl } from '@/lib/appRoles.js'
+import { isNativeApp } from '@/lib/platform.js'
 import DisabledHint from '@/components/DisabledHint.jsx'
 const AGE_GATE_KEY = 'voluntrack:age_gate'
 const AGE_GATE_TTL_MS = 24 * 60 * 60 * 1000
@@ -503,10 +505,14 @@ export default function Register({ who } = {}) {
               {/* Schools, clubs and districts sign up on their own pages. */}
               <p className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-earth-400 animate-fade-in-up" style={{ animationDelay: '500ms' }}>{tr('For schools and organizations')}</p>
               <div className="grid sm:grid-cols-2 gap-2">
-                {ORG_CARDS.map((c, i) => (
-                  <Link
+                {ORG_CARDS.map((c, i) => {
+                  // In the app these accounts sign up and work on the website (#1633).
+                  const Card = isNativeApp ? 'a' : Link
+                  const where = isNativeApp ? { href: siteUrl(c.to), target: '_blank', rel: 'noopener noreferrer' } : { to: c.to }
+                  return (
+                  <Card
                     key={c.to}
-                    to={c.to}
+                    {...where}
                     className="group block px-3 py-2.5 rounded-2xl border text-left transition animate-fade-in-up border-earth-200 dark:border-white/10 hover:border-brand-500 hover:bg-brand-500/5"
                     style={{ animationDelay: `${550 + i * 80}ms` }}
                   >
@@ -519,9 +525,11 @@ export default function Register({ who } = {}) {
                     </div>
                     <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{c.description}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1">{c.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
-                  </Link>
-                ))}
+                  </Card>
+                  )
+                })}
               </div>
+              {isNativeApp && <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('School and organization accounts work on the website. These open it in your browser.')}</p>}
             </>
           ) : (
             <>

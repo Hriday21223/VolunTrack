@@ -5086,4 +5086,10 @@ export default {
   "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved.": "يمكن للمتطوعين الآن اختيار مشاركة موقعهم في الفعالية أثناء تسجيل حضورهم، مع منظّمها ومع والديهم. تكون معطّلة حتى يشغّلوها، ويحتاج من هم دون 13 عامًا إلى موافقة أحد الوالدين، وتتوقف عند تسجيل الخروج، ولا يُحفَظ الموقع أبدًا.",
   "See where": "اعرف المكان",
   "of {n} checked in": "من {n} حاضرين",
+  "Can schools and organizations use the phone app?": "هل يمكن للمدارس والمؤسسات استخدام تطبيق الهاتف؟",
+  "No. The app is for students, parents and event hosts. School, club adviser, co-adviser and organization accounts use VolunTrack on the website, on a computer or in a phone’s browser. If one of these accounts signs in to the app, it shows a link to the website.": "لا. التطبيق مخصص للطلاب وأولياء الأمور ومنظمي الفعاليات. حسابات المدارس ومشرفي الأندية والمشرفين المساعدين والمؤسسات تستخدم VolunTrack على الموقع، من الكمبيوتر أو من متصفح الهاتف. إذا سجّل أحد هذه الحسابات الدخول إلى التطبيق، فسيظهر رابط إلى الموقع.",
+  "Open the website": "افتح الموقع",
+  "School and organization accounts work on the website": "حسابات المدارس والمؤسسات تعمل على الموقع",
+  "School and organization accounts work on the website. These open it in your browser.": "حسابات المدارس والمؤسسات تعمل على الموقع. هذه الخيارات تفتحه في متصفحك.",
+  "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "تطبيق VolunTrack مخصص للطلاب وأولياء الأمور ومنظمي الفعاليات. المدارس ومشرفو الأندية والمشرفون المساعدون والمؤسسات يستخدمون VolunTrack على الموقع، من الكمبيوتر أو من متصفح هاتفك.",
 }
