@@ -11,7 +11,8 @@
 //
 // With MONITOR_EMAIL / MONITOR_PASSWORD / MONITOR_SECRET it also signs in as
 // its own empty student account (server/monitor.js, #318) and loads the
-// signed-in pages, read-only; without them those checks are skipped. With
+// signed-in pages, read-only; without them those checks are skipped. The
+// App … checks test what the phone apps need from the server (#1581). With
 // OPENROUTER_API_KEY (or ANTHROPIC_API_KEY), a failing run gets a short
 // AI-written summary of what probably broke.
 import { execSync } from 'node:child_process'
@@ -177,6 +178,77 @@ await check('API routes respond', async () => {
   if (bad.length) throw new Error(bad.join('; '))
   return `${calls.length} routes ok`
 })
+
+// What the phone apps need from the server (#1581). The apps load their pages
+// from inside the app, so a website that works says nothing about whether
+// the server still answers them: they call it from their own fixed origins.
+const APP_ORIGINS = { iPhone: 'capacitor://localhost', Android: 'https://localhost' }
+const APP_ID = 'com.voluntrack.voluntrack'
+
+await check('App connection', async () => {
+  const bad = []
+  for (const [platform, origin] of Object.entries(APP_ORIGINS)) {
+    const res = await fetch(`${API}/status/health`, { headers: { Origin: origin }, signal: AbortSignal.timeout(30_000) })
+      .catch((error) => ({ status: error.message, headers: new Headers() }))
+    const allowed = res.headers.get('access-control-allow-origin')
+    if (!(Number(res.status) < 500)) bad.push(`${platform}: server answered ${res.status}`)
+    else if (allowed !== origin) bad.push(`${platform}: the server no longer allows the app (${origin})`)
+  }
+  if (bad.length) throw new Error(bad.join('; '))
+  return 'the server answers the iPhone and Android apps'
+})
+
+// Apple and Google read these to trust the app with the site's passkeys and
+// links (scripts/generate-well-known.mjs). Until APPLE_TEAM_ID /
+// ANDROID_CERT_SHA256 are set the files don't exist; that is "not set up
+// yet", not a failure. Once one exists it must be right.
+await check('App links & passkey files', async () => {
+  const notYet = []
+  const bad = []
+  const files = [
+    ['/.well-known/apple-app-site-association', (j) => JSON.stringify(j.webcredentials?.apps || []).includes(APP_ID), 'APPLE_TEAM_ID'],
+    ['/.well-known/assetlinks.json', (j) => Array.isArray(j) && j.some((x) => x.target?.package_name === APP_ID), 'ANDROID_CERT_SHA256'],
+  ]
+  for (const [path, valid, key] of files) {
+    const res = await fetch(`${SITE}${path}`, { signal: AbortSignal.timeout(30_000) }).catch(() => null)
+    const text = res?.ok ? await res.text() : ''
+    if (!res?.ok || /^\s*</.test(text)) { notYet.push(key); continue }
+    let json = null
+    try { json = JSON.parse(text) } catch { bad.push(`${path} is not valid JSON`); continue }
+    if (!valid(json)) bad.push(`${path} doesn't name ${APP_ID}`)
+  }
+  if (bad.length) throw new Error(bad.join('; '))
+  return notYet.length ? `not set up yet (${notYet.join(', ')} not set)` : 'both files name the app'
+})
+
+if (MONITOR.email && MONITOR.password && MONITOR.key) {
+  let appToken = null
+  await check('App sign-in', async () => {
+    const res = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-monitor-key': MONITOR.key, Origin: APP_ORIGINS.iPhone },
+      body: JSON.stringify({ email: MONITOR.email, password: MONITOR.password }),
+      signal: AbortSignal.timeout(30_000),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(`sign-in from the app returned ${res.status}: ${body.error || 'no message'}`)
+    if (res.headers.get('access-control-allow-origin') !== APP_ORIGINS.iPhone) throw new Error('signed in, but the app would not be allowed to read the answer')
+    if (!body.token) throw new Error('no session came back')
+    appToken = body.token
+    return 'the app can sign in'
+  })
+  // The home-screen widget and the Apple Watch read these (#1563, #1577).
+  await check('App widget & watch data', async () => {
+    if (!appToken) throw new Error('skipped: the robot could not sign in from the app')
+    const res = await fetch(`${API}/widget/events`, {
+      headers: { Authorization: `Bearer ${appToken}`, Origin: APP_ORIGINS.iPhone },
+      signal: AbortSignal.timeout(30_000),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok || !Array.isArray(body.events)) throw new Error(`GET /widget/events returned ${res.status}`)
+    return 'the watch\'s upcoming events answer'
+  })
+}
 
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox'] })
 try {
