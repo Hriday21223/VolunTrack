@@ -13,6 +13,7 @@ import HandoverForm from '@/components/HandoverForm.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
+import ActionMenu from '@/components/ActionMenu.jsx'
 import RegistrationCodesPanel from '@/components/RegistrationCodesPanel.jsx'
 import UpgradeCodesPanel from '@/components/UpgradeCodesPanel.jsx'
 import EventCodesPanel from '@/components/EventCodesPanel.jsx'
@@ -2210,23 +2211,6 @@ export default function Admin() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1 sm:shrink-0">
-                    <button onClick={() => setSchoolPlan(s.id, s.plan === 'club' ? 'school' : 'club', s.name)} className="px-2 py-1 text-xs font-medium text-earth-400 hover:text-earth-200" title={s.plan === 'club' ? 'Move to the paid school plan (then invoice it)' : 'Move to the free club plan (50 students, never locked)'}>
-                      {s.plan === 'club' ? 'Upgrade to school' : 'Make free club'}
-                    </button>
-                    {(s.founding_number || s.founding_excluded) && (
-                      <button onClick={() => setFoundingExcluded(s, !s.founding_excluded)} className="px-2 py-1 text-xs font-medium text-earth-400 hover:text-earth-200" title={s.founding_excluded ? 'Count it as a founding club again' : 'A practice or test school: free its founding number for a real club'}>
-                        {s.founding_excluded ? 'Count as founding club' : 'Not a founding club'}
-                      </button>
-                    )}
-                    <button onClick={() => { setNoteModal(s.id); setNoteDraft(s.admin_notes || '') }} className={`p-2 ${s.admin_notes ? 'text-amber-400 hover:text-amber-300' : 'text-earth-400 hover:text-earth-300'}`} title="Internal note (visible to admins only)">
-                      <ShieldCheck className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => { setPriceModal(s.id); setPriceAmountDraft(s.price_amount || ''); setPricePeriodDraft(s.price_period || 'monthly') }} className={`p-2 ${s.price_amount ? 'text-brand-400 hover:text-brand-300' : 'text-earth-400 hover:text-earth-300'}`} title="Set this school's price">
-                      <DollarSign className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => { setDueDateModal(s.id); setDueDateDraft(s.payment_due_date ? String(s.payment_due_date).slice(0, 10) : '') }} className={`p-2 ${s.payment_due_date ? 'text-brand-400 hover:text-brand-300' : 'text-earth-400 hover:text-earth-300'}`} title="Set this school's payment due date">
-                      <Calendar className="w-4 h-4" />
-                    </button>
                     {s.payment_status === 'paid' ? (
                       <button onClick={() => markUnpaid(s.id)} className="text-amber-400 hover:text-amber-300 p-2" title="Mark as unpaid">
                         <CreditCard className="w-4 h-4" />
@@ -2241,22 +2225,28 @@ export default function Admin() {
                         <XCircle className="w-4 h-4" />
                       </button>
                     )}
-                    <button onClick={() => { setNotifySchoolId(s.id); setNotifyAmount(s.price_amount || ''); setNotifyBillingPeriod(s.price_period || 'monthly'); setShowNotifyModal(true) }} className="text-brand-400 hover:text-brand-300 p-2" title="Notify this school">
-                      <Bell className="w-4 h-4" />
-                    </button>
-                    <CrmButton kind="school" id={s.id} onClick={() => setCrmFor({ kind: 'school', id: s.id })} />
-                    <button onClick={() => setCouponsFor({ entityType: 'school', entity: s })} className="text-brand-400 hover:text-brand-300 p-2" title="Coupons">
-                      <Ticket className="w-4 h-4" />
-                    </button>
                     <button onClick={() => openInvoiceModal('school', s)} className="text-brand-400 hover:text-brand-300 p-2" title="Send invoice">
                       <Receipt className="w-4 h-4" />
                     </button>
                     <button onClick={() => openHistory('school', s)} className="text-earth-400 hover:text-earth-300 p-2" title="Payment history">
                       <History className="w-4 h-4" />
                     </button>
-                    <button onClick={() => deleteSchool(s.id, s.name)} className="text-red-400 hover:text-red-300 p-2" title="Delete school">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <CrmButton kind="school" id={s.id} onClick={() => setCrmFor({ kind: 'school', id: s.id })} />
+                    {/* The rest under More, so the card isn't a wall of icons (#1627). */}
+                    <ActionMenu
+                      label="More"
+                      buttonClassName="px-2 py-1.5 text-xs font-medium text-earth-400 hover:text-earth-200 rounded-lg"
+                      items={[
+                        { key: 'notify', icon: Bell, label: 'Notify this school', onClick: () => { setNotifySchoolId(s.id); setNotifyAmount(s.price_amount || ''); setNotifyBillingPeriod(s.price_period || 'monthly'); setShowNotifyModal(true) } },
+                        { key: 'price', icon: DollarSign, label: s.price_amount ? `Price (${s.price_amount})` : 'Set price', onClick: () => { setPriceModal(s.id); setPriceAmountDraft(s.price_amount || ''); setPricePeriodDraft(s.price_period || 'monthly') } },
+                        { key: 'due', icon: Calendar, label: s.payment_due_date ? 'Change due date' : 'Set due date', onClick: () => { setDueDateModal(s.id); setDueDateDraft(s.payment_due_date ? String(s.payment_due_date).slice(0, 10) : '') } },
+                        { key: 'coupons', icon: Ticket, label: 'Coupons', onClick: () => setCouponsFor({ entityType: 'school', entity: s }) },
+                        { key: 'note', icon: ShieldCheck, label: s.admin_notes ? 'Edit internal note' : 'Internal note', onClick: () => { setNoteModal(s.id); setNoteDraft(s.admin_notes || '') } },
+                        { key: 'plan', icon: School, label: s.plan === 'club' ? 'Upgrade to school' : 'Make free club', title: s.plan === 'club' ? 'Move to the paid school plan (then invoice it)' : 'Move to the free club plan (50 students, never locked)', onClick: () => setSchoolPlan(s.id, s.plan === 'club' ? 'school' : 'club', s.name) },
+                        (s.founding_number || s.founding_excluded) && { key: 'founding', icon: Star, label: s.founding_excluded ? 'Count as founding club' : 'Not a founding club', onClick: () => setFoundingExcluded(s, !s.founding_excluded) },
+                        { key: 'delete', icon: Trash2, label: 'Delete school', danger: true, onClick: () => deleteSchool(s.id, s.name) },
+                      ]}
+                    />
                   </div>
                 </div>
               </Card>
@@ -2444,15 +2434,6 @@ export default function Admin() {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1 sm:shrink-0">
-                    <button onClick={() => { setOrgNoteModal(org.id); setOrgNoteDraft(org.admin_notes || '') }} className={`p-2 ${org.admin_notes ? 'text-amber-400 hover:text-amber-300' : 'text-earth-400 hover:text-earth-300'}`} title="Internal note (visible to admins only)">
-                      <ShieldCheck className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => { setOrgPriceModal(org.id); setOrgPriceAmountDraft(org.price_amount || ''); setOrgPricePeriodDraft(org.price_period || 'monthly'); setOrgPricePerSchoolDraft(Boolean(org.price_per_school)) }} className={`p-2 ${org.price_amount ? 'text-brand-400 hover:text-brand-300' : 'text-earth-400 hover:text-earth-300'}`} title="Set this organization's price">
-                      <DollarSign className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => { setOrgDueDateModal(org.id); setOrgDueDateDraft(org.payment_due_date ? String(org.payment_due_date).slice(0, 10) : '') }} className={`p-2 ${org.payment_due_date ? 'text-brand-400 hover:text-brand-300' : 'text-earth-400 hover:text-earth-300'}`} title="Set this organization's payment due date">
-                      <Calendar className="w-4 h-4" />
-                    </button>
                     {org.payment_status === 'paid' ? (
                       <button onClick={() => updateOrgPayment(org.id, 'unpaid')} className="text-amber-400 hover:text-amber-300 p-2" title="Mark as unpaid">
                         <CreditCard className="w-4 h-4" />
@@ -2462,25 +2443,26 @@ export default function Admin() {
                         <CreditCard className="w-4 h-4" />
                       </button>
                     )}
-                    <button onClick={() => { setNotifyOrgId(org.id); setNotifyAmount(orgPerSchoolTotal(org)?.total || org.price_amount || ''); setNotifyBillingPeriod(org.price_period || 'monthly'); setShowNotifyModal(true) }} className="text-brand-400 hover:text-brand-300 p-2" title="Notify this organization">
-                      <Bell className="w-4 h-4" />
-                    </button>
-                    <CrmButton kind="organization" id={org.id} onClick={() => setCrmFor({ kind: 'organization', id: org.id })} />
-                    <button onClick={() => setCouponsFor({ entityType: 'organization', entity: org })} className="text-brand-400 hover:text-brand-300 p-2" title="Coupons">
-                      <Ticket className="w-4 h-4" />
-                    </button>
                     <button onClick={() => openInvoiceModal('organization', org)} className="text-brand-400 hover:text-brand-300 p-2" title="Send invoice">
                       <Receipt className="w-4 h-4" />
                     </button>
                     <button onClick={() => openHistory('organization', org)} className="text-earth-400 hover:text-earth-300 p-2" title="Payment history">
                       <History className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setHandoverOrgId(handoverOrgId === org.id ? null : org.id)} className="text-brand-400 hover:text-brand-300 p-2" title="New main contact">
-                      <UserCog className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => deleteOrganization(org.id, org.name)} className="text-red-400 hover:text-red-300 p-2" title="Delete organization">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <CrmButton kind="organization" id={org.id} onClick={() => setCrmFor({ kind: 'organization', id: org.id })} />
+                    <ActionMenu
+                      label="More"
+                      buttonClassName="px-2 py-1.5 text-xs font-medium text-earth-400 hover:text-earth-200 rounded-lg"
+                      items={[
+                        { key: 'notify', icon: Bell, label: 'Notify this organization', onClick: () => { setNotifyOrgId(org.id); setNotifyAmount(orgPerSchoolTotal(org)?.total || org.price_amount || ''); setNotifyBillingPeriod(org.price_period || 'monthly'); setShowNotifyModal(true) } },
+                        { key: 'price', icon: DollarSign, label: org.price_amount ? `Price (${org.price_amount})` : 'Set price', onClick: () => { setOrgPriceModal(org.id); setOrgPriceAmountDraft(org.price_amount || ''); setOrgPricePeriodDraft(org.price_period || 'monthly'); setOrgPricePerSchoolDraft(Boolean(org.price_per_school)) } },
+                        { key: 'due', icon: Calendar, label: org.payment_due_date ? 'Change due date' : 'Set due date', onClick: () => { setOrgDueDateModal(org.id); setOrgDueDateDraft(org.payment_due_date ? String(org.payment_due_date).slice(0, 10) : '') } },
+                        { key: 'coupons', icon: Ticket, label: 'Coupons', onClick: () => setCouponsFor({ entityType: 'organization', entity: org }) },
+                        { key: 'note', icon: ShieldCheck, label: org.admin_notes ? 'Edit internal note' : 'Internal note', onClick: () => { setOrgNoteModal(org.id); setOrgNoteDraft(org.admin_notes || '') } },
+                        { key: 'handover', icon: UserCog, label: 'New main contact', onClick: () => setHandoverOrgId(handoverOrgId === org.id ? null : org.id) },
+                        { key: 'delete', icon: Trash2, label: 'Delete organization', danger: true, onClick: () => deleteOrganization(org.id, org.name) },
+                      ]}
+                    />
                   </div>
                 </div>
                 {handoverOrgId === org.id && (

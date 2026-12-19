@@ -5048,4 +5048,6 @@ export default {
   "When your child is approved for an event, its card has Event messages: the group chat between the organizer and the volunteers. You can read everything in it, but not write. There are no private chats between organizers and volunteers.": "当你的孩子被批准参加活动时，活动卡片上会有“活动消息”：组织者与志愿者之间的群聊。你可以阅读其中所有内容，但不能发言。组织者和志愿者之间没有私人聊天。",
   "— a group chat for the event. You and your co-hosts post, approved volunteers can reply, and their parents can read along. You can delete any message in it, and tick Also email it to reach people without the app. It closes once the event is signed off.": "— 活动的群聊。你和共同主办人发布消息，已批准的志愿者可以回复，他们的家长可以阅读。你可以删除其中任何消息，勾选“同时通过邮件发送”即可送达没有应用的人。活动确认完成后群聊关闭。",
   "Events now have group messages in the app. Everyone in an event sees them, a volunteer's parents can read along, and they're deleted 30 days after the event. Keep them about the event and never share private details like a phone number or address.": "活动现在有应用内的群组消息。活动中的每个人都能看到，志愿者的家长可以阅读，消息会在活动 30 天后删除。请只谈论活动，切勿分享电话号码或地址等私人信息。",
+  "Cancel edit": "取消编辑",
+  "Sign-in sheet (PDF)": "签到表 (PDF)",
 }

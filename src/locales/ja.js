@@ -5047,4 +5047,6 @@ export default {
   "When your child is approved for an event, its card has Event messages: the group chat between the organizer and the volunteers. You can read everything in it, but not write. There are no private chats between organizers and volunteers.": "お子さんがイベントに承認されると、そのカードに「イベントのメッセージ」が表示されます。主催者とボランティアのグループチャットです。すべて読めますが、書き込みはできません。主催者とボランティアの個人チャットはありません。",
   "— a group chat for the event. You and your co-hosts post, approved volunteers can reply, and their parents can read along. You can delete any message in it, and tick Also email it to reach people without the app. It closes once the event is signed off.": "— イベントのグループチャットです。あなたと共同主催者が投稿し、承認されたボランティアは返信でき、その保護者は閲覧できます。どのメッセージでも削除でき、「メールでも送る」にチェックするとアプリがない人にも届きます。イベントの確認が終わると閉じます。",
   "Events now have group messages in the app. Everyone in an event sees them, a volunteer's parents can read along, and they're deleted 30 days after the event. Keep them about the event and never share private details like a phone number or address.": "イベントにアプリ内のグループメッセージができました。イベントの全員が見られ、ボランティアの保護者も読めます。メッセージはイベントの30日後に削除されます。イベントに関することだけを書き、電話番号や住所などの個人情報は絶対に共有しないでください。",
+  "Cancel edit": "編集をやめる",
+  "Sign-in sheet (PDF)": "受付シート (PDF)",
 }
