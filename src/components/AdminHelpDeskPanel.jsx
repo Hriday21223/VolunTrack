@@ -525,9 +525,9 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <p className="text-sm text-earth-500">People who press <em>Talk to a person</em> in the Help box wait here. Every chat is kept and the main admin can read all of them; chats can't be deleted.</p>
-        <span className="flex gap-1">
+        <span className="flex flex-wrap gap-1">
           {isMain && (
             <button type="button" onClick={() => setShowStats((v) => !v)} className="btn-ghost btn-sm whitespace-nowrap">
               <BarChart3 className="w-3.5 h-3.5 mr-1" /> Numbers
@@ -557,7 +557,7 @@ export default function AdminHelpDeskPanel({ onCountChange }) {
       {showAnswers && <SavedAnswers onClose={() => setShowAnswers(false)} />}
       {showRatings && <HelpFeedbackCard onClose={() => setShowRatings(false)} />}
 
-      <div className="grid gap-4 md:grid-cols-[16rem_1fr] xl:grid-cols-[16rem_1fr_18rem]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[16rem_1fr] xl:grid-cols-[16rem_1fr_18rem] [&>*]:min-w-0">
         <Card className="p-2 h-fit">
           {isMain && (
             <div className="px-2 pb-2 relative">

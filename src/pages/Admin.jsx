@@ -282,9 +282,17 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
     .filter((g) => g.tabs.length > 0)
   const current = groups.find((g) => g.tabs.some((t) => t.id === tab)) || groups[0]
   const sum = (g) => groupBadge(g, badges)
+  // On a phone the rows scroll sideways (#1615): keep the open one in view.
+  const navRef = useRef(null)
+  const subRef = useRef(null)
+  useEffect(() => {
+    for (const el of navRef.current?.querySelectorAll('[aria-current]') || []) {
+      el.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+    }
+  }, [tab])
   return (
-    <nav aria-label="Admin sections" className="flex flex-col gap-2" data-testid="admin-tab-nav">
-      <div className="flex gap-2 md:hidden" role="list">
+    <nav ref={navRef} aria-label="Admin sections" className="flex flex-col gap-2" data-testid="admin-tab-nav">
+      <div className="flex gap-2 md:hidden overflow-x-auto scrollbar-none -mx-4 px-4 pb-0.5" role="list">
         {groups.map((g) => {
           const Icon = g.icon
           const on = current && g.id === current.id
@@ -297,7 +305,7 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
         })}
       </div>
       {current && current.tabs.length > 1 && (
-        <div className="relative flex flex-wrap gap-1.5 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
+        <div ref={subRef} className="relative flex flex-nowrap md:flex-wrap gap-1.5 overflow-x-auto md:overflow-visible scrollbar-none -mx-4 px-4 md:mx-0 md:px-0 border-t border-earth-200/50 dark:border-earth-800 pt-2 md:border-t-0 md:pt-0" data-testid="admin-subtabs">
           <SlidingHighlight selector=".is-active" watch={`${tab}|${current.id}`} className="rounded-xl bg-brand-500/15" />
           {current.tabs.map((t) => {
             const Icon = t.icon
@@ -2350,10 +2358,10 @@ export default function Admin() {
           </Card>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Search className="w-4 h-4 text-earth-400 shrink-0" />
               <input
-                className="input flex-1"
+                className="input flex-1 min-w-[12rem]"
                 placeholder="Search by name, email, or account ID…"
                 value={customerSearch}
                 onChange={(e) => setCustomerSearch(e.target.value)}
@@ -3143,7 +3151,7 @@ export default function Admin() {
                 <WeeklySignups weeks={userStats.weekly} />
               </Card>
               {userStats.weeklyHours && (
-                <div className="grid lg:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 [&>*]:min-w-0">
                   <Card>
                     <h3 className="font-display font-semibold text-base mb-1">Hours logged per week</h3>
                     <p className="text-[0.6875rem] text-earth-500 dark:text-earth-400 mb-3">By when they were logged; rejected entries left out.</p>
