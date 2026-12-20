@@ -93,6 +93,7 @@ import notificationRoutes from './server/routes/notifications.js'
 import portfolioRoutes from './server/routes/portfolio.js'
 import yearShareRoutes from './server/routes/yearShare.js'
 import comebackRoutes from './server/routes/comeback.js'
+import appNudgeRoutes from './server/routes/appNudges.js'
 import progressRoutes from './server/routes/progress.js'
 import adviserDigestRoutes from './server/routes/adviserDigest.js'
 import yourWeekRoutes from './server/routes/yourWeek.js'
@@ -323,6 +324,7 @@ app.use('/api/notifications', notificationRoutes)
 app.use('/api/portfolio', portfolioRoutes)
 app.use('/api/year-share', yearShareRoutes)
 app.use('/api/comeback', comebackRoutes)
+app.use('/api/nudges', appNudgeRoutes)
 app.use('/api/progress', progressRoutes)
 app.use('/api/adviser-digest', adviserDigestRoutes)
 app.use('/api/your-week', yourWeekRoutes)

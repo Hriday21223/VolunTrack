@@ -9,6 +9,8 @@ import { recordAudit, AUDIT } from '../audit.js'
 import { ensureLiveTestAccounts, liveTestAccountForRole, LIVE_TEST_ACCOUNTS } from '../liveTestAccounts.js'
 import { publicUser, USER_WITH_SCHOOL_SELECT } from './auth.js'
 import { sessionClaims } from '../signInAlerts.js'
+import { sampleNotice } from '../appNudges.js'
+import { notify } from '../notifications.js'
 
 // "Sign in as a test account" on the admin page (#890). The admin tries each
 // kind of account on the live site without making one.
@@ -91,6 +93,27 @@ router.get('/', async (req, res) => {
   } catch (error) {
     console.error('test accounts status failed:', error)
     return res.status(500).json({ error: 'Could not load the test accounts.' })
+  }
+})
+
+// POST { role, kind } -> { ok, title }: puts one of VolunTrack's own notices
+// (#1694: kind tip | welcome_step | come_back) in that role's test account's
+// bell, and on its phone if push is on, so the admin can see one arrive. Only
+// the fixed test accounts, never an id from the request.
+router.post('/notify', async (req, res) => {
+  try {
+    const account = liveTestAccountForRole(String(req.body?.role || ''))
+    if (!account) return res.status(400).json({ error: 'Pick one of the five test accounts.' })
+    const kind = String(req.body?.kind || '')
+    if (!['tip', 'welcome_step', 'come_back'].includes(kind)) return res.status(400).json({ error: 'Pick a tip, a welcome step or a come-back notice.' })
+    const notice = sampleNotice(account.role, kind, 'en')
+    if (!notice) return res.status(400).json({ error: 'Students get the weekly "We miss you" notice instead of a come-back notice.' })
+    await ensureLiveTestAccounts()
+    await notify(account.id, notice)
+    return res.json({ ok: true, title: notice.title })
+  } catch (error) {
+    console.error('test notice failed:', error)
+    return res.status(500).json({ error: 'Could not send the test notice.' })
   }
 })
 

@@ -5146,4 +5146,8 @@ export default {
   "Loading VolunTrack": "Cargando VolunTrack",
   "Signing you in": "Iniciando sesión",
   "Getting your hours ready": "Preparando tus horas",
+  "Tip": "Consejo",
+  "Getting started": "Primeros pasos",
+  "Tips from VolunTrack": "Consejos de VolunTrack",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "Ayuda para empezar y un consejo de vez en cuando. Si lo desactivas, tampoco aparecerán en la campana.",
 }

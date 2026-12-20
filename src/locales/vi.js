@@ -5146,4 +5146,8 @@ export default {
   "Loading VolunTrack": "Đang tải VolunTrack",
   "Signing you in": "Đang đăng nhập",
   "Getting your hours ready": "Đang chuẩn bị số giờ của bạn",
+  "Tip": "Mẹo",
+  "Getting started": "Bắt đầu",
+  "Tips from VolunTrack": "Mẹo từ VolunTrack",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "Hướng dẫn bắt đầu và thỉnh thoảng một mẹo. Tắt mục này thì chúng cũng không hiện trong chuông.",
 }

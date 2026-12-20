@@ -5145,4 +5145,8 @@ export default {
   "Loading VolunTrack": "جارٍ تحميل VolunTrack",
   "Signing you in": "جارٍ تسجيل دخولك",
   "Getting your hours ready": "جارٍ تجهيز ساعاتك",
+  "Tip": "نصيحة",
+  "Getting started": "البدء",
+  "Tips from VolunTrack": "نصائح من VolunTrack",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "مساعدة في البدء ونصيحة بين حين وآخر. إيقافها يوقفها في الجرس أيضًا.",
 }

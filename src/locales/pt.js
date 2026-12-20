@@ -5145,4 +5145,8 @@ export default {
   "Loading VolunTrack": "Carregando o VolunTrack",
   "Signing you in": "Entrando na sua conta",
   "Getting your hours ready": "Preparando suas horas",
+  "Tip": "Dica",
+  "Getting started": "Primeiros passos",
+  "Tips from VolunTrack": "Dicas do VolunTrack",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "Ajuda para começar e uma dica de vez em quando. Desligar isto também as tira do sino.",
 }

@@ -5145,4 +5145,8 @@ export default {
   "Loading VolunTrack": "Загрузка VolunTrack",
   "Signing you in": "Выполняем вход",
   "Getting your hours ready": "Готовим ваши часы",
+  "Tip": "Совет",
+  "Getting started": "Начало работы",
+  "Tips from VolunTrack": "Советы от VolunTrack",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "Помощь на старте и иногда совет. Если выключить, они пропадут и из колокольчика.",
 }

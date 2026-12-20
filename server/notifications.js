@@ -40,6 +40,8 @@ export const NOTIFICATION_KINDS = new Set([
   'parent_ok_given',
   'parent_ok_declined',
   'comeback_nudge',
+  // VolunTrack's own tips, welcome steps and come-back notices (#1694).
+  'tip', 'welcome_step', 'come_back',
   'task_alert',
   'deadline_reminder',
   'saved_task_reminder',

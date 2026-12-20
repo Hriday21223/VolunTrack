@@ -37,6 +37,7 @@ import notificationsRouter from './notifications.js'
 import portfolioRouter from './portfolio.js'
 import yearShareRouter from './yearShare.js'
 import comebackRouter from './comeback.js'
+import appNudgesRouter from './appNudges.js'
 import progressRouter from './progress.js'
 import adviserDigestRouter from './adviserDigest.js'
 import yourWeekRouter from './yourWeek.js'
@@ -355,6 +356,7 @@ const MOUNTED_ROUTERS = [
   ['portfolio', '/api/portfolio', portfolioRouter],
   ['year-share', '/api/year-share', yearShareRouter],
   ['comeback', '/api/comeback', comebackRouter],
+  ['nudges', '/api/nudges', appNudgesRouter],
   ['progress', '/api/progress', progressRouter],
   ['adviser-digest', '/api/adviser-digest', adviserDigestRouter],
   ['your-week', '/api/your-week', yourWeekRouter],

@@ -1,0 +1,78 @@
+name: App nudges
+
+# Once a day, VolunTrack's own bell notices (and push) that fit each kind of
+# account (#1694, server/appNudges.js): welcome steps, a tip every few days,
+# and a come-back note after three quiet weeks. Render's free tier has no cron,
+# so the schedule lives here and the work happens on the backend. The only
+# secret here is the opaque CRON_SECRET.
+#
+# Setup: repo secret CRON_SECRET (matching the backend's env var) and repo
+# variable PUBLIC_BACKEND_URL.
+#
+# Idempotency is the backend's: each notice is claimed per person before it's
+# sent. The response carries counts only, never names, ids or addresses.
+
+on:
+  schedule:
+    # Every day 22:00 UTC (~4 PM US Central), after school.
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Count who would get a notice instead of sending them
+        type: boolean
+        default: false
+
+jobs:
+  nudges:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the app nudges endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BACKEND_URL: ${{ vars.PUBLIC_BACKEND_URL }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || false }}
+        run: |
+          set -uo pipefail
+          # Retry only when no HTTP response came back at all (a Render cold
+          # start). Any actual status is final: 503 means the backend is
+          # unconfigured, which retrying cannot fix, and a 2xx is done.
+          url="$BACKEND_URL/api/nudges/internal/run"
+          body="$(mktemp)"
+          attempt=1
+          while :; do
+            code=$(curl -sS -X POST \
+              --connect-timeout 30 --max-time 900 \
+              -o "$body" -w '%{http_code}' \
+              -H "x-cron-key: $CRON_SECRET" \
+              -H 'content-type: application/json' \
+              -d "{\"dryRun\": $DRY_RUN }" \
+              "$url") || code=000
+            echo "HTTP $code"
+            cat "$body"; echo
+            # 503 + maintenance: the database is down or MAINTENANCE_MODE is on
+            # (#1061). Skip this run quietly instead of failing and emailing.
+            if [ "$code" = 503 ] && grep -q '"maintenance":true' "$body"; then echo "::warning::VolunTrack is down for maintenance; skipped this run."; exit 0; fi
+            case "$code" in
+              2??)
+                exit 0
+                ;;
+              503)
+                echo "::error::backend returned 503 (unconfigured CRON_SECRET or database) — retrying will not help."
+                exit 1
+                ;;
+              000)
+                : # no HTTP response: likely a cold start, worth a retry
+                ;;
+              *)
+                echo "::error::unexpected HTTP $code from the app nudges endpoint."
+                exit 1
+                ;;
+            esac
+            if [ "$attempt" -ge 3 ]; then
+              echo "::error::backend unreachable after $attempt attempts."
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            sleep 30
+          done

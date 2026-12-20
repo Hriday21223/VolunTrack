@@ -5146,4 +5146,8 @@ export default {
   "Loading VolunTrack": "正在加载 VolunTrack",
   "Signing you in": "正在为你登录",
   "Getting your hours ready": "正在准备你的时长",
+  "Tip": "小提示",
+  "Getting started": "入门",
+  "Tips from VolunTrack": "来自 VolunTrack 的小提示",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "入门帮助和不时的小提示。关闭后，铃铛里也不会再显示。",
 }
