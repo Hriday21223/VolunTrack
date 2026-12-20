@@ -1,3 +1,4 @@
+import { inTestSession } from '@/lib/testSession.js'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ScrollText } from 'lucide-react'
@@ -23,7 +24,7 @@ export default function LegalUpdateGate() {
   const version = legalVersionFor(user?.role)
   if (!user || !token || user.legalVersion === version) return null
   // The app shows WebsiteOnlyNotice to these accounts instead (#1633).
-  if (isNativeApp && websiteOnlyRole(user.role)) return null
+  if (isNativeApp && websiteOnlyRole(user.role) && !inTestSession(user)) return null
   if (pathname === '/terms' || pathname === '/privacy' || pathname === '/refunds') return null
   const firstTime = !user.legalVersion
   const isSchool = ['school', 'school_staff', 'org'].includes(user.role)
