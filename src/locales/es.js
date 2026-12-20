@@ -5142,4 +5142,8 @@ export default {
   "That picture could not be used. Try a different one.": "No se pudo usar esa imagen. Prueba con otra.",
   "Only you can see your picture.": "Solo tú puedes ver tu foto.",
   "Only you, your school and your linked parents can see your picture.": "Solo tú, tu escuela y tus padres vinculados pueden ver tu foto.",
+  "Every hour counts.": "Cada hora cuenta.",
+  "Loading VolunTrack": "Cargando VolunTrack",
+  "Signing you in": "Iniciando sesión",
+  "Getting your hours ready": "Preparando tus horas",
 }

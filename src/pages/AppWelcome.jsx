@@ -48,9 +48,10 @@ export default function AppWelcome() {
         <div className="absolute -right-20 bottom-40 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl" />
       </div>
 
-      {/* pb-28 keeps the settings above the floating Help button (#1571). */}
-      <div className="relative flex min-h-screen flex-col px-6 pb-28">
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
+      {/* Two parts (#1667): the logo up top, and the buttons on a panel that
+          rises from the bottom. */}
+      <div className="relative flex min-h-screen flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center animate-fade-in-up">
           {/* The same artwork as the home-screen icon (resources/icon-only.png). */}
           {look?.logo ? (
             <img src={look.logo} alt="" className="mb-6 h-24 w-24 rounded-[1.6rem] bg-white object-contain p-2 shadow-2xl shadow-black/40" />
@@ -82,8 +83,11 @@ export default function AppWelcome() {
           )}
         </div>
 
-        {/* Phone-width on iPad, Mac and Apple Vision Pro windows (#1573). */}
-        <div className="mx-auto w-full max-w-md space-y-3">
+        {/* Phone-width on iPad, Mac and Apple Vision Pro windows (#1573).
+            pb-28 keeps the settings above the floating Help button (#1571). */}
+        <div className="mx-auto w-full max-w-md rounded-t-[2rem] border-x border-t border-white/10 bg-[#0c1912]/95 px-6 pt-3 pb-28 shadow-[0_-20px_60px_rgba(0,0,0,0.45)] backdrop-blur animate-sheet-up" style={{ animationDelay: '150ms' }}>
+          <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-white/15" aria-hidden="true" />
+          <div className="space-y-3">
           <Link to="/login" className="btn-primary flex w-full items-center justify-center gap-2 py-4 text-base">
             {tr('Sign in')}{' '}<ArrowRight className="h-5 w-5" />
           </Link>
@@ -120,6 +124,7 @@ export default function AppWelcome() {
             <Link to="/terms" className="underline">{tr('Terms')}</Link>{' '}{tr('and')}{' '}
             <Link to="/privacy" className="underline">{tr('Privacy Policy')}</Link>.
           </p>
+          </div>
         </div>
       </div>
     </div>

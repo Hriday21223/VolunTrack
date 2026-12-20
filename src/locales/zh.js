@@ -5142,4 +5142,8 @@ export default {
   "That picture could not be used. Try a different one.": "无法使用该图片。请换一张试试。",
   "Only you can see your picture.": "只有你能看到你的照片。",
   "Only you, your school and your linked parents can see your picture.": "只有你、你的学校和已关联的家长能看到你的照片。",
+  "Every hour counts.": "每一小时都算数。",
+  "Loading VolunTrack": "正在加载 VolunTrack",
+  "Signing you in": "正在为你登录",
+  "Getting your hours ready": "正在准备你的时长",
 }

@@ -5141,4 +5141,8 @@ export default {
   "That picture could not be used. Try a different one.": "Не удалось использовать это изображение. Попробуйте другое.",
   "Only you can see your picture.": "Ваше фото видите только вы.",
   "Only you, your school and your linked parents can see your picture.": "Ваше фото видите только вы, ваша школа и привязанные родители.",
+  "Every hour counts.": "Каждый час важен.",
+  "Loading VolunTrack": "Загрузка VolunTrack",
+  "Signing you in": "Выполняем вход",
+  "Getting your hours ready": "Готовим ваши часы",
 }

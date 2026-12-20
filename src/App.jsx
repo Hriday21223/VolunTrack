@@ -9,6 +9,7 @@ import BadgeToasts from '@/components/BadgeToasts.jsx'
 import ReminderToasts from '@/components/ReminderToasts.jsx'
 import ErrorBoundary from '@/components/ErrorBoundary.jsx'
 import { isNativeApp } from '@/lib/platform.js'
+import AppIntro from '@/components/AppIntro.jsx'
 import { ROUTE_ROLES } from '@/lib/roleAccess.js'
 import { readWelcomePending } from '@/lib/welcome.js'
 
@@ -301,6 +302,8 @@ function Shell() {
 export default function App() {
   return (
     <ErrorBoundary>
+      {/* Apps only: the logo animation each time the app opens (#1667). */}
+      <AppIntro />
       {/* Apps only: a kept session is restored behind Face ID / fingerprint /
           passcode before anything signed-in renders. */}
       <AppLock>
