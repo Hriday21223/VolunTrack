@@ -5123,4 +5123,6 @@ export default {
   "Your adviser gives you this: your school’s code, or a code just for you. The app then shows your school’s logo and colours.": "Cố vấn đưa cho bạn: mã của trường, hoặc mã riêng cho bạn. Sau đó ứng dụng hiện logo và màu của trường bạn.",
   "Your code will add your new account to {school}.": "Mã của bạn sẽ thêm tài khoản mới vào {school}.",
   "Your new code:": "Mã mới của bạn:",
+  "Follow VolunTrack (Instagram and more)": "Theo dõi VolunTrack (Instagram và hơn nữa)",
+  "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "Cố vấn đưa cho bạn mã này. Sau đó bạn có thể đăng nhập bằng tài khoản trường nếu trường bạn dùng.",
 }

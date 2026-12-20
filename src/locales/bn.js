@@ -5122,4 +5122,6 @@ export default {
   "Your adviser gives you this: your school’s code, or a code just for you. The app then shows your school’s logo and colours.": "আপনার উপদেষ্টা এটি দেন: আপনার স্কুলের কোড, অথবা শুধু আপনার জন্য একটি কোড। তারপর অ্যাপ আপনার স্কুলের লোগো ও রং দেখায়।",
   "Your code will add your new account to {school}.": "আপনার কোড আপনার নতুন অ্যাকাউন্ট {school}-এ যোগ করবে।",
   "Your new code:": "আপনার নতুন কোড:",
+  "Follow VolunTrack (Instagram and more)": "VolunTrack-কে ফলো করুন (Instagram ও আরও)",
+  "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "এটি আপনার উপদেষ্টা দেন। তারপর আপনার স্কুল স্কুল অ্যাকাউন্ট ব্যবহার করলে আপনি তা দিয়ে সাইন ইন করতে পারবেন।",
 }

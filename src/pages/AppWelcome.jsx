@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, School } from 'lucide-react'
+import { ArrowRight, School, Share2 } from 'lucide-react'
 import { useSchoolLook, safeLogo, safeColor } from '@/lib/schoolLook.js'
+import { LINKTREE_URL } from '@/lib/social.js'
 import { lookUpAnyCode, forgetTenantCode, clearTenantCache, rememberedAppCode } from '@/lib/tenant.js'
 import { tr } from '@/lib/i18n.js'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
@@ -109,6 +110,9 @@ export default function AppWelcome() {
               <button type="button" onClick={() => { setAsking(false); setErr('') }} className="mt-2 text-xs text-earth-400 underline">{tr('Cancel')}</button>
             </form>
           )}
+          <a href={LINKTREE_URL} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 py-2 text-sm font-medium text-brand-300">
+            <Share2 className="h-4 w-4" aria-hidden="true" /> {tr('Follow VolunTrack (Instagram and more)')}
+          </a>
           <div className="pt-2 flex justify-center"><LanguagePicker compact /></div>
           <div className="flex justify-center"><AccessibilitySettings compact /></div>
           <p className="pt-3 text-center text-xs text-earth-500">

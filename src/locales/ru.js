@@ -5122,4 +5122,6 @@ export default {
   "Your adviser gives you this: your school’s code, or a code just for you. The app then shows your school’s logo and colours.": "Его даёт ваш куратор: код вашей школы или код лично для вас. Затем приложение покажет логотип и цвета вашей школы.",
   "Your code will add your new account to {school}.": "Ваш код добавит новый аккаунт в {school}.",
   "Your new code:": "Ваш новый код:",
+  "Follow VolunTrack (Instagram and more)": "Подпишитесь на VolunTrack (Instagram и другое)",
+  "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "Его даёт ваш куратор. Затем вы сможете войти через школьный аккаунт, если ваша школа его использует.",
 }
