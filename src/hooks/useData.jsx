@@ -16,6 +16,8 @@ import { pushGoals, syncGoals } from '@/lib/goalSync.js'
 const DataContext = createContext(null)
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
+// How often an open app asks again about entries waiting on a supervisor (#1659).
+const VERIFICATION_RECHECK_MS = 5 * 60 * 1000
 
 // The facts a supervisor's approval actually attests to. Editing anything else
 // (location, org contact details, proof) leaves the sign-off meaningful.
@@ -278,25 +280,12 @@ export function DataProvider({ children }) {
     return log
   }, [])
 
-  // Once per signed-in account, check any logs still awaiting a supervisor's
-  // response and pick up their approve/reject decision. Keyed on user?.id: this
-  // provider doesn't unmount across a logout/login in the same tab, so a plain
-  // run-once guard would skip every account after the first one used.
-  const checkedVerificationsFor = useRef(null)
-  useEffect(() => {
-    const account = user?.id ?? null
-    if (checkedVerificationsFor.current === account) return
-    checkedVerificationsFor.current = account
-    // Decisions made on the server (a task organizer's sign-off, a supervisor
-    // answering a request sent from another device) only arrive by pulling.
-    // Writes that couldn't reach the server earlier go first, so the pull
-    // that follows already knows their server ids.
-    if (account && localStorage.getItem('voluntrack:auth_token')) {
-      syncGoals(account).then((changed) => { if (changed) setGoals(listGoals()) })
-      sendQueued()
-        .then((sent) => syncPullLogs(account).then((pulled) => sent + pulled))
-        .then((n) => { if (n > 0) setLogs(listLogs()) })
-    }
+  // Ask the server about every entry still waiting on a supervisor, and pick
+  // up the answer: approved, rejected, expired, or "This isn't me" (#1514).
+  // Runs on sign-in, and again whenever the app comes back to the screen and
+  // every few minutes while it's open (#1659): the phone app is rarely
+  // restarted, so a once-only check left the entry showing as waiting.
+  const checkPendingVerifications = useCallback(() => {
     const pending = listLogs().filter((l) => l.verificationStatus === 'pending' && l.verificationToken)
     pending.forEach(async (l) => {
       const result = await getVerificationStatus(l.verificationToken)
@@ -323,7 +312,36 @@ export function DataProvider({ children }) {
         if (log) setLogs((prev) => prev.map((x) => (x.id === l.id ? log : x)))
       }
     })
-  }, [user?.id])
+  }, [])
+  useEffect(() => {
+    if (!user?.id) return
+    const onVisible = () => { if (document.visibilityState === 'visible') checkPendingVerifications() }
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = setInterval(onVisible, VERIFICATION_RECHECK_MS)
+    return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(timer) }
+  }, [user?.id, checkPendingVerifications])
+
+  // Once per signed-in account, check any logs still awaiting a supervisor's
+  // response and pick up their approve/reject decision. Keyed on user?.id: this
+  // provider doesn't unmount across a logout/login in the same tab, so a plain
+  // run-once guard would skip every account after the first one used.
+  const checkedVerificationsFor = useRef(null)
+  useEffect(() => {
+    const account = user?.id ?? null
+    if (checkedVerificationsFor.current === account) return
+    checkedVerificationsFor.current = account
+    // Decisions made on the server (a task organizer's sign-off, a supervisor
+    // answering a request sent from another device) only arrive by pulling.
+    // Writes that couldn't reach the server earlier go first, so the pull
+    // that follows already knows their server ids.
+    if (account && localStorage.getItem('voluntrack:auth_token')) {
+      syncGoals(account).then((changed) => { if (changed) setGoals(listGoals()) })
+      sendQueued()
+        .then((sent) => syncPullLogs(account).then((pulled) => sent + pulled))
+        .then((n) => { if (n > 0) setLogs(listLogs()) })
+    }
+    checkPendingVerifications()
+  }, [user?.id, checkPendingVerifications])
   // Back online: send what queued up while the server was out of reach.
   useEffect(() => {
     const account = user?.id
