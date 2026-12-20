@@ -14,6 +14,9 @@
       "launchAutoHide": true,
       "backgroundColor": "#071117"
     },
+    "PushNotifications": {
+      "presentationOptions": []
+    },
     "CapacitorPasskey": {
       "origin": "https://volunteer-track-two.vercel.app",
       "domains": [
