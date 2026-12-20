@@ -792,10 +792,12 @@ export default function Login() {
       {/* Apps (#1667): a short animation while it signs in. */}
       {isNativeApp && busy && (
         <div className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#071117]/70 backdrop-blur-md animate-fade-in" role="status" aria-live="polite">
-          <div className="relative h-20 w-20">
+          {/* The logo is given its size and centred by the grid: an absolutely
+              placed image with only insets keeps its own size in iOS (#1675). */}
+          <div className="relative grid h-20 w-20 shrink-0 place-items-center">
             <span className="absolute inset-0 rounded-full border-4 border-white/10" />
             <span className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-brand-400" style={{ animationDuration: '900ms' }} />
-            <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" className="absolute inset-3 rounded-full" />
+            <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="56" height="56" className="relative block h-14 w-14 rounded-full object-cover" />
           </div>
           <p className="mt-5 text-base font-semibold text-white">{tr('Signing you in')}</p>
           <p className="mt-1 text-sm text-earth-300">{tr('Getting your hours ready')}</p>
