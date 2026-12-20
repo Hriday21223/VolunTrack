@@ -5134,4 +5134,10 @@ export default {
   "Making the picture smaller…": "正在缩小图片…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "该图片太大，无法缩小。请换一张图片或截图。",
   "big pictures are made smaller for you": "大图片会自动缩小",
+  "Could not save your picture. Try again.": "无法保存你的照片。请重试。",
+  "Could not save your picture. Check your connection and try again.": "无法保存你的照片。请检查网络连接后重试。",
+  "Picture saved": "照片已保存",
+  "Picture removed": "照片已移除",
+  "Saving your picture…": "正在保存你的照片…",
+  "That picture could not be used. Try a different one.": "无法使用该图片。请换一张试试。",
 }

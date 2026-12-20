@@ -151,7 +151,7 @@ ring and streak), which use the same data.
 | Personal info → Phone number (an emergency phone a linked parent adds for their child's events; encrypted; shown only to that event's organizer around the day of the event, never exported) | Yes | No | Optional | App functionality |
 | Location → Approximate location | Yes | No | Optional | App functionality |
 | Location → Precise location (also, if the volunteer turns it on, their live position while checked in to an event, shown to its organizer and their linked parents; *processed ephemerally*: kept in memory for at most two minutes, never stored, #1629) | Yes | No | Optional | App functionality |
-| Photos and videos → Photos (proof of service; an organizer's task cover photo; a photo of a paper hours log — read on the device and not collected; only if the optional AI reader is switched on is it sent to our AI provider, processed ephemerally and not stored) | Yes | No | Optional | App functionality |
+| Photos and videos → Photos (proof of service; an organizer's task cover photo; an optional profile picture, shown only to its owner; a photo of a paper hours log — read on the device and not collected; only if the optional AI reader is switched on is it sent to our AI provider, processed ephemerally and not stored) | Yes | No | Optional | App functionality |
 | Files and docs | Yes | No | Optional | App functionality |
 | App activity → Other user-generated content (hours, descriptions, supervisor contacts (a supervisor's mobile number only if the student adds one for a text, deleted after 30 days), app reviews, contact-form messages, optional first names of guests brought to a task, references the student asks for (the writer's name, email and text), names typed to agree to an event's waiver and, for minors, a parent's name and email; for students in a school, the notes their school writes: private adviser notes, and the reason a submitted report or an hours entry was sent back) | Yes | No | Required | App functionality |
 | Messages → Other in-app messages (event group messages between an event's organizer, co-hosts and approved volunteers, which a volunteer's linked parents can read; deleted 30 days after the event (#1625); and a student's messages with their school, kept one year) | Yes | No | Optional | App functionality |
@@ -220,7 +220,7 @@ purpose *App Functionality* — matching `PrivacyInfo.xcprivacy`:
   volunteer's linked parents, kept only in server memory for two minutes,
   never stored); the after-sign-in permissions screen only asks for the OK
   and keeps no location)
-- User Content → Photos or Videos (proof photos, task cover photos), Other User Content (entries, app
+- User Content → Photos or Videos (proof photos, task cover photos, profile pictures), Other User Content (entries, app
   reviews, questions to task organizers, event group messages (#1625) and
   messages with your school, and reports about volunteer tasks and messages),
   Customer Support

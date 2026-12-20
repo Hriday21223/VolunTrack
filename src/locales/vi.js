@@ -5134,4 +5134,10 @@ export default {
   "Making the picture smaller…": "Đang thu nhỏ ảnh…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "Ảnh đó quá lớn và không thu nhỏ được. Hãy thử ảnh khác hoặc ảnh chụp màn hình.",
   "big pictures are made smaller for you": "ảnh lớn sẽ tự được thu nhỏ",
+  "Could not save your picture. Try again.": "Không thể lưu ảnh của bạn. Hãy thử lại.",
+  "Could not save your picture. Check your connection and try again.": "Không thể lưu ảnh của bạn. Hãy kiểm tra kết nối và thử lại.",
+  "Picture saved": "Đã lưu ảnh",
+  "Picture removed": "Đã xóa ảnh",
+  "Saving your picture…": "Đang lưu ảnh của bạn…",
+  "That picture could not be used. Try a different one.": "Không thể dùng ảnh đó. Hãy thử ảnh khác.",
 }

@@ -5133,4 +5133,10 @@ export default {
   "Making the picture smaller…": "Reduzindo a foto…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "Essa foto é grande demais e não pôde ser reduzida. Tente outra foto ou uma captura de tela.",
   "big pictures are made smaller for you": "fotos grandes são reduzidas para você",
+  "Could not save your picture. Try again.": "Não foi possível salvar sua foto. Tente de novo.",
+  "Could not save your picture. Check your connection and try again.": "Não foi possível salvar sua foto. Verifique sua conexão e tente de novo.",
+  "Picture saved": "Foto salva",
+  "Picture removed": "Foto removida",
+  "Saving your picture…": "Salvando sua foto…",
+  "That picture could not be used. Try a different one.": "Não foi possível usar essa imagem. Tente outra.",
 }

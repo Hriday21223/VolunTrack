@@ -1,4 +1,5 @@
 import express from 'express'
+import { validateAvatar } from '../avatar.js'
 import { inviterForCode, INVITE_ROLES } from './invites.js'
 import rateLimit from '../limiter.js'
 import { signInKey } from '../rateKey.js'
@@ -177,6 +178,8 @@ export function publicUser(row) {
     schoolCode: row.school_code ?? null,
     grade: row.grade,
     studentIdNumber: row.student_id_number,
+    // Their profile picture (#1657), a small JPEG data URL or null.
+    avatar: row.avatar || null,
     // Self-declared at sign-up (parent-approved). The app keeps public-facing
     // asks, like the review popup, away from these accounts.
     under13: row.under_13 === true,
@@ -1123,6 +1126,11 @@ router.patch('/profile', requireDb, requireAuth(), async (req, res) => {
   }
   const grade = req.body.grade !== undefined ? validateGrade(req.body.grade || '') : undefined
   const studentIdNumber = req.body.studentIdNumber !== undefined ? validateStudentIdNumber(req.body.studentIdNumber || '') : undefined
+  // '' or null removes it; otherwise a small JPEG/PNG/WebP data URL (#1657).
+  const avatar = req.body.avatar !== undefined ? validateAvatar(req.body.avatar) : undefined
+  if (avatar === false) {
+    return res.status(400).json({ error: 'That picture could not be used. Try a different one.' })
+  }
 
   try {
     // A student at a school that set its grades (#581) picks one of them.
@@ -1136,9 +1144,11 @@ router.patch('/profile', requireDb, requireAuth(), async (req, res) => {
       `UPDATE users SET
          name = COALESCE($1, name),
          grade = CASE WHEN $2::boolean THEN $3 ELSE grade END,
-         student_id_number = CASE WHEN $4::boolean THEN $5 ELSE student_id_number END
+         student_id_number = CASE WHEN $4::boolean THEN $5 ELSE student_id_number END,
+         avatar = CASE WHEN $7::boolean THEN $8 ELSE avatar END
        WHERE id = $6`,
-      [name || null, grade !== undefined, grade || null, studentIdNumber !== undefined, studentIdNumber || null, req.auth.sub],
+      [name || null, grade !== undefined, grade || null, studentIdNumber !== undefined, studentIdNumber || null, req.auth.sub,
+        avatar !== undefined, avatar || null],
     )
     const { rows } = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.id = $1`, [req.auth.sub])
     if (rows.length === 0) return res.status(404).json({ error: 'Account not found.' })
