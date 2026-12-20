@@ -6,6 +6,7 @@ import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { optOutFooterHtml, optOutOneClickUrl } from '../customerOptOut.js'
 import { getPromoOffer } from './settings.js'
 import { isPromoLive, promoLabel } from '../promo.js'
 
@@ -252,7 +253,7 @@ router.post('/admin/send-invites', blastLimiter, requireDb, requireAuth('admin')
     const recipients = []
     for (const [entityType, table] of Object.entries(ENTITY_TABLES)) {
       const { rows } = await query(
-        `SELECT e.id, e.name, e.contact_email, e.referral_code, s.sent_at
+        `SELECT e.id, e.name, e.contact_email, e.referral_code, e.marketing_opt_out_at, s.sent_at
          FROM ${table} e
          LEFT JOIN referral_invite_sends s ON s.entity_type = $1 AND s.entity_id = e.id
          WHERE e.contact_email IS NOT NULL AND e.referral_code IS NOT NULL
@@ -263,7 +264,8 @@ router.post('/admin/send-invites', blastLimiter, requireDb, requireAuth('admin')
         if (only && !only.includes(`${entityType}:${row.id}`)) continue
         // Already-contacted customers are skipped unless the admin explicitly
         // asks to send again, so a second click doesn't mail everyone twice.
-        const skipped = !force && row.sent_at ? 'Already sent' : null
+        // Never to a customer who unsubscribed from marketing emails (#1641), even with force.
+        const skipped = row.marketing_opt_out_at ? 'Unsubscribed from these emails' : (!force && row.sent_at ? 'Already sent' : null)
         recipients.push({
           entityType,
           entityId: row.id,
@@ -288,7 +290,8 @@ router.post('/admin/send-invites', blastLimiter, requireDb, requireAuth('admin')
         const result = await sendEmail({
           to: recipient.email,
           subject: `${offer.headline} — your VolunTrack referral code`,
-          html: inviteEmailHtml({ name: recipient.name, code: recipient.code, offer, registerUrl }),
+          html: inviteEmailHtml({ name: recipient.name, code: recipient.code, offer, registerUrl }) + optOutFooterHtml(recipient.entityType, recipient.entityId),
+          unsubscribeUrl: optOutOneClickUrl(recipient.entityType, recipient.entityId),
         })
         if (!result.sent) { failed.push({ name: recipient.name, reason: 'Email was not sent.' }); continue }
         sent += 1

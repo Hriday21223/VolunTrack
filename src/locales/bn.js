@@ -5099,4 +5099,12 @@ export default {
   "Volunteer hours with VolunTrack": "VolunTrack-এ স্বেচ্ছাসেবার ঘণ্টা",
   "Your adviser gives you this. The app then shows your school’s logo and colours.": "এটি আপনার উপদেষ্টা দেন। তারপর অ্যাপে আপনার স্কুলের লোগো ও রং দেখায়।",
   "Your school’s code": "আপনার স্কুলের কোড",
+  "Could not load that. Please try again.": "লোড করা যায়নি। আবার চেষ্টা করুন।",
+  "Stop VolunTrack’s offers and news emails, like referral invites? Invoices, receipts and account emails still come.": "VolunTrack-এর অফার ও খবরের ইমেল, যেমন রেফারেল আমন্ত্রণ, বন্ধ করবেন? ইনভয়েস, রসিদ ও অ্যাকাউন্টের ইমেল আসতে থাকবে।",
+  "Subscribe again": "আবার সাবস্ক্রাইব করুন",
+  "This link doesn’t work. Ask us from the Contact page instead.": "এই লিঙ্কটি কাজ করে না। যোগাযোগ পেজ থেকে আমাদের জানান।",
+  "Unsubscribe": "আনসাবস্ক্রাইব",
+  "VolunTrack may use my name, email and message to reply to me, as the": "VolunTrack আমার নাম, ইমেল ও বার্তা ব্যবহার করে আমাকে উত্তর দিতে পারে, যেমনটা",
+  "You’re unsubscribed from VolunTrack’s offers and news emails. Invoices, receipts and account emails still come.": "আপনি VolunTrack-এর অফার ও খবরের ইমেল থেকে আনসাবস্ক্রাইব করেছেন। ইনভয়েস, রসিদ ও অ্যাকাউন্টের ইমেল আসতে থাকবে।",
+  "says. We never add you to a mailing list.": "-তে বলা আছে। আমরা কখনো আপনাকে মেলিং তালিকায় যোগ করি না।",
 }

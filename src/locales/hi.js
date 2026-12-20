@@ -5099,4 +5099,12 @@ export default {
   "Volunteer hours with VolunTrack": "VolunTrack के साथ स्वयंसेवा घंटे",
   "Your adviser gives you this. The app then shows your school’s logo and colours.": "यह आपके सलाहकार देते हैं। फिर ऐप आपके स्कूल का लोगो और रंग दिखाता है।",
   "Your school’s code": "आपके स्कूल का कोड",
+  "Could not load that. Please try again.": "लोड नहीं हो सका। फिर से कोशिश करें।",
+  "Stop VolunTrack’s offers and news emails, like referral invites? Invoices, receipts and account emails still come.": "VolunTrack के ऑफ़र और समाचार ईमेल, जैसे रेफ़रल निमंत्रण, बंद करें? इनवॉइस, रसीदें और खाते के ईमेल आते रहेंगे।",
+  "Subscribe again": "फिर से सदस्यता लें",
+  "This link doesn’t work. Ask us from the Contact page instead.": "यह लिंक काम नहीं करता। संपर्क पेज से हमें लिखें।",
+  "Unsubscribe": "सदस्यता रद्द करें",
+  "VolunTrack may use my name, email and message to reply to me, as the": "VolunTrack मेरा नाम, ईमेल और संदेश मुझे जवाब देने के लिए इस्तेमाल कर सकता है, जैसा कि",
+  "You’re unsubscribed from VolunTrack’s offers and news emails. Invoices, receipts and account emails still come.": "आपने VolunTrack के ऑफ़र और समाचार ईमेल की सदस्यता रद्द कर दी है। इनवॉइस, रसीदें और खाते के ईमेल आते रहेंगे।",
+  "says. We never add you to a mailing list.": "में लिखा है। हम आपको कभी किसी मेलिंग सूची में नहीं जोड़ते।",
 }

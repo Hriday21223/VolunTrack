@@ -5099,4 +5099,12 @@ export default {
   "Volunteer hours with VolunTrack": "Heures de bénévolat avec VolunTrack",
   "Your adviser gives you this. The app then shows your school’s logo and colours.": "Votre responsable vous le donne. L’application affiche ensuite le logo et les couleurs de votre école.",
   "Your school’s code": "Le code de votre école",
+  "Could not load that. Please try again.": "Chargement impossible. Réessayez.",
+  "Stop VolunTrack’s offers and news emails, like referral invites? Invoices, receipts and account emails still come.": "Arrêter les e-mails d’offres et d’actualités de VolunTrack, comme les invitations de parrainage ? Les factures, reçus et e-mails de compte continueront d’arriver.",
+  "Subscribe again": "Se réabonner",
+  "This link doesn’t work. Ask us from the Contact page instead.": "Ce lien ne fonctionne pas. Écrivez-nous depuis la page Contact.",
+  "Unsubscribe": "Se désabonner",
+  "VolunTrack may use my name, email and message to reply to me, as the": "VolunTrack peut utiliser mon nom, mon e-mail et mon message pour me répondre, comme l’indique la",
+  "You’re unsubscribed from VolunTrack’s offers and news emails. Invoices, receipts and account emails still come.": "Vous êtes désabonné des e-mails d’offres et d’actualités de VolunTrack. Les factures, reçus et e-mails de compte continueront d’arriver.",
+  "says. We never add you to a mailing list.": ". Nous ne vous ajoutons jamais à une liste de diffusion.",
 }

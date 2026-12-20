@@ -5100,4 +5100,12 @@ export default {
   "Volunteer hours with VolunTrack": "Giờ tình nguyện với VolunTrack",
   "Your adviser gives you this. The app then shows your school’s logo and colours.": "Cố vấn của bạn sẽ đưa mã này. Sau đó ứng dụng hiện logo và màu sắc của trường bạn.",
   "Your school’s code": "Mã trường của bạn",
+  "Could not load that. Please try again.": "Không tải được. Vui lòng thử lại.",
+  "Stop VolunTrack’s offers and news emails, like referral invites? Invoices, receipts and account emails still come.": "Ngừng nhận email ưu đãi và tin tức của VolunTrack, như lời mời giới thiệu? Hóa đơn, biên nhận và email tài khoản vẫn được gửi.",
+  "Subscribe again": "Đăng ký lại",
+  "This link doesn’t work. Ask us from the Contact page instead.": "Liên kết này không dùng được. Hãy liên hệ với chúng tôi từ trang Liên hệ.",
+  "Unsubscribe": "Hủy đăng ký",
+  "VolunTrack may use my name, email and message to reply to me, as the": "VolunTrack có thể dùng tên, email và tin nhắn của tôi để trả lời tôi, như",
+  "You’re unsubscribed from VolunTrack’s offers and news emails. Invoices, receipts and account emails still come.": "Bạn đã hủy nhận email ưu đãi và tin tức của VolunTrack. Hóa đơn, biên nhận và email tài khoản vẫn được gửi.",
+  "says. We never add you to a mailing list.": "nêu. Chúng tôi không bao giờ thêm bạn vào danh sách gửi thư.",
 }

@@ -138,6 +138,8 @@ export default function Privacy() {
           <Section title="How We Use Your Data">
             <p>Your data is used exclusively to provide the VolunTrack service: tracking volunteer hours, generating reports, running volunteer tasks, and managing school/organization participation.</p>
             <p className="mt-2">That includes the emails and in-app notifications the service needs — sign-in codes, sign-up decisions, reminders about tasks you joined, and messages and thank-you notes from your task&apos;s organizer — and optional ones you can turn off, such as the parent weekly summary and &quot;We miss you&quot; emails. We never send marketing for anyone else and never sell your data.</p>
+            <P who="C O">Schools and organizations may also get our own offers and news, such as referral invites. Every one of those has an unsubscribe link; unsubscribing stops them for that account, while invoices, receipts and account emails still come.</P>
+            <p className="mt-2">When you write to us from the Contact page, you agree that we use your name, email and message to reply to you. That doesn&apos;t add you to any mailing list.</p>
           </Section>
 
           <Section title="Data Storage">

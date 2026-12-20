@@ -5100,4 +5100,12 @@ export default {
   "Volunteer hours with VolunTrack": "用 VolunTrack 记录志愿时长",
   "Your adviser gives you this. The app then shows your school’s logo and colours.": "由你的指导老师提供。之后应用会显示你学校的标志和颜色。",
   "Your school’s code": "你学校的代码",
+  "Could not load that. Please try again.": "无法加载，请重试。",
+  "Stop VolunTrack’s offers and news emails, like referral invites? Invoices, receipts and account emails still come.": "不再接收 VolunTrack 的优惠和新闻邮件（例如推荐邀请）？发票、收据和账户邮件仍会照常发送。",
+  "Subscribe again": "重新订阅",
+  "This link doesn’t work. Ask us from the Contact page instead.": "此链接无效。请通过联系页面告诉我们。",
+  "Unsubscribe": "退订",
+  "VolunTrack may use my name, email and message to reply to me, as the": "VolunTrack 可以使用我的姓名、邮箱和留言来回复我，正如",
+  "You’re unsubscribed from VolunTrack’s offers and news emails. Invoices, receipts and account emails still come.": "你已退订 VolunTrack 的优惠和新闻邮件。发票、收据和账户邮件仍会照常发送。",
+  "says. We never add you to a mailing list.": "所述。我们绝不会把你加入邮件列表。",
 }
