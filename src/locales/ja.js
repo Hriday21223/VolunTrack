@@ -5122,4 +5122,6 @@ export default {
   "Your adviser gives you this: your school’s code, or a code just for you. The app then shows your school’s logo and colours.": "担当の先生からもらえます：学校のコード、またはあなた専用のコードです。アプリに学校のロゴと色が表示されます。",
   "Your code will add your new account to {school}.": "このコードで新しいアカウントが {school} に追加されます。",
   "Your new code:": "新しいコード：",
+  "Follow VolunTrack (Instagram and more)": "VolunTrack をフォロー（Instagram ほか）",
+  "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "担当の先生からもらえます。学校がアカウントを使っている場合は、学校のアカウントでサインインできます。",
 }

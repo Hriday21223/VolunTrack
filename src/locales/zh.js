@@ -5123,4 +5123,6 @@ export default {
   "Your adviser gives you this: your school’s code, or a code just for you. The app then shows your school’s logo and colours.": "由你的指导老师提供：学校代码，或专属于你的代码。然后应用会显示你学校的标志和颜色。",
   "Your code will add your new account to {school}.": "你的代码会把新账户加入 {school}。",
   "Your new code:": "你的新代码：",
+  "Follow VolunTrack (Instagram and more)": "关注 VolunTrack（Instagram 等）",
+  "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "由你的指导老师提供。如果你的学校使用学校账户，之后就可以用它登录。",
 }

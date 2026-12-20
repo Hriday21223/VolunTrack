@@ -5122,4 +5122,6 @@ export default {
   "Your adviser gives you this: your school’s code, or a code just for you. The app then shows your school’s logo and colours.": "يعطيك إياه مشرفك: رمز مدرستك، أو رمز خاص بك. ثم يعرض التطبيق شعار مدرستك وألوانها.",
   "Your code will add your new account to {school}.": "سيضيف رمزك حسابك الجديد إلى {school}.",
   "Your new code:": "رمزك الجديد:",
+  "Follow VolunTrack (Instagram and more)": "تابع VolunTrack (إنستغرام والمزيد)",
+  "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "يعطيك إياه مشرفك. بعدها يمكنك تسجيل الدخول بحساب مدرستك إن كانت مدرستك تستخدمه.",
 }

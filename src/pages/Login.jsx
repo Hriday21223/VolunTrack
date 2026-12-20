@@ -9,7 +9,7 @@ import Toast from '@/components/Toast.jsx'
 import Turnstile from '@/components/Turnstile.jsx'
 import { turnstileEnabled } from '@/lib/turnstile.js'
 import { useSeo } from '@/hooks/useSeo.js'
-import { resolveTenant, forgetTenantCode } from '@/lib/tenant.js'
+import { resolveTenant, forgetTenantCode, lookUpAnyCode, clearTenantCache } from '@/lib/tenant.js'
 import QRCode from 'qrcode'
 import { isNativeApp } from '@/lib/platform.js'
 import { deviceLockAvailable, setKeepSignedIn } from '@/lib/appSession.js'
@@ -113,6 +113,31 @@ export default function Login() {
     resolveTenant().then((t) => { if (!cancelled) setTenant(t) })
     return () => { cancelled = true }
   }, [])
+
+  // "Have a school code?" (#1647): typing the school's code (or a student's
+  // one-time app code) shows that school here, with its own sign-in button
+  // when it uses school sign-in.
+  const [codeOpen, setCodeOpen] = useState(false)
+  const [codeVal, setCodeVal] = useState('')
+  const [codeErr, setCodeErr] = useState('')
+  const [codeBusy, setCodeBusy] = useState(false)
+  const submitSchoolCode = async (e) => {
+    e.preventDefault()
+    setCodeErr('')
+    setCodeBusy(true)
+    try {
+      const t = await lookUpAnyCode(codeVal)
+      if (!t) { setCodeErr(tr('No school found with that code, or it was already used. Check it with your adviser.')); return }
+      clearTenantCache()
+      setTenant(t)
+      setCodeOpen(false)
+      setCodeVal('')
+    } catch {
+      setCodeErr(tr('Couldn’t check that code. Check your connection and try again.'))
+    } finally {
+      setCodeBusy(false)
+    }
+  }
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)')
@@ -427,9 +452,25 @@ export default function Login() {
                   {tenant?.kind === 'path' && (
                     <button type="button" onClick={() => { forgetTenantCode(); setTenant(null) }} className="mt-0.5 text-xs text-sky-200 hover:text-white underline">{tr('Not from {school}?', { school: tenant.name })}</button>
                   )}
+                  {!tenant && !codeOpen && (
+                    <button type="button" onClick={() => setCodeOpen(true)} className="mt-1 text-xs text-sky-200 hover:text-white underline">{tr('Have a school code?')}</button>
+                  )}
                 </div>
                 <img src={logoSrc} alt={logoAlt} className="w-12 h-12 object-contain" />
               </div>
+
+              {codeOpen && !tenant && (
+                <form onSubmit={submitSchoolCode} className="mb-4 rounded-2xl border border-white/10 bg-white/5 p-3">
+                  <label htmlFor="login-school-code" className="text-sm font-medium text-white">{tr('Your school’s code')}</label>
+                  <p className="text-xs text-slate-400">{tr('Your adviser gives you this. Then you can sign in with your school account if your school uses one.')}</p>
+                  <div className="mt-2 flex gap-2">
+                    <input id="login-school-code" className="input flex-1" value={codeVal} onChange={(e) => setCodeVal(e.target.value)} placeholder="cisd-12345" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                    <button type="submit" className="btn-secondary" disabled={!codeVal.trim() || codeBusy} data-no-success>{codeBusy ? tr('Checking…') : tr('Use code')}</button>
+                  </div>
+                  {codeErr && <p role="alert" className="mt-2 text-xs text-rose-300">{codeErr}</p>}
+                  <button type="button" onClick={() => { setCodeOpen(false); setCodeErr('') }} className="mt-2 text-xs text-slate-400 underline">{tr('Cancel')}</button>
+                </form>
+              )}
 
               {pinAvailable && <div className="mb-4 inline-flex rounded-full bg-white/10 p-1 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
                 <button
