@@ -13,6 +13,7 @@ import HandoverForm from '@/components/HandoverForm.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
+import AdminCheckIn from '@/components/AdminCheckIn.jsx'
 import ActionMenu from '@/components/ActionMenu.jsx'
 import RegistrationCodesPanel from '@/components/RegistrationCodesPanel.jsx'
 import UpgradeCodesPanel from '@/components/UpgradeCodesPanel.jsx'
@@ -278,6 +279,21 @@ function NavBadge({ n }) {
 
 // The open group's tabs; on a phone also a row of groups above them (on a
 // computer the groups are in the side menu, Sidebar.jsx).
+// Shown instead of a tab to a co-admin who hasn't checked in (#1696): the
+// server refuses that tab's requests until they do. Today, Pay and Team chat
+// stay open.
+function CheckInFirst() {
+  return (
+    <Card data-testid="check-in-first">
+      <h2 className="font-display font-semibold text-lg mb-1">Check in to use this page</h2>
+      <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
+        Co-admins check in before working in the admin panel, so the time you work is the time you’re paid for. We’ll email you a 6-digit code. Until then you can use Today, Pay and Team chat.
+      </p>
+      <AdminCheckIn big />
+    </Card>
+  )
+}
+
 function AdminTabNav({ tab, can, badges, onIncidents }) {
   const groups = ADMIN_TAB_GROUPS
     .map((g) => ({ ...g, tabs: g.tabs.filter((t) => can(t.id)) }))
@@ -373,10 +389,25 @@ export default function Admin() {
   // tab; the server refuses the rest anyway (adminPermissionGuard).
   const [access, setAccess] = useState(null)
   useEffect(() => {
-    const token = localStorage.getItem('voluntrack:auth_token')
-    fetch(`${apiUrl}/admin/team/me`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setAccess(d) }).catch(() => {})
+    const load = () => {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      fetch(`${apiUrl}/admin/team/me`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => (r.ok ? r.json() : null)).then((d) => {
+          if (!d) return
+          setAccess((was) => {
+            // Just checked in (#1696): load the panel again so every tab's
+            // data, refused until now, comes in.
+            if (was?.needsCheckIn && !was.checkedIn && d.checkedIn) window.location.reload()
+            return d
+          })
+        }).catch(() => {})
+    }
+    load()
+    window.addEventListener('voluntrack:checkin-changed', load)
+    return () => window.removeEventListener('voluntrack:checkin-changed', load)
   }, [])
+  // Co-admins check in before using most of the panel (#1696).
+  const checkInLocked = Boolean(access?.needsCheckIn && !access.checkedIn && !(access.checkInFreeTabs || []).includes(tab))
   const can = (t) => !access || access.tabs.includes(t)
   useEffect(() => { if (access) setAdminNav({ tabs: access.tabs }) }, [access])
   const canArea = (a) => !access || access.permissions.includes(a)
@@ -1960,10 +1991,12 @@ export default function Admin() {
           <OwnerApprovalsCard />
         </>
       )}
-      {tab === 'inbox' && !loadingThreads && (
+      {tab === 'inbox' && !loadingThreads && !checkInLocked && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />
       )}
-      {tab === 'reviews' ? (
+      {checkInLocked ? (
+        <CheckInFirst />
+      ) : tab === 'reviews' ? (
         loadingReviews ? (
           <Card><p className="text-center text-earth-400 py-8">Loading reviews…</p></Card>
         ) : reviews.length === 0 ? (
