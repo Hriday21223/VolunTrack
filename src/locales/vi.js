@@ -5129,4 +5129,9 @@ export default {
   "Block": "Chặn",
   "Blocked people": "Người đã chặn",
   "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "Bạn chưa chặn ai. Bạn có thể chặn người tổ chức khi báo cáo một nhiệm vụ của họ, hoặc chặn bất kỳ ai từ tin nhắn của họ trong nhóm chat sự kiện.",
+  "File is too large. Keep it under {kb} KB. Pictures are made smaller for you; for a big PDF, try saving it again at a smaller size.": "Tệp quá lớn. Hãy giữ dưới {kb} KB. Ảnh sẽ tự được thu nhỏ; với tệp PDF lớn, hãy thử lưu lại ở kích thước nhỏ hơn.",
+  "Made smaller: {from} KB → {to} KB": "Đã thu nhỏ: {from} KB → {to} KB",
+  "Making the picture smaller…": "Đang thu nhỏ ảnh…",
+  "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "Ảnh đó quá lớn và không thu nhỏ được. Hãy thử ảnh khác hoặc ảnh chụp màn hình.",
+  "big pictures are made smaller for you": "ảnh lớn sẽ tự được thu nhỏ",
 }
