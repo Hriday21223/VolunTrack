@@ -1,4 +1,5 @@
 import { query } from './db.js'
+import { TEST_OWNER_EMAIL, TEST_COADMIN_EMAIL } from './mainAdmin.js'
 import { hashPassword } from './auth.js'
 import { randomBytes } from 'crypto'
 
@@ -54,6 +55,35 @@ async function fillSampleHours() {
      ON CONFLICT (id) DO NOTHING`,
     [student.id],
   )
+}
+
+// Two admin test accounts (#1702): a test owner, who counts as the main admin
+// (server/mainAdmin.js), and a test co-admin with the Support areas. Only the
+// real owner can open them, from Admin → Test accounts. Kept apart from the
+// five above so the seed script never makes an admin, and never given a
+// password anyone knows.
+export const LIVE_TEST_ADMINS = [
+  { id: 'usr_live_owner', key: 'owner', role: 'admin', name: 'Live Test Owner', email: TEST_OWNER_EMAIL, permissions: null },
+  { id: 'usr_live_coadmin', key: 'coadmin', role: 'admin', name: 'Live Test Co-admin', email: TEST_COADMIN_EMAIL, permissions: ['inbox', 'users', 'reviews', 'reports'] },
+]
+export const LIVE_TEST_ADMIN_EMAILS = LIVE_TEST_ADMINS.map((a) => a.email)
+
+export function liveTestAdminFor(key) {
+  return LIVE_TEST_ADMINS.find((a) => a.key === key) || null
+}
+
+// Creates the admin test accounts if missing. Changes made to them later
+// (permissions, pay rate) are kept.
+export async function ensureLiveTestAdmins() {
+  for (const a of LIVE_TEST_ADMINS) {
+    const hash = await hashPassword(randomBytes(24).toString('base64url'))
+    await query(
+      `INSERT INTO users (id, role, name, email, password_hash, admin_permissions)
+       VALUES ($1, 'admin', $2, $3, $4, $5)
+       ON CONFLICT (email) DO NOTHING`,
+      [a.id, a.name, a.email, hash, a.permissions],
+    )
+  }
 }
 
 export function liveTestAccountForRole(role) {

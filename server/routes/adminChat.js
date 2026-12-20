@@ -4,11 +4,9 @@ import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { adminAccess, adminRoleLabel } from '../adminPermissions.js'
+import { isMainAdminEmail } from '../mainAdmin.js'
 
-const isMainEmail = (email) => {
-  const main = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase()
-  return Boolean(main) && String(email || '').toLowerCase() === main
-}
+const isMainEmail = (email) => isMainAdminEmail(email)
 import { notifyChat, clearChatNotices, notifyMentions } from '../adminNotify.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { parseImage } from './helpDesk.js'

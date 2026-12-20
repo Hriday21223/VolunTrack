@@ -42,7 +42,7 @@ router.get('/settings', ...admin, async (req, res) => {
 router.put('/settings', ...admin, async (req, res) => {
   try {
     const { isMain } = await adminAccess(req.auth.sub)
-    if (!isMain) return res.status(403).json({ error: 'Only the main admin can choose which actions need their OK.' })
+    if (!isMain || req.auth?.testBy) return res.status(403).json({ error: 'Only the main admin can choose which actions need their OK.' })
     const choices = req.body?.choices
     if (!choices || typeof choices !== 'object' || Array.isArray(choices)) return res.status(400).json({ error: 'Send the choices.' })
     const saved = await saveOwnerOkChoices(choices)
@@ -57,7 +57,7 @@ router.put('/settings', ...admin, async (req, res) => {
 router.post('/:id/decline', ...admin, async (req, res) => {
   try {
     const { isMain } = await adminAccess(req.auth.sub)
-    if (!isMain) return res.status(403).json({ error: 'Only the main admin can decline these.' })
+    if (!isMain || req.auth?.testBy) return res.status(403).json({ error: 'Only the main admin can decline these.' })
     const note = String(req.body?.note || '').trim().slice(0, 300) || null
     const { rows: [declined] } = await query(
       `UPDATE admin_approvals SET status = 'declined', decided_by = $2, decided_at = now(), result = $3 WHERE id = $1 AND status = 'pending'
