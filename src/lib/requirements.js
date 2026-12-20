@@ -83,7 +83,8 @@ export function formFieldRequirements({ policy, sources }, { taskLinked = false,
     supervisorEmailRequired: (configured && Boolean(rules.supervisorRequired))
       || (supervisorByRule && !signerWaived)
       || (needs.supervisorSignature && !signerWaived),
-    proofRequired: !configured || Boolean(rules.proofRequired) || needs.signedFormUpload,
+    // Proof is optional unless the school asks for it (#1655).
+    proofRequired: Boolean(rules.proofRequired) || needs.signedFormUpload,
     orgNameRequired: configured && Boolean(rules.orgNameRequired),
   }
 }
