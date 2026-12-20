@@ -5139,6 +5139,6 @@ export default {
   "Picture removed": "Photo supprimée",
   "Saving your picture…": "Enregistrement de votre photo…",
   "That picture could not be used. Try a different one.": "Impossible d'utiliser cette image. Essayez-en une autre.",
-  "Only you and your school can see your picture.": "Seuls vous et votre école pouvez voir votre photo.",
   "Only you can see your picture.": "Vous seul pouvez voir votre photo.",
+  "Only you, your school and your linked parents can see your picture.": "Seuls vous, votre école et vos parents liés pouvez voir votre photo.",
 }

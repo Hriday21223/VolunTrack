@@ -185,7 +185,7 @@ export default function Profile() {
             />
           </div>
           <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">
-            {isStudent ? tr('Only you and your school can see your picture.') : tr('Only you can see your picture.')}
+            {isStudent ? tr('Only you, your school and your linked parents can see your picture.') : tr('Only you can see your picture.')}
           </p>
           {avatarBusy && <div className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('Saving your picture…')}</div>}
           {avatarError && <div role="alert" className="mt-2 text-xs text-red-600 dark:text-red-300">{avatarError}</div>}

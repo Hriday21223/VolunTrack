@@ -5140,6 +5140,6 @@ export default {
   "Picture removed": "Đã xóa ảnh",
   "Saving your picture…": "Đang lưu ảnh của bạn…",
   "That picture could not be used. Try a different one.": "Không thể dùng ảnh đó. Hãy thử ảnh khác.",
-  "Only you and your school can see your picture.": "Chỉ bạn và trường của bạn có thể xem ảnh của bạn.",
   "Only you can see your picture.": "Chỉ bạn có thể xem ảnh của bạn.",
+  "Only you, your school and your linked parents can see your picture.": "Chỉ bạn, trường của bạn và phụ huynh đã liên kết có thể xem ảnh của bạn.",
 }
