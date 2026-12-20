@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Html5Qrcode } from 'html5-qrcode'
 import { ArrowLeft, ScanLine, Search, CheckCircle2, XCircle, KeyRound, RotateCcw, Mail, CameraOff, Clock, Video, MapPin, Users, Tablet } from 'lucide-react'
 import { eventWhen } from '@/lib/schoolEvents.js'
+import { useAdminActive } from '@/lib/adminActive.js'
 
 // /events/checkin/:id (#1076): the door screen for one of our events for
 // schools, a full page of its own (not inside the admin panel), made for a
@@ -75,6 +76,8 @@ function Stat({ value, label, tone = '' }) {
 }
 
 export default function EventCheckinDesk() {
+  // Working the door counts as time at the panel (#1698).
+  useAdminActive(true)
   useWakeLock()
   const { id } = useParams()
   const base = `${apiUrl}/events/admin/${encodeURIComponent(id)}`

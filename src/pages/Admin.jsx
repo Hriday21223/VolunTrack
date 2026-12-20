@@ -14,6 +14,7 @@ import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import AdminCheckIn from '@/components/AdminCheckIn.jsx'
+import { useAdminActive } from '@/lib/adminActive.js'
 import ActionMenu from '@/components/ActionMenu.jsx'
 import RegistrationCodesPanel from '@/components/RegistrationCodesPanel.jsx'
 import UpgradeCodesPanel from '@/components/UpgradeCodesPanel.jsx'
@@ -287,7 +288,7 @@ function CheckInFirst() {
     <Card data-testid="check-in-first">
       <h2 className="font-display font-semibold text-lg mb-1">Check in to use this page</h2>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
-        Co-admins check in before working in the admin panel, so the time you work is the time you’re paid for. We’ll email you a 6-digit code. Until then you can use Today, Pay and Team chat.
+        Co-admins check in before working in the admin panel, so the time you work is the time you’re paid for. We’ll email you a 6-digit code. Until then you can use Today, Pay and Team chat. After 20 minutes with no activity you’re checked out and need to check in again.
       </p>
       <AdminCheckIn big />
     </Card>
@@ -406,6 +407,8 @@ export default function Admin() {
     window.addEventListener('voluntrack:checkin-changed', load)
     return () => window.removeEventListener('voluntrack:checkin-changed', load)
   }, [])
+  // Time away from the panel ends a shift (#1698).
+  useAdminActive(Boolean(access))
   // Co-admins check in before using most of the panel (#1696).
   const checkInLocked = Boolean(access?.needsCheckIn && !access.checkedIn && !(access.checkInFreeTabs || []).includes(tab))
   const can = (t) => !access || access.tabs.includes(t)

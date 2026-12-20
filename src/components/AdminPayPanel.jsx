@@ -56,6 +56,7 @@ function ShiftList({ shifts, onDelete }) {
           <span className="flex-1 min-w-0">
             {timeText(s.startedAt)} – {s.endedAt ? timeText(s.endedAt) : <span className="text-emerald-600">now</span>}
             {s.autoEnded && <span className="text-amber-600"> · checked out by itself after 12 h</span>}
+            {s.idleEnded && <span className="text-amber-600"> · checked out after 20 minutes away</span>}
             {s.source === 'added' && <span className="text-earth-500"> · added by the owner</span>}
             {s.note && <span className="text-earth-500"> · {s.note}</span>}
           </span>

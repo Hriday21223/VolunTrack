@@ -3807,6 +3807,9 @@ export async function initSchema() {
     await query('CREATE INDEX IF NOT EXISTS admin_shifts_user_idx ON admin_shifts (user_id, started_at DESC)')
     // One open shift per person.
     await query('CREATE UNIQUE INDEX IF NOT EXISTS admin_shifts_open_idx ON admin_shifts (user_id) WHERE ended_at IS NULL')
+    // Last real activity in the admin panel, and shifts ended for being away (#1698).
+    await query('ALTER TABLE admin_shifts ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_shifts ADD COLUMN IF NOT EXISTS idle_ended BOOLEAN NOT NULL DEFAULT false')
     await query(`
       CREATE TABLE IF NOT EXISTS admin_checkin_codes (
         user_id    TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
