@@ -22,6 +22,7 @@ import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AppPermissionsPrompt from '@/components/AppPermissionsPrompt.jsx'
+import WebsiteOnlyNotice, { WebsiteOnlyPage } from '@/components/WebsiteOnlyNotice.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import HelpAssistant from '@/components/HelpAssistant.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
@@ -80,6 +81,7 @@ const OrganizationDashboard = lazy(() => import('@/pages/OrganizationDashboard.j
 const OrganizationRegister = lazy(() => import('@/pages/OrganizationRegister.jsx'))
 const Help = lazy(() => import('@/pages/Help.jsx'))
 const SchoolChat = lazy(() => import('@/pages/SchoolChat.jsx'))
+const EventChat = lazy(() => import('@/pages/EventChat.jsx'))
 const WhatsNew = lazy(() => import('@/pages/WhatsNew.jsx'))
 const ReviewUs = lazy(() => import('@/pages/ReviewUs.jsx'))
 const MyTasks = lazy(() => import('@/pages/MyTasks.jsx'))
@@ -99,6 +101,7 @@ const AccountHandover = lazy(() => import('@/pages/AccountHandover.jsx'))
 const AdminInvite = lazy(() => import('@/pages/AdminInvite.jsx'))
 const ParentSetup = lazy(() => import('@/pages/ParentSetup.jsx'))
 const ParentApproval = lazy(() => import('@/pages/ParentApproval.jsx'))
+const EmailPreferences = lazy(() => import('@/pages/EmailPreferences.jsx'))
 const SchoolPage = lazy(() => import('@/pages/SchoolPage.jsx'))
 const VerifyTranscript = lazy(() => import('@/pages/VerifyTranscript.jsx'))
 const Portfolio = lazy(() => import('@/pages/Portfolio.jsx'))
@@ -194,8 +197,8 @@ function Shell() {
               user in mid-render, and PublicOnly would bounce them to "/"
               before this page can honour its own returnTo. */}
           <Route path="/auth/sso/return" element={<SsoReturn />} />
-          <Route path="/school/register" element={<SchoolRegister />} />
-          <Route path="/organization/register" element={<OrganizationRegister />} />
+          <Route path="/school/register" element={isNativeApp ? <WebsiteOnlyPage path="/school/register" /> : <SchoolRegister />} />
+          <Route path="/organization/register" element={isNativeApp ? <WebsiteOnlyPage path="/organization/register" /> : <OrganizationRegister />} />
           <Route path="/about"           element={<About />} />
           <Route path="/contact"         element={<Contact />} />
           <Route path="/for-schools"     element={<ForSchools />} />
@@ -238,6 +241,7 @@ function Shell() {
           <Route path="/admin-invite" element={<AdminInvite />} />
           <Route path="/parent-setup" element={<ParentSetup />} />
           <Route path="/parent-approval" element={<ParentApproval />} />
+          <Route path="/email-preferences" element={<EmailPreferences />} />
           <Route path="/s/:code" element={<SchoolPage />} />
           <Route path="/verify-transcript" element={<VerifyTranscript />} />
           {/* A student's opt-in public volunteer portfolio — open to anyone with the link. */}
@@ -260,6 +264,8 @@ function Shell() {
           <Route path="/settings"     element={<Protected roles={ROUTE_ROLES['/settings']}><Settings /></Protected>} />
           <Route path="/help"         element={<Help />} />
           <Route path="/school-chat"  element={<SchoolChat />} />
+          <Route path="/event-chat" element={<Protected roles={ROUTE_ROLES['/event-chat']}><EventChat /></Protected>} />
+          <Route path="/event-chat/:taskId" element={<Protected roles={ROUTE_ROLES['/event-chat']}><EventChat /></Protected>} />
           <Route path="/whats-new"    element={<WhatsNew />} />
           <Route path="/review"       element={<Protected><ReviewUs /></Protected>} />
           <Route path="/my-tasks"    element={<Protected roles={ROUTE_ROLES['/my-tasks']}><MyTasks /></Protected>} />
@@ -283,6 +289,7 @@ function Shell() {
       <BadgeToasts badgeIds={pendingBadges} onDone={dismissBadges} />
       <LegalUpdateGate />
       <AppPermissionsPrompt />
+      <WebsiteOnlyNotice />
       <AwayLock />
       <TestAccountBanner />
       <ReminderToasts />

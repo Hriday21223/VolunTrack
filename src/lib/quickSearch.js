@@ -53,6 +53,7 @@ export const DESTINATIONS = [
   { to: '/settings?section=notifications', label: 'Reminders & Notifications', in: 'Settings', roles: ALL, keys: 'notifications push email reminders buzz' },
   { to: '/settings?section=about', label: 'About & Account', in: 'Settings', roles: ALL, keys: 'delete account version language theme' },
   { to: '/settings', label: 'Settings', roles: ALL, keys: 'preferences options language dark theme text size' },
+  { to: '/event-chat', label: 'Event messages', roles: ['student', 'volunteer', 'org', 'parent'], route: '/event-chat', keys: 'chat group message organizer volunteers text' },
   { to: '/help', label: 'Help', roles: ALL, keys: 'faq how to question support guide' },
   { to: '/contact', label: 'Contact', roles: ALL, keys: 'email support message bug feedback' },
   { to: '/whats-new', label: "What's new", roles: ALL, keys: 'updates changes new features' },

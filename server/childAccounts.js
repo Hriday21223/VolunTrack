@@ -7,6 +7,8 @@
 
 export const CHILD_EMAIL_DOMAIN = 'child.voluntrack.invalid'
 export const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/
+// Who may pick their own username to sign in with (#1619).
+export const USERNAME_ROLES = ['student', 'parent']
 
 export function cleanUsername(value) {
   const u = String(value || '').trim().toLowerCase()

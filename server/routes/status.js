@@ -17,6 +17,7 @@ import organizationRouter from './organization.js'
 import logsRouter from './logs.js'
 import parentRouter from './parent.js'
 import contactRouter from './contact.js'
+import customerEmailsRouter from './customerEmails.js'
 import reviewsRouter from './reviews.js'
 import invoicesRouter from './invoices.js'
 import couponsRouter from './coupons.js'
@@ -68,6 +69,8 @@ import adminApprovalsRouter from './adminApprovals.js'
 import emailEventsRouter from './emailEvents.js'
 import helpDeskRouter from './helpDesk.js'
 import schoolChatRouter from './schoolChat.js'
+import eventChatRouter from './eventChat.js'
+import liveLocationRouter from './liveLocation.js'
 
 function frontendUrl() {
   return process.env.FRONTEND_URL || 'http://localhost:5173'
@@ -322,6 +325,8 @@ const MOUNTED_ROUTERS = [
   ['email-events', '/api/email-events', emailEventsRouter],
   ['admin', '/api/help-desk', helpDeskRouter],
   ['school', '/api/school-chat', schoolChatRouter],
+  ['events', '/api/event-chat', eventChatRouter],
+  ['events', '/api/live-location', liveLocationRouter],
   ['school', '/api/school', schoolRouter],
   ['embed', '/api/embed', embedRouter],
   ['wallet', '/api/wallet', walletRouter],
@@ -330,6 +335,7 @@ const MOUNTED_ROUTERS = [
   ['logs', '/api/logs', logsRouter],
   ['parent', '/api/parent', parentRouter],
   ['contact', '/api/contact', contactRouter],
+  ['customer-emails', '/api/customer-emails', customerEmailsRouter],
   ['reviews', '/api/reviews', reviewsRouter],
   ['invoices', '/api/invoices', invoicesRouter],
   ['coupons', '/api/coupons', couponsRouter],

@@ -25,7 +25,8 @@ import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAcco
 import { emailAccountId } from '../accountIdEmail.js'
 import { hasPasskeys } from '../passkeys.js'
 import { checkSignupAge, turns13On } from '../ageRules.js'
-import { loginEmailFrom, isChildEmail, usernameOf } from '../childAccounts.js'
+import { loginEmailFrom, isChildEmail, usernameOf, cleanUsername, USERNAME_ROLES } from '../childAccounts.js'
+import { usernameTaken } from '../usernames.js'
 import { APP_LANGUAGES, requestAppLang, requestLang } from '../emailStrings.js'
 import { useSocialTicket, linkSocialLogin, randomPassword } from './authSocial.js'
 import { upcomingEventsFor, notifyEventsCancelledByDeletion } from './school.js'
@@ -149,6 +150,8 @@ export function publicUser(row) {
     email: row.email,
     // A parent-made child account signs in with this instead (#1372).
     username: usernameOf(row.email),
+    // A username a student or parent picked to sign in with (#1619).
+    loginName: row.username || null,
     // Their own short ID to quote to the help desk (#1158).
     accountCode: row.account_code || null,
     schoolId: row.school_id,
@@ -240,6 +243,10 @@ function readSignup(body) {
   if (isChildEmail(email)) return { error: 'Enter a valid email address.' }
   if (!password) return { error: 'Password must be at least 8 characters.' }
   if (isWeakPassword(password)) return { error: WEAK_PASSWORD_MESSAGE }
+  // An optional username to sign in with (#1619), students and parents only.
+  const usernameRaw = String(body.username || '').trim()
+  const username = USERNAME_ROLES.includes(role) && usernameRaw ? cleanUsername(usernameRaw) : null
+  if (USERNAME_ROLES.includes(role) && usernameRaw && !username) return { error: 'Pick a username of 3 to 30 letters or numbers (dots, dashes and underscores are OK).' }
 
   // Every self sign-up gives a date of birth, used only for the age rules in
   // server/ageRules.js and never stored. A student under 13 needs a parent or
@@ -258,8 +265,9 @@ function readSignup(body) {
     // Without a way to reach the parent the account could never be unlocked.
     if (!hasEmail()) return { error: 'We cannot send the approval email right now. Please try again later.', status: 503 }
   }
-  return { name, email, password, grade, studentIdNumber, role, under13, parentEmail, turns13: under13 ? turns13On(body.dateOfBirth) : null }
+  return { name, email, password, grade, studentIdNumber, role, under13, parentEmail, turns13: under13 ? turns13On(body.dateOfBirth) : null, username }
 }
+
 
 // The emailed sign-up code (#310): six digits, good for 10 minutes and one
 // use, and dead after SIGNUP_CODE_MAX_ATTEMPTS wrong guesses — 5 tries at a
@@ -290,8 +298,9 @@ router.post('/register/send-code', authLimiter, requireDb, verifyTurnstile(), as
     await pruneStaleSignups()
     const existing = await query('SELECT 1 FROM users WHERE email = $1', [email])
     if (existing.rowCount > 0) {
-      return res.status(409).json({ error: 'An account with that email already exists.' })
+      return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     }
+    if (signup.username && await usernameTaken(signup.username)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
     const issued = await issueSignupCode(email, requestLang(req), { kind: 'person', nudge: !signup.under13 })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
     return res.json({ ok: true, expiresInMinutes: SIGNUP_CODE_TTL_MINUTES })
@@ -309,14 +318,16 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
   if (viaSocial) req.body = { ...req.body, password: randomPassword() }
   const signup = readSignup(req.body)
   if (signup.error) return res.status(signup.status || 400).json({ error: signup.error })
-  const { name, email, password, grade, studentIdNumber, role, under13, parentEmail, turns13 } = signup
+  const { name, email, password, grade, studentIdNumber, role, under13, parentEmail, turns13, username } = signup
 
   try {
     await pruneStaleSignups()
     const existing = await query('SELECT 1 FROM users WHERE email = $1', [email])
     if (existing.rowCount > 0) {
-      return res.status(409).json({ error: 'An account with that email already exists.' })
+      return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     }
+    // Checked before the code is spent, so a taken name doesn't cost it.
+    if (username && await usernameTaken(username)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
     let social = null
     if (viaSocial) {
       social = await useSocialTicket(req.body.socialTicket, email)
@@ -328,12 +339,12 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
     const hash = await hashPassword(password)
     const id = uid('usr')
     const { rows } = await query(
-      `INSERT INTO users (id, role, name, email, password_hash, grade, student_id_number, signup_platform, language, legal_version, legal_accepted_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())
+      `INSERT INTO users (id, role, name, email, password_hash, grade, student_id_number, signup_platform, language, legal_version, legal_accepted_at, username)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), $11)
        RETURNING *`,
       // The app's language at sign-up (#604), so the first emails already use it.
       // The sign-up form's "I agree" box covers the current Terms / Privacy (#689).
-      [id, role, name, email, hash, grade || null, studentIdNumber || null, signupPlatform(req), requestAppLang(req) !== 'en' ? requestAppLang(req) : null, legalVersionFor(role)],
+      [id, role, name, email, hash, grade || null, studentIdNumber || null, signupPlatform(req), requestAppLang(req) !== 'en' ? requestAppLang(req) : null, legalVersionFor(role), username],
     )
     if (social) await linkSocialLogin(rows[0].id, social)
     const user = publicUser(rows[0])
@@ -367,6 +378,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
     return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
+    if (error.code === '23505' && String(error.constraint || '').includes('username')) return res.status(409).json({ error: 'That username is taken. Try another one.' })
     console.error('register failed:', error)
     return res.status(500).json({ error: 'Could not create account.' })
   }
@@ -678,7 +690,7 @@ const EXPORT_SOURCES = [
   ['family_weekly_goals', 'parent_id'], ['family_weekly_goals', 'child_id'], ['emergency_contacts', 'parent_id'],
   ['log_cheers', 'parent_id'], ['organizer_follows', 'user_id'], ['user_blocks', 'blocker_id'],
   ['club_members', 'user_id'], ['club_assignment_entries', 'user_id'], ['public_tasks', 'created_by'],
-  ['task_cohosts', 'user_id'], ['task_thanks', 'sender_id'], ['school_messages', 'sender_id'],
+  ['task_cohosts', 'user_id'], ['task_thanks', 'sender_id'], ['school_messages', 'sender_id'], ['event_chat_messages', 'sender_id'],
   ['api_keys', 'created_by'], ['webhook_endpoints', 'created_by'], ['passkeys', 'user_id'],
   ['push_devices', 'user_id'], ['user_social_logins', 'user_id'], ['wallet_cards', 'user_id'],
   ['pdf_uploads', 'user_id'], ['school_transfers', 'user_id'], ['school_student_invites', 'user_id'],
@@ -889,9 +901,26 @@ router.post('/reauth/pin', authLimiter, requireDb, requireAuth(), async (req, re
   }
 })
 
+// A sign-in box without an @ holds a username: a student's or parent's own
+// (#1619), else a parent-made child account's (#1372). Anything else as typed.
+async function loginEmailFor(input) {
+  const typed = String(input || '').trim()
+  if (typed && !typed.includes('@')) {
+    const name = cleanUsername(typed)
+    if (name) {
+      try {
+        const { rows } = await query('SELECT email FROM users WHERE username = $1 AND role = ANY($2)', [name, USERNAME_ROLES])
+        if (rows[0]) return validateEmail(rows[0].email)
+      } catch (error) {
+        console.error('username lookup failed:', error.message)
+      }
+    }
+  }
+  return validateEmail(loginEmailFrom(typed))
+}
+
 router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor({ parallel: true }), async (req, res) => {
-  // A username (no @) signs in a parent-made child account (#1372).
-  const email = validateEmail(loginEmailFrom(req.body.email))
+  const email = await loginEmailFor(req.body.email)
   const password = validatePassword(req.body.password || '')
 
   if (!email) {
@@ -1036,6 +1065,32 @@ router.put('/me/language', requireDb, requireAuth(), async (req, res) => {
   } catch (error) {
     console.error('language update failed:', error)
     return res.status(500).json({ error: 'Could not save your language.' })
+  }
+})
+
+// PUT /api/auth/me/username { username } — pick, change or (null) remove the
+// username a student or parent signs in with (#1619). Unique across every
+// account, parent-made child accounts' usernames included.
+router.put('/me/username', authLimiter, requireDb, requireAuth(...USERNAME_ROLES), async (req, res) => {
+  const raw = req.body?.username
+  const name = raw == null || String(raw).trim() === '' ? null : cleanUsername(raw)
+  if (raw != null && String(raw).trim() !== '' && !name) {
+    return res.status(400).json({ error: 'Pick a username of 3 to 30 letters or numbers (dots, dashes and underscores are OK).' })
+  }
+  try {
+    const { rows: me } = await query('SELECT email, auth_provider FROM users WHERE id = $1', [req.auth.sub])
+    if (!me[0]) return res.status(404).json({ error: 'Account not found.' })
+    if (isChildEmail(me[0].email)) return res.status(400).json({ error: 'You already sign in with a username.' })
+    if (me[0].auth_provider === 'sso') return res.status(400).json({ error: 'You sign in through your school, so a username isn’t needed.' })
+    if (name) {
+      if (await usernameTaken(name, req.auth.sub)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
+    }
+    await query('UPDATE users SET username = $1 WHERE id = $2', [name, req.auth.sub])
+    return res.json({ username: name })
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'That username is taken. Try another one.' })
+    console.error('username update failed:', error.message)
+    return res.status(500).json({ error: 'Could not save your username.' })
   }
 })
 

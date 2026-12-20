@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Copy, Download, LogOut, Monitor, Smartphone } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import UsernameCard from '@/components/UsernameCard.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { todayLocal } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
@@ -94,6 +95,7 @@ export default function AccountDataCard() {
           </div>
         </div>
       )}
+      <UsernameCard />
       <h3 className="font-display font-semibold mb-1">{tr('Devices and your data')}</h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
         {tr('Left VolunTrack signed in on a shared computer? Sign out every other device from here. We also email you when your account signs in on a new device.')}

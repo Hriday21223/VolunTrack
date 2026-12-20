@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Lock } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { isNativeApp } from '@/lib/platform.js'
-import { loadKeptSession } from '@/lib/appSession.js'
+import { deviceLockAvailable } from '@/lib/appSession.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
@@ -59,13 +59,14 @@ export default function AwayLock() {
   const [busy, setBusy] = useState(false)
   const inputRef = useRef(null)
 
-  // Only for a server session. In the phone app a "Keep me signed in" session
-  // is already relocked by Face ID / fingerprint after a minute (AppLock).
+  // Only for a server session. In the phone app every session is relocked by
+  // Face ID / fingerprint / passcode as soon as you leave (AppLock, #1637);
+  // only a phone with no lock at all falls back to the password here.
   useEffect(() => {
     let live = true
     if (!user || !token()) { setEnabled(false); return }
     if (!isNativeApp) { setEnabled(true); return }
-    loadKeptSession().then((kept) => { if (live) setEnabled(!kept) })
+    deviceLockAvailable().then((has) => { if (live) setEnabled(!has) })
     return () => { live = false }
   }, [user])
 

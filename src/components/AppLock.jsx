@@ -3,19 +3,22 @@ import { Lock } from 'lucide-react'
 import { isNativeApp } from '@/lib/platform.js'
 import { SESSION_KEY } from '@/hooks/useAuth.jsx'
 import {
-  loadKeptSession, unlockWithDevice, restoreSession, dropUnkeptSession, clearKeptSession,
+  loadKeptSession, unlockWithDevice, restoreSession, dropUnkeptSession, clearKeptSession, deviceLockAvailable,
 } from '@/lib/appSession.js'
 import { tr } from '@/lib/i18n.js'
 
-// How long the app may sit in the background before it asks again.
-const RELOCK_AFTER_MS = 60 * 1000
+// Leaving the app locks it (#1637): coming back asks for Face ID / Touch ID /
+// fingerprint or the phone's passcode. The few seconds of grace cover a pulled-
+// down notification or Control Centre, which also pause the app.
+const RELOCK_AFTER_MS = 10 * 1000
 const UNLOCK_FAILED = 'Couldn’t confirm it’s you. Try again, or sign out.'
 
 /**
  * The apps' "Keep me signed in" gate (src/lib/appSession.js). On launch, a
  * kept session is restored only after Face ID / fingerprint / passcode — the
  * app isn't rendered until then, so nothing signed-in loads behind the lock.
- * Coming back after a minute in the background locks it again. On the
+ * Leaving the app (any signed-in session, kept or not, on a phone with a
+ * lock) and coming back more than a few seconds later locks it again. On the
  * website this renders its children and nothing else.
  */
 export default function AppLock({ children }) {
@@ -78,7 +81,9 @@ export default function AppLock({ children }) {
         // set, the return from the prompt (cancelled or passed) read as
         // another long absence and asked again, forever.
         backgroundedAt.current = 0
-        if (!(await loadKeptSession())) return
+        // Any signed-in session, not only a kept one, on a phone that has a lock.
+        const signedIn = Boolean(localStorage.getItem('voluntrack:auth_token')) || Boolean(await loadKeptSession())
+        if (!signedIn || !(await deviceLockAvailable())) return
         setErr('')
         setRelocked(true)
         unlockWithDevice().then(() => setRelocked(false)).catch(() => setErr(UNLOCK_FAILED))

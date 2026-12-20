@@ -5,9 +5,9 @@ import { serviceRecordPdf, certificatePdf, twelveHour } from './serviceRecordPdf
 import { et, emailLang, emailDate } from './emailStrings.js'
 import { takeEmailBudget, emailBudgetLimits } from './emailBudget.js'
 import { csvCell } from '../src/lib/csv.js'
-import { recordEmail } from './emailLog.js'
+import { recordEmail, scrubSubject } from './emailLog.js'
 import { isChildEmail } from './childAccounts.js'
-import { asciiAddress } from './inputSafety.js'
+import { asciiAddress, isTestAddress } from './inputSafety.js'
 
 // Two ways out, picked at send time by which env vars are set.
 //
@@ -348,6 +348,14 @@ export async function sendEmail(message) {
   if (!asciiAddress(message?.to)) {
     console.warn(`Not sent to a non-ASCII address: ${forLog(message?.subject)}`)
     return { sent: false, skipped: true, error: 'Address has non-ASCII characters' }
+  }
+  // Never to the @test.com fixtures (test.com is someone else's domain).
+  // Outside production the subject, which carries any code, goes to the
+  // server log so local sign-up and sign-in still work; it counts as sent.
+  if (isTestAddress(message?.to)) {
+    const subject = process.env.NODE_ENV === 'production' ? scrubSubject(message?.subject) : String(message?.subject || '')
+    console.log(`[test address] not emailed (@test.com): ${forLog(subject)}`)
+    return { sent: true, logged: true }
   }
   const result = await deliverEmail(message)
   recordEmail(message?.to, message?.subject, result)

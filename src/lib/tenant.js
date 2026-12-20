@@ -4,7 +4,7 @@
 // it always has — that is the common case (the canonical domain), so this must
 // stay cheap and must never block rendering.
 
-const apiUrl = import.meta.env.VITE_API_URL || '/api'
+const apiUrl = import.meta.env?.VITE_API_URL || '/api'
 
 const CACHE_KEY = 'voluntrack:tenant'
 // Short: branding and SSO buttons change rarely, but a stale cache showing a
@@ -52,6 +52,22 @@ export function setTenantCode(code) {
 function tenantCode() {
   try { return localStorage.getItem(CODE_KEY) || '' } catch { return '' }
 }
+// The remembered school code, to fill in the school step after sign-up.
+export const rememberedTenantCode = tenantCode
+
+// Looks a typed school code up (the app's "Have a school code?", #1635).
+// Resolves to the school (as resolveTenant does) or null when no school has
+// that code; throws when the server can't be reached.
+export async function lookUpSchoolCode(typed) {
+  const code = String(typed || '').trim().toLowerCase().replace(/\s+/g, '')
+  if (!/^[a-z]+-?\d{3,5}$/.test(code)) return null
+  const res = await fetch(`${apiUrl}/tenant/by-code/${encodeURIComponent(code)}`)
+  if (!res.ok) throw new Error('lookup failed')
+  const data = await res.json()
+  if (!data?.tenant) return null
+  setTenantCode(code)
+  return data.tenant
+}
 
 export function resolveTenant() {
   if (typeof window === 'undefined') return Promise.resolve(null)
@@ -91,5 +107,40 @@ export function clearTenantCache() {
 // a code that no longer finds a school.
 export function forgetTenantCode() {
   try { localStorage.removeItem(CODE_KEY) } catch { /* optional */ }
+  forgetAppCode()
   clearTenantCache()
+}
+
+// A one-time app code the school made for one student (#1645): XXXX-XXXX, no
+// 0/O/1/I/L (server/studentAppCodes.js). Typed in the same box as a school
+// code; it shows that school and is spent at the school step after sign-up.
+const APP_CODE_KEY = 'voluntrack:student-app-code'
+const APP_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export function appCodeFrom(typed) {
+  const s = String(typed || '').toUpperCase().replace(/[\s-]/g, '')
+  return s.length === 8 && [...s].every((ch) => APP_CODE_ALPHABET.includes(ch)) ? s : null
+}
+export function rememberedAppCode() {
+  try { return localStorage.getItem(APP_CODE_KEY) || '' } catch { return '' }
+}
+export function forgetAppCode() {
+  try { localStorage.removeItem(APP_CODE_KEY) } catch { /* optional */ }
+}
+
+// Looks a typed school code or app code up. Resolves to the school (as
+// resolveTenant does) or null; throws when the server can't be reached.
+export async function lookUpAnyCode(typed) {
+  const school = await lookUpSchoolCode(typed)
+  if (school) { forgetAppCode(); return school }
+  const code = appCodeFrom(typed)
+  if (!code) return null
+  const res = await fetch(`${apiUrl}/school/app-codes/look/${encodeURIComponent(code)}`)
+  if (!res.ok) throw new Error('lookup failed')
+  const { schoolCode } = await res.json()
+  if (!schoolCode) return null
+  const tenant = await lookUpSchoolCode(schoolCode)
+  if (tenant) {
+    try { localStorage.setItem(APP_CODE_KEY, code) } catch { /* optional */ }
+  }
+  return tenant
 }

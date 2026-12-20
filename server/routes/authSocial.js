@@ -22,6 +22,7 @@ import { SignJWT, importPKCS8 } from 'jose'
 import { query, hasDatabase } from '../db.js'
 import { uid, generateToken } from '../ids.js'
 import { requestApiBase } from '../email.js'
+import { accountLockGate } from './auth.js'
 
 const router = express.Router()
 router.use(express.urlencoded({ extended: false, limit: '20kb' }))
@@ -134,11 +135,11 @@ async function handleCallback(req, res) {
 
     // 1. Seen before.
     let userId = (await query('SELECT user_id FROM user_social_logins WHERE provider = $1 AND subject = $2', [st.provider, subject])).rows[0]?.user_id
-    let user = userId ? (await query('SELECT id, role, totp_enabled, email_otp_enabled, parental_consent_status FROM users WHERE id = $1', [userId])).rows[0] : null
+    let user = userId ? (await query('SELECT id, email, role, auth_provider, totp_enabled, email_otp_enabled, parental_consent_status FROM users WHERE id = $1', [userId])).rows[0] : null
 
     // 2. Same verified email.
     if (!user) {
-      user = (await query('SELECT id, role, totp_enabled, email_otp_enabled, parental_consent_status FROM users WHERE LOWER(email) = $1', [email])).rows[0] || null
+      user = (await query('SELECT id, email, role, auth_provider, totp_enabled, email_otp_enabled, parental_consent_status FROM users WHERE LOWER(email) = $1', [email])).rows[0] || null
       if (user) {
         const { rows: pk } = await query('SELECT 1 FROM passkeys WHERE user_id = $1 LIMIT 1', [user.id]).catch(() => ({ rows: [] }))
         if (!SOCIAL_ROLES.includes(user.role) || user.totp_enabled || user.email_otp_enabled || pk.length) {
@@ -166,7 +167,10 @@ async function handleCallback(req, res) {
     if (!SOCIAL_ROLES.includes(user.role) || user.totp_enabled || user.email_otp_enabled || pk.length) {
       return fail(res, 'This account uses two-step sign-in. Sign in with your password.')
     }
-    if (user.parental_consent_status === 'pending') return fail(res, 'A parent needs to approve your account first.')
+    // The same locks as password sign-in: a pending parent approval, and a
+    // school that requires its own sign-in for students (#1643).
+    const locked = await accountLockGate(user)
+    if (locked) return fail(res, locked.body.parentalConsentPending ? 'A parent needs to approve your account first.' : locked.body.error.replace(' instead of a password', ''))
 
     const code = generateToken()
     await query('INSERT INTO sso_login_codes (code, user_id, expires_at) VALUES ($1, $2, $3)', [code, user.id, new Date(Date.now() + CODE_TTL_MS)])

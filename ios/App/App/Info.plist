@@ -42,7 +42,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>VolunTrack uses Face ID to unlock the app when you choose to stay signed in, and to confirm your passkey when you sign in.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>VolunTrack uses your location, only when you tap Use current location or turn on nearby tasks, to fill in where you volunteered and find events near you.</string>
+	<string>VolunTrack uses your location only when you tap Use current location, turn on nearby tasks, or choose to share where you are while checked in to an event, to fill in where you volunteered, find events near you, and let the organizer and your parents find you at the event.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>VolunTrack uses the microphone, only when you tap the mic on Log Hours, so you can say what you did instead of typing it.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

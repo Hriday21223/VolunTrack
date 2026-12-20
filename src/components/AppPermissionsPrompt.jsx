@@ -4,6 +4,7 @@ import { Camera, MapPin, Mic, Bell, Check, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { tr } from '@/lib/i18n.js'
 import { isNativeApp } from '@/lib/platform.js'
+import { websiteOnlyRole } from '@/lib/appRoles.js'
 import { legalVersionFor } from '@/lib/legal.js'
 import { permissionsFor, wasAsked, markAsked, currentStatus, askPermission, OPEN_EVENT } from '@/lib/appPermissions.js'
 
@@ -25,7 +26,7 @@ export default function AppPermissionsPrompt() {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState({})
   const [busy, setBusy] = useState('')
-  const kinds = permissionsFor(user?.role)
+  const kinds = websiteOnlyRole(user?.role) ? [] : permissionsFor(user?.role)
   const legalOk = user && user.legalVersion === legalVersionFor(user.role)
 
   useEffect(() => {

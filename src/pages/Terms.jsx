@@ -90,12 +90,20 @@ export default function Terms() {
             <p>When you sign up for a task, give truthful answers: if it has a minimum age, confirm only if you meet it. If you bring guests, you are responsible for them — they must meet the task&apos;s age requirement and follow the organizer&apos;s instructions, and their hours are not recorded in VolunTrack. If you can&apos;t make it, cancel or tell the organizer through the app so your spot can go to someone else. Ratings and questions must be honest and respectful, and invite only people you know. Taking part in a task is your own decision (or, for a minor, your parent or guardian&apos;s), made with the information the organizer provides.</p>
           </Section>
 
+          <Section title="Location at Events" who="S P V">
+            <p>A volunteer checked in to an in-person event may choose to share their location with the event&apos;s organizer and co-hosts and with their own linked parents. It is optional, off until turned on for each event, needs a parent&apos;s OK for volunteers under 13, and stops at check-out. Organizers and parents may use it only to keep volunteers safe and find them during the event, never to follow anyone after it or share it with others. It depends on the volunteer&apos;s phone, VolunTrack being open and an internet connection, so it may be late, wrong or missing; it is not an emergency service. In an emergency, call your local emergency number.</p>
+          </Section>
+
+          <Section title="Event Messages" who="S P V O">
+            <p>Each volunteer task has group messages in the app for its organizer, co-hosts and approved volunteers, and a volunteer&apos;s linked parents can read them. Everything written there is seen by everyone in the event, so keep it about the event and appropriate for young people. Don&apos;t share phone numbers, home addresses or other private details, don&apos;t ask a volunteer to talk privately somewhere else, and never pressure, bully or harass anyone. An organizer can delete messages in their event&apos;s chat. Anyone in it can report a message; we review reports and may remove messages and suspend accounts that break these rules. The chat ends when the event is signed off, and its messages are deleted 30 days after the event.</p>
+          </Section>
+
           <Section title="Content You Post">
             <p>You keep ownership of what you add to VolunTrack — for example entries, task descriptions and photos, questions and answers, ratings, profiles and thank-you notes. You give us permission to store it and show it to the people the app shows it to, only to run the service. We may remove content that breaks these terms, such as after a report.</p>
           </Section>
 
           <Section title="Emails and Notifications">
-            <p>We send emails and in-app notifications needed to use VolunTrack, such as sign-in codes, sign-up decisions, reminders about tasks you joined, and messages from your task&apos;s organizer. Optional ones — such as reminders you set, the parent weekly summary and &ldquo;We miss you&rdquo; emails — can be turned off in Settings or from the link in the email.</p>
+            <p>We send emails and in-app notifications needed to use VolunTrack, such as sign-in codes, sign-up decisions, reminders about tasks you joined, messages from your task&apos;s organizer and new messages in an event&apos;s group chat (which you can mute for each event). Optional ones — such as reminders you set, the parent weekly summary and &ldquo;We miss you&rdquo; emails — can be turned off in Settings or from the link in the email.</p>
           </Section>
 
           <Section title="Languages and Translations">

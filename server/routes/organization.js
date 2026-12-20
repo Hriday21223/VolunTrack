@@ -20,6 +20,7 @@ import { listRecipients, addRecipient, removeRecipient, RecipientError } from '.
 import { activeOrgChallenge, scoreboard, METRICS } from '../orgChallenge.js'
 import { schoolProgress } from './school.js'
 import { listPartners, addPartners, updatePartner, removePartner, PartnerError, MAX_PARTNERS } from '../partners.js'
+import { setStudentUsername } from '../usernames.js'
 import { createSignoffLink, partnerForToken, entriesForPartner, shortName, LINK_DAYS, partnerReport } from '../partnerSignoff.js'
 import { recordLogEvent } from '../logHistory.js'
 import { emitHours } from '../webhooks.js'
@@ -81,7 +82,7 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
     }
 
     const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
-    if (existingUser.rowCount > 0) return res.status(409).json({ error: 'An account with that email already exists.' })
+    if (existingUser.rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
 
     // Spent last, so a taken email doesn't cost the organization its code.
     if (registrationCode) {
@@ -489,6 +490,30 @@ router.get('/invites', limiter, requireDb, requireAuth('org'), async (req, res) 
 })
 
 // List schools created under this organization.
+// POST /student-username { email, username } (#1619): the organization sets
+// or (empty) removes the username of a student at one of its schools, found
+// by the student's email. Locked with the rest of the organization's routes
+// while it isn't paid (orgLockGuard, /api/organization prefix).
+router.post('/student-username', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  try {
+    const { rows: [me] } = await query('SELECT organization_id FROM users WHERE id = $1', [req.auth.sub])
+    if (!me?.organization_id) return res.status(400).json({ error: 'No organization linked to your account.' })
+    const email = String(req.body?.email || '').trim().toLowerCase()
+    if (!email || email.length > 254) return res.status(400).json({ error: 'Enter the student’s email.' })
+    const { rows: [st] } = await query(
+      `SELECT u.id, u.name, u.auth_provider, s.name AS school_name FROM users u JOIN schools s ON s.id = u.school_id
+        WHERE lower(u.email) = $1 AND u.role = 'student' AND s.organization_id = $2`,
+      [email, me.organization_id],
+    )
+    if (!st) return res.status(404).json({ error: 'No student with that email at your schools.' })
+    const r = await setStudentUsername(st, req.body?.username)
+    return r.error ? res.status(r.status).json({ error: r.error }) : res.json({ ...r, name: st.name, school: st.school_name })
+  } catch (error) {
+    console.error('org student username failed:', error.message)
+    return res.status(500).json({ error: 'Could not save the username.' })
+  }
+})
+
 router.get('/schools', limiter, requireDb, requireAuth('org'), async (req, res) => {
   try {
     const { rows: userRows } = await query('SELECT organization_id FROM users WHERE id = $1', [req.auth.sub])

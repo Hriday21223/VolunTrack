@@ -150,10 +150,11 @@ ring and streak), which use the same data.
 | Personal info → Other info (school grade, which the student or their school sets, and which a school's class roster can fill in; date of birth at sign-up, *processed ephemerally*: used for the age rules, never stored) | Yes | No | Required for an account (date of birth); grade optional | App functionality |
 | Personal info → Phone number (an emergency phone a linked parent adds for their child's events; encrypted; shown only to that event's organizer around the day of the event, never exported) | Yes | No | Optional | App functionality |
 | Location → Approximate location | Yes | No | Optional | App functionality |
-| Location → Precise location | Yes | No | Optional | App functionality |
+| Location → Precise location (also, if the volunteer turns it on, their live position while checked in to an event, shown to its organizer and their linked parents; *processed ephemerally*: kept in memory for at most two minutes, never stored, #1629) | Yes | No | Optional | App functionality |
 | Photos and videos → Photos (proof of service; an organizer's task cover photo; a photo of a paper hours log — read on the device and not collected; only if the optional AI reader is switched on is it sent to our AI provider, processed ephemerally and not stored) | Yes | No | Optional | App functionality |
 | Files and docs | Yes | No | Optional | App functionality |
 | App activity → Other user-generated content (hours, descriptions, supervisor contacts (a supervisor's mobile number only if the student adds one for a text, deleted after 30 days), app reviews, contact-form messages, optional first names of guests brought to a task, references the student asks for (the writer's name, email and text), names typed to agree to an event's waiver and, for minors, a parent's name and email; for students in a school, the notes their school writes: private adviser notes, and the reason a submitted report or an hours entry was sent back) | Yes | No | Required | App functionality |
+| Messages → Other in-app messages (event group messages between an event's organizer, co-hosts and approved volunteers, which a volunteer's linked parents can read; deleted 30 days after the event (#1625); and a student's messages with their school, kept one year) | Yes | No | Optional | App functionality |
 | App activity → Other actions (whether the account was created on the website, Android or iPhone) | Yes | No | Required for an account | Analytics |
 | Device or other IDs (a push notification token, only if notifications are turned on in Settings → Notifications; deleted on sign-out or when turned off) | Yes | No | Optional | App functionality |
 | Device or other IDs (sign-in devices, #886: a random id the app keeps on the device, stored only as a hash with a "Chrome on macOS"-style label and first/last sign-in dates, so we can email the account when it signs in on a new device; deleted with the account) | Yes | No | Required (signed-in accounts) | App functionality, Account management, Fraud prevention / security |
@@ -170,7 +171,7 @@ entries naming that partner; like a supervisor link, it's part of the
 verification the school runs, so *Shared* stays No.
 
 Not collected: financial info (school invoices are paid by bank transfer outside
-the app), contacts, messages, health, audio, web history, advertising IDs,
+the app), contacts, emails or SMS, health, audio, web history, advertising IDs,
 diagnostics, and no analytics beyond the one sign-up fact in the table
 (`users.signup_platform`, read from the request's origin when an account is
 created and used only for the admin's sign-up counts) — and **no biometric data**: Face ID / Touch ID /
@@ -213,12 +214,16 @@ purpose *App Functionality* — matching `PrivacyInfo.xcprivacy`:
   mobile number a student adds for a text)
 - Identifiers → User ID, Device ID (the random sign-in-device id, and a push
   token only if notifications are turned on)
-- Location → Precise Location (only when the user taps *Use current location*
-  or turns on nearby tasks; the after-sign-in permissions screen only asks
-  for the OK and keeps no location)
+- Location → Precise Location (only when the user taps *Use current location*,
+  turns on nearby tasks, or turns on *Share my location until I check out*
+  while checked in to an event (#1629: shown to the event's organizer and the
+  volunteer's linked parents, kept only in server memory for two minutes,
+  never stored); the after-sign-in permissions screen only asks for the OK
+  and keeps no location)
 - User Content → Photos or Videos (proof photos, task cover photos), Other User Content (entries, app
-  reviews, questions to task organizers, and reports about volunteer
-  tasks), Customer Support
+  reviews, questions to task organizers, event group messages (#1625) and
+  messages with your school, and reports about volunteer tasks and messages),
+  Customer Support
   (contact-form messages, live help chats with the team and their ratings)
 
 *Not linked to the user*, *not used for tracking*, purpose *App Functionality*:
@@ -300,6 +305,12 @@ Paste into *App Review Information → Notes* (Apple) / *App access* (Play):
 > you can log hours (Log Hours tab), attach proof, request supervisor
 > verification, and see goals and badges.
 >
+> **Who the app is for:** students, parents and event hosts (Volunteer Task
+> Makers). School, club adviser, co-adviser and organization accounts use
+> VolunTrack on the website only: if one signs in to the app, it shows a
+> screen pointing to the website, with Sign out, and the app's sign-up page
+> sends schools and organizations to the website.
+>
 > **Why sign-in is required:** a student's hours are records their school
 > reviews and approves, and that a linked parent can follow, so they belong
 > to an account rather than one device. School single sign-on appears only
@@ -334,7 +345,9 @@ Paste into *App Review Information → Notes* (Apple) / *App access* (Play):
 > posting.
 >
 > Camera is used only to scan a sign-in QR code or photograph proof; location
-> only when the user taps "Use current location" or turns on nearby tasks.
+> only when the user taps "Use current location", turns on nearby tasks, or
+> chooses to share where they are while checked in to an event (with the
+> organizer and their parents; it stops at check-out and is never stored).
 > After sign-in, one optional screen explains camera, location, microphone
 > (students, for speaking an entry on Log Hours; iPhone only) and
 > notifications with an Allow button for each and "Not now"; every system

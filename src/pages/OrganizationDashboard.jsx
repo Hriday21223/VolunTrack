@@ -10,6 +10,7 @@ import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
 import OrgAnnouncementsCard from '@/components/OrgAnnouncementsCard.jsx'
+import { OrgStudentUsernameCard } from '@/components/StudentUsername.jsx'
 import ImpactReportCard from '@/components/ImpactReportCard.jsx'
 import SchoolVsSchoolCard from '@/components/SchoolVsSchoolCard.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
@@ -397,6 +398,7 @@ export default function OrganizationDashboard() {
       {tab === 'hours' && <ImpactReportCard scope="organization" className="mt-4" />}
       {tab === 'hours' && <div className="mt-4"><YearEndPacketCard kind="organization" /></div>}
       {tab === 'hours' && <div className="mt-4"><ImpactMapCard /></div>}
+      {tab === 'schools' && schools.length > 0 && <div className="mt-4"><OrgStudentUsernameCard /></div>}
 
       {tab === 'schools' && !loadingSchools && (
         <SpotlightTour storageKey="voluntrack:tour-seen:org" steps={ORG_TOUR_STEPS} />

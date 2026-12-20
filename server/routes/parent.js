@@ -416,6 +416,9 @@ router.post('/children/create', limiter, requireDb, requireAuth('parent'), async
       [req.auth.sub, `%@${CHILD_EMAIL_DOMAIN}`],
     )
     if (made[0].n >= MAX_MADE_CHILDREN) return res.status(400).json({ error: `You can make up to ${MAX_MADE_CHILDREN} accounts for children.` })
+    // A student or parent may already use this name to sign in (#1619).
+    const { rows: own } = await query('SELECT 1 FROM users WHERE username = $1 LIMIT 1', [username])
+    if (own[0]) return res.status(409).json({ error: 'That username is taken. Try another one.' })
     const id = uid('usr')
     const under13 = age.under13
     let rows

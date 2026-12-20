@@ -25,6 +25,8 @@ import ChildAccountHelp from '@/components/ChildAccountHelp.jsx'
 import MakeChildAccount from '@/components/MakeChildAccount.jsx'
 import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryParam.js'
 import DisabledHint from '@/components/DisabledHint.jsx'
+import EventChatButton from '@/components/EventChatButton.jsx'
+import ChildLocation from '@/components/ChildLocation.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // family-link and child-card render in mutually exclusive branches (no
@@ -384,6 +386,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
         </p>
       )}
 
+      <ChildLocation childId={child.id} childName={firstName} />
       <ChildTasks tasks={child.tasks} />
 
       {logs.length === 0 ? (
@@ -638,6 +641,7 @@ function TaskRow({ task }) {
             {task.organizerName && <>{' '}{tr('· Organized by')}{' '}{task.organizerName}</>}
           </span>
         </p>
+        {task.status === 'approved' && task.taskId && <EventChatButton taskId={task.taskId} className="mt-1.5" />}
       </div>
       <span className={`text-[0.6875rem] font-medium px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${tone}`}>{taskStatusLabel(task)}</span>
     </li>

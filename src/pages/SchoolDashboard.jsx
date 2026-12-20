@@ -51,6 +51,7 @@ import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
 import { PaidClaimLine, PayTogetherCard } from '@/components/InvoicePaidClaim.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
 import { fmtDate, todayLocal } from '@/utils/date.js'
+import StudentAppCodesCard from '@/components/StudentAppCodesCard.jsx'
 import InviteClassCard from '@/components/InviteClassCard.jsx'
 import RosterSyncCard from '@/components/RosterSyncCard.jsx'
 import HoursReviewPanel from '@/components/HoursReviewPanel.jsx'
@@ -66,6 +67,7 @@ import CaseloadPrompt from '@/components/CaseloadPrompt.jsx'
 import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import ReactivatePin from '@/components/ReactivatePin.jsx'
+import { StudentUsernameEditor } from '@/components/StudentUsername.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
@@ -286,6 +288,7 @@ export default function SchoolDashboard() {
   const showInactive = inactiveParam === '1'
   const setShowInactive = (fn) => setInactiveParam((typeof fn === 'function' ? fn(showInactive) : fn) ? '1' : '')
   const [reactivating, setReactivating] = useState(null) // student id with the PIN box open
+  const [usernameFor, setUsernameFor] = useState(null) // student id with the username box open (#1619)
   const reactivated = (st) => {
     setStudents((list) => list.map((x) => (x.id === st.id ? { ...x, inactive: false } : x)))
     setReactivating(null)
@@ -1195,6 +1198,7 @@ export default function SchoolDashboard() {
               </>
             )}
 
+            {subTab === 'add' && <StudentAppCodesCard />}
             {subTab === 'add' && <RosterSyncCard onDone={loadData} />}
             {subTab === 'add' && <InviteClassCard onDone={loadData} />}
 
@@ -1250,7 +1254,7 @@ export default function SchoolDashboard() {
                         <div className="flex justify-between items-center gap-2">
                           <div className="min-w-0">
                             <p className="font-medium text-sm">{s.name}{s.inactive && <span className="ml-2 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">{tr('Inactive')}</span>}</p>
-                            <p className="text-xs text-earth-400">{s.email}</p>
+                            <p className="text-xs text-earth-400">{s.email}{s.username && <span className="ml-2 font-mono text-earth-300">@{s.username}</span>}</p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             {s.inactive && <button type="button" className="btn-primary btn-sm" onClick={() => setReactivating(reactivating === s.id ? null : s.id)} aria-expanded={reactivating === s.id}>{tr('Make active')}</button>}
@@ -1264,11 +1268,15 @@ export default function SchoolDashboard() {
                               {schoolGradeOptions.map((g) => <option key={g} value={g}>{gradeLabel(g)}</option>)}
                             </select>
                             <span className="text-xs text-earth-500 hidden sm:inline">{new Date(s.created_at).toLocaleDateString()}</span>
+                            {!s.sso && <button type="button" className="btn-ghost btn-sm" onClick={() => setUsernameFor(usernameFor === s.id ? null : s.id)} aria-expanded={usernameFor === s.id}>{tr('Username')}</button>}
                             <button type="button" className="btn-ghost btn-sm" onClick={() => setNotesFor(String(notesFor) === String(s.id) ? null : s.id)} aria-expanded={String(notesFor) === String(s.id)}>
                               {tr('Notes')}{noteCounts[s.id] ? ` (${noteCounts[s.id]})` : ''}
                             </button>
                           </div>
                         </div>
+                        {usernameFor === s.id && (
+                          <StudentUsernameEditor student={s} onSaved={(name) => setStudents((list) => list.map((x) => (x.id === s.id ? { ...x, username: name } : x)))} />
+                        )}
                         {s.inactive && reactivating === s.id && (
                           <ReactivatePin path={`/school/students/${encodeURIComponent(s.id)}/reactivate`} onDone={() => reactivated(s)} />
                         )}

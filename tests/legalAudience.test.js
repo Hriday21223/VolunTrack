@@ -12,7 +12,7 @@ test('each kind of account has its own version', () => {
 })
 
 test('changes per account', () => {
-  assert.ok(legalChangesFor('org').some((c) => c.includes('refund')))
+  assert.ok(legalChangesFor('school').some((c) => c.includes('refund')))
   assert.ok(!legalChangesFor('student').some((c) => c.includes('refund')))
   assert.equal(legalChangesFor('admin'), LEGAL_CHANGES)
 })

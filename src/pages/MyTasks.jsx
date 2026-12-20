@@ -14,6 +14,8 @@ import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
 import CheckinQrModal from '@/components/CheckinQrModal.jsx'
 import KioskDevicesModal from '@/components/KioskDevicesModal.jsx'
 import ShareEventModal from '@/components/ShareEventModal.jsx'
+import VolunteerLocationsModal from '@/components/VolunteerLocationsModal.jsx'
+import EventChatButton from '@/components/EventChatButton.jsx'
 import TaskJobsPanel from '@/components/TaskJobsPanel.jsx'
 import OrganizerStats from '@/components/OrganizerStats.jsx'
 import TaskDetailFields, { OnlineToggle } from '@/components/TaskDetailFields.jsx'
@@ -31,6 +33,7 @@ import { uploadTaskPhoto, fetchTaskPhoto } from '@/lib/taskPhoto.js'
 
 import PaperAttendance from '@/components/PaperAttendance.jsx'
 import InvitePastVolunteers from '@/components/InvitePastVolunteers.jsx'
+import ActionMenu from '@/components/ActionMenu.jsx'
 import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
 import Skeleton from '@/components/Skeleton.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -143,6 +146,7 @@ export default function MyTasks() {
   const [checkinTask, setCheckinTask] = useState(null)
   const [kioskTask, setKioskTask] = useState(null)
   const [shareTask, setShareTask] = useState(null)
+  const [locationsTask, setLocationsTask] = useState(null)
   const [paperFor, setPaperFor] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [messagingId, setMessagingId] = useState(null)
@@ -928,59 +932,28 @@ export default function MyTasks() {
 
               {isExpanded && (
                 <div className="mt-4 pt-4 border-t border-white/10">
-                  {/* A posted task used to be unchangeable — these four are
-                      the verbs an organizer has always needed. */}
-                  <div className="flex flex-wrap gap-2 mb-4">
+                  {/* Main actions stay in view; the rest sit under More (#1627). */}
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    {t.status !== 'cancelled' && !t.closed_out && (
+                      <button onClick={() => setCheckinTask(t)} className="btn-sm btn-primary" disabled={actionBusy}>
+                        <QrCode className="w-3.5 h-3.5 mr-1" /> {tr('Check-in QR')}
+                      </button>
+                    )}
+                    {t.status !== 'cancelled' && !t.closed_out && <EventChatButton taskId={t.id} />}
+                    {/* Live location on the event day (#1629). */}
+                    {t.status !== 'cancelled' && !t.closed_out && !t.is_online && t.date === localToday() && (
+                      <button onClick={() => setLocationsTask(t)} className="btn-sm btn-secondary" disabled={actionBusy}>
+                        <MapPin className="w-3.5 h-3.5 mr-1" /> {tr('Where volunteers are')}
+                      </button>
+                    )}
                     {t.status === 'open' && (
                       <button onClick={() => setShareTask(t)} className="btn-sm btn-secondary" disabled={actionBusy}>
                         <Share2 className="w-3.5 h-3.5 mr-1" /> {tr('Share')}
                       </button>
                     )}
-                    {t.status !== 'cancelled' && (
-                      <>
-                        {/* Roster tools; a signed-off event has no roster (#865). */}
-                        {!t.closed_out && (
-                          <>
-                            <button onClick={() => setCheckinTask(t)} className="btn-sm btn-primary" disabled={actionBusy}>
-                              <QrCode className="w-3.5 h-3.5 mr-1" /> {tr('Check-in QR')}
-                            </button>
-                            {!t.is_online && (
-                              <button onClick={() => setKioskTask(t)} className="btn-sm btn-ghost" disabled={actionBusy} title={tr('A tablet at the door: volunteers tap their name and enter the PIN from their approval email.')}>
-                                <Tablet className="w-3.5 h-3.5 mr-1" /> {tr('Kiosk')}
-                              </button>
-                            )}
-                            <button onClick={() => signInSheet(t)} className="btn-sm btn-ghost" disabled={actionBusy || sheetBusyId === t.id}>
-                              <Printer className="w-3.5 h-3.5 mr-1" /> {sheetBusyId === t.id ? 'Preparing…' : 'Sign-in sheet (PDF)'}
-                            </button>
-                            <button onClick={() => setPaperFor(paperFor === t.id ? null : t.id)} className="btn-sm btn-ghost" disabled={actionBusy}>
-                              <FileText className="w-3.5 h-3.5 mr-1" /> {tr('Enter paper sheet')}
-                            </button>
-                          </>
-                        )}
-                        {!t.is_cohost && (
-                          <>
-                            <button onClick={() => (editingId === t.id ? setEditingId(null) : startEdit(t))} className="btn-sm btn-ghost" disabled={actionBusy}>
-                              <Pencil className="w-3.5 h-3.5 mr-1" /> {editingId === t.id ? 'Cancel edit' : 'Edit'}
-                            </button>
-                            <button onClick={() => setTaskStatus(t.id, t.status === 'open' ? 'closed' : 'open')} className="btn-sm btn-ghost" disabled={actionBusy}>
-                              {t.status === 'open' ? <><Lock className="w-3.5 h-3.5 mr-1" /> {tr('Close signups')}</> : <><Unlock className="w-3.5 h-3.5 mr-1" /> {tr('Reopen signups')}</>}
-                            </button>
-                          </>
-                        )}
-                        <button onClick={() => { setMessagingId(messagingId === t.id ? null : t.id); setEditingId(null); setCancellingId(null) }} className="btn-sm btn-ghost" disabled={actionBusy}>
-                          <Mail className="w-3.5 h-3.5 mr-1" /> {tr('Message volunteers')}
-                        </button>
-                        {!t.is_cohost && t.status === 'open' && <InvitePastVolunteers task={t} onDone={(m) => { setToastMsg(m); setToast(true) }} />}
-                        {!t.is_cohost && (
-                          <button onClick={() => { setCancellingId(cancellingId === t.id ? null : t.id); setEditingId(null); setMessagingId(null) }} className="btn-sm btn-ghost text-red-400" disabled={actionBusy}>
-                            <Ban className="w-3.5 h-3.5 mr-1" /> {tr('Cancel event')}
-                          </button>
-                        )}
-                      </>
-                    )}
-                    {!t.is_cohost && (
-                      <button onClick={() => postAgain(t)} className="btn-sm btn-ghost" disabled={actionBusy}>
-                        <Copy className="w-3.5 h-3.5 mr-1" /> {tr('Post again')}
+                    {!t.is_cohost && t.status !== 'cancelled' && (
+                      <button onClick={() => (editingId === t.id ? setEditingId(null) : startEdit(t))} className="btn-sm btn-ghost" disabled={actionBusy}>
+                        <Pencil className="w-3.5 h-3.5 mr-1" /> {editingId === t.id ? tr('Cancel edit') : tr('Edit')}
                       </button>
                     )}
                     {!t.is_cohost && t.status !== 'cancelled' && t.date < localToday() && !t.thanks_sent_at && (
@@ -995,6 +968,37 @@ export default function MyTasks() {
                         <Heart className="w-3.5 h-3.5 mr-1" /> {tr('Send thank-you')}
                       </button>
                     )}
+                    {!t.is_cohost && t.status === 'open' && <InvitePastVolunteers task={t} onDone={(m) => { setToastMsg(m); setToast(true) }} />}
+                    <ActionMenu
+                      disabled={actionBusy}
+                      items={[
+                        t.status !== 'cancelled' && !t.closed_out && !t.is_online && {
+                          key: 'kiosk', icon: Tablet, label: tr('Kiosk'), onClick: () => setKioskTask(t),
+                          title: tr('A tablet at the door: volunteers tap their name and enter the PIN from their approval email.'),
+                        },
+                        t.status !== 'cancelled' && !t.closed_out && {
+                          key: 'sheet', icon: Printer, label: sheetBusyId === t.id ? tr('Preparing…') : tr('Sign-in sheet (PDF)'),
+                          onClick: () => signInSheet(t), disabled: sheetBusyId === t.id,
+                        },
+                        t.status !== 'cancelled' && !t.closed_out && {
+                          key: 'paper', icon: FileText, label: tr('Enter paper sheet'), onClick: () => setPaperFor(paperFor === t.id ? null : t.id),
+                        },
+                        t.status !== 'cancelled' && {
+                          key: 'message', icon: Mail, label: tr('Message volunteers'),
+                          onClick: () => { setMessagingId(messagingId === t.id ? null : t.id); setEditingId(null); setCancellingId(null) },
+                        },
+                        !t.is_cohost && t.status !== 'cancelled' && {
+                          key: 'status', icon: t.status === 'open' ? Lock : Unlock,
+                          label: t.status === 'open' ? tr('Close signups') : tr('Reopen signups'),
+                          onClick: () => setTaskStatus(t.id, t.status === 'open' ? 'closed' : 'open'),
+                        },
+                        !t.is_cohost && { key: 'again', icon: Copy, label: tr('Post again'), onClick: () => postAgain(t) },
+                        !t.is_cohost && t.status !== 'cancelled' && {
+                          key: 'cancel', icon: Ban, label: tr('Cancel event'), danger: true,
+                          onClick: () => { setCancellingId(cancellingId === t.id ? null : t.id); setEditingId(null); setMessagingId(null) },
+                        },
+                      ]}
+                    />
                   </div>
                   {paperFor === t.id && (
                     <PaperAttendance task={t} onClose={() => setPaperFor(null)} onSaved={(m) => { setPaperFor(null); setToastMsg(m); setToast(true); loadTasks() }} />
@@ -1449,6 +1453,7 @@ export default function MyTasks() {
       )}
 
       {shareTask && <ShareEventModal task={shareTask} onClose={() => setShareTask(null)} />}
+      {locationsTask && <VolunteerLocationsModal task={locationsTask} onClose={() => setLocationsTask(null)} />}
       {kioskTask && <KioskDevicesModal task={kioskTask} onClose={() => setKioskTask(null)} />}
       {checkinTask && <CheckinQrModal task={checkinTask} onClose={() => { setCheckinTask(null); loadTasks() }} />}
       <Toast open={toast} onClose={() => setToast(false)}>{toastMsg}</Toast>

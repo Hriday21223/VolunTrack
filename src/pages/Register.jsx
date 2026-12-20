@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { RESEND_WAIT_MS, formatWait } from '@/lib/resendWait'
 import SocialSignIn from '@/components/SocialSignIn.jsx'
 import { useState, useEffect, useId } from 'react'
-import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe, Building2 } from 'lucide-react'
+import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe, Building2, AtSign } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
@@ -26,6 +26,8 @@ import { legalAudienceFor } from '@/lib/legal.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { saveChallengeEverywhere } from '@/lib/challengeSync.js'
 import { todayLocal } from '@/utils/date.js'
+import { siteUrl } from '@/lib/appRoles.js'
+import { isNativeApp } from '@/lib/platform.js'
 import DisabledHint from '@/components/DisabledHint.jsx'
 const AGE_GATE_KEY = 'voluntrack:age_gate'
 const AGE_GATE_TTL_MS = 24 * 60 * 60 * 1000
@@ -142,7 +144,7 @@ function takeSignupDraft() {
     const raw = sessionStorage.getItem(SIGNUP_DRAFT_KEY)
     const draft = raw ? JSON.parse(raw) : null
     if (!draft || typeof draft !== 'object') return {}
-    const keep = ['name', 'email', 'school', 'grade', 'studentIdNumber', 'schoolCode', 'dateOfBirth', 'parentEmail']
+    const keep = ['name', 'email', 'username', 'school', 'grade', 'studentIdNumber', 'schoolCode', 'dateOfBirth', 'parentEmail']
     return Object.fromEntries(keep.filter((k) => typeof draft[k] === 'string').map((k) => [k, draft[k]]))
   } catch { return {} }
 }
@@ -183,7 +185,7 @@ export default function Register({ who } = {}) {
   // Coming back from Google or Apple (#661): the email is verified, so there is
   // no password and no emailed code, just the rest of the form.
   const socialTicket = params.get('social') || ''
-  const [form, setForm] = useState(() => ({ name: '', email: socialTicket ? String(params.get('email') || '') : '', password: '', school: '', grade: '', studentIdNumber: '', schoolCode: String(params.get('school') || '').trim().slice(0, 40), dateOfBirth: '', parentEmail: '', ...takeSignupDraft() }))
+  const [form, setForm] = useState(() => ({ name: '', email: socialTicket ? String(params.get('email') || '') : '', password: '', school: '', grade: '', studentIdNumber: '', schoolCode: String(params.get('school') || '').trim().slice(0, 40), dateOfBirth: '', parentEmail: '', username: '', ...takeSignupDraft() }))
   useEffect(() => { try { sessionStorage.removeItem(SIGNUP_DRAFT_KEY) } catch { /* storage blocked */ } }, [])
   // Picking a preferred language reloads the page in it (#840); what was
   // typed (never the password) is kept for this tab and put back above.
@@ -290,9 +292,10 @@ export default function Register({ who } = {}) {
     if (under13) recordAgeGate('student')
     if (under13 && !form.parentEmail.trim()) { setErr(tr("Enter your parent or guardian's email address.")); return }
     if (role === 'student' && codeSchool.status === 'missing') { setErr(tr('No school uses that school code. Check it, or leave the box empty and add it later in Settings.')); return }
+    if (role !== 'volunteer' && form.username.trim() && !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(form.username.trim())) { setErr(tr('Pick a username of 3 to 30 letters or numbers (dots, dashes and underscores are OK).')); return }
     if (!agreed) { setErr(tr('Please agree to the Terms of Service and Privacy Policy.')); return }
     if (!socialTicket && turnstileEnabled && !captchaToken) { setErr(tr('Please complete the CAPTCHA below.')); return }
-    const signup = { ...form, role, under13, parentEmail: under13 ? form.parentEmail.trim() : '', inviteCode: inviteCode || undefined }
+    const signup = { ...form, role, under13, parentEmail: under13 ? form.parentEmail.trim() : '', inviteCode: inviteCode || undefined, username: role !== 'volunteer' ? form.username.trim() : '' }
     setBusy(true)
     if (socialTicket) {
       try { await createAccount({ ...signup, socialTicket }, '') } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
@@ -502,10 +505,14 @@ export default function Register({ who } = {}) {
               {/* Schools, clubs and districts sign up on their own pages. */}
               <p className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-earth-400 animate-fade-in-up" style={{ animationDelay: '500ms' }}>{tr('For schools and organizations')}</p>
               <div className="grid sm:grid-cols-2 gap-2">
-                {ORG_CARDS.map((c, i) => (
-                  <Link
+                {ORG_CARDS.map((c, i) => {
+                  // In the app these accounts sign up and work on the website (#1633).
+                  const Card = isNativeApp ? 'a' : Link
+                  const where = isNativeApp ? { href: siteUrl(c.to), target: '_blank', rel: 'noopener noreferrer' } : { to: c.to }
+                  return (
+                  <Card
                     key={c.to}
-                    to={c.to}
+                    {...where}
                     className="group block px-3 py-2.5 rounded-2xl border text-left transition animate-fade-in-up border-earth-200 dark:border-white/10 hover:border-brand-500 hover:bg-brand-500/5"
                     style={{ animationDelay: `${550 + i * 80}ms` }}
                   >
@@ -518,9 +525,11 @@ export default function Register({ who } = {}) {
                     </div>
                     <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{c.description}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1">{c.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
-                  </Link>
-                ))}
+                  </Card>
+                  )
+                })}
               </div>
+              {isNativeApp && <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('School and organization accounts work on the website. These open it in your browser.')}</p>}
             </>
           ) : (
             <>
@@ -561,6 +570,14 @@ export default function Register({ who } = {}) {
                 {!socialTicket && <Field icon={Lock}      label={tr('Password')} type="password" value={form.password} onChange={onChange('password')} placeholder={tr('8+ characters')} autoComplete="new-password" required />}
                 {!socialTicket && <div className="mt-4"><Field icon={Lock} label={tr('Confirm password')} type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder={tr('Type it again')} autoComplete="new-password" required /></div>}
               </div>
+
+              {role !== 'volunteer' && (
+                // An optional username to sign in with instead of the email (#1619).
+                <div className="animate-fade-in-up" style={{ animationDelay: '600ms' }}>
+                  <Field icon={AtSign} label={tr('Username (optional)')} value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') }))} placeholder={tr('e.g. maya.k')} autoCapitalize="none" spellCheck={false} maxLength={30} autoComplete="off" />
+                  <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{tr('Sign in with this or your email. You can add or change it later in Settings.')}</p>
+                </div>
+              )}
 
               <div className="animate-fade-in-up" style={{ animationDelay: '625ms' }}>
                 <Field icon={Cake} label={tr('Date of birth')} type="date" value={form.dateOfBirth} onChange={onChange('dateOfBirth')} onBlur={onDobBlur} max={todayIso()} autoComplete="bday" required />

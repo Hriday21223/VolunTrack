@@ -37,6 +37,8 @@ import { orgLockGuard } from './server/orgLock.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
 import schoolChatRoutes from './server/routes/schoolChat.js'
+import eventChatRoutes from './server/routes/eventChat.js'
+import liveLocationRoutes from './server/routes/liveLocation.js'
 import { adminActivityLogger } from './server/adminActivity.js'
 import { adminPermissionGuard } from './server/adminPermissions.js'
 import authSsoRoutes from './server/routes/authSso.js'
@@ -81,6 +83,7 @@ import transcriptRoutes from './server/routes/transcript.js'
 import requirementsRoutes from './server/routes/requirements.js'
 import { isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from './server/requirements.js'
 import referralRoutes from './server/routes/referral.js'
+import customerEmailRoutes from './server/routes/customerEmails.js'
 import statsRoutes from './server/routes/stats.js'
 import registrationCodeRoutes from './server/routes/registrationCodes.js'
 import announcementRoutes from './server/routes/announcements.js'
@@ -275,6 +278,8 @@ app.use('/api/admin/customers', adminCustomersRoutes)
 app.use('/api/email-events', emailEventsRoutes)
 app.use('/api/help-desk', helpDeskRoutes)
 app.use('/api/school-chat', schoolChatRoutes)
+app.use('/api/event-chat', eventChatRoutes)
+app.use('/api/live-location', liveLocationRoutes)
 // Organizer profiles; ahead of /api/school, which has no /organizers routes.
 app.use('/api/school/organizers', organizerProfileRoutes)
 app.use('/api/school', schoolRoutes)
@@ -307,6 +312,7 @@ app.use('/api/storage', storageRoutes)
 app.use('/api/transcript', transcriptRoutes)
 app.use('/api/requirements', requirementsRoutes)
 app.use('/api/referral', referralRoutes)
+app.use('/api/customer-emails', customerEmailRoutes)
 app.use('/api/stats', statsRoutes)
 app.use('/api/registration-codes', registrationCodeRoutes)
 app.use('/api/announcements', announcementRoutes)

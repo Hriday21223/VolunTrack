@@ -1062,6 +1062,10 @@ export async function initSchema() {
 
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS account_code TEXT UNIQUE`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS account_code TEXT UNIQUE`) } catch {}
+  // A username students and parents may pick to sign in with (#1619), stored
+  // lowercase. Parent-made child accounts keep theirs in the email (#1372).
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT`) } catch {}
+  try { await query(`CREATE UNIQUE INDEX IF NOT EXISTS users_username_key ON users (username) WHERE username IS NOT NULL`) } catch {}
   try { await backfillAccountCodes('schools') } catch (error) { console.error('school account_code backfill failed:', error) }
   try { await backfillAccountCodes('organizations') } catch (error) { console.error('organization account_code backfill failed:', error) }
 
@@ -1904,6 +1908,9 @@ export async function initSchema() {
   } catch {}
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // Unsubscribed from marketing emails (referral invites, bulk emails), #1641.
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS marketing_opt_out_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS marketing_opt_out_at TIMESTAMPTZ`) } catch {}
   // Pay-ahead time limit (#1320, server/payAheadDeadline.js).
   // Payment pending at the bank (#1320): the account keeps working meanwhile.
   try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_pending_at TIMESTAMPTZ`) } catch {}
@@ -3010,6 +3017,41 @@ export async function initSchema() {
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_school_chat_messages ON school_chat_messages(chat_id, created_at)')
   } catch (error) { console.error('school chat tables failed:', error.message) }
+  // Event group messages (#1625, server/routes/eventChat.js): one group chat
+  // per volunteer task, between its organizer, co-hosts and approved
+  // volunteers; linked parents read along. Deletes are soft (body cleared).
+  // event_chat_reads holds each person's last read time and mute. A deleted
+  // account's messages go with it.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS event_chat_messages (
+        id         TEXT PRIMARY KEY,
+        task_id    TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+        sender_id  TEXT REFERENCES users(id) ON DELETE CASCADE,
+        is_host    BOOLEAN NOT NULL DEFAULT false,
+        body       TEXT NOT NULL,
+        deleted_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_event_chat_messages ON event_chat_messages(task_id, created_at)')
+    await query(`
+      CREATE TABLE IF NOT EXISTS event_chat_reads (
+        task_id      TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+        user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        last_read_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        muted        BOOLEAN NOT NULL DEFAULT false,
+        notified_at  TIMESTAMPTZ,
+        PRIMARY KEY (task_id, user_id)
+      )
+    `)
+  } catch (error) { console.error('event chat tables failed:', error.message) }
+  // Live location at events (#1629, server/liveLocation.js): only the switches
+  // live here. share_location is the volunteer's own choice for one sign-up;
+  // live_location_parent_ok_at is a parent's OK for an under-13. The location
+  // itself is never stored in the database.
+  try { await query('ALTER TABLE public_task_signups ADD COLUMN IF NOT EXISTS share_location BOOLEAN NOT NULL DEFAULT false') } catch {}
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS live_location_parent_ok_at TIMESTAMPTZ') } catch {}
 
   // Live help desk (#1128): a visitor or signed-in person chats with the
   // admin team from the help box. token_hash is the visitor's credential
@@ -3112,6 +3154,25 @@ export async function initSchema() {
       )
     `)
   } catch (error) { console.error('upgrade_codes table failed:', error.message) }
+  // One-time app codes for one student (#1645, server/studentAppCodes.js).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS student_app_codes (
+        id           TEXT PRIMARY KEY,
+        school_id    TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        code_hash    TEXT UNIQUE NOT NULL,
+        code_hint    TEXT NOT NULL,
+        label        TEXT,
+        created_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expires_at   TIMESTAMPTZ NOT NULL,
+        used_at      TIMESTAMPTZ,
+        used_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        cancelled_at TIMESTAMPTZ
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS student_app_codes_school ON student_app_codes (school_id, created_at DESC)')
+  } catch (error) { console.error('student_app_codes table failed:', error.message) }
   // Coupons for one named school or organization (#966, server/coupons.js).
   // Only the hash is kept. A percent coupon is redeemed first and applied to
   // the next invoice (applied_invoice_id); voiding that invoice hands it back.
