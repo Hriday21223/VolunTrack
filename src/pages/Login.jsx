@@ -12,6 +12,7 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { resolveTenant, forgetTenantCode, lookUpAnyCode, clearTenantCache } from '@/lib/tenant.js'
 import QRCode from 'qrcode'
 import { isNativeApp } from '@/lib/platform.js'
+import { useIntroDone } from '@/lib/appIntro.js'
 import { deviceLockAvailable, setKeepSignedIn } from '@/lib/appSession.js'
 import { passkeyErrorMessage, isPasskeyCancel, refusedUnfocused, waitForFocus } from '@/lib/passkey.js'
 import { tr } from '@/lib/i18n.js'
@@ -49,6 +50,8 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
+  // In the apps the sign-in panel rises once the opening logo animation is over (#1669).
+  const introDone = useIntroDone()
   const [err, setErr] = useState('')
   // An inactive student's sign-in answer carries a token for messaging their
   // school (#1174), kept for this tab only.
@@ -445,7 +448,7 @@ export default function Login() {
           </div>
         )}
 
-        <div className={isNativeApp ? 'relative mt-auto animate-sheet-up' : 'relative animate-scale-in'} style={isNativeApp ? { animationDelay: '120ms' } : undefined}>
+        <div className={isNativeApp ? `relative mt-auto ${introDone ? 'animate-sheet-up' : 'invisible'}` : 'relative animate-scale-in'} style={isNativeApp ? { animationDelay: '120ms' } : undefined}>
           <Card padded={false} className={isNativeApp ? 'overflow-hidden rounded-b-none rounded-t-[2rem] border-x border-t border-white/10 bg-slate-950/90 shadow-[0_-20px_60px_rgba(0,0,0,0.45)]' : 'overflow-hidden border border-white/10 bg-slate-950/80 shadow-soft'}>
             {/* A tenant's accent only paints decorative chrome — never button
                 or text backgrounds, where an arbitrary hex could land

@@ -5,6 +5,7 @@ import { useSchoolLook, safeLogo, safeColor, schoolAppName } from '@/lib/schoolL
 import { LINKTREE_URL } from '@/lib/social.js'
 import { lookUpAnyCode, forgetTenantCode, clearTenantCache, rememberedAppCode } from '@/lib/tenant.js'
 import { tr } from '@/lib/i18n.js'
+import { useIntroDone } from '@/lib/appIntro.js'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
 
@@ -15,6 +16,8 @@ export default function AppWelcome() {
   // The school code turns the app into the school's (#1635): its logo, name
   // and colour here, on sign-in and, once signed in, in the top and tab bars.
   const remembered = useSchoolLook()
+  // The panel rises once the opening logo animation is over (#1669).
+  const introDone = useIntroDone()
   const [picked, setPicked] = useState(undefined) // undefined = use remembered
   const look = picked === undefined ? remembered : picked
   const [asking, setAsking] = useState(false)
@@ -85,7 +88,7 @@ export default function AppWelcome() {
 
         {/* Phone-width on iPad, Mac and Apple Vision Pro windows (#1573).
             pb-28 keeps the settings above the floating Help button (#1571). */}
-        <div className="mx-auto w-full max-w-md rounded-t-[2rem] border-x border-t border-white/10 bg-[#0c1912]/95 px-6 pt-3 pb-28 shadow-[0_-20px_60px_rgba(0,0,0,0.45)] backdrop-blur animate-sheet-up" style={{ animationDelay: '150ms' }}>
+        <div className={`mx-auto w-full max-w-md rounded-t-[2rem] border-x border-t border-white/10 bg-[#0c1912]/95 px-6 pt-3 pb-28 shadow-[0_-20px_60px_rgba(0,0,0,0.45)] backdrop-blur ${introDone ? 'animate-sheet-up' : 'invisible'}`} style={{ animationDelay: '150ms' }}>
           <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-white/15" aria-hidden="true" />
           <div className="space-y-3">
           <Link to="/login" className="btn-primary flex w-full items-center justify-center gap-2 py-4 text-base">

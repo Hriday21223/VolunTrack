@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isNativeApp } from '@/lib/platform.js'
 import { reducedMotion } from '@/lib/motion.js'
 import { tr } from '@/lib/i18n.js'
+import { markIntroDone } from '@/lib/appIntro.js'
 
 // The apps only (#1667): each time the app opens, the VolunTrack logo
 // animation plays over everything (about 4.5 seconds) while the app loads
@@ -14,6 +15,7 @@ let shownThisLaunch = false
 
 export default function AppIntro() {
   const [phase, setPhase] = useState(() => (isNativeApp && !shownThisLaunch ? 'show' : 'done'))
+  useEffect(() => { if (phase === 'done') markIntroDone() }, [phase])
   const still = useRef(reducedMotion())
 
   useEffect(() => {

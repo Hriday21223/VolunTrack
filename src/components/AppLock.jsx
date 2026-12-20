@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { whenIntroDone } from '@/lib/appIntro.js'
 import { Lock } from 'lucide-react'
 import { isNativeApp } from '@/lib/platform.js'
 import { SESSION_KEY } from '@/hooks/useAuth.jsx'
@@ -61,10 +62,18 @@ export default function AppLock({ children }) {
     return () => { live = false }
   }, [])
 
-  // Ask straight away rather than making them tap Unlock first.
+  // Ask straight away rather than making them tap Unlock first, once the
+  // opening logo animation has finished (#1669).
   const asked = useRef(false)
   useEffect(() => {
-    if (phase === 'locked' && !asked.current) { asked.current = true; unlock() }
+    if (phase !== 'locked' || asked.current) return undefined
+    let live = true
+    whenIntroDone().then(() => {
+      if (!live || asked.current) return
+      asked.current = true
+      unlock()
+    })
+    return () => { live = false }
   }, [phase, unlock])
 
   // Re-lock after time away.
