@@ -10,3 +10,6 @@
 VITE_API_URL=https://volunteer-track-two.vercel.app/api
 VITE_SITE_URL=https://volunteer-track-two.vercel.app
 VITE_TURNSTILE_SITE_KEY=0x4AAAAAAFJoD8JyFF_Ev4rC
+# Phone notifications (#603, #1688): on now that Android has its Firebase
+# settings; iPhones get them once the APNs key is on the backend.
+VITE_NATIVE_PUSH=1
