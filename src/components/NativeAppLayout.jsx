@@ -9,6 +9,7 @@ import OfflineBanner from '@/components/OfflineBanner.jsx'
 import { SWIPE_BACK_EVENT, hapticTap, isTabRoot } from '@/lib/nativeUi.js'
 import { tr } from '@/lib/i18n.js'
 import { useSchoolLook, schoolAppName } from '@/lib/schoolLook.js'
+import SchoolLogo from '@/components/SchoolLogo.jsx'
 
 const PULL_TRIGGER = 72
 
@@ -105,9 +106,11 @@ export default function NativeAppLayout({ title, action, children }) {
             </button>
           ) : look ? (
             <span className="flex min-w-0 max-w-[65%] items-center gap-2 pl-2" title={look.name}>
-              {look.logo
-                ? <img src={look.logo} alt="" className="h-7 w-7 shrink-0 rounded-lg bg-white object-contain p-0.5" />
-                : <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: look.color }} aria-hidden="true" />}
+              <SchoolLogo
+                src={look.logo}
+                className="h-7 w-7 shrink-0 rounded-lg bg-white object-contain p-0.5"
+                fallback={look.color ? <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: look.color }} aria-hidden="true" /> : null}
+              />
               <span className={`truncate text-sm font-semibold text-earth-200 transition-opacity ${compact ? 'opacity-0' : ''}`}>{schoolAppName(look.name)}</span>
             </span>
           ) : <span className="w-2" />}
