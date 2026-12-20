@@ -91,7 +91,9 @@ export async function disableNativePush() {
  * refresh the token quietly (permission is already granted, so no prompt).
  */
 export async function startNativePush() {
-  if (!nativePushSupported()) return
+  // Taps are routed in every app build, even before push is set up here, so
+  // a notification always opens its page (#1713).
+  if (!isNativeApp) return
   try {
     const { PushNotifications } = await load()
     // A push that arrives while the app is open: iOS shows nothing itself
@@ -104,7 +106,7 @@ export async function startNativePush() {
       const data = action?.notification?.data || {}
       openLink(data.link)
     })
-    if (!nativePushOn() || !read('voluntrack:auth_token')) return
+    if (!nativePushSupported() || !nativePushOn() || !read('voluntrack:auth_token')) return
     const perm = await PushNotifications.checkPermissions()
     if (perm.receive !== 'granted') return
     const token = await registerForToken()
