@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
+import StudentAvatar from '@/components/StudentAvatar.jsx'
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom'
 import TabLink from '@/components/TabLink.jsx'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
@@ -1251,12 +1252,15 @@ export default function SchoolDashboard() {
                   <div className="divide-y divide-white/10">
                     {listedStudents.map((s) => (
                       <div key={s.id} className="py-3">
-                        <div className="flex justify-between items-center gap-2">
-                          <div className="min-w-0">
-                            <p className="font-medium text-sm">{s.name}{s.inactive && <span className="ml-2 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">{tr('Inactive')}</span>}</p>
-                            <p className="text-xs text-earth-400">{s.email}{s.username && <span className="ml-2 font-mono text-earth-300">@{s.username}</span>}</p>
+                        <div className="flex flex-wrap justify-between items-center gap-2">
+                          <div className="min-w-0 flex-1 basis-56 flex items-center gap-3">
+                            <StudentAvatar student={s} />
+                            <div className="min-w-0">
+                              <p className="font-medium text-sm">{s.name}{s.inactive && <span className="ml-2 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">{tr('Inactive')}</span>}</p>
+                              <p className="text-xs text-earth-400 truncate">{s.email}{s.username && <span className="ml-2 font-mono text-earth-300">@{s.username}</span>}</p>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex flex-wrap items-center gap-2">
                             {s.inactive && <button type="button" className="btn-primary btn-sm" onClick={() => setReactivating(reactivating === s.id ? null : s.id)} aria-expanded={reactivating === s.id}>{tr('Make active')}</button>}
                             <select
                               className="input py-1 text-xs w-auto"
