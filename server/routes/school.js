@@ -53,6 +53,7 @@ import { renewalDueSql } from '../renewalsDue.js'
 import { atRiskSql, lastActiveSql } from '../atRisk.js'
 import { schoolLimited, PENDING_LIMITED_MESSAGE } from '../schoolActive.js'
 import { readPaidWhen } from '../invoiceClaims.js'
+import { isObjectionable, OBJECTIONABLE_MESSAGE } from '../contentFilter.js'
 import { generateAppCode, appCodeFrom, hashAppCode, readAppCodeLabel, APP_CODE_OPEN_SQL, APP_CODE_DAYS, MAX_OPEN_APP_CODES } from '../studentAppCodes.js'
 import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProblem, clubStudentCount, joinWithSeat, CLUB_STUDENT_LIMIT, CLUB_MAX_CO_ADMINS, PLANS } from '../plans.js'
 import { SPOTS_USED_SQL, SIGNUP_SPOTS_SQL, spotsUsed, readGuests, groupTooBigMessage } from '../spots.js'
@@ -3344,6 +3345,10 @@ const PROVABLY_TOO_YOUNG_SQL = (taskAlias, userIdParam) => `(${taskAlias}.min_ag
 router.post('/public-tasks', limiter, requireDb, requireAuth(), async (req, res) => {
   const { title, description, date, time, slotsTotal, phone, latitude, longitude, importantInfo } = req.body
   let { location } = req.body
+  // Words people shouldn't post to each other are refused (#1649, guideline 1.2).
+  if (['title', 'description', 'importantInfo', 'location', 'meetingPoint', 'accessibilityNote', 'waiverText'].some((k) => typeof req.body[k] === 'string' && isObjectionable(req.body[k]))) {
+    return res.status(400).json({ error: OBJECTIONABLE_MESSAGE, objectionable: true })
+  }
   const category = taskCategory(req.body.category)
   if (!category.ok) return res.status(400).json({ error: 'Pick a category from the list.' })
   const lat = coordinate(latitude, 90)
@@ -6023,6 +6028,10 @@ router.patch('/public-tasks/:id', limiter, requireDb, requireAuth(), async (req,
     minStayMinutes: taskMinStay,
     // Changing it keeps earlier agreements, shown as "an earlier version" (#595).
     waiverText: readWaiverText,
+  }
+
+  if (['title', 'description', 'importantInfo', 'location', 'meetingPoint', 'accessibilityNote', 'waiverText'].some((k) => typeof req.body[k] === 'string' && isObjectionable(req.body[k]))) {
+    return res.status(400).json({ error: OBJECTIONABLE_MESSAGE, objectionable: true })
   }
 
   try {

@@ -5125,4 +5125,8 @@ export default {
   "Your new code:": "Mã mới của bạn:",
   "Follow VolunTrack (Instagram and more)": "Theo dõi VolunTrack (Instagram và hơn nữa)",
   "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "Cố vấn đưa cho bạn mã này. Sau đó bạn có thể đăng nhập bằng tài khoản trường nếu trường bạn dùng.",
+  "Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.": "Chặn {name}? Bạn sẽ không thấy tin nhắn hay nhận thông báo từ họ. Bạn có thể hoàn tác trong Cài đặt → Người đã chặn.",
+  "Block": "Chặn",
+  "Blocked people": "Người đã chặn",
+  "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "Bạn chưa chặn ai. Bạn có thể chặn người tổ chức khi báo cáo một nhiệm vụ của họ, hoặc chặn bất kỳ ai từ tin nhắn của họ trong nhóm chat sự kiện.",
 }

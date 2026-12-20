@@ -5124,4 +5124,8 @@ export default {
   "Your new code:": "আপনার নতুন কোড:",
   "Follow VolunTrack (Instagram and more)": "VolunTrack-কে ফলো করুন (Instagram ও আরও)",
   "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "এটি আপনার উপদেষ্টা দেন। তারপর আপনার স্কুল স্কুল অ্যাকাউন্ট ব্যবহার করলে আপনি তা দিয়ে সাইন ইন করতে পারবেন।",
+  "Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.": "{name}-কে ব্লক করবেন? আপনি তাদের বার্তা দেখবেন না বা তাদের বিজ্ঞপ্তি পাবেন না। সেটিংস → ব্লক করা মানুষ থেকে এটি ফিরিয়ে নিতে পারবেন।",
+  "Block": "ব্লক করুন",
+  "Blocked people": "ব্লক করা মানুষ",
+  "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "আপনি কাউকে ব্লক করেননি। কোনো আয়োজকের কাজ রিপোর্ট করার সময় তাকে ব্লক করতে পারেন, অথবা ইভেন্টের গ্রুপ চ্যাটে যে কারও বার্তা থেকে।",
 }
