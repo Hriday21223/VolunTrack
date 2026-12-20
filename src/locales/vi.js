@@ -5142,4 +5142,8 @@ export default {
   "That picture could not be used. Try a different one.": "Không thể dùng ảnh đó. Hãy thử ảnh khác.",
   "Only you can see your picture.": "Chỉ bạn có thể xem ảnh của bạn.",
   "Only you, your school and your linked parents can see your picture.": "Chỉ bạn, trường của bạn và phụ huynh đã liên kết có thể xem ảnh của bạn.",
+  "Every hour counts.": "Mỗi giờ đều có giá trị.",
+  "Loading VolunTrack": "Đang tải VolunTrack",
+  "Signing you in": "Đang đăng nhập",
+  "Getting your hours ready": "Đang chuẩn bị số giờ của bạn",
 }

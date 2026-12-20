@@ -404,9 +404,18 @@ export default function Login() {
     </div>
   ) : null
   return (
-    <div className="min-h-screen relative overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(63,131,68,0.24),transparent_28%),radial-gradient(circle_at_top_right,rgba(160,124,68,0.18),transparent_20%),radial-gradient(circle_at_bottom_left,rgba(39,84,45,0.22),transparent_22%),linear-gradient(180deg,#0a130d_0%,#0f1f15_40%,#151f10_100%)] text-white px-4 pt-8 pb-28 md:pb-8">
+    <div className={`min-h-screen relative overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(63,131,68,0.24),transparent_28%),radial-gradient(circle_at_top_right,rgba(160,124,68,0.18),transparent_20%),radial-gradient(circle_at_bottom_left,rgba(39,84,45,0.22),transparent_22%),linear-gradient(180deg,#0a130d_0%,#0f1f15_40%,#151f10_100%)] text-white ${isNativeApp ? 'flex flex-col' : 'px-4 pt-8 pb-28 md:pb-8'}`}>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,0.08),transparent_14%),radial-gradient(circle_at_80%_20%,rgba(184,149,93,0.18),transparent_18%),radial-gradient(circle_at_50%_80%,rgba(63,131,68,0.16),transparent_16%)]" />
-      <div className="relative mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.2fr_0.8fr] items-center">
+      <div className={isNativeApp ? 'relative mx-auto flex w-full max-w-md flex-1 flex-col' : 'relative mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1.2fr_0.8fr] items-center'}>
+        {/* In the apps (#1667): the logo up top, and the sign-in form on a
+            panel that rises from the bottom. */}
+        {isNativeApp && (
+          <div className="flex flex-col items-center justify-center px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-8 text-center animate-fade-in-up">
+            <img src={tenantLogo || `${import.meta.env.BASE_URL}app-icon.png`} alt="" className={`h-20 w-20 rounded-[1.4rem] shadow-2xl shadow-black/40 ${tenantLogo ? 'bg-white object-contain p-2' : ''}`} />
+            <p className="mt-4 font-display text-2xl font-bold tracking-tight">{tenant ? tenant.name : 'VolunTrack'}</p>
+            <p className="mt-1 text-sm text-earth-300">{tr('Your hours are right where you left them.')}</p>
+          </div>
+        )}
         {/* The pitch column stacks above the form on a phone, so in the apps —
             where the visitor came to sign in, not to be sold on it — it's left
             out and the sign-in card is the first thing on screen. */}
@@ -436,13 +445,14 @@ export default function Login() {
           </div>
         )}
 
-        <div className="relative animate-scale-in">
-          <Card padded={false} className="overflow-hidden border border-white/10 bg-slate-950/80 shadow-soft">
+        <div className={isNativeApp ? 'relative mt-auto animate-sheet-up' : 'relative animate-scale-in'} style={isNativeApp ? { animationDelay: '120ms' } : undefined}>
+          <Card padded={false} className={isNativeApp ? 'overflow-hidden rounded-b-none rounded-t-[2rem] border-x border-t border-white/10 bg-slate-950/90 shadow-[0_-20px_60px_rgba(0,0,0,0.45)]' : 'overflow-hidden border border-white/10 bg-slate-950/80 shadow-soft'}>
             {/* A tenant's accent only paints decorative chrome — never button
                 or text backgrounds, where an arbitrary hex could land
                 unreadable against the card. */}
             {tenantColor && <div className="h-1 w-full" style={{ backgroundColor: tenantColor }} />}
-            <div className="bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.12),transparent_25%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.14),transparent_25%)] p-8">
+            <div className={`bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.12),transparent_25%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.14),transparent_25%)] ${isNativeApp ? 'px-6 pt-3 pb-28' : 'p-8'}`}>
+              {isNativeApp && <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-white/15" aria-hidden="true" />}
               <div className="flex items-center justify-between mb-6 animate-fade-in-up">
                 <div>
                   <p className="text-sm text-brand-200 uppercase tracking-[0.3em]" style={tenantColor ? { color: tenantColor } : undefined}>{tr('Sign in')}</p>
@@ -456,7 +466,7 @@ export default function Login() {
                     <button type="button" onClick={() => setCodeOpen(true)} className="mt-1 text-xs text-sky-200 hover:text-white underline">{tr('Have a school code?')}</button>
                   )}
                 </div>
-                <img src={logoSrc} alt={logoAlt} className="w-12 h-12 object-contain" />
+                {!isNativeApp && <img src={logoSrc} alt={logoAlt} className="w-12 h-12 object-contain" />}
               </div>
 
               {codeOpen && !tenant && (
@@ -772,10 +782,22 @@ export default function Login() {
             </div>
           </Card>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/40 to-transparent" />
+          {!isNativeApp && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/40 to-transparent" />}
         </div>
       </div>
 
+      {/* Apps (#1667): a short animation while it signs in. */}
+      {isNativeApp && busy && (
+        <div className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#071117]/70 backdrop-blur-md animate-fade-in" role="status" aria-live="polite">
+          <div className="relative h-20 w-20">
+            <span className="absolute inset-0 rounded-full border-4 border-white/10" />
+            <span className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-brand-400" style={{ animationDuration: '900ms' }} />
+            <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" className="absolute inset-3 rounded-full" />
+          </div>
+          <p className="mt-5 text-base font-semibold text-white">{tr('Signing you in')}</p>
+          <p className="mt-1 text-sm text-earth-300">{tr('Getting your hours ready')}</p>
+        </div>
+      )}
       <Toast open={toast} onClose={() => setToast(false)}>{tr('Welcome back!')}</Toast>
     </div>
   )

@@ -5141,4 +5141,8 @@ export default {
   "That picture could not be used. Try a different one.": "その画像は使えませんでした。別の画像を試してください。",
   "Only you can see your picture.": "あなたの写真を見られるのは、あなただけです。",
   "Only you, your school and your linked parents can see your picture.": "あなたの写真を見られるのは、あなた、学校、つながっている保護者だけです。",
+  "Every hour counts.": "1時間1時間が大切です。",
+  "Loading VolunTrack": "VolunTrack を読み込んでいます",
+  "Signing you in": "サインインしています",
+  "Getting your hours ready": "あなたの時間を準備しています",
 }

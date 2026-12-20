@@ -5141,4 +5141,8 @@ export default {
   "That picture could not be used. Try a different one.": "ওই ছবিটি ব্যবহার করা যায়নি। অন্য একটি চেষ্টা করুন।",
   "Only you can see your picture.": "শুধু আপনি আপনার ছবি দেখতে পারেন।",
   "Only you, your school and your linked parents can see your picture.": "শুধু আপনি, আপনার স্কুল এবং আপনার সাথে যুক্ত অভিভাবকেরা আপনার ছবি দেখতে পারেন।",
+  "Every hour counts.": "প্রতিটি ঘণ্টাই গুরুত্বপূর্ণ।",
+  "Loading VolunTrack": "VolunTrack লোড হচ্ছে",
+  "Signing you in": "আপনাকে সাইন ইন করানো হচ্ছে",
+  "Getting your hours ready": "আপনার ঘণ্টাগুলো প্রস্তুত করা হচ্ছে",
 }

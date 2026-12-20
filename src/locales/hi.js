@@ -5141,4 +5141,8 @@ export default {
   "That picture could not be used. Try a different one.": "वह तस्वीर इस्तेमाल नहीं हो सकी। कोई दूसरी आज़माएँ।",
   "Only you can see your picture.": "आपकी तस्वीर सिर्फ़ आप देख सकते हैं।",
   "Only you, your school and your linked parents can see your picture.": "आपकी तस्वीर सिर्फ़ आप, आपका स्कूल और आपसे जुड़े माता-पिता देख सकते हैं।",
+  "Every hour counts.": "हर घंटा मायने रखता है।",
+  "Loading VolunTrack": "VolunTrack लोड हो रहा है",
+  "Signing you in": "आपको साइन इन किया जा रहा है",
+  "Getting your hours ready": "आपके घंटे तैयार किए जा रहे हैं",
 }
