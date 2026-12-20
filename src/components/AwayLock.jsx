@@ -328,7 +328,7 @@ export default function AwayLock() {
                   {second?.emailSent ? tr('We emailed you a 6-digit code. Enter it to finish signing in.') : tr('Enter the 6-digit code from your authenticator app')}
                 </p>
                 <label htmlFor="away-lock-code" className="label">{second?.emailSent ? tr('Email code') : tr('Authenticator code')}</label>
-                <input id="away-lock-code" ref={inputRef} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={12} className="input text-center tracking-widest" />
+                <input id="away-lock-code" ref={inputRef} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="input text-center tracking-widest" />
                 <button type="submit" className="btn-primary w-full py-3" disabled={busy || !code.trim()}>{busy ? tr('Checking…') : tr('Verify')}</button>
               </form>
             )}

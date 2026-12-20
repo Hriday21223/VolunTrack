@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, X } from 'lucide-react'
@@ -35,6 +36,9 @@ const KIND_LABELS = {
   parent_ok_given: tr('Your parent said yes'),
   parent_ok_declined: tr('Your parent said no'),
   comeback_nudge: tr('We miss you'),
+  tip: tr('Tip'),
+  welcome_step: tr('Getting started'),
+  come_back: tr('Welcome back'),
   task_alert: tr('New opportunities'),
   deadline_reminder: tr('Hours due soon'),
   saved_task_reminder: tr('Saved task'),
@@ -72,6 +76,8 @@ const KIND_LABELS = {
   admin_task: 'Tasks',
   admin_mention: 'Mentioned you',
   admin_help_shift: 'Help desk shift',
+  admin_inbox: 'Inbox',
+  admin_report: 'Report',
 }
 
 const getToken = () => {
@@ -119,6 +125,7 @@ export default function NotificationBell({ className }) {
   // screen with a 16px gutter rather than hung off the bell's right side.
   const [panel, setPanel] = useState({ left: 0, width: PANEL_MAX })
   const [toast, setToast] = useState(null) // { n, more }
+  const swipeRef = useRef(null)
   const rootRef = useRef(null)
   const userIdRef = useRef(null)
   userIdRef.current = user?.id || null
@@ -159,11 +166,15 @@ export default function NotificationBell({ className }) {
       if ((visible || isAdmin) && Date.now() - last >= every - 1000) { last = Date.now(); load() }
     }
     const onVisible = () => { if (document.visibilityState === 'visible') { last = Date.now(); load() } }
+    // A push came in while the app is open (nativePush.js): check right away.
+    const onArrived = () => { last = Date.now(); load() }
     const timer = setInterval(tick, isAdmin ? ADMIN_POLL_MS : POLL_MS)
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('voluntrack:notification-arrived', onArrived)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('voluntrack:notification-arrived', onArrived)
     }
   }, [user, isAdmin, load])
 
@@ -326,11 +337,23 @@ export default function NotificationBell({ className }) {
         </div>
       )}
 
-      {toast && (
+      {toast && createPortal(
+        // Phones (#1688): a banner that drops in from the top, under the
+        // notch and any test-account bar, like the phone's own notices; swipe
+        // it up to close. Computers keep it in the bottom-right corner. In a
+        // portal so the app's blurred top bar can't trap its position.
         <div
           role="status"
           data-testid="buzz-toast"
-          className="fixed z-[60] right-4 left-4 sm:left-auto sm:w-96 bottom-24 md:bottom-6 rounded-2xl border border-brand-500/40 bg-[#0b1a22] shadow-2xl text-earth-100 flex items-start gap-3 p-4"
+          key={toast.n.id}
+          style={{ '--toast-top': 'calc(env(safe-area-inset-top) + var(--test-banner, 0px) + 0.5rem)' }}
+          onTouchStart={(e) => { swipeRef.current = e.touches[0].clientY }}
+          onTouchEnd={(e) => {
+            const start = swipeRef.current
+            swipeRef.current = null
+            if (start != null && start - e.changedTouches[0].clientY > 30) setToast(null)
+          }}
+          className="fixed z-[4500] left-3 right-3 top-[var(--toast-top)] animate-toast-down motion-reduce:animate-none md:z-[60] md:left-auto md:right-6 md:top-auto md:bottom-6 md:w-96 md:animate-slide-up rounded-2xl border border-brand-500/40 bg-[#0b1a22]/95 backdrop-blur-xl shadow-2xl text-earth-100 flex items-start gap-3 p-4"
         >
           <Bell className="w-5 h-5 mt-0.5 shrink-0 text-brand-300" aria-hidden="true" />
           <button type="button" onClick={() => openItem(toast.n)} className="min-w-0 flex-1 text-left">
@@ -342,7 +365,8 @@ export default function NotificationBell({ className }) {
           <button type="button" onClick={() => setToast(null)} className="p-1 -m-1 rounded text-earth-400 hover:text-white" aria-label={tr('Close')}>
             <X className="w-4 h-4" />
           </button>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

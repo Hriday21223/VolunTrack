@@ -770,6 +770,13 @@ export async function initSchema() {
   // were last nudged — at most one nudge per month-long quiet spell.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS comeback_opt_out BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS comeback_nudged_at TIMESTAMPTZ`) } catch {}
+  // VolunTrack's own tips, welcome steps and come-back notices (#1694,
+  // server/appNudges.js): which welcome step is next, when the last tip went
+  // and which tips they've had, and the last come-back notice.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS nudge_welcome_step INT NOT NULL DEFAULT 0`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS nudge_tip_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS nudge_tips_seen TEXT[] NOT NULL DEFAULT '{}'`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS nudge_comeback_at TIMESTAMPTZ`) } catch {}
   // Save a task for later (PUT|DELETE /api/school/public-tasks/:id/save,
   // GET /public-tasks/saved). reminded_at stamps the one bell nudge the daily
   // run-reminders job gives a saved task the student hasn't signed up for.
@@ -3804,6 +3811,9 @@ export async function initSchema() {
     await query('CREATE INDEX IF NOT EXISTS admin_shifts_user_idx ON admin_shifts (user_id, started_at DESC)')
     // One open shift per person.
     await query('CREATE UNIQUE INDEX IF NOT EXISTS admin_shifts_open_idx ON admin_shifts (user_id) WHERE ended_at IS NULL')
+    // Last real activity in the admin panel, and shifts ended for being away (#1698).
+    await query('ALTER TABLE admin_shifts ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_shifts ADD COLUMN IF NOT EXISTS idle_ended BOOLEAN NOT NULL DEFAULT false')
     await query(`
       CREATE TABLE IF NOT EXISTS admin_checkin_codes (
         user_id    TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -4120,6 +4130,9 @@ export async function initSchema() {
   // "Your week" Monday note for students and event hosts (#1561): the switch,
   // and one claim per person per week so a second run sends nothing.
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS your_week_opt_out BOOLEAN NOT NULL DEFAULT false') } catch {}
+  // Profile picture (#1657): a small square JPEG made on the device, kept as a
+  // data URL (about 20 KB). Only its owner is sent it.
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT') } catch {}
   try {
     await query(`CREATE TABLE IF NOT EXISTS your_week_sends (
       user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

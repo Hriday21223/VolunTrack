@@ -18,6 +18,8 @@ export function safeColor(hex) {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex || '') ? hex : null
 }
 
+export { schoolInitials, schoolAppName } from '@/lib/schoolInitials.js'
+
 // { name, logo, color } or null when there's nothing of the school's to show.
 export function lookFrom({ name, logoUrl, color } = {}) {
   const logo = safeLogo(logoUrl)

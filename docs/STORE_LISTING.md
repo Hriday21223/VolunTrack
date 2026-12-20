@@ -151,7 +151,7 @@ ring and streak), which use the same data.
 | Personal info → Phone number (an emergency phone a linked parent adds for their child's events; encrypted; shown only to that event's organizer around the day of the event, never exported) | Yes | No | Optional | App functionality |
 | Location → Approximate location | Yes | No | Optional | App functionality |
 | Location → Precise location (also, if the volunteer turns it on, their live position while checked in to an event, shown to its organizer and their linked parents; *processed ephemerally*: kept in memory for at most two minutes, never stored, #1629) | Yes | No | Optional | App functionality |
-| Photos and videos → Photos (proof of service; an organizer's task cover photo; a photo of a paper hours log — read on the device and not collected; only if the optional AI reader is switched on is it sent to our AI provider, processed ephemerally and not stored) | Yes | No | Optional | App functionality |
+| Photos and videos → Photos (proof of service; an organizer's task cover photo; an optional profile picture, shown to its owner and, for a student, their school's advisers and linked parents; a photo of a paper hours log — read on the device and not collected; only if the optional AI reader is switched on is it sent to our AI provider, processed ephemerally and not stored) | Yes | No | Optional | App functionality |
 | Files and docs | Yes | No | Optional | App functionality |
 | App activity → Other user-generated content (hours, descriptions, supervisor contacts (a supervisor's mobile number only if the student adds one for a text, deleted after 30 days), app reviews, contact-form messages, optional first names of guests brought to a task, references the student asks for (the writer's name, email and text), names typed to agree to an event's waiver and, for minors, a parent's name and email; for students in a school, the notes their school writes: private adviser notes, and the reason a submitted report or an hours entry was sent back) | Yes | No | Required | App functionality |
 | Messages → Other in-app messages (event group messages between an event's organizer, co-hosts and approved volunteers, which a volunteer's linked parents can read; deleted 30 days after the event (#1625); and a student's messages with their school, kept one year) | Yes | No | Optional | App functionality |
@@ -220,7 +220,7 @@ purpose *App Functionality* — matching `PrivacyInfo.xcprivacy`:
   volunteer's linked parents, kept only in server memory for two minutes,
   never stored); the after-sign-in permissions screen only asks for the OK
   and keeps no location)
-- User Content → Photos or Videos (proof photos, task cover photos), Other User Content (entries, app
+- User Content → Photos or Videos (proof photos, task cover photos, profile pictures), Other User Content (entries, app
   reviews, questions to task organizers, event group messages (#1625) and
   messages with your school, and reports about volunteer tasks and messages),
   Customer Support
@@ -271,13 +271,22 @@ Data safety / App Privacy answers. That decides the store settings:
   gambling. *Users can interact / exchange info:* **Yes**, because students
   share entries with their school and supervisors. Location shared with
   other users: **No**. Expected result: Everyone / PEGI 3.
-- **Apple → Age rating:** answer "None" to every content question. For
-  *Unrestricted web access* answer **No** (the app shows only its own pages).
-  For *User-generated content* answer **No** (entries are private, never
-  public; an app review reaches the website's About page only after its
-  writer agrees and an admin approves it, so it is curated, not open
-  posting). Expected result: 4+. **Don't** choose the Kids category, because
-  that brings the Kids rules (no external links, parental gates).
+- **Apple → Age rating:** answer "None" to every content question (violence,
+  sexual content, profanity, drugs, gambling). *Unrestricted web access:*
+  **No** (the app shows only its own pages; outside links open in Safari).
+  *User-generated content:* **Yes**, and *Messaging and chat:* **Yes**:
+  organizers post volunteer tasks, and each event has a group chat between
+  its organizer and approved volunteers (#1625). Both are moderated (see the
+  guideline 1.2 note under App Review notes): a word filter refuses
+  objectionable text before it's saved, every task and message can be
+  reported and its writer blocked, and reports are acted on within 24 hours.
+  There are no private one-to-one chats. Apple works out the rating from
+  these answers; accept what it gives. **Don't** choose the Kids category,
+  because that brings the Kids rules (parental gates on every outside link,
+  no third-party analytics). The app has no ads and no tracking: Vercel
+  Analytics runs on the website only, never in the app.
+- **Account deletion (5.1.1(v)):** Settings → About & Account → Delete
+  account, inside the app.
 
 ## Payments
 
@@ -336,13 +345,19 @@ Paste into *App Review Information → Notes* (Apple) / *App access* (Play):
 > - Android: a home-screen widget with hours toward the goal.
 >
 > **User-generated content (guideline 1.2):** volunteer tasks on the
-> Opportunities tab are posted by organizers. Every task has a **Report**
-> button (reasons: unsafe or inappropriate, spam or a scam, misleading, other)
-> with an option to **block the organizer**, which hides their tasks and
-> stops their messages; blocks are listed and undone in Settings → Blocked
-> organizers. Reports reach us by email and in our admin dashboard, and we act
-> within 24 hours: dismiss, remove the task, or suspend the organizer from
-> posting.
+> Opportunities tab are posted by organizers, and each event has a group chat
+> for its organizer and approved volunteers (no private one-to-one chats).
+> **Filtering:** a word filter refuses profanity, slurs, sexual words and
+> abuse in tasks, organizer profiles and chat messages before they're saved.
+> **Reporting:** every task and every chat message has a **Report** button
+> (reasons: unsafe or inappropriate, spam or a scam, misleading, other).
+> **Blocking:** reporting a task offers to **block the organizer**, and every
+> chat message has **Block**, which hides that person's tasks and messages
+> from the blocker at once; blocks are listed and undone in Settings →
+> Blocked people. Reports reach us by email and in our admin dashboard, and we
+> act within 24 hours: dismiss, remove the task or message, or suspend the
+> organizer from posting. **Contact:** volunteertrackinfo@gmail.com and the
+> in-app Contact page.
 >
 > Camera is used only to scan a sign-in QR code or photograph proof; location
 > only when the user taps "Use current location", turns on nearby tasks, or

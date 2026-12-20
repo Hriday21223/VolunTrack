@@ -10,7 +10,7 @@ import { escapeHtml } from '../html.js'
 import { requestLang } from '../emailStrings.js'
 import { createFeedbackIssue, setFeedbackIssueState, hasIssueFiling } from '../github.js'
 import { requireOwnerOk } from '../approvals.js'
-import { notifyAdmins } from '../adminNotify.js'
+import { notifyAdmins, notifyAdminsWithArea } from '../adminNotify.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 const router = express.Router()
@@ -162,6 +162,11 @@ router.post('/', submitLimiter, requireDb, verifyTurnstile(), async (req, res) =
     const openLine = site ? `<br><br><a href="${escapeHtml(`${site}/admin/inbox?thread=${encodeURIComponent(id)}`)}">Open it in Work → Inbox</a>` : ''
     const body = `New contact message from ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;<br>Subject: ${escapeHtml(subject)}<br>${accountLine}${couponLine}<br>${escapeHtml(message).replace(/\n/g, '<br>')}${openLine}`
     if (to) await sendEmail({ to, subject: `VolunTrack contact: ${subject}`, html: body })
+    // And a bell notice (push too, when on) for admins with the Inbox (#1708).
+    notifyAdminsWithArea('inbox', {
+      kind: 'admin_inbox', title: `New message from ${name}: ${subject}`, body: String(message).slice(0, 200),
+      link: `/admin/inbox?thread=${encodeURIComponent(id)}`,
+    })
 
     return res.status(201).json({ ok: true, threadId: id })
   } catch (error) {

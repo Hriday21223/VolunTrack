@@ -13,6 +13,8 @@ import HandoverForm from '@/components/HandoverForm.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
+import AdminCheckIn from '@/components/AdminCheckIn.jsx'
+import { useAdminActive } from '@/lib/adminActive.js'
 import ActionMenu from '@/components/ActionMenu.jsx'
 import RegistrationCodesPanel from '@/components/RegistrationCodesPanel.jsx'
 import UpgradeCodesPanel from '@/components/UpgradeCodesPanel.jsx'
@@ -278,6 +280,21 @@ function NavBadge({ n }) {
 
 // The open group's tabs; on a phone also a row of groups above them (on a
 // computer the groups are in the side menu, Sidebar.jsx).
+// Shown instead of a tab to a co-admin who hasn't checked in (#1696): the
+// server refuses that tab's requests until they do. Today, Pay and Team chat
+// stay open.
+function CheckInFirst() {
+  return (
+    <Card data-testid="check-in-first">
+      <h2 className="font-display font-semibold text-lg mb-1">Check in to use this page</h2>
+      <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
+        Co-admins check in before working in the admin panel, so the time you work is the time you’re paid for. We’ll email you a 6-digit code. Until then you can use Today, Pay and Team chat. After 20 minutes with no activity you’re checked out and need to check in again.
+      </p>
+      <AdminCheckIn big />
+    </Card>
+  )
+}
+
 function AdminTabNav({ tab, can, badges, onIncidents }) {
   const groups = ADMIN_TAB_GROUPS
     .map((g) => ({ ...g, tabs: g.tabs.filter((t) => can(t.id)) }))
@@ -294,20 +311,24 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
   }, [tab])
   return (
     <nav ref={navRef} aria-label="Admin sections" className="flex flex-col gap-2" data-testid="admin-tab-nav">
-      <div className="flex gap-2 md:hidden overflow-x-auto scrollbar-none -mx-4 px-4 pb-0.5" role="list">
+      {/* Phones (#1677): the groups as equal buttons that all fit, icon over
+          the name, instead of a row that ran off the screen. */}
+      <div className="grid md:hidden gap-1.5" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }} role="list">
         {groups.map((g) => {
           const Icon = g.icon
           const on = current && g.id === current.id
           return (
-            <Link key={g.id} role="listitem" to={`/admin/${g.tabs[0].id}`} aria-current={on ? 'true' : undefined} data-testid={`admin-group-${g.id}`} className={`btn-sm whitespace-nowrap relative ${on ? 'btn-primary' : 'btn-ghost'}`}>
-              <Icon className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {g.label}
+            <Link key={g.id} role="listitem" to={`/admin/${g.tabs[0].id}`} aria-current={on ? 'true' : undefined} data-testid={`admin-group-${g.id}`}
+              className={`relative flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.7rem] font-semibold leading-none ${on ? 'bg-brand-600 text-white' : 'text-earth-500 dark:text-earth-300 bg-earth-100/60 dark:bg-white/5'}`}>
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="max-w-full truncate">{g.label}</span>
               {!on && <NavBadge n={sum(g)} />}
             </Link>
           )
         })}
       </div>
       {current && current.tabs.length > 1 && (
-        <div ref={subRef} className="relative flex md:hidden flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4 border-t border-earth-200/50 dark:border-earth-800 pt-2" data-testid="admin-subtabs">
+        <div ref={subRef} className="relative flex md:hidden flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4 pt-0.5 [mask-image:linear-gradient(to_right,black_85%,transparent)]" data-testid="admin-subtabs">
           <SlidingHighlight selector=".is-active" watch={`${tab}|${current.id}`} className="rounded-xl bg-brand-500/15" />
           {current.tabs.map((t) => {
             const Icon = t.icon
@@ -369,10 +390,27 @@ export default function Admin() {
   // tab; the server refuses the rest anyway (adminPermissionGuard).
   const [access, setAccess] = useState(null)
   useEffect(() => {
-    const token = localStorage.getItem('voluntrack:auth_token')
-    fetch(`${apiUrl}/admin/team/me`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setAccess(d) }).catch(() => {})
+    const load = () => {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      fetch(`${apiUrl}/admin/team/me`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => (r.ok ? r.json() : null)).then((d) => {
+          if (!d) return
+          setAccess((was) => {
+            // Just checked in (#1696): load the panel again so every tab's
+            // data, refused until now, comes in.
+            if (was?.needsCheckIn && !was.checkedIn && d.checkedIn) window.location.reload()
+            return d
+          })
+        }).catch(() => {})
+    }
+    load()
+    window.addEventListener('voluntrack:checkin-changed', load)
+    return () => window.removeEventListener('voluntrack:checkin-changed', load)
   }, [])
+  // Time away from the panel ends a shift (#1698).
+  useAdminActive(Boolean(access))
+  // Co-admins check in before using most of the panel (#1696).
+  const checkInLocked = Boolean(access?.needsCheckIn && !access.checkedIn && !(access.checkInFreeTabs || []).includes(tab))
   const can = (t) => !access || access.tabs.includes(t)
   useEffect(() => { if (access) setAdminNav({ tabs: access.tabs }) }, [access])
   const canArea = (a) => !access || access.permissions.includes(a)
@@ -1956,10 +1994,12 @@ export default function Admin() {
           <OwnerApprovalsCard />
         </>
       )}
-      {tab === 'inbox' && !loadingThreads && (
+      {tab === 'inbox' && !loadingThreads && !checkInLocked && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />
       )}
-      {tab === 'reviews' ? (
+      {checkInLocked ? (
+        <CheckInFirst />
+      ) : tab === 'reviews' ? (
         loadingReviews ? (
           <Card><p className="text-center text-earth-400 py-8">Loading reviews…</p></Card>
         ) : reviews.length === 0 ? (

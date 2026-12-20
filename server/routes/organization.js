@@ -29,6 +29,7 @@ import { emailLang, et } from '../emailStrings.js'
 import { claimCode, releaseCode, markCodeUser, CODE_REQUIRED_MESSAGE, CODE_REJECTED_MESSAGE } from '../registrationCodes.js'
 import { startTrial, trialDaysOfRegistrationCode } from '../trials.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse } from '../eventCodes.js'
+import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode, SIGNUP_CODE_TTL_MINUTES } from '../signupCodes.js'
 
 import { legalVersionFor } from '../legal.js'
 import { noteSignIn, sessionClaims } from '../signInAlerts.js'
@@ -56,9 +57,40 @@ const INVITE_TTL_DAYS = 3
 // Complete an organization signup (public route, but requires a valid
 // ?inviteToken or a one-time registration code from us — organization
 // accounts are not open self-service, #287). Mirrors POST /school/register.
-router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res) => {
+// With a registration code, the organization proves its email first (#1692),
+// like a school: send-code (CAPTCHA) emails a 6-digit code, then
+// /register/code (no CAPTCHA, it was on send-code) needs it. An invite link was
+// emailed to its address, so /register with an invite needs no code.
+router.post('/register/send-code', limiter, requireDb, verifyTurnstile(), async (req, res) => {
+  if (req.body?.inviteToken) return res.status(400).json({ error: 'Your invite link already confirms your email.' })
+  const name = String(req.body?.name || '').trim()
+  const email = String(req.body?.email || '').trim().toLowerCase()
+  const password = req.body?.password
+  if (!String(req.body?.registrationCode || '').trim()) return res.status(403).json({ error: CODE_REQUIRED_MESSAGE.organization })
+  if (!name || name.length > 100) return res.status(400).json({ error: 'Organization name is required.' })
+  if (!email || !validator.isEmail(email) || email.length > 254) return res.status(400).json({ error: 'Valid email required.' })
+  if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' })
+  if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
+  try {
+    if ((await query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
+    const issued = await issueSignupCode(email, requestLang(req), { kind: 'club', nudge: false })
+    if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
+    return res.json({ ok: true, expiresInMinutes: SIGNUP_CODE_TTL_MINUTES })
+  } catch (error) {
+    console.error('organization send-code failed:', error)
+    return res.status(500).json({ error: 'Could not send the verification code.' })
+  }
+})
+
+router.post('/register', limiter, requireDb, verifyTurnstile(), (req, res) => registerOrganization(req, res))
+router.post('/register/code', limiter, requireDb, (req, res) => {
+  if (req.body?.inviteToken) return res.status(400).json({ error: 'Use your invite link to finish setting up.' })
+  return registerOrganization(req, res)
+})
+
+async function registerOrganization(req, res) {
   const name = String(req.body.name || '').trim()
-  const email = String(req.body.email || '').trim().toLowerCase()
+  let email = String(req.body.email || '').trim().toLowerCase()
   const password = req.body.password
   const inviteToken = req.body.inviteToken ? String(req.body.inviteToken).trim() : null
   const registrationCode = !inviteToken && req.body.registrationCode ? String(req.body.registrationCode) : null
@@ -68,6 +100,12 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
   if (!email || !validator.isEmail(email) || email.length > 254) return res.status(400).json({ error: 'Valid email required.' })
   if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' })
   if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
+  // Without an invite, the emailed code is needed (#1692); stop before any
+  // lookup when none was sent.
+  const emailCheck = !inviteToken
+  if (emailCheck && !(await hasPendingSignupCode(email))) {
+    return res.status(400).json({ error: 'Ask for a sign-up code first, then enter it here.' })
+  }
 
   let claimedCodeId = null
   let eventCode = null
@@ -79,10 +117,17 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
       if (!invite || invite.status !== 'pending' || new Date(invite.expires_at) < new Date()) {
         return res.status(410).json({ error: 'This invite link has expired or was already used.' })
       }
+      // The invite was emailed to this address, which is what proves it.
+      email = String(invite.email).trim().toLowerCase()
     }
 
     const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
     if (existingUser.rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
+
+    if (emailCheck) {
+      const codeProblem = await spendSignupCode(email, req.body.emailCode)
+      if (codeProblem) return res.status(codeProblem.status).json({ error: codeProblem.error })
+    }
 
     // Spent last, so a taken email doesn't cost the organization its code.
     if (registrationCode) {
@@ -129,7 +174,7 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
     console.error('organization register failed:', error)
     return res.status(500).json({ error: 'Could not register organization.' })
   }
-})
+}
 
 // Look up a pending organization invite by token (public — the org admin
 // clicks the emailed link before they're authenticated). Mirrors

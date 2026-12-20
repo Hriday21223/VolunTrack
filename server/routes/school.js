@@ -53,6 +53,7 @@ import { renewalDueSql } from '../renewalsDue.js'
 import { atRiskSql, lastActiveSql } from '../atRisk.js'
 import { schoolLimited, PENDING_LIMITED_MESSAGE } from '../schoolActive.js'
 import { readPaidWhen } from '../invoiceClaims.js'
+import { isObjectionable, OBJECTIONABLE_MESSAGE } from '../contentFilter.js'
 import { generateAppCode, appCodeFrom, hashAppCode, readAppCodeLabel, APP_CODE_OPEN_SQL, APP_CODE_DAYS, MAX_OPEN_APP_CODES } from '../studentAppCodes.js'
 import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProblem, clubStudentCount, joinWithSeat, CLUB_STUDENT_LIMIT, CLUB_MAX_CO_ADMINS, PLANS } from '../plans.js'
 import { SPOTS_USED_SQL, SIGNUP_SPOTS_SQL, spotsUsed, readGuests, groupTooBigMessage } from '../spots.js'
@@ -175,10 +176,13 @@ async function requirePaidSchool(req, res, next) {
 // start clubs under a made-up address (or a real teacher's). The CAPTCHA is on
 // send-code, the request that emails someone; /register for a club then needs
 // the code instead.
-const isClubSignup = (body) => !body?.inviteToken && body?.plan === 'club'
-
+// A school with a registration code proves its email the same way (#1692),
+// so its invoices and notices can't go to a mistyped address. An invite link
+// was emailed to its address, so it is proof enough.
 router.post('/register/send-code', limiter, requireDb, verifyTurnstile(), async (req, res) => {
-  if (!isClubSignup(req.body)) return res.status(400).json({ error: 'Only a free club verifies its email this way.' })
+  if (req.body?.inviteToken) return res.status(400).json({ error: 'Your invite link already confirms your email.' })
+  const isClub = req.body?.plan === 'club'
+  if (!isClub && !String(req.body?.registrationCode || '').trim()) return res.status(403).json({ error: CODE_REQUIRED_MESSAGE.school })
   const name = String(req.body.name || '').trim()
   const email = String(req.body.email || '').trim().toLowerCase()
   const password = req.body.password
@@ -191,11 +195,12 @@ router.post('/register/send-code', limiter, requireDb, verifyTurnstile(), async 
   try {
     if ((await query('SELECT 1 FROM schools WHERE pin = $1', [pin])).rowCount > 0) return res.status(409).json({ error: 'That school code is already taken.' })
     if ((await query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
-    const issued = await issueSignupCode(email, requestLang(req), { kind: 'club' })
+    // A school customer has talked to us, so no "finish signing up" nudge.
+    const issued = await issueSignupCode(email, requestLang(req), { kind: 'club', nudge: isClub })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
     return res.json({ ok: true, expiresInMinutes: SIGNUP_CODE_TTL_MINUTES })
   } catch (error) {
-    console.error('club send-code failed:', error)
+    console.error('school send-code failed:', error)
     return res.status(500).json({ error: 'Could not send the verification code.' })
   }
 })
@@ -231,12 +236,18 @@ async function checkClubDomain(email) {
 // (CodeQL #41): /register always has it; /register/club has none because
 // its CAPTCHA was on /register/send-code, and it is always a club, whose
 // emailed code is checked below.
+// /register/school is the same for a school with a registration code (#1692):
+// its CAPTCHA was on send-code too, and it always needs the emailed code.
 router.post('/register', limiter, requireDb, verifyTurnstile(), (req, res) => registerSchool(req, res, { club: false }))
 router.post('/register/club', limiter, requireDb, (req, res) => registerSchool(req, res, { club: true }))
+router.post('/register/school', limiter, requireDb, (req, res) => {
+  if (req.body?.inviteToken) return res.status(400).json({ error: 'Use your invite link to finish setting up.' })
+  return registerSchool(req, res, { club: false })
+})
 
 async function registerSchool(req, res, { club }) {
   const name = String(req.body.name || '').trim()
-  const email = String(req.body.email || '').trim().toLowerCase()
+  let email = String(req.body.email || '').trim().toLowerCase()
   const password = req.body.password
   const pin = String(req.body.pin || '').trim().toLowerCase()
   const inviteToken = req.body.inviteToken ? String(req.body.inviteToken).trim() : null
@@ -258,9 +269,12 @@ async function registerSchool(req, res, { club }) {
   if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
   if (!pin || !/^[a-z]+-?\d{3,5}$/.test(pin)) return res.status(400).json({ error: 'School code must be letters followed by digits (e.g. cisd-12345).' })
   if (plan === 'school' && !inviteToken && !registrationCode) return res.status(403).json({ error: CODE_REQUIRED_MESSAGE.school })
-  // A club skipped the CAPTCHA (turnstileUnlessClub) because send-code had
-  // one. Without a code sent through it, stop here, before the lookups below.
-  if (plan === 'club' && !(await hasPendingSignupCode(email))) {
+  // Every sign-up without an invite link proves its email with a code
+  // (#817 clubs, #1692 schools). A route that skipped the CAPTCHA relies on
+  // send-code's, so without a code sent through it, stop here, before the
+  // lookups below.
+  const emailCheck = !inviteToken
+  if (emailCheck && !(await hasPendingSignupCode(email))) {
     return res.status(400).json({ error: 'Ask for a sign-up code first, then enter it here.' })
   }
 
@@ -274,6 +288,8 @@ async function registerSchool(req, res, { club }) {
       if (!invite || invite.status !== 'pending' || new Date(invite.expires_at) < new Date()) {
         return res.status(410).json({ error: 'This invite link has expired or was already used.' })
       }
+      // The invite was emailed to this address, which is what proves it.
+      email = String(invite.email).trim().toLowerCase()
     }
 
     const existing = await query('SELECT 1 FROM schools WHERE pin = $1', [pin])
@@ -282,9 +298,9 @@ async function registerSchool(req, res, { club }) {
     const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
     if (existingUser.rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
 
-    // A free club proves its email first (#817), after the checks above so a
-    // taken school code doesn't spend the code.
-    if (plan === 'club') {
+    // The emailed code (#817, #1692), after the checks above so a taken
+    // school code doesn't spend it.
+    if (emailCheck) {
       const codeProblem = await spendSignupCode(email, req.body.emailCode)
       if (codeProblem) return res.status(codeProblem.status).json({ error: codeProblem.error })
     }
@@ -679,7 +695,8 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
 
     const { rows } = await query(
       `SELECT id, name, email, grade, created_at, (parental_consent_status = 'pending') AS consent_pending,
-              (inactive_at IS NOT NULL) AS inactive, username, (auth_provider = 'sso') AS sso FROM users
+              (inactive_at IS NOT NULL) AS inactive, username, (auth_provider = 'sso') AS sso,
+              (avatar IS NOT NULL) AS has_avatar FROM users
        WHERE school_id = $1 AND role = 'student'
        ORDER BY created_at DESC`,
       [userRows[0].school_id],
@@ -696,6 +713,27 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
   } catch (error) {
     console.error('school students failed:', error)
     return res.status(500).json({ error: 'Could not fetch students.' })
+  }
+})
+
+// GET /students/:id/avatar (#1661): a student's profile picture, for the
+// school's admin and co-admins (within their club or caseload scope). The
+// list only says which students have one, so it stays small; the dashboard
+// asks for each picture as its row comes into view.
+router.get('/students/:id/avatar', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  try {
+    if (!inScope(await clubScope(req.auth.sub), String(req.params.id))) return res.status(403).json({ error: OUT_OF_SCOPE })
+    const { rows } = await query(
+      `SELECT st.avatar FROM users st JOIN users me ON me.id = $2
+        WHERE st.id = $1 AND st.role = 'student' AND me.school_id IS NOT NULL AND st.school_id = me.school_id`,
+      [String(req.params.id), req.auth.sub],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Student not found.' })
+    res.set('Cache-Control', 'private, max-age=300')
+    return res.json({ avatar: rows[0].avatar || null })
+  } catch (error) {
+    console.error('student avatar failed:', error)
+    return res.status(500).json({ error: 'Could not load the picture.' })
   }
 })
 
@@ -3344,6 +3382,10 @@ const PROVABLY_TOO_YOUNG_SQL = (taskAlias, userIdParam) => `(${taskAlias}.min_ag
 router.post('/public-tasks', limiter, requireDb, requireAuth(), async (req, res) => {
   const { title, description, date, time, slotsTotal, phone, latitude, longitude, importantInfo } = req.body
   let { location } = req.body
+  // Words people shouldn't post to each other are refused (#1649, guideline 1.2).
+  if (['title', 'description', 'importantInfo', 'location', 'meetingPoint', 'accessibilityNote', 'waiverText'].some((k) => typeof req.body[k] === 'string' && isObjectionable(req.body[k]))) {
+    return res.status(400).json({ error: OBJECTIONABLE_MESSAGE, objectionable: true })
+  }
   const category = taskCategory(req.body.category)
   if (!category.ok) return res.status(400).json({ error: 'Pick a category from the list.' })
   const lat = coordinate(latitude, 90)
@@ -6023,6 +6065,10 @@ router.patch('/public-tasks/:id', limiter, requireDb, requireAuth(), async (req,
     minStayMinutes: taskMinStay,
     // Changing it keeps earlier agreements, shown as "an earlier version" (#595).
     waiverText: readWaiverText,
+  }
+
+  if (['title', 'description', 'importantInfo', 'location', 'meetingPoint', 'accessibilityNote', 'waiverText'].some((k) => typeof req.body[k] === 'string' && isObjectionable(req.body[k]))) {
+    return res.status(400).json({ error: OBJECTIONABLE_MESSAGE, objectionable: true })
   }
 
   try {

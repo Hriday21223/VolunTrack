@@ -20,6 +20,82 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- App Links (#1665): links to the website's pages open here when
+                 the app is installed. Verified by assetlinks.json (needs
+                 ANDROID_CERT_SHA256). /api (unsubscribe, calendar feed, share
+                 images) is left out so it stays in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="volunteer-track-two.vercel.app" />
+                <data android:path="/" />
+                <data android:pathPrefix="/about" />
+                <data android:pathPrefix="/achievements" />
+                <data android:pathPrefix="/admin" />
+                <data android:pathPrefix="/attendance" />
+                <data android:pathPrefix="/auth" />
+                <data android:pathPrefix="/badge" />
+                <data android:pathPrefix="/calendar" />
+                <data android:pathPrefix="/checkin" />
+                <data android:pathPrefix="/contact" />
+                <data android:pathPrefix="/dashboard" />
+                <data android:pathPrefix="/demo" />
+                <data android:pathPrefix="/developers" />
+                <data android:pathPrefix="/email-preferences" />
+                <data android:pathPrefix="/event-chat" />
+                <data android:pathPrefix="/events" />
+                <data android:pathPrefix="/for-nhs-advisers" />
+                <data android:pathPrefix="/for-schools" />
+                <data android:pathPrefix="/forgot-password" />
+                <data android:pathPrefix="/founding-clubs" />
+                <data android:pathPrefix="/guides" />
+                <data android:pathPrefix="/handover" />
+                <data android:pathPrefix="/help" />
+                <data android:pathPrefix="/invite" />
+                <data android:pathPrefix="/join" />
+                <data android:pathPrefix="/kiosk" />
+                <data android:pathPrefix="/log" />
+                <data android:pathPrefix="/my-tasks" />
+                <data android:pathPrefix="/online" />
+                <data android:pathPrefix="/opportunities" />
+                <data android:pathPrefix="/organization" />
+                <data android:pathPrefix="/organizers" />
+                <data android:pathPrefix="/p/" />
+                <data android:pathPrefix="/parent" />
+                <data android:pathPrefix="/partner-signoff" />
+                <data android:pathPrefix="/press" />
+                <data android:pathPrefix="/privacy" />
+                <data android:pathPrefix="/profile" />
+                <data android:pathPrefix="/reference" />
+                <data android:pathPrefix="/refunds" />
+                <data android:pathPrefix="/register" />
+                <data android:pathPrefix="/reminders" />
+                <data android:pathPrefix="/reports" />
+                <data android:pathPrefix="/reset-password" />
+                <data android:pathPrefix="/reset-pin" />
+                <data android:pathPrefix="/review" />
+                <data android:pathPrefix="/s/" />
+                <data android:pathPrefix="/school" />
+                <data android:pathPrefix="/settings" />
+                <data android:pathPrefix="/sign-certificate" />
+                <data android:pathPrefix="/signup" />
+                <data android:pathPrefix="/status" />
+                <data android:pathPrefix="/supervisor-inbox" />
+                <data android:pathPrefix="/sync-login" />
+                <data android:pathPrefix="/terms" />
+                <data android:pathPrefix="/tools" />
+                <data android:pathPrefix="/verify-hours" />
+                <data android:pathPrefix="/verify-transcript" />
+                <data android:pathPrefix="/volunteer-opportunities" />
+                <data android:pathPrefix="/waiver" />
+                <data android:pathPrefix="/welcome" />
+                <data android:pathPrefix="/whats-new" />
+                <data android:pathPrefix="/with" />
+                <data android:pathPrefix="/y/" />
+                <data android:pathPrefix="/year-in-review" />
+            </intent-filter>
             <!-- App shortcuts: long-press the icon (#1567). -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>

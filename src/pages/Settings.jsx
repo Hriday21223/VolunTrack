@@ -2,7 +2,7 @@ import GradePicker from '@/components/GradePicker.jsx'
 import { joinExtras } from '@/lib/joinExtras.js'
 import { useState, useEffect, useRef, Fragment } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Moon, Sun, Plus, Trash2, Star, LogOut, Bell, ShieldCheck, Info, Lock, Shield, School, Building2, Hash, Copy, Eye, EyeOff, QrCode, Upload, CheckCircle2, ChevronDown, ChevronRight, Users, X, HelpCircle, Mail, Activity, FileText, Languages } from 'lucide-react'
+import { Moon, Sun, Plus, Trash2, Star, LogOut, Bell, ShieldCheck, Info, Lock, Shield, School, Building2, Hash, Copy, Eye, EyeOff, QrCode, Upload, CheckCircle2, ChevronDown, ChevronRight, Users, X, HelpCircle, Mail, Activity, FileText, Languages, Share2, ExternalLink } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { inTestSession } from '@/lib/testSession.js'
 import { okToSignOut } from '@/lib/signOutGuard.js'
@@ -17,6 +17,7 @@ import AccountDataCard from '@/components/AccountDataCard.jsx'
 import Toast from '@/components/Toast.jsx'
 import QRCode from 'qrcode'
 import { format, parseISO } from 'date-fns'
+import { LINKTREE_URL } from '@/lib/social.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { openAppPermissions } from '@/lib/appPermissions.js'
 import PasskeySettings from '@/components/PasskeySettings.jsx'
@@ -414,10 +415,20 @@ export default function Settings() {
   // Load sync PIN from user profile on mount. The server only sends one that
   // hasn't expired, along with when it does (#313).
   useEffect(() => {
-    if (!user?.syncPin) return
+    const serverBacked = Boolean(localStorage.getItem('voluntrack:auth_token'))
+    if (!user?.syncPin) {
+      // Used on the other device, or replaced (#1700): the server has no PIN
+      // any more, so stop showing the old one.
+      if (serverBacked) {
+        setShowSyncPin(false)
+        setShowQR(false)
+        setDisplaySyncPin('')
+        setSyncPinExpiresAt(null)
+      }
+      return
+    }
     // A server-backed session saved before PINs expired has a PIN with no
     // expiry, which the server already refuses — don't show it.
-    const serverBacked = Boolean(localStorage.getItem('voluntrack:auth_token'))
     if (serverBacked && !user.syncPinExpiresAt) return
     setDisplaySyncPin(user.syncPin)
     setShowSyncPin(true)
@@ -439,6 +450,18 @@ export default function Settings() {
     const t = setTimeout(() => setSyncClock(Date.now()), 1000)
     return () => clearTimeout(t)
   }, [showSyncPin, syncPinExpiresAt, syncClock])
+  // The saved session can hold a PIN that was already used on the other
+  // device (#1700), most of all in the phone app, which stays open for days.
+  // Ask the server when Settings opens, and every 10 s while a PIN is shown,
+  // so a used PIN disappears instead of being typed in and refused.
+  useEffect(() => { refreshUser() }, [refreshUser])
+  useEffect(() => {
+    if (!showSyncPin || !localStorage.getItem('voluntrack:auth_token')) return undefined
+    const t = setInterval(() => { if (!document.hidden) refreshUser() }, 10000)
+    const onShow = () => { if (!document.hidden) refreshUser() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow) }
+  }, [showSyncPin, refreshUser])
   const syncSecondsLeft = syncPinExpiresAt ? Math.max(0, Math.ceil((syncPinExpiresAt - syncClock) / 1000)) : null
 
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -1214,6 +1237,7 @@ export default function Settings() {
                   <input aria-label={tr('Enter the 6-digit code from your app to confirm')}
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     pattern="[0-9]*"
                     maxLength={6}
                     value={totpCode}
@@ -1884,7 +1908,7 @@ export default function Settings() {
         </CollapsibleSection>
 
         <CollapsibleSection id="about" icon={Info} label={tr('About & Account')} defaultOpen={false}>
-          {(user?.role === 'student' || user?.role === 'volunteer') && <BlockedOrganizers />}
+          {['student', 'volunteer', 'parent'].includes(user?.role) && <BlockedOrganizers />}
           {isNativeApp ? (
             // The app has no website footer, so the links it carried live here.
             <Card className="p-0 overflow-hidden">
@@ -1901,6 +1925,11 @@ export default function Settings() {
                   <ChevronRight className="w-4 h-4 opacity-40" />
                 </Link>
               ))}
+              <a href={LINKTREE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 border-b border-white/5 px-4 py-3.5 active:bg-white/5">
+                <Share2 className="w-5 h-5 text-brand-500" />
+                <span className="flex-1 text-sm font-medium">{tr('Follow VolunTrack (Instagram and more)')}</span>
+                <ExternalLink className="w-4 h-4 opacity-40" />
+              </a>
               <div className="px-4 py-3 text-xs text-earth-500">VolunTrack {import.meta.env.VITE_APP_VERSION}</div>
             </Card>
           ) : (

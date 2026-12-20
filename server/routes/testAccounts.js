@@ -6,9 +6,12 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth, signToken, verifyPassword } from '../auth.js'
 import { hasPasskeys } from '../passkeys.js'
 import { recordAudit, AUDIT } from '../audit.js'
-import { ensureLiveTestAccounts, liveTestAccountForRole, LIVE_TEST_ACCOUNTS } from '../liveTestAccounts.js'
+import { ensureLiveTestAccounts, liveTestAccountForRole, LIVE_TEST_ACCOUNTS, LIVE_TEST_ADMINS, liveTestAdminFor, ensureLiveTestAdmins } from '../liveTestAccounts.js'
+import { isRealMainEmail } from '../mainAdmin.js'
 import { publicUser, USER_WITH_SCHOOL_SELECT } from './auth.js'
 import { sessionClaims } from '../signInAlerts.js'
+import { sampleNotice } from '../appNudges.js'
+import { notify } from '../notifications.js'
 
 // "Sign in as a test account" on the admin page (#890). The admin tries each
 // kind of account on the live site without making one.
@@ -64,8 +67,11 @@ function noteFail(adminId) {
   return n
 }
 
+// A test session (even the test owner's, #1702) never opens test accounts:
+// only a real admin signed in as themselves.
 async function adminRow(req) {
-  const { rows } = await query('SELECT id, password_hash, totp_enabled, test_login_pin_hash FROM users WHERE id = $1 AND role = $2', [req.auth.sub, 'admin'])
+  if (req.auth?.testBy) return null
+  const { rows } = await query('SELECT id, email, password_hash, totp_enabled, test_login_pin_hash FROM users WHERE id = $1 AND role = $2', [req.auth.sub, 'admin'])
   return rows[0] || null
 }
 
@@ -81,16 +87,41 @@ router.get('/', async (req, res) => {
     const row = await adminRow(req)
     if (!row) return res.status(403).json({ error: 'Not allowed.' })
     const { rows } = await query('SELECT email FROM users WHERE email = ANY($1)', [LIVE_TEST_ACCOUNTS.map((a) => a.email)])
-    const have = new Set(rows.map((r) => r.email))
+    // The test owner and test co-admin (#1702) are for the real owner only.
+    const owner = isRealMainEmail(row.email)
+    const admins = owner ? LIVE_TEST_ADMINS : []
+    const { rows: adminRows } = owner ? await query('SELECT email FROM users WHERE email = ANY($1)', [admins.map((a) => a.email)]) : { rows: [] }
+    const have = new Set([...rows, ...adminRows].map((r) => r.email))
     return res.json({
       hasPin: Boolean(row.test_login_pin_hash),
       secondStep: await hasSecondStep(row),
       lockedSeconds: Math.ceil(lockedFor(row.id) / 1000),
-      accounts: LIVE_TEST_ACCOUNTS.map((a) => ({ role: a.role, name: a.name, email: a.email, exists: have.has(a.email) })),
+      accounts: [...LIVE_TEST_ACCOUNTS, ...admins].map((a) => ({ role: a.key || a.role, name: a.name, email: a.email, admin: a.role === 'admin', exists: have.has(a.email) })),
     })
   } catch (error) {
     console.error('test accounts status failed:', error)
     return res.status(500).json({ error: 'Could not load the test accounts.' })
+  }
+})
+
+// POST { role, kind } -> { ok, title }: puts one of VolunTrack's own notices
+// (#1694: kind tip | welcome_step | come_back) in that role's test account's
+// bell, and on its phone if push is on, so the admin can see one arrive. Only
+// the fixed test accounts, never an id from the request.
+router.post('/notify', async (req, res) => {
+  try {
+    const account = liveTestAccountForRole(String(req.body?.role || ''))
+    if (!account) return res.status(400).json({ error: 'Pick one of the five test accounts.' })
+    const kind = String(req.body?.kind || '')
+    if (!['tip', 'welcome_step', 'come_back'].includes(kind)) return res.status(400).json({ error: 'Pick a tip, a welcome step or a come-back notice.' })
+    const notice = sampleNotice(account.role, kind, 'en')
+    if (!notice) return res.status(400).json({ error: 'Students get the weekly "We miss you" notice instead of a come-back notice.' })
+    await ensureLiveTestAccounts()
+    await notify(account.id, notice)
+    return res.json({ ok: true, title: notice.title })
+  } catch (error) {
+    console.error('test notice failed:', error)
+    return res.status(500).json({ error: 'Could not send the test notice.' })
   }
 })
 
@@ -126,21 +157,26 @@ router.post('/sign-in', async (req, res) => {
     if (!row) return res.status(403).json({ error: 'Not allowed.' })
     if (!(await hasSecondStep(row))) return res.status(403).json({ error: 'Turn on two-step sign-in for your admin account first.' })
     if (!row.test_login_pin_hash) return res.status(400).json({ error: 'Set a PIN first.' })
-    const account = liveTestAccountForRole(String(req.body?.role || ''))
-    if (!account) return res.status(400).json({ error: 'Pick one of the five test accounts.' })
+    const picked = String(req.body?.role || '')
+    // The admin test accounts: only for the real owner (#1702).
+    const testAdmin = liveTestAdminFor(picked)
+    if (testAdmin && !isRealMainEmail(row.email)) return res.status(403).json({ error: 'Only the main admin can open the admin test accounts.' })
+    const account = testAdmin || liveTestAccountForRole(picked)
+    if (!account) return res.status(400).json({ error: 'Pick one of the test accounts.' })
 
     const locked = lockedFor(row.id)
     if (locked) return res.status(429).json({ error: 'Too many wrong PINs.', lockedSeconds: Math.ceil(locked / 1000) })
     const pin = String(req.body?.pin ?? '')
     if (!PIN_RE.test(pin) || !(await bcrypt.compare(pin, row.test_login_pin_hash))) {
       const n = noteFail(row.id)
-      recordAudit(req, { action: AUDIT.TEST_ACCOUNT_SIGNIN, outcome: 'denied', meta: { role: account.role } })
+      recordAudit(req, { action: AUDIT.TEST_ACCOUNT_SIGNIN, outcome: 'denied', meta: { role: account.key || account.role } })
       if (n >= MAX_FAILS) return res.status(429).json({ error: 'Too many wrong PINs.', lockedSeconds: LOCK_MS / 1000 })
       return res.status(401).json({ error: 'Wrong PIN.', triesLeft: MAX_FAILS - n })
     }
     fails.delete(row.id)
 
-    await ensureLiveTestAccounts()
+    if (testAdmin) await ensureLiveTestAdmins()
+    else await ensureLiveTestAccounts()
     // By the fixed email from the list: never an id or email from the request.
     const { rows } = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.email = $1`, [account.email])
     const target = rows[0]
@@ -153,7 +189,7 @@ router.post('/sign-in', async (req, res) => {
       "INSERT INTO admin_return_tickets (ticket_hash, admin_id, expires_at) VALUES ($1, $2, now() + interval '2 hours')",
       [hashTicket(returnTicket), row.id],
     )
-    recordAudit(req, { action: AUDIT.TEST_ACCOUNT_SIGNIN, subjectUserId: target.id, meta: { role: account.role } })
+    recordAudit(req, { action: AUDIT.TEST_ACCOUNT_SIGNIN, subjectUserId: target.id, meta: { role: account.key || account.role } })
     return res.json({ token: signToken(user, { expiresIn: TEST_SESSION_TTL, extra: { testBy: row.id } }), user, returnTicket })
   } catch (error) {
     console.error('test account sign-in failed:', error)

@@ -14,6 +14,8 @@ import LegalSummary from '@/components/LegalSummary.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import { tr } from '@/lib/i18n.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
+import ResendCodeButton from '@/components/ResendCodeButton.jsx'
+import useResendWait from '@/hooks/useResendWait'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 export default function OrganizationRegister() {
@@ -38,6 +40,14 @@ export default function OrganizationRegister() {
   const [agreed, setAgreed] = useState(false)
   const [captchaToken, setCaptchaToken] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
+  // Without an invite link, the email is confirmed with a 6-digit code first
+  // (#1692), like a school's.
+  const needsCode = !inviteToken
+  const [codeSent, setCodeSent] = useState(false)
+  const [emailCode, setEmailCode] = useState('')
+  const [codeSentAt, setCodeSentAt] = useState(0)
+  const [resent, setResent] = useState(false)
+  const resendLeft = useResendWait(codeSent ? codeSentAt : 0)
 
   useEffect(() => {
     if (!inviteToken) return
@@ -67,17 +77,8 @@ export default function OrganizationRegister() {
     if (turnstileEnabled && !captchaToken) { setErr(tr('Please complete the CAPTCHA below.')); return }
     setBusy(true)
     try {
-      const res = await fetch(`${apiUrl}/organization/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, inviteToken: inviteToken || undefined, registrationCode: inviteToken ? undefined : form.registrationCode, turnstileToken: captchaToken }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || tr('Registration failed'))
-      localStorage.setItem('voluntrack:auth_token', data.token)
-      await refreshUser()
-      setToast(true)
-      setTimeout(() => nav('/organization/dashboard', { replace: true }), 600)
+      if (needsCode) { await sendCode(); return }
+      await createAccount()
     } catch (e) {
       setErr(e.message)
       setCaptchaToken('')
@@ -85,6 +86,49 @@ export default function OrganizationRegister() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const body = () => ({ ...form, inviteToken: inviteToken || undefined, registrationCode: inviteToken ? undefined : form.registrationCode, turnstileToken: captchaToken })
+
+  const sendCode = async () => {
+    const res = await fetch(`${apiUrl}/organization/register/send-code`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body()) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || tr('Could not send the verification code.'))
+    setCodeSent(true); setEmailCode(''); setCodeSentAt(Date.now())
+    // The CAPTCHA answer was spent on this send; a new code needs a fresh one.
+    setCaptchaToken(''); setCaptchaKey((k) => k + 1)
+  }
+
+  const resendCode = async () => {
+    setErr('')
+    if (turnstileEnabled && !captchaToken) { setErr(tr('Please complete the CAPTCHA below.')); return }
+    setBusy(true)
+    try { await sendCode(); setResent(true) } catch (e) { setErr(e.message) } finally {
+      setCaptchaToken(''); setCaptchaKey((k) => k + 1); setBusy(false)
+    }
+  }
+
+  const onConfirmCode = async (e) => {
+    e.preventDefault()
+    setErr('')
+    if (!/^\d{6}$/.test(emailCode.trim())) { setErr(tr('Enter the 6-digit code we emailed you.')); return }
+    setBusy(true)
+    try { await createAccount(emailCode.trim()) } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
+  }
+
+  const createAccount = async (code) => {
+    // With a code, its own route: the CAPTCHA was on send-code.
+    const res = await fetch(`${apiUrl}/organization/register${needsCode ? '/code' : ''}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body(), emailCode: code }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || tr('Registration failed'))
+    localStorage.setItem('voluntrack:auth_token', data.token)
+    await refreshUser()
+    setToast(true)
+    setTimeout(() => nav('/organization/dashboard', { replace: true }), 600)
   }
 
   return (
@@ -105,6 +149,27 @@ export default function OrganizationRegister() {
 
           {!inviteLoaded ? (
             <p className="text-sm text-earth-500 py-4">{tr('Loading invite…')}</p>
+          ) : codeSent ? (
+            <form onSubmit={onConfirmCode} className="space-y-4">
+              <div className="rounded-xl bg-brand-500/10 px-4 py-3 text-sm">
+                <p className="font-medium">{tr('Check your email')}</p>
+                <p className="text-earth-500 dark:text-earth-400 mt-0.5">{tr('We sent a 6-digit code to {email}. It works for 10 minutes.', { email: form.email })}</p>
+              </div>
+              <div>
+                <label className="label" htmlFor="org-email-code">{tr('Code')}</label>
+                <input id="org-email-code" className="input tracking-[0.3em] text-lg" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ''))} autoFocus required />
+              </div>
+              {err && <div role="alert" className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 px-3 py-2 rounded-lg">{err}</div>}
+              <button type="submit" className="btn-primary w-full" disabled={busy || emailCode.length !== 6}>
+                {busy ? tr('Registering…') : <>{tr('Register organization')} <ArrowRight className="w-4 h-4" /></>}
+              </button>
+              {resent && !err && <p className="text-sm text-brand-700 dark:text-brand-300">{tr('We sent a new code. Only the newest one works.')}</p>}
+              {resendLeft === 0 && <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="organization-register" />}
+              <ResendCodeButton sentAt={codeSentAt} onClick={resendCode} busy={busy} disabled={turnstileEnabled && !captchaToken} />
+              <button type="button" className="btn-ghost w-full" onClick={() => { setCodeSent(false); setResent(false); setErr(''); setCaptchaToken(''); setCaptchaKey((k) => k + 1) }}>
+                {tr('Wrong email or no code? Go back')}
+              </button>
+            </form>
           ) : (
           <form onSubmit={onSubmit} className="space-y-4">
             {!inviteToken && (
@@ -162,7 +227,7 @@ export default function OrganizationRegister() {
             <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="organization-register" />
 
             <button type="submit" className="btn-primary w-full" disabled={busy || !agreed || (turnstileEnabled && !captchaToken)}>
-              {busy ? tr('Registering…') : <>{tr('Register organization')} <ArrowRight className="w-4 h-4" /></>}
+              {busy ? (needsCode ? tr('Sending code…') : tr('Registering…')) : <>{needsCode ? tr('Email me a code') : tr('Register organization')} <ArrowRight className="w-4 h-4" /></>}
             </button>
           </form>
           )}

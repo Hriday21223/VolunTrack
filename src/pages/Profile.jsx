@@ -11,6 +11,7 @@ import { fmtHours } from '@/utils/date.js'
 import { useMyRequirements } from '@/lib/requirements.js'
 import { countedLogs } from '@/lib/achievements.js'
 import { tr } from '@/lib/i18n.js'
+import { makeAvatar } from '@/lib/compressImage.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -77,12 +78,51 @@ export default function Profile() {
 
   const onChange = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
-  const onPickAvatar = (file) => {
+  // A picked picture is shrunk to a small square here and saved at once
+  // (#1657): on this device, and on the account so it stays after the app
+  // reloads the account and shows on the website too.
+  const [avatarBusy, setAvatarBusy] = useState(false)
+  const [avatarError, setAvatarError] = useState('')
+  const saveAvatar = async (avatar) => {
+    setAvatarError('')
+    const token = localStorage.getItem('voluntrack:auth_token')
+    if (token) {
+      try {
+        const res = await fetch(`${apiUrl}/auth/profile`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ avatar }),
+        })
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          setAvatarError(data.error || tr('Could not save your picture. Try again.'))
+          return false
+        }
+      } catch {
+        setAvatarError(tr('Could not save your picture. Check your connection and try again.'))
+        return false
+      }
+    }
+    setForm((f) => ({ ...f, avatar }))
+    updateProfile({ avatar })
+    if (token) await refreshUser()
+    setToastMsg(avatar ? tr('Picture saved') : tr('Picture removed'))
+    setToast(true)
+    return true
+  }
+
+  const onPickAvatar = async (file) => {
     if (!file) return
-    if (file.size > 800_000) { setError(tr('Avatar must be under 800 KB.')); return }
-    const reader = new FileReader()
-    reader.onload = () => setForm((f) => ({ ...f, avatar: reader.result }))
-    reader.readAsDataURL(file)
+    setAvatarError('')
+    setAvatarBusy(true)
+    try {
+      const avatar = await makeAvatar(file)
+      if (!avatar) { setAvatarError(tr('That picture could not be used. Try a different one.')); return }
+      await saveAvatar(avatar)
+    } finally {
+      setAvatarBusy(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
   }
 
   const onSave = async (e) => {
@@ -94,11 +134,10 @@ export default function Profile() {
       school: isVolunteerProfile ? form.school.trim() : '',
       grade: isVolunteerProfile ? form.grade.trim() : '',
       studentIdNumber: isVolunteerProfile ? form.studentIdNumber.trim() : '',
-      avatar: form.avatar,
     })
     // Server-backed accounts also need the durable fields written through —
-    // updateProfile() above only touches the local cache. Avatar/school stay
-    // local-only for now (school linking has its own dedicated flow).
+    // updateProfile() above only touches the local cache. The picture is saved
+    // when it's picked; school has its own linking flow.
     const token = localStorage.getItem('voluntrack:auth_token')
     if (token) {
       try {
@@ -145,6 +184,16 @@ export default function Profile() {
               onChange={(e) => onPickAvatar(e.target.files?.[0])}
             />
           </div>
+          <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">
+            {isStudent ? tr('Only you, your school and your linked parents can see your picture.') : tr('Only you can see your picture.')}
+          </p>
+          {avatarBusy && <div className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('Saving your picture…')}</div>}
+          {avatarError && <div role="alert" className="mt-2 text-xs text-red-600 dark:text-red-300">{avatarError}</div>}
+          {form.avatar && !avatarBusy && (
+            <button type="button" onClick={() => saveAvatar('')} className="mt-2 block mx-auto text-xs text-earth-500 dark:text-earth-400 underline">
+              {tr('Remove picture')}
+            </button>
+          )}
           <div className="mt-3 font-display font-semibold text-lg">{form.name || tr('Volunteer')}</div>
           {isVolunteerProfile ? (
             <>

@@ -41,7 +41,10 @@ async function createCredential(optionsJSON) {
 
 async function getCredential(optionsJSON) {
   if (isNativeApp) {
-    return (await passkeyModule()).CapacitorPasskey.getCredential({ origin: SITE_ORIGIN, publicKey: optionsJSON })
+    // `mediation` must be there: the plugin tells a sign-in from a new
+    // passkey by it, and without it reads the request as a new passkey and
+    // fails on `publicKey.rp.id` (undefined is not an object).
+    return (await passkeyModule()).CapacitorPasskey.getCredential({ origin: SITE_ORIGIN, publicKey: optionsJSON, mediation: 'optional' })
   }
   const { startAuthentication } = await import('@simplewebauthn/browser')
   return startAuthentication({ optionsJSON })

@@ -40,6 +40,8 @@ export const NOTIFICATION_KINDS = new Set([
   'parent_ok_given',
   'parent_ok_declined',
   'comeback_nudge',
+  // VolunTrack's own tips, welcome steps and come-back notices (#1694).
+  'tip', 'welcome_step', 'come_back',
   'task_alert',
   'deadline_reminder',
   'saved_task_reminder',
@@ -77,6 +79,8 @@ export const NOTIFICATION_KINDS = new Set([
   // handed to you, someone waiting in the help desk, time off, meetings.
   'admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned',
   'admin_help_waiting', 'admin_time_off', 'admin_meeting',
+  // A new Inbox message and a new report, to admins with that area (#1708).
+  'admin_inbox', 'admin_report',
   // Pay for co-admins (#1277): their pay was set, or a payment recorded.
   'admin_pay',
   // The team's to-do list (#1267): a task given to you, or one you made finished.

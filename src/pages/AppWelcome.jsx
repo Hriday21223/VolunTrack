@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, School } from 'lucide-react'
-import { useSchoolLook, safeLogo, safeColor } from '@/lib/schoolLook.js'
+import { ArrowRight, School, Share2 } from 'lucide-react'
+import { useSchoolLook, safeLogo, safeColor, schoolAppName } from '@/lib/schoolLook.js'
+import { LINKTREE_URL } from '@/lib/social.js'
 import { lookUpAnyCode, forgetTenantCode, clearTenantCache, rememberedAppCode } from '@/lib/tenant.js'
 import { tr } from '@/lib/i18n.js'
+import { useIntroDone } from '@/lib/appIntro.js'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
 
@@ -14,6 +16,8 @@ export default function AppWelcome() {
   // The school code turns the app into the school's (#1635): its logo, name
   // and colour here, on sign-in and, once signed in, in the top and tab bars.
   const remembered = useSchoolLook()
+  // The panel rises once the opening logo animation is over (#1669).
+  const introDone = useIntroDone()
   const [picked, setPicked] = useState(undefined) // undefined = use remembered
   const look = picked === undefined ? remembered : picked
   const [asking, setAsking] = useState(false)
@@ -47,9 +51,10 @@ export default function AppWelcome() {
         <div className="absolute -right-20 bottom-40 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl" />
       </div>
 
-      {/* pb-28 keeps the settings above the floating Help button (#1571). */}
-      <div className="relative flex min-h-screen flex-col px-6 pb-28">
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
+      {/* Two parts (#1667): the logo up top, and the buttons on a panel that
+          rises from the bottom. */}
+      <div className="relative flex min-h-screen flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center animate-fade-in-up">
           {/* The same artwork as the home-screen icon (resources/icon-only.png). */}
           {look?.logo ? (
             <img src={look.logo} alt="" className="mb-6 h-24 w-24 rounded-[1.6rem] bg-white object-contain p-2 shadow-2xl shadow-black/40" />
@@ -66,7 +71,7 @@ export default function AppWelcome() {
               {look.color && <span className="mt-3 h-1 w-16 rounded-full" style={{ backgroundColor: look.color }} aria-hidden="true" />}
               <p className="mt-3 flex items-center gap-1.5 text-sm text-earth-300">
                 <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" className="h-5 w-5 rounded-md" />
-                {tr('Volunteer hours with VolunTrack')}
+                <span className="font-semibold text-earth-100">{schoolAppName(look.name)}</span>
               </p>
               {rememberedAppCode() && <p className="mt-2 text-sm text-brand-200">{tr('Your code will add your new account to {school}.', { school: look.name })}</p>}
               <button type="button" onClick={notMySchool} className="mt-2 text-xs text-earth-400 underline">{tr('Not from {school}?', { school: look.name })}</button>
@@ -81,8 +86,11 @@ export default function AppWelcome() {
           )}
         </div>
 
-        {/* Phone-width on iPad, Mac and Apple Vision Pro windows (#1573). */}
-        <div className="mx-auto w-full max-w-md space-y-3">
+        {/* Phone-width on iPad, Mac and Apple Vision Pro windows (#1573).
+            pb-28 keeps the settings above the floating Help button (#1571). */}
+        <div className={`mx-auto w-full max-w-md rounded-t-[2rem] border-x border-t border-white/10 bg-[#0c1912]/95 px-6 pt-3 pb-28 shadow-[0_-20px_60px_rgba(0,0,0,0.45)] backdrop-blur ${introDone ? 'animate-sheet-up' : 'invisible'}`} style={{ animationDelay: '150ms' }}>
+          <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-white/15" aria-hidden="true" />
+          <div className="space-y-3">
           <Link to="/login" className="btn-primary flex w-full items-center justify-center gap-2 py-4 text-base">
             {tr('Sign in')}{' '}<ArrowRight className="h-5 w-5" />
           </Link>
@@ -109,6 +117,9 @@ export default function AppWelcome() {
               <button type="button" onClick={() => { setAsking(false); setErr('') }} className="mt-2 text-xs text-earth-400 underline">{tr('Cancel')}</button>
             </form>
           )}
+          <a href={LINKTREE_URL} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 py-2 text-sm font-medium text-brand-300">
+            <Share2 className="h-4 w-4" aria-hidden="true" /> {tr('Follow VolunTrack (Instagram and more)')}
+          </a>
           <div className="pt-2 flex justify-center"><LanguagePicker compact /></div>
           <div className="flex justify-center"><AccessibilitySettings compact /></div>
           <p className="pt-3 text-center text-xs text-earth-500">
@@ -116,6 +127,7 @@ export default function AppWelcome() {
             <Link to="/terms" className="underline">{tr('Terms')}</Link>{' '}{tr('and')}{' '}
             <Link to="/privacy" className="underline">{tr('Privacy Policy')}</Link>.
           </p>
+          </div>
         </div>
       </div>
     </div>

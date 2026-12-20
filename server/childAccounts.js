@@ -9,6 +9,10 @@ export const CHILD_EMAIL_DOMAIN = 'child.voluntrack.invalid'
 export const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/
 // Who may pick their own username to sign in with (#1619).
 export const USERNAME_ROLES = ['student', 'parent']
+// Who may set one in Settings and sign in with it: also admins (#1673), who
+// still need their password and two-step sign-in. Kept apart from
+// USERNAME_ROLES, which also decides who can pick one at sign-up.
+export const LOGIN_USERNAME_ROLES = [...USERNAME_ROLES, 'admin']
 
 export function cleanUsername(value) {
   const u = String(value || '').trim().toLowerCase()

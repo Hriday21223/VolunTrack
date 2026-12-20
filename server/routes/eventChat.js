@@ -1,3 +1,4 @@
+import { isObjectionable, OBJECTIONABLE_MESSAGE } from '../contentFilter.js'
 import express from 'express'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
@@ -65,8 +66,11 @@ async function messagesFor(taskId, me) {
   const { rows } = await query(
     `SELECT m.id, m.sender_id, m.is_host, m.body, m.deleted_at, m.created_at, u.name
        FROM event_chat_messages m LEFT JOIN users u ON u.id = m.sender_id
-      WHERE m.task_id = $1 ORDER BY m.created_at DESC LIMIT 300`,
-    [taskId],
+      WHERE m.task_id = $1
+        -- Someone this person blocked (#1649) disappears from their view.
+        AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = $2 AND b.blocked_id = m.sender_id)
+      ORDER BY m.created_at DESC LIMIT 300`,
+    [taskId, me],
   )
   return rows.reverse().map((m) => ({
     id: m.id,
@@ -152,6 +156,7 @@ async function tellOthers(task, senderId, body) {
      )
      INSERT INTO event_chat_reads (task_id, user_id, last_read_at, notified_at)
      SELECT $1, m.user_id, to_timestamp(0), now() FROM members m WHERE m.user_id IS NOT NULL AND m.user_id <> $2
+       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = m.user_id AND b.blocked_id = $2)
      ON CONFLICT (task_id, user_id) DO UPDATE SET notified_at = now()
        WHERE event_chat_reads.muted = false
          AND (event_chat_reads.notified_at IS NULL
@@ -169,6 +174,7 @@ router.post('/:taskId', sendLimiter, requireDb, requireAuth(), async (req, res) 
   const me = req.auth.sub
   const { body, error } = cleanBody(req.body?.body)
   if (error) return res.status(400).json({ error })
+  if (isObjectionable(body)) return res.status(400).json({ error: OBJECTIONABLE_MESSAGE, objectionable: true })
   try {
     const found = await placeIn(req.params.taskId, me)
     if (!found?.can.read) return refuse(res, found)
@@ -231,6 +237,26 @@ router.put('/:taskId/mute', readLimiter, requireDb, requireAuth(), async (req, r
 
 // POST /api/event-chat/:taskId/messages/:id/report { reason, details? }
 // Goes to Admin → Reports like a reported event, naming the message's writer.
+// POST /api/event-chat/:taskId/messages/:id/block — block whoever wrote it
+// (#1649). Their messages disappear from your view at once, you get no notices
+// for them, and they're listed in Settings → Blocked people to undo.
+router.post('/:taskId/messages/:id/block', reportLimiter, requireDb, requireAuth(), async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const found = await placeIn(req.params.taskId, me)
+    if (!found?.can.read) return refuse(res, found)
+    const { rows: [m] } = await query('SELECT sender_id FROM event_chat_messages WHERE id = $1 AND task_id = $2', [String(req.params.id), found.task.id])
+    if (!m?.sender_id) return res.status(404).json({ error: 'Message not found.' })
+    if (m.sender_id === me) return res.status(400).json({ error: 'You can’t block yourself.' })
+    await query('INSERT INTO user_blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [me, m.sender_id])
+    const again = await placeIn(req.params.taskId, me)
+    return res.json({ ok: true, messages: await messagesFor(found.task.id, me), can: again?.can ? { post: again.can.post, moderate: again.can.moderate } : null })
+  } catch (e) {
+    console.error('event chat block failed:', e.message)
+    return res.status(500).json({ error: 'Could not block.' })
+  }
+})
+
 router.post('/:taskId/messages/:id/report', reportLimiter, requireDb, requireAuth(), async (req, res) => {
   const me = req.auth.sub
   const reason = String(req.body?.reason || '')

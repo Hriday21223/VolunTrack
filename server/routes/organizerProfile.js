@@ -1,3 +1,4 @@
+import { isObjectionable, OBJECTIONABLE_MESSAGE } from '../contentFilter.js'
 import express from 'express'
 import rateLimit from '../limiter.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
@@ -79,6 +80,7 @@ router.put('/me', limiter, requireDb, requireAuth(...EDITOR_ROLES), async (req, 
   if (typeof aboutRaw !== 'string') return res.status(400).json({ error: 'About must be text.' })
   const about = aboutRaw.trim()
   if (about.length > MAX_ABOUT) return res.status(400).json({ error: `About must be at most ${MAX_ABOUT} characters.` })
+  if (isObjectionable(about)) return res.status(400).json({ error: OBJECTIONABLE_MESSAGE, objectionable: true })
   const website = cleanWebsite(body.website)
   if (website === undefined) return res.status(400).json({ error: 'Website must be a full https:// address, like https://example.org.' })
   const list = body.causes ?? []

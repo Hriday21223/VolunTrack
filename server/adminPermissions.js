@@ -1,6 +1,8 @@
 import { query, hasDatabase } from './db.js'
 import { sendEmail } from './email.js'
 import { escapeHtml } from './html.js'
+import { MAX_SHIFT_HOURS, IDLE_MINUTES } from './adminPay.js'
+import { isMainAdminEmail } from './mainAdmin.js'
 
 // What each admin may use (#911). The main admin (ADMIN_EMAIL) can use
 // everything and is never limited. Other admins have users.admin_permissions:
@@ -96,6 +98,44 @@ const RULES = [
   [/^\/status\/routes/, 'api'],
 ]
 
+// Co-admins must be checked in (Admin → Pay, #1277) to use the admin panel
+// (#1696), so the time they work is the time they're paid for. Every area
+// above needs it, and so do these every-admin pages. Today (where they check
+// in), Pay (their own time), Team chat, the desk and the bell badges don't.
+const CHECKIN_PATHS = [
+  /^\/admin\/search(\/|$)/,
+  /^\/admin\/meetings(\/|$)/,
+  /^\/admin\/tasks(\/|$)/,
+  /^\/admin\/roster(\/|$)/,
+  /^\/help-desk\/admin(?!\/(attention|count)(\/|$))/,
+]
+// The admin pages a co-admin can open before checking in (sent to the panel
+// by /admin/team/me).
+export const CHECKIN_FREE_TABS = ['today', 'pay', 'chat']
+export const CHECK_IN_FIRST = `Check in first. Co-admins check in on Today (or Pay) before using this part of the admin panel, so your time counts toward your pay. After ${IDLE_MINUTES} minutes away you're checked out.`
+
+export function needsCheckInPath(apiPath) {
+  return areaForPath(apiPath) !== null || CHECKIN_PATHS.some((re) => re.test(apiPath))
+}
+
+// Is this admin checked in right now? A shift older than the 12-hour limit,
+// or with no activity for IDLE_MINUTES (#1698), counts as ended, as the Pay
+// tab ends it. Cached briefly; forgetCheckIn() on check in and out.
+const checkInCache = new Map()
+export async function isCheckedIn(userId) {
+  const hit = checkInCache.get(userId)
+  if (hit && Date.now() - hit.at < 15 * 1000) return hit.value
+  const { rows } = await query(
+    `SELECT 1 FROM admin_shifts WHERE user_id = $1 AND ended_at IS NULL AND started_at > now() - make_interval(hours => $2)
+        AND (last_seen_at IS NULL OR last_seen_at > now() - make_interval(mins => $3))`,
+    [userId, MAX_SHIFT_HOURS, IDLE_MINUTES],
+  )
+  const value = rows.length > 0
+  checkInCache.set(userId, { value, at: Date.now() })
+  return value
+}
+export function forgetCheckIn(userId) { checkInCache.delete(userId) }
+
 export function areaForPath(apiPath) {
   for (const [re, area] of RULES) if (re.test(apiPath)) return area
   return null
@@ -127,7 +167,7 @@ export async function adminAccess(userId) {
   let ttl = TTL
   if (!row) value = { isMain: false, permissions: [], temporary: [] }
   else {
-    const isMain = Boolean(mainEmail()) && String(row.email).toLowerCase() === mainEmail()
+    const isMain = isMainAdminEmail(row.email)
     const all = isMain || row.admin_permissions == null
     const own = all ? AREA_IDS : cleanPermissions(row.admin_permissions)
     // Areas lent for a while (#1235) count only while they last, and the
@@ -177,12 +217,15 @@ export async function adminPermissionGuard(req, res, next) {
   if (!hasDatabase() || req.auth?.role !== 'admin') return next()
   const apiPath = String(req.originalUrl || '').split('?')[0].replace(/^\/api/, '')
   const area = areaForPath(apiPath)
-  if (!area) return next()
+  if (!area && !needsCheckInPath(apiPath)) return next()
   try {
-    const { permissions } = await adminAccess(req.auth.sub)
-    if (permissions.includes(area)) return next()
-    noteRefused(req.auth.sub, area)
-    return res.status(403).json({ error: 'You don’t have access to this part of the admin panel.', area })
+    const { isMain, permissions } = await adminAccess(req.auth.sub)
+    if (area && !permissions.includes(area)) {
+      noteRefused(req.auth.sub, area)
+      return res.status(403).json({ error: 'You don’t have access to this part of the admin panel.', area })
+    }
+    if (isMain || await isCheckedIn(req.auth.sub)) return next()
+    return res.status(403).json({ error: CHECK_IN_FIRST, needsCheckIn: true })
   } catch (error) {
     // Fail closed: an unreadable permission list never opens an area.
     console.error('admin permission check failed:', error.message)

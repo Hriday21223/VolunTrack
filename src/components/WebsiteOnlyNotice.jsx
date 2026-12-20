@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth.jsx'
 import { isNativeApp } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
 import { websiteOnlyRole, siteUrl } from '@/lib/appRoles.js'
+import { inTestSession } from '@/lib/testSession.js'
 
 // The card itself: used over the app for a signed-in school/organization
 // account, and as the page for school and organization sign-up in the app.
@@ -36,7 +37,9 @@ export function WebsiteOnlyCard({ path = '/login', signedIn = false, onSignOut }
 // this over everything until it signs out (#1633).
 export default function WebsiteOnlyNotice() {
   const { user, logout } = useAuth()
-  if (!isNativeApp || !user || !websiteOnlyRole(user.role)) return null
+  // The admin trying the school or organization test account on a phone
+  // (#1671) gets the account as it is on the website.
+  if (!isNativeApp || !user || !websiteOnlyRole(user.role) || inTestSession(user)) return null
   return (
     <div style={{ top: 'var(--test-banner, 0px)' }} className="fixed inset-0 z-[220] grid place-items-center bg-earth-50 dark:bg-[#08110c] p-4" role="dialog" aria-modal="true" aria-labelledby="website-only-title">
       <WebsiteOnlyCard signedIn onSignOut={() => logout()} />

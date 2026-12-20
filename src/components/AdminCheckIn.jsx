@@ -25,7 +25,13 @@ export default function AdminCheckIn({ onChange, big = false }) {
     if (document.hidden) return
     fetch(`${base}/me`, { headers: headers() }).then((r) => (r.ok ? r.json() : null)).then((x) => {
       if (!x) return
-      setMe({ isMain: x.isMain, checkedInAt: x.summary.checkedInAt, codeSentAt: x.codeSentAt })
+      const last = x.shifts?.[0]
+      setMe({
+        isMain: x.isMain, checkedInAt: x.summary.checkedInAt, codeSentAt: x.codeSentAt,
+        // Checked out for being away (#1698), in the last 12 hours.
+        idleEndedAt: !x.summary.checkedInAt && last?.idleEnded && Date.now() - new Date(last.endedAt).getTime() < 12 * 3600e3 ? last.endedAt : null,
+        idleMinutes: x.idleMinutes || 20,
+      })
       if (x.codeSentAt && !x.summary.checkedInAt) setAsking(true)
     }).catch(() => {})
   }, [])
@@ -77,7 +83,7 @@ export default function AdminCheckIn({ onChange, big = false }) {
         </>
       ) : asking ? (
         <form onSubmit={checkIn} className="inline-flex flex-wrap items-center gap-2">
-          <input className="input py-0.5 text-sm w-28 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code"
+          <input className="input py-1 text-sm w-32 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Code"
             aria-label="Code from your email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="check-in-code" autoFocus />
           <button type="submit" className={btn} disabled={busy || code.length !== 6} data-testid="check-in-submit">Check in</button>
           <button type="button" className="text-xs text-earth-500 hover:underline" onClick={sendCode} disabled={busy}>Send a new code</button>
@@ -93,7 +99,12 @@ export default function AdminCheckIn({ onChange, big = false }) {
           </button>
         </>
       )}
-      {msg && <span role="status" className="text-xs text-earth-500">{msg}</span>}
+      {!me.checkedInAt && me.idleEndedAt && !msg && (
+        <span className="basis-full text-xs text-amber-600" data-testid="idle-ended">
+          You were checked out at {new Date(me.idleEndedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} after {me.idleMinutes} minutes away. Check in again to keep working.
+        </span>
+      )}
+      {msg && <span role="status" className="basis-full text-xs text-earth-500">{msg}</span>}
     </span>
   )
 }
