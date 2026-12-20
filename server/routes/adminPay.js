@@ -11,7 +11,7 @@ import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { notifyAdmins } from '../adminNotify.js'
 import {
-  BASIS_LABEL, METHODS, MAX_SHIFT_HOURS, CODE_MINUTES, CODE_TRIES,
+  BASIS_LABEL, METHODS, MAX_SHIFT_HOURS, IDLE_MINUTES, CODE_MINUTES, CODE_TRIES,
   readAmount, readRate, readSavedRate, MAX_SAVED_RATES, readShift, earnedDetail, owed, owedFrom, rangeFor, shiftMinutes, money, hoursText, addDays,
 } from '../adminPay.js'
 
@@ -38,13 +38,22 @@ async function chicagoToday() {
   return r.d
 }
 
-// A shift nobody checked out of ends by itself after MAX_SHIFT_HOURS.
+// A shift nobody checked out of ends by itself after MAX_SHIFT_HOURS, and one
+// with no activity for IDLE_MINUTES ends at the last activity (#1698).
+// Shifts from before activity was tracked (no last_seen_at) only get the first.
 function endForgotten() {
-  return query(
-    `UPDATE admin_shifts SET ended_at = started_at + make_interval(hours => $1), auto_ended = true
-      WHERE ended_at IS NULL AND started_at < now() - make_interval(hours => $1)`,
-    [MAX_SHIFT_HOURS],
-  ).catch((e) => console.error('auto check-out failed:', e.message))
+  return Promise.all([
+    query(
+      `UPDATE admin_shifts SET ended_at = started_at + make_interval(hours => $1), auto_ended = true
+        WHERE ended_at IS NULL AND started_at < now() - make_interval(hours => $1)`,
+      [MAX_SHIFT_HOURS],
+    ),
+    query(
+      `UPDATE admin_shifts SET ended_at = last_seen_at, idle_ended = true
+        WHERE ended_at IS NULL AND last_seen_at < now() - make_interval(mins => $1)`,
+      [IDLE_MINUTES],
+    ),
+  ]).catch((e) => console.error('auto check-out failed:', e.message))
 }
 
 async function rateOf(userId) {
@@ -67,7 +76,7 @@ async function leavesOf(userId) {
 
 const shiftJson = (r) => ({
   id: r.id, startedAt: r.started_at, endedAt: r.ended_at, minutes: shiftMinutes(r.started_at, r.ended_at),
-  autoEnded: r.auto_ended, source: r.source, note: r.note, paid: Boolean(r.payment_id),
+  autoEnded: r.auto_ended, idleEnded: r.idle_ended, source: r.source, note: r.note, paid: Boolean(r.payment_id),
 })
 const paymentJson = (r) => ({
   id: r.id, basis: r.basis, rate: Number(r.rate), minutes: r.minutes, periodFrom: r.period_from, periodTo: r.period_to,
@@ -127,7 +136,7 @@ router.get('/me', ...admin, async (req, res) => {
       query(`${PAYMENT_SELECT} WHERE p.user_id = $1 ORDER BY p.created_at DESC LIMIT 24`, [me]),
       query('SELECT sent_at FROM admin_checkin_codes WHERE user_id = $1 AND expires_at > now()', [me]),
     ])
-    return res.json({ isMain, today, summary, shifts: shifts.map(shiftJson), payments: payments.map(paymentJson), codeSentAt: code?.sent_at || null })
+    return res.json({ isMain, today, summary, shifts: shifts.map(shiftJson), payments: payments.map(paymentJson), codeSentAt: code?.sent_at || null, idleMinutes: IDLE_MINUTES })
   } catch (error) {
     console.error('pay me failed:', error.message)
     return res.status(500).json({ error: 'Could not load your pay.' })
@@ -195,8 +204,10 @@ router.post('/checkin', codeLimiter, requireDb, requireAuth('admin'), async (req
       return res.status(400).json({ error: left > 0 ? `That code isn’t right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That code isn’t right. Ask for a new one.' })
     }
     await query('DELETE FROM admin_checkin_codes WHERE user_id = $1', [me])
+    // A shift left open while away is ended first, so checking in again works.
+    await endForgotten()
     const { rows: [s] } = await query(
-      `INSERT INTO admin_shifts (id, user_id, started_at, source) VALUES ($1, $2, now(), 'checkin')
+      `INSERT INTO admin_shifts (id, user_id, started_at, last_seen_at, source) VALUES ($1, $2, now(), now(), 'checkin')
        ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING RETURNING *`,
       [uid('shift'), me],
     )
@@ -206,6 +217,26 @@ router.post('/checkin', codeLimiter, requireDb, requireAuth('admin'), async (req
   } catch (error) {
     console.error('check-in failed:', error.message)
     return res.status(500).json({ error: 'Could not check you in.' })
+  }
+})
+
+// POST /api/admin/pay/active — the panel says this person is really there
+// (a tap, typing or scrolling in the last minute; src/lib/adminActive.js).
+// Keeps an open shift going; one already idle for IDLE_MINUTES stays ended,
+// so coming back late means checking in again.
+router.post('/active', ...admin, async (req, res) => {
+  try {
+    await endForgotten()
+    const { rowCount } = await query(
+      `UPDATE admin_shifts SET last_seen_at = now()
+        WHERE user_id = $1 AND ended_at IS NULL AND (last_seen_at IS NULL OR last_seen_at > now() - make_interval(mins => $2))`,
+      [req.auth.sub, IDLE_MINUTES],
+    )
+    if (!rowCount) forgetCheckIn(req.auth.sub)
+    return res.json({ checkedIn: rowCount > 0, idleMinutes: IDLE_MINUTES })
+  } catch (error) {
+    console.error('admin active failed:', error.message)
+    return res.status(500).json({ error: 'Could not note that you are here.' })
   }
 })
 
@@ -351,7 +382,7 @@ router.put('/shifts/:shiftId', ...main, async (req, res) => {
     let s
     try { s = readShift(req.body) } catch (e) { return res.status(400).json({ error: e.message }) }
     const { rows: [row] } = await query(
-      `UPDATE admin_shifts SET started_at = $2, ended_at = $3, note = $4, edited_by = $5, auto_ended = false
+      `UPDATE admin_shifts SET started_at = $2, ended_at = $3, note = $4, edited_by = $5, auto_ended = false, idle_ended = false
         WHERE id = $1 AND payment_id IS NULL AND ended_at IS NOT NULL RETURNING *`,
       [String(req.params.shiftId), s.startedAt, s.endedAt, s.note, req.auth.sub],
     )

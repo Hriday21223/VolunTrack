@@ -13,6 +13,9 @@ export const METHODS = ['Zelle', 'PayPal', 'Venmo', 'Bank transfer', 'Check', 'C
 export const MAX_AMOUNT = 1_000_000
 // A shift nobody checked out of ends by itself after this long.
 export const MAX_SHIFT_HOURS = 12
+// No taps, typing or scrolling in the admin panel for this long ends a shift
+// at the last activity (#1698), so time away isn't paid.
+export const IDLE_MINUTES = 20
 export const CODE_MINUTES = 10
 export const CODE_TRIES = 5
 
