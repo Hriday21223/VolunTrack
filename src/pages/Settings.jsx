@@ -1215,6 +1215,7 @@ export default function Settings() {
                   <input aria-label={tr('Enter the 6-digit code from your app to confirm')}
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     pattern="[0-9]*"
                     maxLength={6}
                     value={totpCode}
