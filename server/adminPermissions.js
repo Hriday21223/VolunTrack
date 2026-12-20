@@ -2,6 +2,7 @@ import { query, hasDatabase } from './db.js'
 import { sendEmail } from './email.js'
 import { escapeHtml } from './html.js'
 import { MAX_SHIFT_HOURS, IDLE_MINUTES } from './adminPay.js'
+import { isMainAdminEmail } from './mainAdmin.js'
 
 // What each admin may use (#911). The main admin (ADMIN_EMAIL) can use
 // everything and is never limited. Other admins have users.admin_permissions:
@@ -166,7 +167,7 @@ export async function adminAccess(userId) {
   let ttl = TTL
   if (!row) value = { isMain: false, permissions: [], temporary: [] }
   else {
-    const isMain = Boolean(mainEmail()) && String(row.email).toLowerCase() === mainEmail()
+    const isMain = isMainAdminEmail(row.email)
     const all = isMain || row.admin_permissions == null
     const own = all ? AREA_IDS : cleanPermissions(row.admin_permissions)
     // Areas lent for a while (#1235) count only while they last, and the

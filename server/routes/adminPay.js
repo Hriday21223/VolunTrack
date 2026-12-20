@@ -8,6 +8,8 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess, forgetCheckIn } from '../adminPermissions.js'
 import { requireMainAdmin } from './adminTeam.js'
 import { sendEmail } from '../email.js'
+import { LIVE_TEST_ADMIN_EMAILS } from '../liveTestAccounts.js'
+import { realMainEmail } from '../mainAdmin.js'
 import { escapeHtml } from '../html.js'
 import { notifyAdmins } from '../adminNotify.js'
 import {
@@ -164,7 +166,10 @@ router.post('/checkin/send', codeLimiter, requireDb, requireAuth('admin'), async
     // 60 minutes" (#1677), when it's one minute.
     if (!saved) return res.status(409).json({ error: 'A code was just sent. Wait a minute before asking for another.' })
     const { rows: [u] } = await query('SELECT email, name FROM users WHERE id = $1', [me])
-    const to = String(u?.email || '')
+    let to = String(u?.email || '')
+    // The test co-admin and test owner (#1702) are opened only by the real
+    // owner, so their check-in code goes to the owner's inbox.
+    if (LIVE_TEST_ADMIN_EMAILS.includes(to.toLowerCase()) && realMainEmail()) to = realMainEmail()
     if (!to || to.toLowerCase().endsWith('@test.com')) {
       console.log(`[check-in code] ${to}: ${code}`)
     } else {

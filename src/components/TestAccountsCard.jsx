@@ -10,6 +10,8 @@ const base = `${apiUrl}/admin/test-accounts`
 const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
 
 const ROLE_LABELS = { student: 'Student', volunteer: 'Task Maker', parent: 'Parent', school: 'School adviser', org: 'Organization' }
+// The admin test accounts (#1702), listed only for the main admin.
+const ADMIN_LABELS = { owner: 'Owner (main admin)', coadmin: 'Co-admin' }
 
 // Admin → Users (#890): sign in as one of the five live test accounts to try
 // each kind of account. Only those five; behind 2FA and a 6-digit PIN.
@@ -57,7 +59,7 @@ export default function TestAccountsCard() {
       // "Back to admin" needs it and the PIN again (src/lib/testSession.js).
       localStorage.setItem(ADMIN_RETURN_KEY, d.returnTicket || '')
       adoptSession(d)
-      window.location.assign('/')
+      window.location.assign(ADMIN_LABELS[role] ? '/admin' : '/')
     } catch (err) { setError(err.message); setPin(''); setBusy(null) }
   }
 
@@ -105,7 +107,7 @@ export default function TestAccountsCard() {
                 disabled={busy !== null || pin.length !== 6 || !info.secondStep || info.lockedSeconds > 0}
                 className="btn-secondary btn-sm" title={a.email}
               >
-                {busy === a.role ? 'Signing in…' : ROLE_LABELS[a.role] || a.role}
+                {busy === a.role ? 'Signing in…' : ROLE_LABELS[a.role] || ADMIN_LABELS[a.role] || a.role}
               </button>
             ))}
           </div>

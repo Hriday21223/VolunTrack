@@ -19,3 +19,19 @@ test('co-admins must be checked in for admin pages, not Today, Pay or chat (#169
   }
   assert.deepEqual(CHECKIN_FREE_TABS, ['today', 'pay', 'chat'])
 })
+
+test('the test owner counts as main admin only when ADMIN_EMAIL is set (#1702)', async () => {
+  const { isMainAdminEmail, isRealMainEmail } = await import('../server/mainAdmin.js')
+  const before = process.env.ADMIN_EMAIL
+  try {
+    process.env.ADMIN_EMAIL = 'Owner@Example.com'
+    assert.equal(isMainAdminEmail('owner@example.com'), true)
+    assert.equal(isMainAdminEmail('live-owner@test.com'), true)
+    assert.equal(isRealMainEmail('live-owner@test.com'), false)
+    assert.equal(isMainAdminEmail('live-coadmin@test.com'), false)
+    delete process.env.ADMIN_EMAIL
+    assert.equal(isMainAdminEmail('live-owner@test.com'), false)
+  } finally {
+    if (before === undefined) delete process.env.ADMIN_EMAIL; else process.env.ADMIN_EMAIL = before
+  }
+})

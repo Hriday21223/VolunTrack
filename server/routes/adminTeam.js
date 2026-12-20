@@ -1,4 +1,5 @@
 import express from 'express'
+import { isMainAdminEmail } from '../mainAdmin.js'
 import rateLimit from '../limiter.js'
 import validator from 'validator'
 import { createHash } from 'crypto'
@@ -41,7 +42,10 @@ export async function requireMainAdmin(req, res, next) {
   try {
     const { rows } = await query('SELECT email FROM users WHERE id = $1 AND role = $2', [req.auth.sub, 'admin'])
     const email = String(rows[0]?.email || '').toLowerCase()
-    if (!email || !mainEmail() || email !== mainEmail()) return res.status(403).json({ error: 'Only the main admin can do this.' })
+    if (!isMainAdminEmail(email)) return res.status(403).json({ error: 'Only the main admin can do this.' })
+    // The test owner (#1702) can look at the owner's pages but not change
+    // the real team, pay, time off or settings.
+    if (req.auth?.testBy && req.method !== 'GET') return res.status(403).json({ error: 'The test owner account can look but not change this. Use your own admin account.' })
     next()
   } catch (error) {
     console.error('main admin check failed:', error)
@@ -58,7 +62,7 @@ function siteUrl() {
 router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const { rows: me } = await query('SELECT email FROM users WHERE id = $1', [req.auth.sub])
-    const isMain = String(me[0]?.email || '').toLowerCase() === mainEmail() && Boolean(mainEmail())
+    const isMain = isMainAdminEmail(me[0]?.email)
     if (!isMain) return res.json({ isMain: false })
     const { rows: admins } = await query(
       `SELECT u.id, u.name, u.email, u.created_at, u.admin_permissions,
@@ -75,7 +79,7 @@ router.get('/', limiter, requireDb, requireAuth('admin'), async (req, res) => {
     return res.json({
       isMain: true,
       admins: admins.map((a) => {
-        const main = String(a.email).toLowerCase() === mainEmail()
+        const main = isMainAdminEmail(a.email)
         const all = main || a.admin_permissions == null
         return {
           id: a.id, name: a.name, email: a.email, twoStep: a.two_step, hasPin: a.has_pin, main, since: a.created_at,
@@ -199,7 +203,7 @@ router.delete('/:userId', limiter, requireDb, requireAuth('admin'), requireMainA
     const { rows } = await query(`SELECT id, email FROM users WHERE id = $1 AND role = 'admin'`, [req.params.userId])
     const target = rows[0]
     if (!target) return res.status(404).json({ error: 'That admin was not found.' })
-    if (String(target.email).toLowerCase() === mainEmail()) return res.status(400).json({ error: 'The main admin can’t be removed here.' })
+    if (isMainAdminEmail(target.email)) return res.status(400).json({ error: 'The main admin can’t be removed here.' })
     await query(`UPDATE users SET role = 'volunteer', test_login_pin_hash = NULL WHERE id = $1`, [target.id])
     await endSessions(target.id)
     forgetAdminAccess(target.id)
@@ -236,7 +240,7 @@ router.put('/:userId/permissions', limiter, requireDb, requireAuth('admin'), req
     const { rows } = await query(`SELECT id, email FROM users WHERE id = $1 AND role = 'admin'`, [req.params.userId])
     const target = rows[0]
     if (!target) return res.status(404).json({ error: 'That admin was not found.' })
-    if (String(target.email).toLowerCase() === mainEmail()) return res.status(400).json({ error: 'The main admin can always use everything.' })
+    if (isMainAdminEmail(target.email)) return res.status(400).json({ error: 'The main admin can always use everything.' })
     await query('UPDATE users SET admin_permissions = $2 WHERE id = $1', [target.id, permissions])
     // An area now theirs for good no longer needs its end date.
     await query('DELETE FROM admin_temp_access WHERE admin_id = $1 AND area = ANY($2)', [target.id, permissions])
@@ -261,7 +265,7 @@ router.post('/:userId/temp-access', limiter, requireDb, requireAuth('admin'), re
     const { rows } = await query(`SELECT id, email, admin_permissions FROM users WHERE id = $1 AND role = 'admin'`, [req.params.userId])
     const target = rows[0]
     if (!target) return res.status(404).json({ error: 'That admin was not found.' })
-    if (String(target.email).toLowerCase() === mainEmail() || target.admin_permissions == null) return res.status(400).json({ error: 'They can already use everything.' })
+    if (isMainAdminEmail(target.email) || target.admin_permissions == null) return res.status(400).json({ error: 'They can already use everything.' })
     if (cleanPermissions(target.admin_permissions).includes(area)) return res.status(400).json({ error: 'They already have that part for good. Untick it first to lend it for a while instead.' })
     const { rows: [t] } = await query(
       `INSERT INTO admin_temp_access (admin_id, area, expires_at, granted_by)

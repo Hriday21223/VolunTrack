@@ -304,7 +304,9 @@ export function requireOwnerOk(kind) {
   return async (req, res, next) => {
     try {
       if (risky.when && !risky.when(req)) return next()
-      const { isMain } = await adminAccess(req.auth.sub)
+      // The test owner (#1702) is always a test session: its risky actions
+      // wait for the real owner's OK like a co-admin's, and it can't approve.
+      const isMain = (await adminAccess(req.auth.sub)).isMain && !req.auth?.testBy
       const approvalId = req.get('x-approval-id')
       // An approval already asked for runs even if the owner has since
       // turned the action off.
