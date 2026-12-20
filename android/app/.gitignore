@@ -1,2 +1,5 @@
 /build/*
 !/build/.npmkeep
+
+# Firebase settings for push (#1688): kept off the public repo.
+google-services.json
