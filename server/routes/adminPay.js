@@ -151,7 +151,9 @@ router.post('/checkin/send', codeLimiter, requireDb, requireAuth('admin'), async
        RETURNING sent_at`,
       [me, codeHash(me, code), CODE_MINUTES],
     )
-    if (!saved) return res.status(429).json({ error: 'A code was just sent. Wait a minute before asking for another.' })
+    // 409, not 429: a 429 picks up the rate limiter's window as "try again in
+    // 60 minutes" (#1677), when it's one minute.
+    if (!saved) return res.status(409).json({ error: 'A code was just sent. Wait a minute before asking for another.' })
     const { rows: [u] } = await query('SELECT email, name FROM users WHERE id = $1', [me])
     const to = String(u?.email || '')
     if (!to || to.toLowerCase().endsWith('@test.com')) {
