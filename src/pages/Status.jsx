@@ -25,6 +25,31 @@ const POLL_MS = 60000
 // if the page is somehow run outside a Vite build.
 const APP_VERSION = import.meta.env.VITE_APP_VERSION
 
+// Which version to show depends on the device (#1684): the website shows its
+// Web version; the iPhone and Android apps show their App version with the
+// store build number and the phone's system, read from the installed app.
+function useVersionInfo() {
+  const [info, setInfo] = useState(null)
+  useEffect(() => {
+    if (!isNativeApp) return undefined
+    let alive = true
+    ;(async () => {
+      try {
+        const { Capacitor } = await import('@capacitor/core')
+        const { App } = await import('@capacitor/app')
+        const got = await App.getInfo()
+        if (alive) setInfo({ platform: Capacitor.getPlatform(), version: got.version, build: got.build })
+      } catch { /* keep the web numbers */ }
+    })()
+    return () => { alive = false }
+  }, [])
+  if (!isNativeApp) return { label: 'Web version', value: APP_VERSION ? `v${APP_VERSION}` : '—', device: 'Website' }
+  const platform = info?.platform
+  const device = platform === 'ios' ? 'iPhone app (iOS)' : platform === 'android' ? 'Android app' : 'Phone app'
+  const version = info?.version || APP_VERSION
+  return { label: 'App version', value: version ? `v${version}${info?.build ? ` (build ${info.build})` : ''}` : '—', device }
+}
+
 const TABS = ['overview', 'incidents', 'system']
 const DEFAULT_TAB = 'overview'
 
@@ -58,6 +83,7 @@ export default function Status() {
   // Signed-in users reach this page from their own nav, so "sign in" is the
   // wrong way back for them.
   const { user } = useAuth()
+  const versionInfo = useVersionInfo()
   // The tab lives in the URL, not in state, so back/forward and a reload land
   // where you were. Case is normalised (/status/Overview works), and anything
   // unrecognised falls back to Overview rather than rendering a blank page.
@@ -407,7 +433,8 @@ export default function Status() {
                 <Tag className="w-5 h-5 text-brand-600" /> Application
               </h2>
               <div className="text-sm text-earth-600 dark:text-earth-300 space-y-1">
-                <DetailRow label="App version" value={APP_VERSION ? `v${APP_VERSION}` : '—'} />
+                <DetailRow label="Device" value={versionInfo.device} />
+                <DetailRow label={versionInfo.label} value={versionInfo.value} />
                 <DetailRow label="Mode" value={import.meta.env.PROD ? 'production' : 'development'} />
               </div>
             </Card>
