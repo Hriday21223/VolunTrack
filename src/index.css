@@ -106,6 +106,25 @@ html[data-font='easy'] :is(body, .font-sans, .font-display) {
      smaller padding/text-size wins the cascade over `.btn`'s defaults. */
   .btn-sm       { @apply btn px-3 py-1.5 text-sm gap-1.5; }
 
+  /* Loading and success (#1639, set by src/lib/buttonStates.js). */
+  .btn[aria-busy='true'], .btn-sm[aria-busy='true'] { cursor: progress; }
+  .btn[aria-busy='true']::before, .btn-sm[aria-busy='true']::before {
+    content: ''; width: 1em; height: 1em; flex-shrink: 0; border-radius: 9999px;
+    border: 2px solid currentColor; border-right-color: transparent; opacity: 0.8;
+    animation: btn-spin 0.7s linear infinite;
+  }
+  /* The spinner stands in for the button's own icon while it works. */
+  .btn[aria-busy='true'] > svg, .btn-sm[aria-busy='true'] > svg { display: none; }
+  .btn[data-state='success'], .btn-sm[data-state='success'] {
+    background-color: rgb(5 150 105) !important; border-color: rgb(5 150 105) !important; color: #fff !important;
+    animation: btn-pop 420ms var(--spring);
+  }
+  .btn[data-state='success'] > svg, .btn-sm[data-state='success'] > svg { display: none; }
+  .btn[data-state='success']::before, .btn-sm[data-state='success']::before {
+    content: ''; width: 0.45em; height: 0.8em; flex-shrink: 0; margin: 0 0.15em 0.15em 0.1em;
+    border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+  }
+
   .card {
     @apply bg-white border border-earth-100 rounded-2xl shadow-card
            dark:bg-[#14201a] dark:border-[#1f2e25];
@@ -837,3 +856,10 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
 /* A row that scrolls sideways without a visible scrollbar (admin tabs on phones, #1615). */
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
+
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@keyframes btn-pop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .btn[aria-busy='true']::before, .btn-sm[aria-busy='true']::before { animation-duration: 1.6s; }
+  .btn[data-state='success'], .btn-sm[data-state='success'] { animation: none; }
+}
