@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, School, Share2 } from 'lucide-react'
 import { useSchoolLook, safeLogo, safeColor, schoolAppName } from '@/lib/schoolLook.js'
+import SchoolLogo from '@/components/SchoolLogo.jsx'
 import { LINKTREE_URL } from '@/lib/social.js'
 import { lookUpAnyCode, forgetTenantCode, clearTenantCache, rememberedAppCode } from '@/lib/tenant.js'
 import { tr } from '@/lib/i18n.js'
@@ -56,15 +57,17 @@ export default function AppWelcome() {
       <div className="relative flex min-h-screen flex-col">
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center animate-fade-in-up">
           {/* The same artwork as the home-screen icon (resources/icon-only.png). */}
-          {look?.logo ? (
-            <img src={look.logo} alt="" className="mb-6 h-24 w-24 rounded-[1.6rem] bg-white object-contain p-2 shadow-2xl shadow-black/40" />
-          ) : (
-            <img
-              src={`${import.meta.env.BASE_URL}app-icon.png`}
-              alt=""
-              className="mb-6 h-24 w-24 rounded-[1.6rem] shadow-2xl shadow-brand-900/40"
-            />
-          )}
+          <SchoolLogo
+            src={look?.logo}
+            className="mb-6 h-24 w-24 rounded-[1.6rem] bg-white object-contain p-2 shadow-2xl shadow-black/40"
+            fallback={(
+              <img
+                src={`${import.meta.env.BASE_URL}app-icon.png`}
+                alt=""
+                className="mb-6 h-24 w-24 rounded-[1.6rem] shadow-2xl shadow-brand-900/40"
+              />
+            )}
+          />
           {look ? (
             <>
               <h1 className="font-display text-3xl font-bold tracking-tight">{look.name}</h1>
