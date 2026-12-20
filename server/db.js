@@ -1904,6 +1904,9 @@ export async function initSchema() {
   } catch {}
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS invoice_reminders_off BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // Unsubscribed from marketing emails (referral invites, bulk emails), #1641.
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS marketing_opt_out_at TIMESTAMPTZ`) } catch {}
+  try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS marketing_opt_out_at TIMESTAMPTZ`) } catch {}
   // Pay-ahead time limit (#1320, server/payAheadDeadline.js).
   // Payment pending at the bank (#1320): the account keeps working meanwhile.
   try { await query(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payment_pending_at TIMESTAMPTZ`) } catch {}

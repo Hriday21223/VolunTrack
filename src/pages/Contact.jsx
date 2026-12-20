@@ -58,6 +58,7 @@ export default function Contact() {
   // The offer currently running, so a typed coupon can be confirmed against it.
   const [promo, setPromo] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [consent, setConsent] = useState(false)
   const [done, setDone] = useState(false)
   const [sendErr, setSendErr] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
@@ -297,9 +298,14 @@ export default function Contact() {
                   placeholder={tr('Tell us a little about what you need…')}
                 />
               </div>
-              {sendErr && <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 px-3 py-2 rounded-lg">{sendErr}</div>}
+              {/* Consent to use these details to reply (#1641). */}
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <input type="checkbox" className="mt-0.5 w-4 h-4" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
+                <span>{tr('VolunTrack may use my name, email and message to reply to me, as the')} <Link to="/privacy" className="text-brand-700 dark:text-brand-300 hover:underline">{tr('Privacy Policy')}</Link> {tr('says. We never add you to a mailing list.')}</span>
+              </label>
+              {sendErr && <div role="alert" className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 px-3 py-2 rounded-lg">{sendErr}</div>}
               <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="contact" />
-              <button className="btn-primary" disabled={busy || !accountCodeOk || (turnstileEnabled && !captchaToken)}>
+              <button className="btn-primary" disabled={busy || !consent || !accountCodeOk || (turnstileEnabled && !captchaToken)}>
                 {busy ? 'Sending…' : <>{tr('Send message')} <Send className="w-4 h-4" /></>}
               </button>
             </form>

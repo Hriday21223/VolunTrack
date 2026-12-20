@@ -1,4 +1,5 @@
 import express from 'express'
+import { optOutFooterHtml, optOutOneClickUrl } from '../customerOptOut.js'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
@@ -35,27 +36,34 @@ async function customer(kind, id) {
 // Each customer gets their own email (never a shared thread, which would show
 // the customer list). dryRun answers who'd get it and the first one's email,
 // for the preview; a send answers at once and emails five at a time after.
-const bulkHtml = (name, message) => `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>${emailFooterHtml()}`
+// Each one ends with an unsubscribe link for that customer (#1641).
+const bulkHtml = (name, message, kind, id) => `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>${emailFooterHtml()}${kind ? optOutFooterHtml(kind, id) : ''}`
 
 router.post('/bulk-email', ...admin, async (req, res) => {
   const b = readBulkEmail(req.body)
   if (b.error) return res.status(400).json({ error: b.error })
   try {
     const found = []
+    const optedOut = []
     for (const kind of ['school', 'organization']) {
       const ids = b.targets.filter((t) => t.kind === kind).map((t) => t.id)
       if (!ids.length) continue
-      const { rows } = await query(`SELECT id, name, contact_email FROM ${TABLE[kind]} WHERE id = ANY($1::text[])`, [ids])
-      for (const r of rows) found.push({ kind, id: r.id, name: r.name, email: r.contact_email })
+      const { rows } = await query(`SELECT id, name, contact_email, marketing_opt_out_at FROM ${TABLE[kind]} WHERE id = ANY($1::text[])`, [ids])
+      for (const r of rows) {
+        if (r.marketing_opt_out_at) { optedOut.push({ kind, id: r.id, name: r.name, reason: 'Unsubscribed from these emails' }); continue }
+        found.push({ kind, id: r.id, name: r.name, email: r.contact_email })
+      }
     }
     const order = new Map(b.targets.map((t, i) => [`${t.kind}:${t.id}`, i]))
     found.sort((x, y) => order.get(`${x.kind}:${x.id}`) - order.get(`${y.kind}:${y.id}`))
-    const { recipients, skipped } = bulkRecipients(found)
+    const picked = bulkRecipients(found)
+    const recipients = picked.recipients
+    const skipped = [...picked.skipped, ...optedOut]
     if (req.body?.dryRun === true) {
       const first = recipients[0]
       return res.json({
         recipients, skipped,
-        email: first ? { to: first.email, subject: fillName(b.subject, first.name), html: bulkHtml(first.name, fillName(b.message, first.name)), note: `This is ${first.name}’s copy. ${recipients.length} ${recipients.length === 1 ? 'customer gets' : 'customers each get'} their own email.` } : null,
+        email: first ? { to: first.email, subject: fillName(b.subject, first.name), html: bulkHtml(first.name, fillName(b.message, first.name), first.kind, first.id), note: `This is ${first.name}’s copy. ${recipients.length} ${recipients.length === 1 ? 'customer gets' : 'customers each get'} their own email.` } : null,
       })
     }
     if (!recipients.length) return res.status(400).json({ error: 'None of them has a contact email.' })
@@ -65,7 +73,7 @@ router.post('/bulk-email', ...admin, async (req, res) => {
     const sendOne = async (r) => {
       let ok
       if (/@test\.com$/i.test(r.email)) { console.log(`[bulk email] "${fillName(b.subject, r.name)}" -> ${r.email} (test address, not emailed)`); ok = true } else {
-        ok = (await sendEmail({ to: r.email, subject: fillName(b.subject, r.name), html: bulkHtml(r.name, fillName(b.message, r.name)) }).catch(() => ({ sent: false }))).sent
+        ok = (await sendEmail({ to: r.email, subject: fillName(b.subject, r.name), html: bulkHtml(r.name, fillName(b.message, r.name), r.kind, r.id), unsubscribeUrl: optOutOneClickUrl(r.kind, r.id) }).catch(() => ({ sent: false }))).sent
       }
       await query(`UPDATE admin_bulk_emails SET ${ok ? 'sent = sent + 1' : 'failed = failed + 1'} WHERE id = $1`, [id])
       if (ok) {

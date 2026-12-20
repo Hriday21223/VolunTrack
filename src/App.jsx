@@ -101,6 +101,7 @@ const AccountHandover = lazy(() => import('@/pages/AccountHandover.jsx'))
 const AdminInvite = lazy(() => import('@/pages/AdminInvite.jsx'))
 const ParentSetup = lazy(() => import('@/pages/ParentSetup.jsx'))
 const ParentApproval = lazy(() => import('@/pages/ParentApproval.jsx'))
+const EmailPreferences = lazy(() => import('@/pages/EmailPreferences.jsx'))
 const SchoolPage = lazy(() => import('@/pages/SchoolPage.jsx'))
 const VerifyTranscript = lazy(() => import('@/pages/VerifyTranscript.jsx'))
 const Portfolio = lazy(() => import('@/pages/Portfolio.jsx'))
@@ -240,6 +241,7 @@ function Shell() {
           <Route path="/admin-invite" element={<AdminInvite />} />
           <Route path="/parent-setup" element={<ParentSetup />} />
           <Route path="/parent-approval" element={<ParentApproval />} />
+          <Route path="/email-preferences" element={<EmailPreferences />} />
           <Route path="/s/:code" element={<SchoolPage />} />
           <Route path="/verify-transcript" element={<VerifyTranscript />} />
           {/* A student's opt-in public volunteer portfolio — open to anyone with the link. */}

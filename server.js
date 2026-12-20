@@ -83,6 +83,7 @@ import transcriptRoutes from './server/routes/transcript.js'
 import requirementsRoutes from './server/routes/requirements.js'
 import { isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from './server/requirements.js'
 import referralRoutes from './server/routes/referral.js'
+import customerEmailRoutes from './server/routes/customerEmails.js'
 import statsRoutes from './server/routes/stats.js'
 import registrationCodeRoutes from './server/routes/registrationCodes.js'
 import announcementRoutes from './server/routes/announcements.js'
@@ -311,6 +312,7 @@ app.use('/api/storage', storageRoutes)
 app.use('/api/transcript', transcriptRoutes)
 app.use('/api/requirements', requirementsRoutes)
 app.use('/api/referral', referralRoutes)
+app.use('/api/customer-emails', customerEmailRoutes)
 app.use('/api/stats', statsRoutes)
 app.use('/api/registration-codes', registrationCodeRoutes)
 app.use('/api/announcements', announcementRoutes)
