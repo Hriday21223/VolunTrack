@@ -5133,4 +5133,10 @@ export default {
   "Making the picture smaller…": "جارٍ تصغير الصورة…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "الصورة كبيرة جدًا ولم يمكن تصغيرها. جرّب صورة أخرى أو لقطة شاشة.",
   "big pictures are made smaller for you": "تُصغَّر الصور الكبيرة تلقائيًا",
+  "Could not save your picture. Try again.": "تعذّر حفظ صورتك. حاول مرة أخرى.",
+  "Could not save your picture. Check your connection and try again.": "تعذّر حفظ صورتك. تحقّق من اتصالك وحاول مرة أخرى.",
+  "Picture saved": "تم حفظ الصورة",
+  "Picture removed": "تمت إزالة الصورة",
+  "Saving your picture…": "جارٍ حفظ صورتك…",
+  "That picture could not be used. Try a different one.": "تعذّر استخدام تلك الصورة. جرّب صورة أخرى.",
 }

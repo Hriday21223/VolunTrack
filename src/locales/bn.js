@@ -5133,4 +5133,10 @@ export default {
   "Making the picture smaller…": "ছবি ছোট করা হচ্ছে…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "ছবিটি খুব বড় এবং ছোট করা যায়নি। অন্য ছবি বা স্ক্রিনশট দিয়ে চেষ্টা করুন।",
   "big pictures are made smaller for you": "বড় ছবি নিজে থেকেই ছোট করা হয়",
+  "Could not save your picture. Try again.": "আপনার ছবি সেভ করা যায়নি। আবার চেষ্টা করুন।",
+  "Could not save your picture. Check your connection and try again.": "আপনার ছবি সেভ করা যায়নি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।",
+  "Picture saved": "ছবি সেভ হয়েছে",
+  "Picture removed": "ছবি সরানো হয়েছে",
+  "Saving your picture…": "আপনার ছবি সেভ হচ্ছে…",
+  "That picture could not be used. Try a different one.": "ওই ছবিটি ব্যবহার করা যায়নি। অন্য একটি চেষ্টা করুন।",
 }

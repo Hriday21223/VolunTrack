@@ -44,3 +44,37 @@ export function compressImage(file, maxBytes) {
     img.src = url
   })
 }
+
+// A profile picture (#1657): the middle square of the picture, redrawn at
+// AVATAR_PX and saved as a JPEG of about 20 KB, so a phone photo of a few MB
+// fits. Resolves the data URL, or null when the picture can't be read.
+export const AVATAR_PX = 256
+
+export function makeAvatar(file) {
+  return new Promise((resolve) => {
+    if (!file || file.size > 40 * 1024 * 1024) { resolve(null); return }
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      const w = img.naturalWidth
+      const h = img.naturalHeight
+      if (!w || !h) { resolve(null); return }
+      const side = Math.min(w, h)
+      const canvas = document.createElement('canvas')
+      canvas.width = AVATAR_PX
+      canvas.height = AVATAR_PX
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, AVATAR_PX, AVATAR_PX)
+      ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, AVATAR_PX, AVATAR_PX)
+      for (const q of [0.85, 0.7, 0.55]) {
+        const dataUrl = canvas.toDataURL('image/jpeg', q)
+        if (dataUrl.length <= 140_000) { resolve(dataUrl); return }
+      }
+      resolve(null)
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
+    img.src = url
+  })
+}

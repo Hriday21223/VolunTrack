@@ -5133,4 +5133,10 @@ export default {
   "Making the picture smaller…": "Уменьшаем фото…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "Это фото слишком большое, и его не удалось уменьшить. Попробуйте другое фото или снимок экрана.",
   "big pictures are made smaller for you": "большие фото уменьшаются автоматически",
+  "Could not save your picture. Try again.": "Не удалось сохранить фото. Попробуйте ещё раз.",
+  "Could not save your picture. Check your connection and try again.": "Не удалось сохранить фото. Проверьте подключение и попробуйте ещё раз.",
+  "Picture saved": "Фото сохранено",
+  "Picture removed": "Фото удалено",
+  "Saving your picture…": "Сохраняем фото…",
+  "That picture could not be used. Try a different one.": "Не удалось использовать это изображение. Попробуйте другое.",
 }

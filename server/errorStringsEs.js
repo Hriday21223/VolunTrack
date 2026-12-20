@@ -62,6 +62,7 @@ export const ERRORS_ES = {
   "All shifts together can have at most 1000 volunteers.": "Entre todos los turnos puede haber como máximo 1000 voluntarios.",
   "An account with that email already exists.": "Ya existe una cuenta con ese correo.",
   "That email is already used. Sign in, or enter a different email.": "Ese correo ya está en uso. Inicia sesión o escribe otro correo.",
+  "That picture could not be used. Try a different one.": "No se pudo usar esa imagen. Prueba con otra.",
   "Please keep it kind: that has words we don't allow. Change it and try again.": "Por favor, sé amable: eso tiene palabras que no permitimos. Cámbialo e inténtalo de nuevo.",
   "That code has been used, cancelled or has run out. Ask your school for a new one.": "Ese código ya se usó, se canceló o venció. Pide uno nuevo a tu escuela.",
   "Your account is already linked to another school. Use your new school's school code to ask to move.": "Tu cuenta ya está vinculada a otra escuela. Usa el código de tu nueva escuela para pedir el cambio.",

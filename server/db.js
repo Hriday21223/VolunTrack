@@ -4116,6 +4116,9 @@ export async function initSchema() {
   // "Your week" Monday note for students and event hosts (#1561): the switch,
   // and one claim per person per week so a second run sends nothing.
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS your_week_opt_out BOOLEAN NOT NULL DEFAULT false') } catch {}
+  // Profile picture (#1657): a small square JPEG made on the device, kept as a
+  // data URL (about 20 KB). Only its owner is sent it.
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT') } catch {}
   try {
     await query(`CREATE TABLE IF NOT EXISTS your_week_sends (
       user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

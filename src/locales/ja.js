@@ -5133,4 +5133,10 @@ export default {
   "Making the picture smaller…": "写真を縮小しています…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "その写真は大きすぎて縮小できませんでした。別の写真かスクリーンショットをお試しください。",
   "big pictures are made smaller for you": "大きな写真は自動で縮小されます",
+  "Could not save your picture. Try again.": "写真を保存できませんでした。もう一度お試しください。",
+  "Could not save your picture. Check your connection and try again.": "写真を保存できませんでした。接続を確認して、もう一度お試しください。",
+  "Picture saved": "写真を保存しました",
+  "Picture removed": "写真を削除しました",
+  "Saving your picture…": "写真を保存しています…",
+  "That picture could not be used. Try a different one.": "その画像は使えませんでした。別の画像を試してください。",
 }

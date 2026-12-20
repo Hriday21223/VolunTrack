@@ -5133,4 +5133,10 @@ export default {
   "Making the picture smaller…": "तस्वीर छोटी की जा रही है…",
   "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "वह तस्वीर बहुत बड़ी है और छोटी नहीं हो सकी। कोई दूसरी तस्वीर या स्क्रीनशॉट आज़माएँ।",
   "big pictures are made smaller for you": "बड़ी तस्वीरें अपने आप छोटी हो जाती हैं",
+  "Could not save your picture. Try again.": "आपकी तस्वीर सेव नहीं हो सकी। फिर से कोशिश करें।",
+  "Could not save your picture. Check your connection and try again.": "आपकी तस्वीर सेव नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "Picture saved": "तस्वीर सेव हो गई",
+  "Picture removed": "तस्वीर हटा दी गई",
+  "Saving your picture…": "आपकी तस्वीर सेव हो रही है…",
+  "That picture could not be used. Try a different one.": "वह तस्वीर इस्तेमाल नहीं हो सकी। कोई दूसरी आज़माएँ।",
 }
