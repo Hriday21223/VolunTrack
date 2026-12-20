@@ -9,7 +9,7 @@ import Card from '@/components/Card.jsx'
 import { clearWelcomePending, readWelcomePending } from '@/lib/welcome.js'
 import { tr } from '@/lib/i18n.js'
 import { todayLocal } from '@/utils/date.js'
-import { rememberedTenantCode } from '@/lib/tenant.js'
+import { rememberedTenantCode, rememberedAppCode, forgetAppCode } from '@/lib/tenant.js'
 import { STARTER_GOALS, starterGoal } from '@/lib/starterGoals.js'
 import StarterGoalChips from '@/components/StarterGoalChips.jsx'
 
@@ -43,7 +43,7 @@ export default function Welcome() {
   const [goal, setGoal] = useState({ title: '', targetHours: '25', deadline: '' })
   const [goalErr, setGoalErr] = useState('')
 
-  const [schoolCode, setSchoolCode] = useState(pending?.schoolCode || rememberedTenantCode() || '')
+  const [schoolCode, setSchoolCode] = useState(pending?.schoolCode || rememberedAppCode() || rememberedTenantCode() || '')
   // idle | busy | linked | transfer | error
   const [join, setJoin] = useState({ status: 'idle', message: '' })
 
@@ -69,6 +69,7 @@ export default function Welcome() {
       if (!res.ok) throw new Error(data.error || tr('Could not join that school.'))
       if (data.pending) { setJoin({ status: 'transfer', message: data.message || '' }); return }
       setJoin({ status: 'linked', message: '', schoolName: data.schoolName || '' })
+      forgetAppCode()
       refreshUser()
     } catch (e) {
       setJoin({ status: 'error', message: e.message })
@@ -78,9 +79,11 @@ export default function Welcome() {
   // Try the sign-up code straight away, so the school step opens on an answer.
   const triedSignupCode = useRef(false)
   useEffect(() => {
-    if (triedSignupCode.current || !showSchool || !pending?.schoolCode) return
+    // A one-time app code from the school (#1645) is tried the same way.
+    const auto = pending?.schoolCode || rememberedAppCode()
+    if (triedSignupCode.current || !showSchool || !auto) return
     triedSignupCode.current = true
-    joinSchool(pending.schoolCode)
+    joinSchool(auto)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSchool])
 

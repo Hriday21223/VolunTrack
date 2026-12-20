@@ -82,7 +82,7 @@ router.post('/register', limiter, requireDb, verifyTurnstile(), async (req, res)
     }
 
     const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
-    if (existingUser.rowCount > 0) return res.status(409).json({ error: 'An account with that email already exists.' })
+    if (existingUser.rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
 
     // Spent last, so a taken email doesn't cost the organization its code.
     if (registrationCode) {
