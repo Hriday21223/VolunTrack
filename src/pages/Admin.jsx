@@ -2520,6 +2520,7 @@ export default function Admin() {
       ) : tab === 'site-health' ? (
         <div className="space-y-6">
           <LiveChecksCard />
+          <LiveChecksCard kind="app" />
           <AppErrorsCard />
           <SiteInsightsCard />
         </div>

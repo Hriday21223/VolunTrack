@@ -106,7 +106,7 @@ export default function AppPermissionsPrompt() {
             )
           })}
         </ul>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="sticky -bottom-5 -mx-5 -mb-5 mt-5 flex flex-wrap gap-2 border-t border-earth-200 dark:border-white/10 bg-white dark:bg-[#0f1813] px-5 py-4">
           {allDone ? (
             <button type="button" className="btn-primary" onClick={close}>{tr('Done')}</button>
           ) : (

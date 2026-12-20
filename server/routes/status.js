@@ -467,15 +467,15 @@ function failureStreaks(runs) {
   return streaks
 }
 
-async function alertLiveChecks({ broken, fixed, runUrl, summary }) {
+async function alertLiveChecks({ broken, fixed, runUrl, summary, kind = 'site' }) {
   const admin = notifyRecipient()
   if (!admin || (broken.length === 0 && fixed.length === 0)) return
   const list = (items) => `<ul>${items.map((r) => `<li><strong>${escapeHtml(r.name)}</strong>${r.detail ? ` — ${escapeHtml(r.detail)}` : ''}</li>`).join('')}</ul>`
   const subject = broken.length > 0
-    ? `VolunTrack live check failing: ${broken.map((r) => r.name).join(', ')}`
-    : `VolunTrack live check fixed: ${fixed.map((r) => r.name).join(', ')}`
+    ? `VolunTrack ${kind === 'app' ? 'app check' : 'live check'} failing: ${broken.map((r) => r.name).join(', ')}`
+    : `VolunTrack ${kind === 'app' ? 'app check' : 'live check'} fixed: ${fixed.map((r) => r.name).join(', ')}`
   const html = (broken.length > 0
-    ? `<p>The live-site test robot found ${broken.length === 1 ? 'a check' : 'checks'} failing ${LIVE_CHECK_FAILURES_BEFORE_ALERT} runs in a row:</p>${list(broken)}`
+    ? `<p>The ${kind === 'app' ? 'phone-app' : 'live-site'} test robot found ${broken.length === 1 ? 'a check' : 'checks'} failing ${LIVE_CHECK_FAILURES_BEFORE_ALERT} runs in a row:</p>${list(broken)}`
       + (summary ? `<p><strong>What probably happened</strong> (written by AI — check before acting):<br>${escapeHtml(summary)}</p>` : '')
     : '')
     + (fixed.length > 0 ? `<p>Passing again:</p>${list(fixed)}` : '')
@@ -495,6 +495,7 @@ const PUBLIC_LIVE_SERVICES = {
   'Website pages': 'Some public pages are not loading correctly.',
   'App pages': 'Some pages inside the app are not loading correctly after signing in.',
   'Maps & forms': 'The map on Log Hours or embedded forms may not be working.',
+  'Phone apps': 'The VolunTrack iPhone or Android app may not be working as it should.',
 }
 
 function publicServiceFor(checkName) {
@@ -504,6 +505,8 @@ function publicServiceFor(checkName) {
   if (checkName.startsWith('Page ')) return 'Website pages'
   if (checkName.startsWith('Signed in ')) return 'App pages'
   if (checkName === 'Map & Google Form allowed' || checkName === 'Log Hours place search & map') return 'Maps & forms'
+  // The apps' server checks and the phone-app robot (#1581).
+  if (checkName.startsWith('App ')) return 'Phone apps'
   return null
 }
 
@@ -550,15 +553,18 @@ router.post('/live-checks', cronLimiter(), requireCronKey, requireDb, async (req
   const ok = results.every((r) => r.ok)
   // Only a failing run gets one (see scripts/live-check.mjs).
   const summary = !ok && req.body?.summary ? String(req.body.summary).trim().slice(0, 1500) || null : null
+  const kind = req.body?.kind === 'app' ? 'app' : 'site'
 
   try {
     await query(
-      'INSERT INTO live_check_runs (id, ok, results, run_url, summary) VALUES ($1, $2, $3, $4, $5)',
-      [uid('lcr'), ok, JSON.stringify(results), runUrl, summary],
+      'INSERT INTO live_check_runs (id, ok, results, run_url, summary, kind) VALUES ($1, $2, $3, $4, $5, $6)',
+      [uid('lcr'), ok, JSON.stringify(results), runUrl, summary, kind],
     )
-    // This run plus enough history to tell a new streak from an old one.
+    // This run plus enough history to tell a new streak from an old one,
+    // from the same robot only (#1581).
     const { rows } = await query(
-      `SELECT results FROM live_check_runs ORDER BY ran_at DESC LIMIT ${LIVE_CHECK_FAILURES_BEFORE_ALERT + 1}`,
+      `SELECT results FROM live_check_runs WHERE kind = $1 ORDER BY ran_at DESC LIMIT ${LIVE_CHECK_FAILURES_BEFORE_ALERT + 1}`,
+      [kind],
     )
     const now = failureStreaks(rows)
     const before = failureStreaks(rows.slice(1))
@@ -566,12 +572,13 @@ router.post('/live-checks', cronLimiter(), requireCronKey, requireDb, async (req
     // a check that had reached it passes.
     const broken = results.filter((r) => !r.ok && now.get(r.name) === LIVE_CHECK_FAILURES_BEFORE_ALERT)
     const fixed = results.filter((r) => r.ok && (before.get(r.name) || 0) >= LIVE_CHECK_FAILURES_BEFORE_ALERT)
-    await alertLiveChecks({ broken, fixed, runUrl, summary })
+    await alertLiveChecks({ broken, fixed, runUrl, summary, kind })
     await syncLiveCheckIncidents({ results, broken })
       .catch((error) => console.error('live check incidents failed:', error))
 
     await query(
-      `DELETE FROM live_check_runs WHERE id NOT IN (SELECT id FROM live_check_runs ORDER BY ran_at DESC LIMIT ${LIVE_CHECK_RUNS_KEPT})`,
+      `DELETE FROM live_check_runs WHERE kind = $1 AND id NOT IN (SELECT id FROM live_check_runs WHERE kind = $1 ORDER BY ran_at DESC LIMIT ${LIVE_CHECK_RUNS_KEPT})`,
+      [kind],
     ).catch((e) => console.error('live check prune failed:', e.message))
 
     return res.json({ ok, alerted: broken.map((r) => r.name), fixed: fixed.map((r) => r.name) })
@@ -582,9 +589,10 @@ router.post('/live-checks', cronLimiter(), requireCronKey, requireDb, async (req
 })
 
 // Admin-only: the newest runs, for the "Live checks" card in Admin → Incidents.
-router.get('/live-checks', limiter, requireDb, requireAuth('admin'), async (_req, res) => {
+router.get('/live-checks', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const kind = req.query.kind === 'app' ? 'app' : 'site'
   try {
-    const { rows } = await query('SELECT ran_at, ok, results, run_url, summary FROM live_check_runs ORDER BY ran_at DESC LIMIT 20')
+    const { rows } = await query('SELECT ran_at, ok, results, run_url, summary FROM live_check_runs WHERE kind = $1 ORDER BY ran_at DESC LIMIT 20', [kind])
     return res.json(rows.map((r) => ({ ranAt: r.ran_at, ok: r.ok, results: r.results, runUrl: r.run_url, summary: r.summary })))
   } catch (error) {
     console.error('list live checks failed:', error)

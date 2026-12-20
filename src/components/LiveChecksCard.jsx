@@ -4,8 +4,10 @@ import Card from '@/components/Card.jsx'
 
 // The live-site test robot's results (#315): scripts/live-check.mjs runs from
 // GitHub Actions every 6 hours and reports to GET/POST /api/status/live-checks.
-// Admin-only, unlike the public incidents listed below it.
-export default function LiveChecksCard() {
+// Admin-only, unlike the public incidents listed below it. kind="app" shows
+// the phone-app robot instead (#1581, .github/workflows/app-check.yml).
+export default function LiveChecksCard({ kind = 'site' }) {
+  const app = kind === 'app'
   const apiUrl = import.meta.env.VITE_API_URL || '/api'
   const [runs, setRuns] = useState(null)
   const [error, setError] = useState('')
@@ -15,14 +17,14 @@ export default function LiveChecksCard() {
     setError('')
     try {
       const token = localStorage.getItem('voluntrack:auth_token')
-      const res = await fetch(`${apiUrl}/status/live-checks`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      const res = await fetch(`${apiUrl}/status/live-checks${app ? '?kind=app' : ''}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || 'Could not load the live checks.')
       setRuns(data)
     } catch (e) {
       setError(e.message)
     }
-  }, [apiUrl])
+  }, [apiUrl, app])
 
   useEffect(() => { load() }, [load])
 
@@ -33,13 +35,15 @@ export default function LiveChecksCard() {
     <Card className="mb-6">
       <div className="flex items-center gap-2 mb-1">
         <Bot className="w-4 h-4 text-brand-600" />
-        <h3 className="font-display font-semibold flex-1">Live checks</h3>
+        <h3 className="font-display font-semibold flex-1">{app ? 'Phone app checks' : 'Live checks'}</h3>
         <button type="button" onClick={load} className="btn-ghost btn-sm" aria-label="Refresh live checks">
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
       </div>
       <p className="text-xs text-earth-500 dark:text-earth-400 mb-4">
-        A robot tests the live site every 6 hours and emails you when a check fails twice in a row. Only admins see this.
+        {app
+          ? 'A robot opens the real iPhone and Android apps in simulators every day (and when app code changes), signs in and opens the main screens. It emails you when a check fails twice in a row. Only admins see this.'
+          : 'A robot tests the live site and the server the phone apps use every 6 hours and emails you when a check fails twice in a row. Only admins see this.'}
       </p>
 
       {error ? (
@@ -47,7 +51,7 @@ export default function LiveChecksCard() {
       ) : runs === null ? (
         <p className="text-sm text-earth-400">Loading…</p>
       ) : !latest ? (
-        <p className="text-sm text-earth-500">No runs yet. The first one reports within 6 hours of deploying.</p>
+        <p className="text-sm text-earth-500">{app ? 'No runs yet. The first one reports within a day of deploying.' : 'No runs yet. The first one reports within 6 hours of deploying.'}</p>
       ) : (
         <>
           <div className={`flex items-center gap-2 text-sm font-medium mb-3 ${latest.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>

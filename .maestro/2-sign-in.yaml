@@ -1,0 +1,65 @@
+appId: com.voluntrack.voluntrack
+name: App signs in and opens the main screens
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Create an account"
+    timeout: 60000
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Email or username"
+    timeout: 30000
+# Tapping a field's label puts the cursor in it (placeholders aren't
+# readable on Android). "Password" is also the tab at the top, hence below.
+- tapOn: "Email or username"
+- inputText: ${EMAIL}
+- tapOn:
+    text: "Password"
+    below: "Email or username"
+- inputText: ${PASSWORD}
+- hideKeyboard
+# Leave Keep me signed in off: the robot has no Face ID to unlock it with.
+# Its label also holds the line under it, so match the start only. Android
+# hides the box when the device has no fingerprint set up, so it's optional.
+# No scrolling here: a swipe that starts on the language menu opens it.
+- tapOn:
+    text: "Keep me signed in.*"
+    optional: true
+- takeScreenshot: 02-sign-in
+- tapOn:
+    text: "Sign in.*"
+    below: "Forgot\\?"
+# The free server can take a minute to wake up.
+- extendedWaitUntil:
+    visible: "Log Hours"
+    timeout: 90000
+# The one-time "Allow VolunTrack to use these?" screen (#1589): the robot
+# says Not now, so no system prompts open.
+- extendedWaitUntil:
+    visible: "Allow VolunTrack to use these?"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible: "Allow VolunTrack to use these?"
+    commands:
+      - tapOn: "Not now"
+- assertNotVisible: "Allow VolunTrack to use these?"
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 03-dashboard
+- tapOn: "Log Hours"
+- waitForAnimationToEnd
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 04-log-hours
+# In the app the tab bar says Me, and Settings is in the More sheet.
+- tapOn: "Me"
+- waitForAnimationToEnd
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 05-profile
+- tapOn: "More"
+- waitForAnimationToEnd
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- assertNotVisible: "Something went wrong"
+- takeScreenshot: 06-settings
