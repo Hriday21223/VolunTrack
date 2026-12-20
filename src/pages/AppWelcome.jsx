@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, School } from 'lucide-react'
 import { useSchoolLook, safeLogo, safeColor } from '@/lib/schoolLook.js'
-import { lookUpSchoolCode, forgetTenantCode, clearTenantCache } from '@/lib/tenant.js'
+import { lookUpAnyCode, forgetTenantCode, clearTenantCache, rememberedAppCode } from '@/lib/tenant.js'
 import { tr } from '@/lib/i18n.js'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
@@ -26,8 +26,8 @@ export default function AppWelcome() {
     setErr('')
     setBusy(true)
     try {
-      const t = await lookUpSchoolCode(code)
-      if (!t) { setErr(tr('No school found with that code. Check it with your adviser.')); return }
+      const t = await lookUpAnyCode(code)
+      if (!t) { setErr(tr('No school found with that code, or it was already used. Check it with your adviser.')); return }
       clearTenantCache()
       setPicked({ name: t.name, logo: safeLogo(t.branding?.logoUrl), color: safeColor(t.branding?.color) })
       setAsking(false)
@@ -68,6 +68,7 @@ export default function AppWelcome() {
                 <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" className="h-5 w-5 rounded-md" />
                 {tr('Volunteer hours with VolunTrack')}
               </p>
+              {rememberedAppCode() && <p className="mt-2 text-sm text-brand-200">{tr('Your code will add your new account to {school}.', { school: look.name })}</p>}
               <button type="button" onClick={notMySchool} className="mt-2 text-xs text-earth-400 underline">{tr('Not from {school}?', { school: look.name })}</button>
             </>
           ) : (
@@ -99,7 +100,7 @@ export default function AppWelcome() {
           {asking && (
             <form onSubmit={submitCode} className="rounded-2xl border border-white/10 bg-white/5 p-3 text-left">
               <label htmlFor="app-school-code" className="text-sm font-medium">{tr('Your school’s code')}</label>
-              <p className="text-xs text-earth-400">{tr('Your adviser gives you this. The app then shows your school’s logo and colours.')}</p>
+              <p className="text-xs text-earth-400">{tr('Your adviser gives you this: your school’s code, or a code just for you. The app then shows your school’s logo and colours.')}</p>
               <div className="mt-2 flex gap-2">
                 <input id="app-school-code" className="input flex-1" value={code} onChange={(e) => setCode(e.target.value)} placeholder="cisd-12345" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                 <button type="submit" className="btn-secondary" disabled={!code.trim() || busy}>{busy ? tr('Checking…') : tr('Use code')}</button>

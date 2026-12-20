@@ -51,6 +51,7 @@ import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
 import { PaidClaimLine, PayTogetherCard } from '@/components/InvoicePaidClaim.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
 import { fmtDate, todayLocal } from '@/utils/date.js'
+import StudentAppCodesCard from '@/components/StudentAppCodesCard.jsx'
 import InviteClassCard from '@/components/InviteClassCard.jsx'
 import RosterSyncCard from '@/components/RosterSyncCard.jsx'
 import HoursReviewPanel from '@/components/HoursReviewPanel.jsx'
@@ -1197,6 +1198,7 @@ export default function SchoolDashboard() {
               </>
             )}
 
+            {subTab === 'add' && <StudentAppCodesCard />}
             {subTab === 'add' && <RosterSyncCard onDone={loadData} />}
             {subTab === 'add' && <InviteClassCard onDone={loadData} />}
 

@@ -3150,6 +3150,25 @@ export async function initSchema() {
       )
     `)
   } catch (error) { console.error('upgrade_codes table failed:', error.message) }
+  // One-time app codes for one student (#1645, server/studentAppCodes.js).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS student_app_codes (
+        id           TEXT PRIMARY KEY,
+        school_id    TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        code_hash    TEXT UNIQUE NOT NULL,
+        code_hint    TEXT NOT NULL,
+        label        TEXT,
+        created_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expires_at   TIMESTAMPTZ NOT NULL,
+        used_at      TIMESTAMPTZ,
+        used_by      TEXT REFERENCES users(id) ON DELETE SET NULL,
+        cancelled_at TIMESTAMPTZ
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS student_app_codes_school ON student_app_codes (school_id, created_at DESC)')
+  } catch (error) { console.error('student_app_codes table failed:', error.message) }
   // Coupons for one named school or organization (#966, server/coupons.js).
   // Only the hash is kept. A percent coupon is redeemed first and applied to
   // the next invoice (applied_invoice_id); voiding that invoice hands it back.

@@ -298,7 +298,7 @@ router.post('/register/send-code', authLimiter, requireDb, verifyTurnstile(), as
     await pruneStaleSignups()
     const existing = await query('SELECT 1 FROM users WHERE email = $1', [email])
     if (existing.rowCount > 0) {
-      return res.status(409).json({ error: 'An account with that email already exists.' })
+      return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     }
     if (signup.username && await usernameTaken(signup.username)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
     const issued = await issueSignupCode(email, requestLang(req), { kind: 'person', nudge: !signup.under13 })
@@ -324,7 +324,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
     await pruneStaleSignups()
     const existing = await query('SELECT 1 FROM users WHERE email = $1', [email])
     if (existing.rowCount > 0) {
-      return res.status(409).json({ error: 'An account with that email already exists.' })
+      return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     }
     // Checked before the code is spent, so a taken name doesn't cost it.
     if (username && await usernameTaken(username)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
