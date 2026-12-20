@@ -25,7 +25,13 @@ export default function AdminCheckIn({ onChange, big = false }) {
     if (document.hidden) return
     fetch(`${base}/me`, { headers: headers() }).then((r) => (r.ok ? r.json() : null)).then((x) => {
       if (!x) return
-      setMe({ isMain: x.isMain, checkedInAt: x.summary.checkedInAt, codeSentAt: x.codeSentAt })
+      const last = x.shifts?.[0]
+      setMe({
+        isMain: x.isMain, checkedInAt: x.summary.checkedInAt, codeSentAt: x.codeSentAt,
+        // Checked out for being away (#1698), in the last 12 hours.
+        idleEndedAt: !x.summary.checkedInAt && last?.idleEnded && Date.now() - new Date(last.endedAt).getTime() < 12 * 3600e3 ? last.endedAt : null,
+        idleMinutes: x.idleMinutes || 20,
+      })
       if (x.codeSentAt && !x.summary.checkedInAt) setAsking(true)
     }).catch(() => {})
   }, [])
@@ -92,6 +98,11 @@ export default function AdminCheckIn({ onChange, big = false }) {
             <LogOut className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />Check out
           </button>
         </>
+      )}
+      {!me.checkedInAt && me.idleEndedAt && !msg && (
+        <span className="basis-full text-xs text-amber-600" data-testid="idle-ended">
+          You were checked out at {new Date(me.idleEndedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} after {me.idleMinutes} minutes away. Check in again to keep working.
+        </span>
       )}
       {msg && <span role="status" className="basis-full text-xs text-earth-500">{msg}</span>}
     </span>

@@ -1,6 +1,7 @@
 import { query, hasDatabase } from './db.js'
 import { sendEmail } from './email.js'
 import { escapeHtml } from './html.js'
+import { MAX_SHIFT_HOURS, IDLE_MINUTES } from './adminPay.js'
 
 // What each admin may use (#911). The main admin (ADMIN_EMAIL) can use
 // everything and is never limited. Other admins have users.admin_permissions:
@@ -110,23 +111,23 @@ const CHECKIN_PATHS = [
 // The admin pages a co-admin can open before checking in (sent to the panel
 // by /admin/team/me).
 export const CHECKIN_FREE_TABS = ['today', 'pay', 'chat']
-export const CHECK_IN_FIRST = 'Check in first. Co-admins check in on Today (or Pay) before using this part of the admin panel, so your time counts toward your pay.'
+export const CHECK_IN_FIRST = `Check in first. Co-admins check in on Today (or Pay) before using this part of the admin panel, so your time counts toward your pay. After ${IDLE_MINUTES} minutes away you're checked out.`
 
 export function needsCheckInPath(apiPath) {
   return areaForPath(apiPath) !== null || CHECKIN_PATHS.some((re) => re.test(apiPath))
 }
 
-// Is this admin checked in right now? A shift older than the 12-hour limit
-// counts as ended, as the Pay tab ends it. Cached briefly; forgetCheckIn()
-// on check in and out.
-const SHIFT_HOURS = 12
+// Is this admin checked in right now? A shift older than the 12-hour limit,
+// or with no activity for IDLE_MINUTES (#1698), counts as ended, as the Pay
+// tab ends it. Cached briefly; forgetCheckIn() on check in and out.
 const checkInCache = new Map()
 export async function isCheckedIn(userId) {
   const hit = checkInCache.get(userId)
   if (hit && Date.now() - hit.at < 15 * 1000) return hit.value
   const { rows } = await query(
-    `SELECT 1 FROM admin_shifts WHERE user_id = $1 AND ended_at IS NULL AND started_at > now() - make_interval(hours => $2)`,
-    [userId, SHIFT_HOURS],
+    `SELECT 1 FROM admin_shifts WHERE user_id = $1 AND ended_at IS NULL AND started_at > now() - make_interval(hours => $2)
+        AND (last_seen_at IS NULL OR last_seen_at > now() - make_interval(mins => $3))`,
+    [userId, MAX_SHIFT_HOURS, IDLE_MINUTES],
   )
   const value = rows.length > 0
   checkInCache.set(userId, { value, at: Date.now() })
