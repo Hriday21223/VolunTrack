@@ -154,7 +154,7 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
       <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="announce-title" onClick={(e) => e.stopPropagation()}>
         <h3 id="announce-title" className="font-semibold mb-1 flex items-center gap-2"><Megaphone className="w-4 h-4 text-brand-400" /> Send an announcement</h3>
         <p className="text-sm text-earth-400 mb-4">
-          Shows as a banner on their dashboard for the time you choose, and is emailed to each person. Not a payment notice — use it for things like planned downtime.
+          Shows as a banner on their dashboard for the time you choose, and is emailed to each person. Not a payment notice, and it doesn’t pause the site (that’s System → Maintenance). Use it for news, deadlines and reminders.
         </p>
 
         {sent?.scheduled && (
@@ -183,11 +183,11 @@ export default function AnnouncementComposer({ defaultAudience = 'schools', onCl
           </fieldset>
           <div>
             <label className="label" htmlFor="ann-title">Title</label>
-            <input id="ann-title" className="input" maxLength={120} placeholder="Planned maintenance tonight" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+            <input id="ann-title" className="input" maxLength={120} placeholder="New: check in to events with a code" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
           </div>
           <div>
             <label className="label" htmlFor="ann-message">Message</label>
-            <textarea id="ann-message" className="input min-h-[96px]" maxLength={2000} placeholder="VolunTrack will be offline from 8:00 to 9:00 PM Central for maintenance. Anything you save before then is safe." value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} />
+            <textarea id="ann-message" className="input min-h-[96px]" maxLength={2000} placeholder="Students can now check in to an event by typing the code the organizer shows. Find it under Attendance on the day." value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} />
           </div>
           <div>
             <label className="label" htmlFor="ann-hours">Show the banner for</label>
