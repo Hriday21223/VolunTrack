@@ -9,6 +9,7 @@ import { applyNativeAppChrome, startNativeApp, isNativeApp } from './lib/platfor
 import { startNativePush } from './lib/nativePush.js'
 import { startNativeUi } from './lib/nativeUi.js'
 import { installApiFetchGuard } from './lib/apiFetch.js'
+import { installButtonStates } from './lib/buttonStates.js'
 import { installTranslateGuard } from './lib/translateGuard.js'
 import { installInstallPromptCatcher } from './lib/installPrompt.js'
 
@@ -58,6 +59,7 @@ installTranslateGuard()
 // Catch Chrome's install offer early, for the Install card (#936).
 installInstallPromptCatcher()
 installApiFetchGuard()
+installButtonStates()
 // Wake the backend as the app opens (it sleeps when nobody has used it for a
 // while, server/keepAwake.js), so it's up by the time someone signs in.
 // Fire-and-forget; nothing waits on it.
