@@ -294,20 +294,24 @@ function AdminTabNav({ tab, can, badges, onIncidents }) {
   }, [tab])
   return (
     <nav ref={navRef} aria-label="Admin sections" className="flex flex-col gap-2" data-testid="admin-tab-nav">
-      <div className="flex gap-2 md:hidden overflow-x-auto scrollbar-none -mx-4 px-4 pb-0.5" role="list">
+      {/* Phones (#1677): the groups as equal buttons that all fit, icon over
+          the name, instead of a row that ran off the screen. */}
+      <div className="grid md:hidden gap-1.5" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }} role="list">
         {groups.map((g) => {
           const Icon = g.icon
           const on = current && g.id === current.id
           return (
-            <Link key={g.id} role="listitem" to={`/admin/${g.tabs[0].id}`} aria-current={on ? 'true' : undefined} data-testid={`admin-group-${g.id}`} className={`btn-sm whitespace-nowrap relative ${on ? 'btn-primary' : 'btn-ghost'}`}>
-              <Icon className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {g.label}
+            <Link key={g.id} role="listitem" to={`/admin/${g.tabs[0].id}`} aria-current={on ? 'true' : undefined} data-testid={`admin-group-${g.id}`}
+              className={`relative flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.7rem] font-semibold leading-none ${on ? 'bg-brand-600 text-white' : 'text-earth-500 dark:text-earth-300 bg-earth-100/60 dark:bg-white/5'}`}>
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="max-w-full truncate">{g.label}</span>
               {!on && <NavBadge n={sum(g)} />}
             </Link>
           )
         })}
       </div>
       {current && current.tabs.length > 1 && (
-        <div ref={subRef} className="relative flex md:hidden flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4 border-t border-earth-200/50 dark:border-earth-800 pt-2" data-testid="admin-subtabs">
+        <div ref={subRef} className="relative flex md:hidden flex-nowrap gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4 pt-0.5 [mask-image:linear-gradient(to_right,black_85%,transparent)]" data-testid="admin-subtabs">
           <SlidingHighlight selector=".is-active" watch={`${tab}|${current.id}`} className="rounded-xl bg-brand-500/15" />
           {current.tabs.map((t) => {
             const Icon = t.icon

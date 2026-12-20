@@ -77,7 +77,7 @@ export default function AdminCheckIn({ onChange, big = false }) {
         </>
       ) : asking ? (
         <form onSubmit={checkIn} className="inline-flex flex-wrap items-center gap-2">
-          <input className="input py-0.5 text-sm w-28 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code"
+          <input className="input py-1 text-sm w-32 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Code"
             aria-label="Code from your email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="check-in-code" autoFocus />
           <button type="submit" className={btn} disabled={busy || code.length !== 6} data-testid="check-in-submit">Check in</button>
           <button type="button" className="text-xs text-earth-500 hover:underline" onClick={sendCode} disabled={busy}>Send a new code</button>
@@ -93,7 +93,7 @@ export default function AdminCheckIn({ onChange, big = false }) {
           </button>
         </>
       )}
-      {msg && <span role="status" className="text-xs text-earth-500">{msg}</span>}
+      {msg && <span role="status" className="basis-full text-xs text-earth-500">{msg}</span>}
     </span>
   )
 }

@@ -89,10 +89,12 @@ export default function AdminDesk() {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        <AdminCheckIn />
+      {/* Phones (#1677): check-in on its own line, then the actions as tidy
+          buttons two to a row; a computer keeps them in one line. */}
+      <div className="grid grid-cols-2 gap-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1 [&>button]:justify-center [&>button]:rounded-xl [&>button]:bg-earth-100/60 [&>button]:px-3 [&>button]:py-2 dark:[&>button]:bg-white/5 sm:[&>button]:justify-start sm:[&>button]:bg-transparent sm:[&>button]:p-0 dark:sm:[&>button]:bg-transparent">
+        <div className="col-span-2 sm:contents"><AdminCheckIn /></div>
         <button type="button" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1.5 font-semibold hover:underline" aria-expanded={open} data-testid="my-work-toggle">
-          <ClipboardList className="w-4 h-4" aria-hidden="true" /> My work{count ? ` (${count})` : ': nothing waiting on you'}
+          <ClipboardList className="w-4 h-4" aria-hidden="true" /> <span>My work{count ? ` (${count})` : <span className="hidden sm:inline font-normal text-earth-500">: nothing waiting</span>}</span>
           {count > 0 && (open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />)}
         </button>
         <button type="button" onClick={() => setTimeOff(!timeOff)} className="inline-flex items-center gap-1 text-earth-500 hover:underline" aria-expanded={timeOff} data-testid="time-off-toggle">
@@ -100,23 +102,23 @@ export default function AdminDesk() {
           {d.leave?.waiting > 0 && <span className="ml-1 rounded-full bg-amber-500 text-white text-[0.65rem] px-1.5 font-semibold" data-testid="time-off-waiting-count">{d.leave.waiting} to review</span>}
         </button>
         {d.nextMeeting && (
-          <Link to="/admin/calendar" className="inline-flex items-center gap-1 text-brand-600 hover:underline" data-testid="next-meeting">
+          <Link to="/admin/calendar" className="col-span-2 inline-flex items-center gap-1 text-brand-600 hover:underline" data-testid="next-meeting">
             <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
             {new Date(d.nextMeeting.startsAt) <= new Date() ? 'Now' : `Next: ${new Date(d.nextMeeting.startsAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`} · {d.nextMeeting.title}
           </Link>
         )}
         {!d.note.text && !editing && (
           <button type="button" className="inline-flex items-center gap-1 text-earth-500 hover:underline" onClick={() => setEditing({ text: '', baseAt: d.note.at })}>
-            <StickyNote className="w-3.5 h-3.5" aria-hidden="true" /> Add a handover note
+            <StickyNote className="w-3.5 h-3.5" aria-hidden="true" /> <span className="sm:hidden">Handover note</span><span className="hidden sm:inline">Add a handover note</span>
           </button>
         )}
         {d.away ? (
-          <span className="inline-flex items-center gap-2 text-amber-600" data-testid="away-on">
+          <span className="col-span-2 inline-flex items-center gap-2 text-amber-600" data-testid="away-on">
             <Plane className="w-4 h-4" aria-hidden="true" /> You’re away{d.away.note ? ` (${d.away.note})` : ''}
             <button type="button" className="btn-ghost btn-sm py-0.5" onClick={() => setAway(false)}>I’m back</button>
           </span>
         ) : askAway ? (
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="col-span-2 inline-flex flex-wrap items-center gap-2">
             <input className="input py-0.5 text-xs w-56" maxLength={200} placeholder="Optional: back Monday" aria-label="Away note" value={awayNote} onChange={(e) => setAwayNote(e.target.value)} />
             <button type="button" className="btn-primary btn-sm py-0.5" onClick={() => setAway(true)}>Go away</button>
             <button type="button" className="btn-ghost btn-sm py-0.5" onClick={() => setAskAway(false)}>Cancel</button>
