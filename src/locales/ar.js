@@ -5139,6 +5139,6 @@ export default {
   "Picture removed": "تمت إزالة الصورة",
   "Saving your picture…": "جارٍ حفظ صورتك…",
   "That picture could not be used. Try a different one.": "تعذّر استخدام تلك الصورة. جرّب صورة أخرى.",
-  "Only you and your school can see your picture.": "لا يرى صورتك إلا أنت ومدرستك.",
   "Only you can see your picture.": "لا يرى صورتك أحد غيرك.",
+  "Only you, your school and your linked parents can see your picture.": "لا يرى صورتك إلا أنت ومدرستك وأولياء أمورك المرتبطون بحسابك.",
 }
