@@ -1,5 +1,6 @@
 // Writes the website files that let the iOS and Android apps use passkeys
-// for the site's domain (see server/passkeys.js):
+// for the site's domain (see server/passkeys.js), and open the site's links
+// in the app (#1665):
 //
 //   public/.well-known/apple-app-site-association  — needs APPLE_TEAM_ID
 //   public/.well-known/assetlinks.json             — needs ANDROID_CERT_SHA256
@@ -33,7 +34,22 @@ if (teamId || fingerprints.length) fs.mkdirSync(dir, { recursive: true })
 if (teamId) {
   fs.writeFileSync(
     path.join(dir, 'apple-app-site-association'),
-    `${JSON.stringify({ webcredentials: { apps: [`${teamId}.${APP_ID}`] } }, null, 2)}\n`,
+    `${JSON.stringify({
+      webcredentials: { apps: [`${teamId}.${APP_ID}`] },
+      // Universal Links (#1665): a link to any page of the site opens in the
+      // app when it's installed. Server pages (/api: unsubscribe, the
+      // calendar feed, share images) stay in the browser.
+      applinks: {
+        details: [{
+          appIDs: [`${teamId}.${APP_ID}`],
+          components: [
+            { '/': '/api/*', exclude: true },
+            { '/': '/.well-known/*', exclude: true },
+            { '/': '/*' },
+          ],
+        }],
+      },
+    }, null, 2)}\n`,
   )
   console.log(`well-known: apple-app-site-association for ${teamId}.${APP_ID}`)
 } else {
