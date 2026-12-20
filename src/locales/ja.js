@@ -5099,4 +5099,12 @@ export default {
   "Volunteer hours with VolunTrack": "VolunTrack でボランティア時間を記録",
   "Your adviser gives you this. The app then shows your school’s logo and colours.": "顧問の先生からもらえます。入力すると、アプリに学校のロゴと色が表示されます。",
   "Your school’s code": "学校のコード",
+  "Could not load that. Please try again.": "読み込めませんでした。もう一度お試しください。",
+  "Stop VolunTrack’s offers and news emails, like referral invites? Invoices, receipts and account emails still come.": "紹介の招待など、VolunTrack のお得情報やお知らせのメールを止めますか？請求書、領収書、アカウントのメールは引き続き届きます。",
+  "Subscribe again": "もう一度登録する",
+  "This link doesn’t work. Ask us from the Contact page instead.": "このリンクは使えません。お問い合わせページからご連絡ください。",
+  "Unsubscribe": "配信を停止する",
+  "VolunTrack may use my name, email and message to reply to me, as the": "VolunTrack は返信のために私の名前、メール、メッセージを使えます。詳しくは",
+  "You’re unsubscribed from VolunTrack’s offers and news emails. Invoices, receipts and account emails still come.": "VolunTrack のお得情報やお知らせのメールを停止しました。請求書、領収書、アカウントのメールは引き続き届きます。",
+  "says. We never add you to a mailing list.": "をご覧ください。メーリングリストに追加することはありません。",
 }

@@ -17,6 +17,7 @@ import organizationRouter from './organization.js'
 import logsRouter from './logs.js'
 import parentRouter from './parent.js'
 import contactRouter from './contact.js'
+import customerEmailsRouter from './customerEmails.js'
 import reviewsRouter from './reviews.js'
 import invoicesRouter from './invoices.js'
 import couponsRouter from './coupons.js'
@@ -334,6 +335,7 @@ const MOUNTED_ROUTERS = [
   ['logs', '/api/logs', logsRouter],
   ['parent', '/api/parent', parentRouter],
   ['contact', '/api/contact', contactRouter],
+  ['customer-emails', '/api/customer-emails', customerEmailsRouter],
   ['reviews', '/api/reviews', reviewsRouter],
   ['invoices', '/api/invoices', invoicesRouter],
   ['coupons', '/api/coupons', couponsRouter],

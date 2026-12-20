@@ -40,6 +40,7 @@ export const DISALLOWED_PATHS = [
   // The parent account's one-time set-up link (#1099).
   '/parent-setup',
   '/parent-approval',
+  '/email-preferences',
   '/s/',
   '/sign-certificate/',
   // The emailed link for a sign-up without an account (its token is the credential).
