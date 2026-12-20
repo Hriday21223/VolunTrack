@@ -5139,4 +5139,6 @@ export default {
   "Picture removed": "Фото удалено",
   "Saving your picture…": "Сохраняем фото…",
   "That picture could not be used. Try a different one.": "Не удалось использовать это изображение. Попробуйте другое.",
+  "Only you and your school can see your picture.": "Ваше фото видите только вы и ваша школа.",
+  "Only you can see your picture.": "Ваше фото видите только вы.",
 }

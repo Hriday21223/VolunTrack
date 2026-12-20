@@ -680,7 +680,8 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
 
     const { rows } = await query(
       `SELECT id, name, email, grade, created_at, (parental_consent_status = 'pending') AS consent_pending,
-              (inactive_at IS NOT NULL) AS inactive, username, (auth_provider = 'sso') AS sso FROM users
+              (inactive_at IS NOT NULL) AS inactive, username, (auth_provider = 'sso') AS sso,
+              (avatar IS NOT NULL) AS has_avatar FROM users
        WHERE school_id = $1 AND role = 'student'
        ORDER BY created_at DESC`,
       [userRows[0].school_id],
@@ -697,6 +698,27 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
   } catch (error) {
     console.error('school students failed:', error)
     return res.status(500).json({ error: 'Could not fetch students.' })
+  }
+})
+
+// GET /students/:id/avatar (#1661): a student's profile picture, for the
+// school's admin and co-admins (within their club or caseload scope). The
+// list only says which students have one, so it stays small; the dashboard
+// asks for each picture as its row comes into view.
+router.get('/students/:id/avatar', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  try {
+    if (!inScope(await clubScope(req.auth.sub), String(req.params.id))) return res.status(403).json({ error: OUT_OF_SCOPE })
+    const { rows } = await query(
+      `SELECT st.avatar FROM users st JOIN users me ON me.id = $2
+        WHERE st.id = $1 AND st.role = 'student' AND me.school_id IS NOT NULL AND st.school_id = me.school_id`,
+      [String(req.params.id), req.auth.sub],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Student not found.' })
+    res.set('Cache-Control', 'private, max-age=300')
+    return res.json({ avatar: rows[0].avatar || null })
+  } catch (error) {
+    console.error('student avatar failed:', error)
+    return res.status(500).json({ error: 'Could not load the picture.' })
   }
 })
 

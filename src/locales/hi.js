@@ -5139,4 +5139,6 @@ export default {
   "Picture removed": "तस्वीर हटा दी गई",
   "Saving your picture…": "आपकी तस्वीर सेव हो रही है…",
   "That picture could not be used. Try a different one.": "वह तस्वीर इस्तेमाल नहीं हो सकी। कोई दूसरी आज़माएँ।",
+  "Only you and your school can see your picture.": "आपकी तस्वीर सिर्फ़ आप और आपका स्कूल देख सकते हैं।",
+  "Only you can see your picture.": "आपकी तस्वीर सिर्फ़ आप देख सकते हैं।",
 }
