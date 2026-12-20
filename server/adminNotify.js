@@ -29,6 +29,25 @@ export async function notifyAdmins(ids, n) {
   }
 }
 
+/**
+ * One notice to every admin who can use `area` (adminPermissions.js AREAS)
+ * and isn't away (#1708): a new Inbox message, a new report.
+ */
+export async function notifyAdminsWithArea(area, n) {
+  try {
+    const { adminAccess } = await import('./adminPermissions.js')
+    const { rows } = await query(`SELECT id FROM users WHERE role = 'admin' AND admin_away_at IS NULL`)
+    const ids = []
+    for (const r of rows) {
+      const a = await adminAccess(r.id)
+      if (a.isMain || a.permissions.includes(area)) ids.push(r.id)
+    }
+    await notifyAdmins(ids, n)
+  } catch (error) {
+    console.error('admin notification failed:', error.message)
+  }
+}
+
 export async function notifyMainAdmin(n, exceptId = null) {
   try {
     const id = await mainAdminId()
