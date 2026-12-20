@@ -26,7 +26,7 @@ import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAcco
 import { emailAccountId } from '../accountIdEmail.js'
 import { hasPasskeys } from '../passkeys.js'
 import { checkSignupAge, turns13On } from '../ageRules.js'
-import { loginEmailFrom, isChildEmail, usernameOf, cleanUsername, USERNAME_ROLES } from '../childAccounts.js'
+import { loginEmailFrom, isChildEmail, usernameOf, cleanUsername, USERNAME_ROLES, LOGIN_USERNAME_ROLES } from '../childAccounts.js'
 import { usernameTaken } from '../usernames.js'
 import { APP_LANGUAGES, requestAppLang, requestLang } from '../emailStrings.js'
 import { useSocialTicket, linkSocialLogin, randomPassword } from './authSocial.js'
@@ -904,15 +904,15 @@ router.post('/reauth/pin', authLimiter, requireDb, requireAuth(), async (req, re
   }
 })
 
-// A sign-in box without an @ holds a username: a student's or parent's own
-// (#1619), else a parent-made child account's (#1372). Anything else as typed.
+// A sign-in box without an @ holds a username: a student's, parent's or
+// admin's own (#1619, #1673), else a parent-made child account's (#1372). Anything else as typed.
 async function loginEmailFor(input) {
   const typed = String(input || '').trim()
   if (typed && !typed.includes('@')) {
     const name = cleanUsername(typed)
     if (name) {
       try {
-        const { rows } = await query('SELECT email FROM users WHERE username = $1 AND role = ANY($2)', [name, USERNAME_ROLES])
+        const { rows } = await query('SELECT email FROM users WHERE username = $1 AND role = ANY($2)', [name, LOGIN_USERNAME_ROLES])
         if (rows[0]) return validateEmail(rows[0].email)
       } catch (error) {
         console.error('username lookup failed:', error.message)
@@ -1072,9 +1072,9 @@ router.put('/me/language', requireDb, requireAuth(), async (req, res) => {
 })
 
 // PUT /api/auth/me/username { username } — pick, change or (null) remove the
-// username a student or parent signs in with (#1619). Unique across every
+// username a student, parent or admin signs in with (#1619, #1673). Unique across every
 // account, parent-made child accounts' usernames included.
-router.put('/me/username', authLimiter, requireDb, requireAuth(...USERNAME_ROLES), async (req, res) => {
+router.put('/me/username', authLimiter, requireDb, requireAuth(...LOGIN_USERNAME_ROLES), async (req, res) => {
   const raw = req.body?.username
   const name = raw == null || String(raw).trim() === '' ? null : cleanUsername(raw)
   if (raw != null && String(raw).trim() !== '' && !name) {
