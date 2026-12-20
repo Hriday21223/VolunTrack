@@ -42,11 +42,18 @@ export default function TestAccountBanner() {
   }
 
   return (
-    <div ref={barRef} role="status" className="fixed top-0 inset-x-0 z-[4000] bg-amber-400 text-amber-950 text-sm px-4 py-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 shadow">
+    // In the app (#1681) it sits just under the phone's status bar and
+    // notch (top: safe-area), with the same yellow painted behind them, so
+    // its buttons can be tapped; it also has its own Sign out.
+    <div ref={barRef} role="status" style={{ top: 'env(safe-area-inset-top)' }} className="fixed inset-x-0 z-[4000] bg-amber-400 text-amber-950 text-sm px-4 py-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 shadow">
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-full bg-amber-400" style={{ height: 'env(safe-area-inset-top)' }} />
       <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span className="truncate">Test account: {user.email}</span>
       {!asking ? (
-        <button type="button" onClick={() => setAsking(true)} className="underline font-semibold shrink-0">Back to admin</button>
+        <>
+          <button type="button" onClick={() => setAsking(true)} className="underline font-semibold shrink-0 py-1">Back to admin</button>
+          <button type="button" onClick={() => { logout(); window.location.assign('/login') }} className="underline shrink-0 py-1" data-testid="test-banner-sign-out">Sign out</button>
+        </>
       ) : (
         <form onSubmit={submit} className="flex items-center gap-2 shrink-0">
           <label htmlFor="back-to-admin-pin" className="font-semibold">Your test-account PIN</label>

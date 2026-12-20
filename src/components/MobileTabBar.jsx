@@ -209,7 +209,7 @@ export default function MobileTabBar() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <nav className="p-3 pb-8">
+            <nav className="p-3 pb-[calc(2rem+env(safe-area-inset-bottom))]">
               {moreItems.map(({ to, label, icon: Icon }) => {
                 const active = isActive(to)
                 return (
