@@ -8,6 +8,7 @@ import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
 import { removeTaskPhoto } from './taskPhotos.js'
 import { requireOwnerOk } from '../approvals.js'
+import { notifyAdminsWithArea } from '../adminNotify.js'
 
 // Report and block (App Store guideline 1.2). Volunteer tasks are posted by
 // Volunteer Task Makers and seen by students, many of them minors, so:
@@ -96,6 +97,11 @@ router.post('/', reportLimiter, requireDb, requireAuth(), async (req, res) => {
 <p><strong>Reason:</strong> ${escapeHtml(REPORT_REASONS[reason])}${details ? `<br><strong>Details:</strong> ${escapeHtml(details)}` : ''}</p>
 <p>Review it in <a href="${link}">Feedback → Reports</a>. Apple expects reports to be acted on within 24 hours.</p>${emailFooterHtml()}`,
       }).catch((e) => console.error('report email failed:', e.message))
+    }
+    if (inserted[0]?.created) {
+      notifyAdminsWithArea('reports', {
+        kind: 'admin_report', title: `Report: ${task.title}`, body: REPORT_REASONS[reason] || '', link: '/admin/reports',
+      })
     }
     return res.status(201).json({ ok: true, blocked: req.body?.block === true })
   } catch (error) {

@@ -76,6 +76,8 @@ const KIND_LABELS = {
   admin_task: 'Tasks',
   admin_mention: 'Mentioned you',
   admin_help_shift: 'Help desk shift',
+  admin_inbox: 'Inbox',
+  admin_report: 'Report',
 }
 
 const getToken = () => {
