@@ -17,10 +17,11 @@ export const PUSH_GROUPS = {
     // A supervisor's link expired, or they said it isn't them (#1659): about
     // the student's hours, so not muted with the reminders.
     'supervisor_link_expired', 'supervisor_wrong_person'],
-  tasks: ['signup_approved', 'signup_rejected', 'waitlist_spot', 'new_task', 'task_alert', 'saved_task_reminder', 'task_thanks', 'task_answer', 'task_question', 'cohost_added', 'volunteer_late', 'volunteer_cancelled_day_of', 'attendance_nudge', 'sign_reminder', 'log_hours_nudge', 'rate_task', 'friend_joined', 'past_volunteer_invite', 'jobs_unfilled'],
+  tasks: ['signup_approved', 'signup_rejected', 'waitlist_spot', 'new_task', 'task_alert', 'saved_task_reminder', 'task_thanks', 'task_answer', 'task_question', 'cohost_added', 'volunteer_late', 'volunteer_cancelled_day_of', 'attendance_nudge', 'sign_reminder', 'log_hours_nudge', 'rate_task', 'friend_joined', 'past_volunteer_invite', 'jobs_unfilled', 'club_assignment'],
   family: ['parent_cheer', 'family_goal', 'parent_ok_request', 'parent_ok_given', 'parent_ok_declined', 'child_checked_in', 'child_checked_out', 'parent_account_help'],
   reminders: ['hours_reminder', 'deadline_reminder', 'comeback_nudge', 'your_week'],
-  messages: ['school_message', 'event_message'],
+  // A school's account handed to you (#1686) is a message about your account.
+  messages: ['school_message', 'event_message', 'account_handover'],
   team: ['admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned', 'admin_help_waiting', 'admin_time_off', 'admin_meeting', 'admin_pay', 'admin_task', 'admin_mention', 'admin_help_shift'],
 }
 export const PUSH_GROUP_NAMES = Object.keys(PUSH_GROUPS)
