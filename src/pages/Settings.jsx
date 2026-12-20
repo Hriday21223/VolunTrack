@@ -415,10 +415,20 @@ export default function Settings() {
   // Load sync PIN from user profile on mount. The server only sends one that
   // hasn't expired, along with when it does (#313).
   useEffect(() => {
-    if (!user?.syncPin) return
+    const serverBacked = Boolean(localStorage.getItem('voluntrack:auth_token'))
+    if (!user?.syncPin) {
+      // Used on the other device, or replaced (#1700): the server has no PIN
+      // any more, so stop showing the old one.
+      if (serverBacked) {
+        setShowSyncPin(false)
+        setShowQR(false)
+        setDisplaySyncPin('')
+        setSyncPinExpiresAt(null)
+      }
+      return
+    }
     // A server-backed session saved before PINs expired has a PIN with no
     // expiry, which the server already refuses — don't show it.
-    const serverBacked = Boolean(localStorage.getItem('voluntrack:auth_token'))
     if (serverBacked && !user.syncPinExpiresAt) return
     setDisplaySyncPin(user.syncPin)
     setShowSyncPin(true)
@@ -440,6 +450,18 @@ export default function Settings() {
     const t = setTimeout(() => setSyncClock(Date.now()), 1000)
     return () => clearTimeout(t)
   }, [showSyncPin, syncPinExpiresAt, syncClock])
+  // The saved session can hold a PIN that was already used on the other
+  // device (#1700), most of all in the phone app, which stays open for days.
+  // Ask the server when Settings opens, and every 10 s while a PIN is shown,
+  // so a used PIN disappears instead of being typed in and refused.
+  useEffect(() => { refreshUser() }, [refreshUser])
+  useEffect(() => {
+    if (!showSyncPin || !localStorage.getItem('voluntrack:auth_token')) return undefined
+    const t = setInterval(() => { if (!document.hidden) refreshUser() }, 10000)
+    const onShow = () => { if (!document.hidden) refreshUser() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow) }
+  }, [showSyncPin, refreshUser])
   const syncSecondsLeft = syncPinExpiresAt ? Math.max(0, Math.ceil((syncPinExpiresAt - syncClock) / 1000)) : null
 
   const [confirmDelete, setConfirmDelete] = useState(false)
