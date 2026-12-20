@@ -5124,4 +5124,8 @@ export default {
   "Your new code:": "رمزك الجديد:",
   "Follow VolunTrack (Instagram and more)": "تابع VolunTrack (إنستغرام والمزيد)",
   "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "يعطيك إياه مشرفك. بعدها يمكنك تسجيل الدخول بحساب مدرستك إن كانت مدرستك تستخدمه.",
+  "Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.": "حظر {name}؟ لن ترى رسائله ولن تصلك إشعارات عنها. يمكنك التراجع من الإعدادات ← الأشخاص المحظورون.",
+  "Block": "حظر",
+  "Blocked people": "الأشخاص المحظورون",
+  "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "لم تحظر أحدًا. يمكنك حظر منظِّم عند الإبلاغ عن إحدى مهامه، أو حظر أي شخص من رسالته في محادثة مجموعة الفعالية.",
 }

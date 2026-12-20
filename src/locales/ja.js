@@ -5124,4 +5124,8 @@ export default {
   "Your new code:": "新しいコード：",
   "Follow VolunTrack (Instagram and more)": "VolunTrack をフォロー（Instagram ほか）",
   "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "担当の先生からもらえます。学校がアカウントを使っている場合は、学校のアカウントでサインインできます。",
+  "Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.": "{name} さんをブロックしますか？メッセージは表示されず、通知も届きません。設定 → ブロックした人 から元に戻せます。",
+  "Block": "ブロック",
+  "Blocked people": "ブロックした人",
+  "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "まだ誰もブロックしていません。主催者のタスクを報告するときにブロックするか、イベントのグループチャットのメッセージから誰でもブロックできます。",
 }

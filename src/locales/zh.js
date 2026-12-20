@@ -5125,4 +5125,8 @@ export default {
   "Your new code:": "你的新代码：",
   "Follow VolunTrack (Instagram and more)": "关注 VolunTrack（Instagram 等）",
   "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "由你的指导老师提供。如果你的学校使用学校账户，之后就可以用它登录。",
+  "Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.": "屏蔽 {name}？你将看不到对方的消息，也不会收到相关通知。可在“设置 → 已屏蔽的人”中撤销。",
+  "Block": "屏蔽",
+  "Blocked people": "已屏蔽的人",
+  "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "你还没有屏蔽任何人。举报某个组织者的任务时可以屏蔽对方，也可以在活动群聊中从任何人的消息屏蔽对方。",
 }

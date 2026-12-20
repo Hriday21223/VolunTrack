@@ -41,13 +41,13 @@ export default function BlockedOrganizers() {
     <Card>
       <div className="flex items-center gap-2 mb-2">
         <Ban className="w-4 h-4 text-brand-600" />
-        <h3 className="font-display font-semibold">{tr('Blocked organizers')}</h3>
+        <h3 className="font-display font-semibold">{tr('Blocked people')}</h3>
       </div>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
         {tr("You don't see these organizers' volunteer tasks, and their messages don't reach you.")}
       </p>
       {blocks.length === 0 ? (
-        <p className="text-sm text-earth-500 dark:text-earth-400">{tr("You haven't blocked anyone. You can block an organizer when you report one of their tasks.")}</p>
+        <p className="text-sm text-earth-500 dark:text-earth-400">{tr("You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.")}</p>
       ) : (
         <ul className="space-y-2">
           {blocks.map((b) => (

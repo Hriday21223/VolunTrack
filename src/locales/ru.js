@@ -5124,4 +5124,8 @@ export default {
   "Your new code:": "Ваш новый код:",
   "Follow VolunTrack (Instagram and more)": "Подпишитесь на VolunTrack (Instagram и другое)",
   "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "Его даёт ваш куратор. Затем вы сможете войти через школьный аккаунт, если ваша школа его использует.",
+  "Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.": "Заблокировать {name}? Вы не будете видеть сообщения этого человека и получать уведомления о них. Отменить можно в Настройках → Заблокированные.",
+  "Block": "Заблокировать",
+  "Blocked people": "Заблокированные",
+  "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "Вы никого не заблокировали. Организатора можно заблокировать, пожаловавшись на его задание, а любого человека — из его сообщения в групповом чате мероприятия.",
 }

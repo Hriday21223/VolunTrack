@@ -1885,7 +1885,7 @@ export default function Settings() {
         </CollapsibleSection>
 
         <CollapsibleSection id="about" icon={Info} label={tr('About & Account')} defaultOpen={false}>
-          {(user?.role === 'student' || user?.role === 'volunteer') && <BlockedOrganizers />}
+          {['student', 'volunteer', 'parent'].includes(user?.role) && <BlockedOrganizers />}
           {isNativeApp ? (
             // The app has no website footer, so the links it carried live here.
             <Card className="p-0 overflow-hidden">

@@ -5125,4 +5125,8 @@ export default {
   "Your new code:": "Tu nuevo código:",
   "Follow VolunTrack (Instagram and more)": "Sigue a VolunTrack (Instagram y más)",
   "Your adviser gives you this. Then you can sign in with your school account if your school uses one.": "Te lo da tu asesor. Luego puedes iniciar sesión con tu cuenta escolar si tu escuela usa una.",
+  "Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.": "¿Bloquear a {name}? No verás sus mensajes ni recibirás avisos de ellos. Puedes deshacerlo en Ajustes → Personas bloqueadas.",
+  "Block": "Bloquear",
+  "Blocked people": "Personas bloqueadas",
+  "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "No has bloqueado a nadie. Puedes bloquear a un organizador al reportar una de sus tareas, o a cualquiera desde su mensaje en el chat de grupo de un evento.",
 }

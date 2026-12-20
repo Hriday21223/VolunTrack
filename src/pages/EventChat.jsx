@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BellOff, Bell, Flag, Loader2, MessagesSquare, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { ArrowLeft, BellOff, Bell, Ban, Flag, Loader2, MessagesSquare, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import { tr } from '@/lib/i18n.js'
@@ -103,6 +103,17 @@ function EventChatThread({ taskId }) {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [reporting, setReporting] = useState(null)
+  const [blocking, setBlocking] = useState(null)
+  const [blockErr, setBlockErr] = useState('')
+  // Block whoever wrote a message (#1649): their messages leave this view at once.
+  const block = async (m) => {
+    setBlockErr('')
+    try {
+      const data = await eventChatApi(`/${encodeURIComponent(taskId)}/messages/${encodeURIComponent(m.id)}/block`, { method: 'POST' })
+      setBlocking(null)
+      setState((st) => ({ ...st, messages: data.messages || st.messages, can: data.can || st.can }))
+    } catch (e) { setBlockErr(e.message) }
+  }
   const end = useRef(null)
   const path = `/${encodeURIComponent(taskId)}`
 
@@ -215,9 +226,24 @@ function EventChatThread({ taskId }) {
                       <Flag className="w-3 h-3" aria-hidden="true" /> {tr('Report')}
                     </button>
                   )}
+                  {!m.mine && (
+                    <button type="button" className="inline-flex items-center gap-0.5 hover:text-red-500" onClick={() => setBlocking(blocking === m.id ? null : m.id)} data-no-success>
+                      <Ban className="w-3 h-3" aria-hidden="true" /> {tr('Block')}
+                    </button>
+                  )}
                 </div>
               )}
               {reporting === m.id && <ReportBox taskId={taskId} message={m} onClose={() => setReporting(null)} />}
+              {blocking === m.id && (
+                <div className="mt-2 rounded-xl border border-earth-200 dark:border-white/10 p-3 space-y-2 text-sm">
+                  <p>{tr('Block {name}? You won’t see their messages or get notices for them. You can undo this in Settings → Blocked people.', { name: m.from })}</p>
+                  {blockErr && <p className="text-red-500" role="alert">{blockErr}</p>}
+                  <div className="flex gap-2">
+                    <button type="button" className="btn-primary btn-sm" onClick={() => block(m)} data-no-success>{tr('Block')}</button>
+                    <button type="button" className="btn-ghost btn-sm" onClick={() => { setBlocking(null); setBlockErr('') }}>{tr('Cancel')}</button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         ))}
