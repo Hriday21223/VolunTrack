@@ -5145,4 +5145,8 @@ export default {
   "Loading VolunTrack": "VolunTrack を読み込んでいます",
   "Signing you in": "サインインしています",
   "Getting your hours ready": "あなたの時間を準備しています",
+  "Tip": "ヒント",
+  "Getting started": "はじめに",
+  "Tips from VolunTrack": "VolunTrack からのヒント",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "はじめ方のヒントと、ときどきのヒント。オフにするとベルにも表示されません。",
 }

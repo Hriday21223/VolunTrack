@@ -5145,4 +5145,8 @@ export default {
   "Loading VolunTrack": "VolunTrack लोड हो रहा है",
   "Signing you in": "आपको साइन इन किया जा रहा है",
   "Getting your hours ready": "आपके घंटे तैयार किए जा रहे हैं",
+  "Tip": "सुझाव",
+  "Getting started": "शुरुआत करें",
+  "Tips from VolunTrack": "VolunTrack के सुझाव",
+  "Help getting started and a tip now and then. Turning this off stops them in the bell too.": "शुरुआत में मदद और कभी-कभी एक सुझाव। इसे बंद करने पर ये घंटी में भी नहीं आएँगे।",
 }

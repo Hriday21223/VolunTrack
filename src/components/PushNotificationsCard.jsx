@@ -15,6 +15,7 @@ const GROUPS = [
   { key: 'family', label: () => tr('Family'), help: () => tr('Cheers from a parent, and tasks waiting for a parent’s OK.') },
   { key: 'reminders', label: () => tr('Reminders'), help: () => tr('Deadlines coming up and reminders to log hours.') },
   { key: 'messages', label: () => tr('Messages'), help: () => tr('A new message from your school or a student, or in an event you’re in.') },
+  { key: 'tips', label: () => tr('Tips from VolunTrack'), help: () => tr('Help getting started and a tip now and then. Turning this off stops them in the bell too.') },
   // Admin only, and the admin panel is English only (#1275).
   { key: 'team', label: () => 'Admin team', help: () => 'Team chat messages, requests for your OK and their answers, Inbox conversations given to you, people waiting in the help desk, time off and meetings.' },
 ]
@@ -22,12 +23,12 @@ const GROUPS = [
 // Which switches each kind of account sees (#829): only the notices it can
 // actually get. Hidden groups stay on server-side (cleanPrefs defaults to on).
 const GROUPS_FOR_ROLE = {
-  student: ['hours', 'tasks', 'family', 'reminders', 'messages'],
-  volunteer: ['hours', 'tasks', 'messages'],
-  parent: ['family', 'hours'],
-  school: ['tasks', 'messages'],
-  school_staff: ['tasks', 'messages'],
-  org: ['tasks', 'messages'],
+  student: ['hours', 'tasks', 'family', 'reminders', 'messages', 'tips'],
+  volunteer: ['hours', 'tasks', 'messages', 'tips'],
+  parent: ['family', 'hours', 'tips'],
+  school: ['tasks', 'messages', 'tips'],
+  school_staff: ['tasks', 'messages', 'tips'],
+  org: ['tasks', 'messages', 'tips'],
   admin: ['team'],
 }
 

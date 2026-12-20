@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FlaskConical, KeyRound } from 'lucide-react'
+import { BellRing, FlaskConical, KeyRound } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { useAuth, ADMIN_RETURN_KEY } from '@/hooks/useAuth.jsx'
@@ -115,6 +115,50 @@ export default function TestAccountsCard() {
         </div>
       )}
       {error && <p role="alert" className="text-sm text-red-500 mt-3">{error}</p>}
+      {info && <TestNotice />}
     </Card>
+  )
+}
+
+const NOTICE_KINDS = { tip: 'Random tip', welcome_step: 'Welcome step', come_back: 'Come-back notice' }
+
+// #1694: put one of VolunTrack's own notices (the daily tips, welcome steps
+// and come-back notes) in a test account's bell, and on its phone when push
+// is on, to see what people get. No PIN: it only adds a notice.
+function TestNotice() {
+  const [role, setRole] = useState('student')
+  const [kind, setKind] = useState('tip')
+  const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState('')
+  const [error, setError] = useState('')
+  const send = async (e) => {
+    e.preventDefault()
+    setBusy(true); setSent(''); setError('')
+    try {
+      const res = await fetch(`${base}/notify`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ role, kind }) })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.error || 'Could not send the test notice.')
+      setSent(`Sent “${d.title}” to the ${ROLE_LABELS[role]} test account.`)
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+  return (
+    <form onSubmit={send} className="mt-5 pt-4 border-t border-earth-200 dark:border-earth-800 space-y-3">
+      <h4 className="font-semibold text-sm flex items-center gap-2"><BellRing className="w-4 h-4" aria-hidden="true" /> Send a test notification</h4>
+      <p className="text-sm text-earth-500 dark:text-earth-400">
+        People get a welcome step on day 1 and day 3, a tip every 4 days, and a come-back note after 3 quiet weeks, each fitting their kind of account. Send one to a test account to see it arrive in its bell (and on its phone, if push is on).
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={role} onChange={(e) => { setRole(e.target.value); if (e.target.value === 'student' && kind === 'come_back') setKind('tip') }} aria-label="Test account" className="input w-auto">
+          {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of notice" className="input w-auto">
+          {Object.entries(NOTICE_KINDS).filter(([k]) => !(k === 'come_back' && role === 'student')).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <button type="submit" disabled={busy} className="btn-secondary btn-sm">{busy ? 'Sending…' : 'Send'}</button>
+      </div>
+      {role === 'student' && <p className="text-xs text-earth-400">Students get the weekly “We miss you” notice instead of a come-back note.</p>}
+      {sent && <p className="text-sm text-emerald-600 dark:text-emerald-400">{sent}</p>}
+      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+    </form>
   )
 }

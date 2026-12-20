@@ -22,6 +22,8 @@ export const PUSH_GROUPS = {
   reminders: ['hours_reminder', 'deadline_reminder', 'comeback_nudge', 'your_week'],
   // A school's account handed to you (#1686) is a message about your account.
   messages: ['school_message', 'event_message', 'account_handover'],
+  // VolunTrack's own tips and help getting started (#1694, server/appNudges.js).
+  tips: ['tip', 'welcome_step', 'come_back'],
   team: ['admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned', 'admin_help_waiting', 'admin_time_off', 'admin_meeting', 'admin_pay', 'admin_task', 'admin_mention', 'admin_help_shift'],
 }
 export const PUSH_GROUP_NAMES = Object.keys(PUSH_GROUPS)
