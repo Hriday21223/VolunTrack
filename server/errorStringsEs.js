@@ -63,6 +63,8 @@ export const ERRORS_ES = {
   "An account with that email already exists.": "Ya existe una cuenta con ese correo.",
   "That email is already used. Sign in, or enter a different email.": "Ese correo ya está en uso. Inicia sesión o escribe otro correo.",
   "That picture could not be used. Try a different one.": "No se pudo usar esa imagen. Prueba con otra.",
+  "Your invite link already confirms your email.": "Tu enlace de invitación ya confirma tu correo.",
+  "Use your invite link to finish setting up.": "Usa tu enlace de invitación para terminar.",
   "Could not load the picture.": "No se pudo cargar la foto.",
   "Please keep it kind: that has words we don't allow. Change it and try again.": "Por favor, sé amable: eso tiene palabras que no permitimos. Cámbialo e inténtalo de nuevo.",
   "That code has been used, cancelled or has run out. Ask your school for a new one.": "Ese código ya se usó, se canceló o venció. Pide uno nuevo a tu escuela.",

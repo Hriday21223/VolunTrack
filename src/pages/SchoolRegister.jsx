@@ -33,6 +33,9 @@ export default function SchoolRegister() {
   // Free club (#506) unless they came with an invite or asked for the school plan.
   const [plan, setPlan] = useState(() => (inviteToken || searchParams.get('plan') === 'school' ? 'school' : 'club'))
   const isClub = !inviteToken && plan === 'club'
+  // Everyone without an invite link confirms their email with a code first
+  // (#817 clubs, #1692 schools with a registration code).
+  const needsCode = !inviteToken
   const [form, setForm] = useState({ name: '', email: '', password: '', pin: '', referralCode: '', registrationCode: '' })
   // Typed twice so a typo doesn't lock them out (#831). Never sent.
   const [confirmPw, setConfirmPw] = useState('')
@@ -81,7 +84,7 @@ export default function SchoolRegister() {
     if (turnstileEnabled && !captchaToken) { setErr(tr('Please complete the CAPTCHA below.')); return }
     setBusy(true)
     try {
-      if (isClub) {
+      if (needsCode) {
         await sendClubCode()
         return
       }
@@ -124,8 +127,9 @@ export default function SchoolRegister() {
   }
 
   const createAccount = async (code) => {
-    // A free club has its own route (#884): its CAPTCHA was on send-code.
-    const res = await fetch(`${apiUrl}/school/register${isClub ? '/club' : ''}`, {
+    // A free club (#884) and a school with a registration code (#1692) have
+    // their own routes: their CAPTCHA was on send-code.
+    const res = await fetch(`${apiUrl}/school/register${isClub ? '/club' : needsCode ? '/school' : ''}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...body(), emailCode: code }),
@@ -158,7 +162,7 @@ export default function SchoolRegister() {
                 : tr('Create a school account to review student hours, using the registration code we sent you.')}
           </p>
 
-          {!inviteToken && (
+          {!inviteToken && !codeSent && (
             <div role="radiogroup" aria-label={tr('Plan')} className="grid grid-cols-2 gap-2 mb-6">
               {[
                 { id: 'club', title: tr('Free club'), text: tr('Up to 50 students') },
@@ -193,7 +197,7 @@ export default function SchoolRegister() {
               </div>
               {err && <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 px-3 py-2 rounded-lg">{err}</div>}
               <button type="submit" className="btn-primary w-full" disabled={busy || emailCode.length !== 6}>
-                {busy ? tr('Registering…') : <>{tr('Start free club')} <ArrowRight className="w-4 h-4" /></>}
+                {busy ? tr('Registering…') : <>{isClub ? tr('Start free club') : tr('Register school')} <ArrowRight className="w-4 h-4" /></>}
               </button>
               {resent && !err && <p className="text-sm text-brand-700 dark:text-brand-300">{tr('We sent a new code. Only the newest one works.')}</p>}
               {resendLeft === 0 && <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="school-register" />}
@@ -296,7 +300,7 @@ export default function SchoolRegister() {
             <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="school-register" />
 
             <button type="submit" className="btn-primary w-full" disabled={busy || !agreed || (turnstileEnabled && !captchaToken)}>
-              {busy ? (isClub ? tr('Sending code…') : tr('Registering…')) : <>{isClub ? tr('Email me a code') : tr('Register school')} <ArrowRight className="w-4 h-4" /></>}
+              {busy ? (needsCode ? tr('Sending code…') : tr('Registering…')) : <>{needsCode ? tr('Email me a code') : tr('Register school')} <ArrowRight className="w-4 h-4" /></>}
             </button>
           </form>
           )}
