@@ -94,6 +94,12 @@ export async function startNativePush() {
   if (!nativePushSupported()) return
   try {
     const { PushNotifications } = await load()
+    // A push that arrives while the app is open: iOS shows nothing itself
+    // (presentationOptions is empty), so tell the bell to check now and show
+    // its own banner (#1688).
+    await PushNotifications.addListener('pushNotificationReceived', () => {
+      window.dispatchEvent(new Event('voluntrack:notification-arrived'))
+    })
     await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
       const data = action?.notification?.data || {}
       openLink(data.link)
