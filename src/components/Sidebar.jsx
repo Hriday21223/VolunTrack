@@ -11,6 +11,7 @@ import { OPERATOR_NAME } from '@/lib/business.js'
 import { useWhatsNewDot } from '@/hooks/useWhatsNewDot.js'
 import { visibleGroups, groupBadge, useAdminNav, loadAdminTabs } from '@/lib/adminNav.js'
 import { openQuickSearch, QUICK_SEARCH_SHORTCUT } from '@/lib/quickSearchOpen.js'
+import SchoolLogo from '@/components/SchoolLogo.jsx'
 
 // The sections of the school and organization dashboards, each its own menu
 // entry like a student's pages. The address picks the tab (dashboardTabs.js);
@@ -149,7 +150,7 @@ function SchoolBadge({ user }) {
   const color = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(user.schoolBrandColor || '') ? user.schoolBrandColor : null
   return (
     <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2" style={color ? { borderLeft: `4px solid ${color}` } : undefined}>
-      {logo && <img src={logo} alt="" className="h-7 w-7 rounded object-contain bg-white" />}
+      <SchoolLogo src={logo} className="h-7 w-7 rounded object-contain bg-white" />
       <span className="text-sm font-medium truncate">{user.schoolName}</span>
     </div>
   )
