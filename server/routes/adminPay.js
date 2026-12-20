@@ -5,7 +5,7 @@ import { query, hasDatabase } from '../db.js'
 import { uid, generateNumericCode } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
-import { adminAccess } from '../adminPermissions.js'
+import { adminAccess, forgetCheckIn } from '../adminPermissions.js'
 import { requireMainAdmin } from './adminTeam.js'
 import { sendEmail } from '../email.js'
 import { escapeHtml } from '../html.js'
@@ -200,6 +200,7 @@ router.post('/checkin', codeLimiter, requireDb, requireAuth('admin'), async (req
        ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING RETURNING *`,
       [uid('shift'), me],
     )
+    forgetCheckIn(me)
     if (!s) return res.status(409).json({ error: 'You’re already checked in.' })
     return res.status(201).json({ shift: shiftJson(s) })
   } catch (error) {
@@ -216,6 +217,7 @@ router.post('/checkout', ...admin, async (req, res) => {
       'UPDATE admin_shifts SET ended_at = now() WHERE user_id = $1 AND ended_at IS NULL RETURNING *',
       [req.auth.sub],
     )
+    forgetCheckIn(req.auth.sub)
     if (!s) return res.status(409).json({ error: 'You’re not checked in.' })
     return res.json({ shift: shiftJson(s) })
   } catch (error) {

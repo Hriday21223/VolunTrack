@@ -11,7 +11,7 @@ import { sendEmail } from '../email.js'
 import { emailAccountId } from '../accountIdEmail.js'
 import { escapeHtml } from '../html.js'
 import { activityLabel } from '../adminActivity.js'
-import { AREAS, AREA_IDS, TAB_AREA, EVERY_ADMIN_TABS, MAIN_ADMIN_TABS, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin } from '../adminPermissions.js'
+import { AREAS, AREA_IDS, TAB_AREA, EVERY_ADMIN_TABS, MAIN_ADMIN_TABS, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin, isCheckedIn, CHECKIN_FREE_TABS } from '../adminPermissions.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 // Admin team (#909). The main admin is the account at ADMIN_EMAIL (seeded on
@@ -219,7 +219,9 @@ router.get('/me', limiter, requireDb, requireAuth('admin'), async (req, res) => 
   try {
     const { isMain, permissions, temporary = [] } = await adminAccess(req.auth.sub)
     // Team chat (#1116) and the help desk (#1128) are for every admin, whatever their areas.
-    return res.json({ isMain, permissions, temporary, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), ...EVERY_ADMIN_TABS, ...(isMain ? MAIN_ADMIN_TABS : [])] })
+    // Co-admins check in before using the panel (#1696).
+    const checkedIn = isMain ? true : await isCheckedIn(req.auth.sub)
+    return res.json({ isMain, permissions, temporary, needsCheckIn: !isMain, checkedIn, checkInFreeTabs: CHECKIN_FREE_TABS, tabs: [...Object.keys(TAB_AREA).filter((t) => permissions.includes(TAB_AREA[t])), ...EVERY_ADMIN_TABS, ...(isMain ? MAIN_ADMIN_TABS : [])] })
   } catch (error) {
     console.error('admin me failed:', error)
     return res.status(500).json({ error: 'Could not load your access.' })
