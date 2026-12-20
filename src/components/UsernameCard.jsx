@@ -5,11 +5,11 @@ import { tr } from '@/lib/i18n.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/
-// Same roles as USERNAME_ROLES in server/childAccounts.js.
-const ROLES = ['student', 'parent']
+// Same roles as LOGIN_USERNAME_ROLES in server/childAccounts.js (admins: #1673).
+const ROLES = ['student', 'parent', 'admin']
 
-// A username to sign in with instead of the email (#1619): students and
-// parents only, not a parent-made child account (it already has one) or a
+// A username to sign in with instead of the email (#1619): students,
+// parents and admins (#1673), not a parent-made child account (it already has one) or a
 // school-SSO account (it signs in through the school).
 export default function UsernameCard() {
   const { user, refreshUser } = useAuth()
