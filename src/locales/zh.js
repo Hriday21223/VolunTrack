@@ -5093,4 +5093,11 @@ export default {
   "School and organization accounts work on the website": "学校和组织账户请在网站上使用",
   "School and organization accounts work on the website. These open it in your browser.": "学校和组织账户请在网站上使用。点这些会在浏览器中打开网站。",
   "The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.": "VolunTrack 应用面向学生、家长和活动主办者。学校、社团指导老师、协同指导老师和组织请在网站上使用 VolunTrack，可用电脑或手机浏览器。",
+  "Couldn’t check that code. Check your connection and try again.": "无法核对该代码。请检查网络连接后重试。",
+  "Have a school code?": "有学校代码吗？",
+  "No school found with that code. Check it with your adviser.": "没有找到使用该代码的学校。请向你的指导老师确认。",
+  "Use code": "使用代码",
+  "Volunteer hours with VolunTrack": "用 VolunTrack 记录志愿时长",
+  "Your adviser gives you this. The app then shows your school’s logo and colours.": "由你的指导老师提供。之后应用会显示你学校的标志和颜色。",
+  "Your school’s code": "你学校的代码",
 }
