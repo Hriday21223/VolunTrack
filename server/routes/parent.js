@@ -287,7 +287,7 @@ router.delete('/my-parents/:parentId', limiter, requireDb, requireAuth('student'
 router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, res) => {
   try {
     const { rows } = await query(
-      `SELECT u.id, u.name, u.email, u.grade, g.hours AS weekly_goal, pcl.created_at AS linked_at, (pcl.visible_from IS NOT NULL) AS history_shared
+      `SELECT u.id, u.name, u.email, u.grade, u.avatar, g.hours AS weekly_goal, pcl.created_at AS linked_at, (pcl.visible_from IS NOT NULL) AS history_shared
        FROM parent_child_links pcl
        JOIN users u ON u.id = pcl.child_id
        LEFT JOIN family_weekly_goals g ON g.parent_id = pcl.parent_id AND g.child_id = u.id
@@ -296,6 +296,7 @@ router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, r
       [req.auth.sub],
     )
 
+    // u.avatar: the child's profile picture, a small JPEG data URL (#1663).
     // What each child's school asks of them. A parent's whole question is
     // whether their child is going to make it, which needs the target and the
     // deadline, not just a list of entries. Resolved per child because two

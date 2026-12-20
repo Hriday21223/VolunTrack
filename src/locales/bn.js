@@ -5139,6 +5139,6 @@ export default {
   "Picture removed": "ছবি সরানো হয়েছে",
   "Saving your picture…": "আপনার ছবি সেভ হচ্ছে…",
   "That picture could not be used. Try a different one.": "ওই ছবিটি ব্যবহার করা যায়নি। অন্য একটি চেষ্টা করুন।",
-  "Only you and your school can see your picture.": "শুধু আপনি এবং আপনার স্কুল আপনার ছবি দেখতে পারে।",
   "Only you can see your picture.": "শুধু আপনি আপনার ছবি দেখতে পারেন।",
+  "Only you, your school and your linked parents can see your picture.": "শুধু আপনি, আপনার স্কুল এবং আপনার সাথে যুক্ত অভিভাবকেরা আপনার ছবি দেখতে পারেন।",
 }

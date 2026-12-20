@@ -5140,6 +5140,6 @@ export default {
   "Picture removed": "照片已移除",
   "Saving your picture…": "正在保存你的照片…",
   "That picture could not be used. Try a different one.": "无法使用该图片。请换一张试试。",
-  "Only you and your school can see your picture.": "只有你和你的学校能看到你的照片。",
   "Only you can see your picture.": "只有你能看到你的照片。",
+  "Only you, your school and your linked parents can see your picture.": "只有你、你的学校和已关联的家长能看到你的照片。",
 }

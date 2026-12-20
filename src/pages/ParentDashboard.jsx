@@ -319,12 +319,17 @@ function ChildCard({ child, owner = false, highlight = false }) {
   return (
     <Card data-tour="child-card" className={highlight ? 'ring-2 ring-brand-500' : ''}>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-brand-400 to-brand-600 grid place-items-center text-white font-bold" aria-hidden="true">
+            {child.avatar ? <img src={child.avatar} alt="" className="w-full h-full object-cover" /> : (String(child.name || '').trim()[0]?.toUpperCase() || '?')}
+          </div>
+          <div className="min-w-0">
           <h3 className="font-display font-semibold">{child.name}</h3>
           <p className="text-xs text-earth-400">
             {child.username ? tr('Username: {name}', { name: child.username }) : child.email}
             {child.grade && <> · {gradeOptionLabel(child.grade)}</>}
           </p>
+        </div>
         </div>
         <div className="text-right">
           <div className="text-sm font-medium text-brand-600">{fmtHours(stats.total)} total</div>

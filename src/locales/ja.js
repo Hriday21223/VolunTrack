@@ -5139,6 +5139,6 @@ export default {
   "Picture removed": "写真を削除しました",
   "Saving your picture…": "写真を保存しています…",
   "That picture could not be used. Try a different one.": "その画像は使えませんでした。別の画像を試してください。",
-  "Only you and your school can see your picture.": "あなたの写真を見られるのは、あなたと学校だけです。",
   "Only you can see your picture.": "あなたの写真を見られるのは、あなただけです。",
+  "Only you, your school and your linked parents can see your picture.": "あなたの写真を見られるのは、あなた、学校、つながっている保護者だけです。",
 }
