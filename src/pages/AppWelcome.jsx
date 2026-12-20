@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, School, Share2 } from 'lucide-react'
-import { useSchoolLook, safeLogo, safeColor } from '@/lib/schoolLook.js'
+import { useSchoolLook, safeLogo, safeColor, schoolAppName } from '@/lib/schoolLook.js'
 import { LINKTREE_URL } from '@/lib/social.js'
 import { lookUpAnyCode, forgetTenantCode, clearTenantCache, rememberedAppCode } from '@/lib/tenant.js'
 import { tr } from '@/lib/i18n.js'
@@ -67,7 +67,7 @@ export default function AppWelcome() {
               {look.color && <span className="mt-3 h-1 w-16 rounded-full" style={{ backgroundColor: look.color }} aria-hidden="true" />}
               <p className="mt-3 flex items-center gap-1.5 text-sm text-earth-300">
                 <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" className="h-5 w-5 rounded-md" />
-                {tr('Volunteer hours with VolunTrack')}
+                <span className="font-semibold text-earth-100">{schoolAppName(look.name)}</span>
               </p>
               {rememberedAppCode() && <p className="mt-2 text-sm text-brand-200">{tr('Your code will add your new account to {school}.', { school: look.name })}</p>}
               <button type="button" onClick={notMySchool} className="mt-2 text-xs text-earth-400 underline">{tr('Not from {school}?', { school: look.name })}</button>
