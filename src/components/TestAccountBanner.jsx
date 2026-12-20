@@ -23,7 +23,8 @@ export default function TestAccountBanner() {
     if (!active || !barRef.current) return undefined
     const height = `${barRef.current.offsetHeight}px`
     document.documentElement.style.setProperty('--test-banner', height)
-    document.body.style.paddingTop = height
+    // Add to the notch spacing body already has (index.css), not replace it.
+    document.body.style.paddingTop = `calc(env(safe-area-inset-top) + ${height})`
     return () => {
       document.documentElement.style.removeProperty('--test-banner')
       document.body.style.paddingTop = ''
