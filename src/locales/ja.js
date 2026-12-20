@@ -5128,4 +5128,9 @@ export default {
   "Block": "ブロック",
   "Blocked people": "ブロックした人",
   "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "まだ誰もブロックしていません。主催者のタスクを報告するときにブロックするか、イベントのグループチャットのメッセージから誰でもブロックできます。",
+  "File is too large. Keep it under {kb} KB. Pictures are made smaller for you; for a big PDF, try saving it again at a smaller size.": "ファイルが大きすぎます。{kb} KB 未満にしてください。写真は自動で小さくなります。大きな PDF は小さいサイズで保存し直してください。",
+  "Made smaller: {from} KB → {to} KB": "縮小しました：{from} KB → {to} KB",
+  "Making the picture smaller…": "写真を縮小しています…",
+  "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "その写真は大きすぎて縮小できませんでした。別の写真かスクリーンショットをお試しください。",
+  "big pictures are made smaller for you": "大きな写真は自動で縮小されます",
 }

@@ -5128,4 +5128,9 @@ export default {
   "Block": "حظر",
   "Blocked people": "الأشخاص المحظورون",
   "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "لم تحظر أحدًا. يمكنك حظر منظِّم عند الإبلاغ عن إحدى مهامه، أو حظر أي شخص من رسالته في محادثة مجموعة الفعالية.",
+  "File is too large. Keep it under {kb} KB. Pictures are made smaller for you; for a big PDF, try saving it again at a smaller size.": "الملف كبير جدًا. اجعله أقل من {kb} كيلوبايت. تُصغَّر الصور تلقائيًا؛ أما ملف PDF كبير فجرّب حفظه مرة أخرى بحجم أصغر.",
+  "Made smaller: {from} KB → {to} KB": "تم التصغير: {from} ك.ب ← {to} ك.ب",
+  "Making the picture smaller…": "جارٍ تصغير الصورة…",
+  "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "الصورة كبيرة جدًا ولم يمكن تصغيرها. جرّب صورة أخرى أو لقطة شاشة.",
+  "big pictures are made smaller for you": "تُصغَّر الصور الكبيرة تلقائيًا",
 }

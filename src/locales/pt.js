@@ -5128,4 +5128,9 @@ export default {
   "Block": "Bloquear",
   "Blocked people": "Pessoas bloqueadas",
   "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "Você não bloqueou ninguém. Dá para bloquear um organizador ao denunciar uma das tarefas dele, ou qualquer pessoa pela mensagem dela no chat em grupo de um evento.",
+  "File is too large. Keep it under {kb} KB. Pictures are made smaller for you; for a big PDF, try saving it again at a smaller size.": "O arquivo é grande demais. Mantenha abaixo de {kb} KB. Fotos são reduzidas automaticamente; para um PDF grande, tente salvá-lo de novo em tamanho menor.",
+  "Made smaller: {from} KB → {to} KB": "Reduzido: {from} KB → {to} KB",
+  "Making the picture smaller…": "Reduzindo a foto…",
+  "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "Essa foto é grande demais e não pôde ser reduzida. Tente outra foto ou uma captura de tela.",
+  "big pictures are made smaller for you": "fotos grandes são reduzidas para você",
 }

@@ -5128,4 +5128,9 @@ export default {
   "Block": "ব্লক করুন",
   "Blocked people": "ব্লক করা মানুষ",
   "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "আপনি কাউকে ব্লক করেননি। কোনো আয়োজকের কাজ রিপোর্ট করার সময় তাকে ব্লক করতে পারেন, অথবা ইভেন্টের গ্রুপ চ্যাটে যে কারও বার্তা থেকে।",
+  "File is too large. Keep it under {kb} KB. Pictures are made smaller for you; for a big PDF, try saving it again at a smaller size.": "ফাইলটি খুব বড়। এটি {kb} KB-এর কম রাখুন। ছবি নিজে থেকেই ছোট করা হয়; বড় PDF-এর জন্য ছোট আকারে আবার সেভ করে দেখুন।",
+  "Made smaller: {from} KB → {to} KB": "ছোট করা হয়েছে: {from} KB → {to} KB",
+  "Making the picture smaller…": "ছবি ছোট করা হচ্ছে…",
+  "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "ছবিটি খুব বড় এবং ছোট করা যায়নি। অন্য ছবি বা স্ক্রিনশট দিয়ে চেষ্টা করুন।",
+  "big pictures are made smaller for you": "বড় ছবি নিজে থেকেই ছোট করা হয়",
 }

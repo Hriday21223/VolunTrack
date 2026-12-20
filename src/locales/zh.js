@@ -5129,4 +5129,9 @@ export default {
   "Block": "屏蔽",
   "Blocked people": "已屏蔽的人",
   "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "你还没有屏蔽任何人。举报某个组织者的任务时可以屏蔽对方，也可以在活动群聊中从任何人的消息屏蔽对方。",
+  "File is too large. Keep it under {kb} KB. Pictures are made smaller for you; for a big PDF, try saving it again at a smaller size.": "文件太大。请保持在 {kb} KB 以内。图片会自动缩小；如果是大的 PDF，请尝试以较小尺寸重新保存。",
+  "Made smaller: {from} KB → {to} KB": "已缩小：{from} KB → {to} KB",
+  "Making the picture smaller…": "正在缩小图片…",
+  "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "该图片太大，无法缩小。请换一张图片或截图。",
+  "big pictures are made smaller for you": "大图片会自动缩小",
 }

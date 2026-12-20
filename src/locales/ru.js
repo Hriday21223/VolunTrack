@@ -5128,4 +5128,9 @@ export default {
   "Block": "Заблокировать",
   "Blocked people": "Заблокированные",
   "You haven't blocked anyone. You can block an organizer when you report one of their tasks, or anyone from their message in an event's group chat.": "Вы никого не заблокировали. Организатора можно заблокировать, пожаловавшись на его задание, а любого человека — из его сообщения в групповом чате мероприятия.",
+  "File is too large. Keep it under {kb} KB. Pictures are made smaller for you; for a big PDF, try saving it again at a smaller size.": "Файл слишком большой. Размер должен быть меньше {kb} КБ. Фото уменьшаются автоматически; большой PDF попробуйте сохранить заново в меньшем размере.",
+  "Made smaller: {from} KB → {to} KB": "Уменьшено: {from} КБ → {to} КБ",
+  "Making the picture smaller…": "Уменьшаем фото…",
+  "That picture is too large and couldn’t be made smaller. Try another picture or a screenshot.": "Это фото слишком большое, и его не удалось уменьшить. Попробуйте другое фото или снимок экрана.",
+  "big pictures are made smaller for you": "большие фото уменьшаются автоматически",
 }
