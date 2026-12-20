@@ -50,15 +50,13 @@ export async function startNativeApp() {
     // page does it leave the app.
     const { App } = await import('@capacitor/app')
     // The home-screen widget and app shortcuts open voluntrack://app/<path>
-    // (#519, #1567): go to that
-    // page, on a cold start (getLaunchUrl) or while running (appUrlOpen).
+    // (#519, #1567), and a tapped link to the website opens the app (#1665):
+    // go to that page, on a cold start (getLaunchUrl) or while running
+    // (appUrlOpen).
     const openAppUrl = (url) => {
-      // A plain path, plus a simple query for the app shortcuts (#1567,
-      // e.g. /attendance?scan=1).
-      const match = /^voluntrack:\/\/app(\/[\w/-]*)?(\?[\w=&-]*)?$/.exec(String(url || ''))
-      if (!match) return
-      const path = (match[1] || '/') + (match[2] || '')
-      if (window.location.pathname + window.location.search === path) return
+      const path = appPathFromUrl(url)
+      if (!path) return
+      if (window.location.pathname + window.location.search + window.location.hash === path) return
       window.history.pushState({}, '', path)
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
@@ -103,4 +101,20 @@ export async function hapticSuccess() {
     const { Haptics, NotificationType } = await import('@capacitor/haptics')
     await Haptics.notification({ type: NotificationType.Success })
   } catch { /* haptics are optional */ }
+}
+
+// The page inside the app for a URL the app was opened with, or null.
+//   voluntrack://app/<path>?<query>  — the widget and app shortcuts (#519, #1567)
+//   https://<the website>/<path>     — a tapped link to the site (#1665); /api
+//                                      pages are the server's, not the app's
+export function appPathFromUrl(url, siteUrl = import.meta.env?.VITE_SITE_URL) {
+  const text = String(url || '')
+  const custom = /^voluntrack:\/\/app(\/[\w/-]*)?(\?[\w=&-]*)?$/.exec(text)
+  if (custom) return (custom[1] || '/') + (custom[2] || '')
+  let u
+  let site
+  try { u = new URL(text); site = new URL(siteUrl) } catch { return null }
+  if (u.protocol !== 'https:' || u.host !== site.host) return null
+  if (u.pathname === '/api' || u.pathname.startsWith('/api/') || u.pathname.startsWith('/.well-known/')) return null
+  return u.pathname + u.search + u.hash
 }
