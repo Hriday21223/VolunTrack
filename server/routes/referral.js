@@ -9,6 +9,7 @@ import { escapeHtml } from '../html.js'
 import { optOutFooterHtml, optOutOneClickUrl } from '../customerOptOut.js'
 import { getPromoOffer } from './settings.js'
 import { isPromoLive, promoLabel } from '../promo.js'
+import { emailKey } from '../requirements.js'
 
 const router = express.Router()
 
@@ -73,6 +74,15 @@ export async function recordReferral({ code, referredType, referredId }) {
   if (!referrer) return { ok: false, reason: 'That referral code does not belong to any customer.' }
   if (referrer.entityType === referredType && referrer.entityId === referredId) {
     return { ok: false, reason: 'A customer cannot refer themselves.' }
+  }
+  // Nor from a second account on the same inbox (Gmail aliases: dots and
+  // "+anything" reach one person).
+  try {
+    const contact = async (type, id) => (await query(`SELECT contact_email FROM ${ENTITY_TABLES[type]} WHERE id = $1`, [id])).rows[0]?.contact_email
+    const [a, b] = await Promise.all([contact(referrer.entityType, referrer.entityId), contact(referredType, referredId)])
+    if (a && b && emailKey(a) === emailKey(b)) return { ok: false, reason: 'A customer cannot refer themselves.' }
+  } catch (error) {
+    console.error('referral inbox check failed:', error.message)
   }
 
   try {

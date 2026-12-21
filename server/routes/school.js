@@ -194,7 +194,7 @@ router.post('/register/send-code', limiter, requireDb, verifyTurnstile(), async 
   if (!pin || !/^[a-z]+-?\d{3,5}$/.test(pin)) return res.status(400).json({ error: 'School code must be letters followed by digits (e.g. cisd-12345).' })
   try {
     if ((await query('SELECT 1 FROM schools WHERE pin = $1', [pin])).rowCount > 0) return res.status(409).json({ error: 'That school code is already taken.' })
-    if ((await query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
+    if ((await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])).rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     // A school customer has talked to us, so no "finish signing up" nudge.
     const issued = await issueSignupCode(email, requestLang(req), { kind: 'club', nudge: isClub })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
@@ -295,7 +295,7 @@ async function registerSchool(req, res, { club }) {
     const existing = await query('SELECT 1 FROM schools WHERE pin = $1', [pin])
     if (existing.rowCount > 0) return res.status(409).json({ error: 'That school code is already taken.' })
 
-    const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
+    const existingUser = await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])
     if (existingUser.rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
 
     // The emailed code (#817, #1692), after the checks above so a taken
