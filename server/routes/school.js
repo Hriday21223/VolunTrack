@@ -2398,7 +2398,7 @@ export async function inviteStudentsToSchool(adviserId, { emails: raw = [], stud
   const valid = emails.filter((e) => e.length <= 254 && validator.isEmail(e))
   const result = { invited: 0, emailed: 0, alreadyHere: 0, atAnotherSchool: 0, notStudent: 0, recentlyEmailed: 0, invalid: emails.length - valid.length }
   const { rows: me } = await query(
-    `SELECT u.school_id, s.name, s.pin FROM users u JOIN schools s ON s.id = u.school_id WHERE u.id = $1`,
+    `SELECT u.school_id, u.email AS adviser_email, s.name, s.pin FROM users u JOIN schools s ON s.id = u.school_id WHERE u.id = $1`,
     [adviserId],
   )
   const school = me[0]
@@ -2451,8 +2451,11 @@ export async function inviteStudentsToSchool(adviserId, { emails: raw = [], stud
     if (/@test\.com$/i.test(email)) continue
     sendEmail({
       to: email,
+      // Shows as "<school> via VolunTrack"; a reply reaches the adviser.
+      fromName: school.name,
+      replyTo: school.adviser_email,
       subject: `${school.name} invited you to VolunTrack`,
-      html: `<p>Hi${rosterByEmail.get(email)?.name ? ` ${escapeHtml(rosterByEmail.get(email).name.split(/\s+/)[0])}` : ''},</p><p>${escapeHtml(school.name)} uses VolunTrack to keep track of volunteer and service hours, and your adviser invited you to join.</p><p><a href="${joinLink}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">Join ${escapeHtml(school.name)}</a></p><p>It's free for students. If the button doesn't work, sign up and enter the school code <strong>${escapeHtml(school.pin)}</strong>. If you weren't expecting this, you can ignore it.</p>${emailFooterHtml()}`,
+      html: `<p>Hi${rosterByEmail.get(email)?.name ? ` ${escapeHtml(rosterByEmail.get(email).name.split(/\s+/)[0])}` : ''},</p><p>${escapeHtml(school.name)} uses VolunTrack to keep track of volunteer and service hours, and your adviser invited you to join.</p><p><a href="${joinLink}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">Join ${escapeHtml(school.name)}</a></p><p>It's free for students. If the button doesn't work, sign up and enter the school code <strong>${escapeHtml(school.pin)}</strong>. If you weren't expecting this, you can ignore it.</p><p>Questions? Reply to this email to reach your adviser.</p>${emailFooterHtml()}`,
     }).catch((e) => console.error('class invite email failed:', e.message))
   }
   return result

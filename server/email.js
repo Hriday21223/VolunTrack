@@ -362,7 +362,22 @@ export async function sendEmail(message) {
   return result
 }
 
-async function deliverEmail({ to, subject, html, unsubscribeUrl, attachments, priority = 'normal' }) {
+// A sender name like "Lincoln High via VolunTrack" and a reply-to address
+// (Dec 21, 2026): emails sent for a school show who they're from and replies
+// reach the adviser. Only our own address ever sends; the name is cleaned of
+// line breaks and quotes, and a reply-to must be a plain email address.
+export function senderName(name) {
+  const clean = String(name || '').replace(/[\r\n"<>\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)
+  return clean ? `${clean} via VolunTrack` : 'VolunTrack'
+}
+function cleanReplyTo(address) {
+  const a = String(address || '').trim()
+  return /^[^\s@<>"(),;:\\]+@[^\s@<>"(),;:\\]+\.[^\s@<>"(),;:\\]+$/.test(a) && a.length <= 254 ? a : null
+}
+
+async function deliverEmail({ to, subject, html, unsubscribeUrl, attachments, priority = 'normal', fromName, replyTo: replyToFor }) {
+  const name = fromName ? senderName(fromName) : 'VolunTrack'
+  const replyTo = cleanReplyTo(replyToFor) || replyToAddress()
   // An email built without the standard footer still signs off.
   if (typeof html === 'string' && !html.includes(SIGNOFF_MARK)) html = `${html}${emailSignoffHtml('en')}`
   html = withTextDirection(html)
@@ -389,8 +404,8 @@ async function deliverEmail({ to, subject, html, unsubscribeUrl, attachments, pr
         method: 'POST',
         headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
-          sender: { email: from, name: 'VolunTrack' },
-          replyTo: { email: replyToAddress() },
+          sender: { email: from, name },
+          replyTo: { email: replyTo },
           to: [{ email: to }],
           subject,
           htmlContent: html,
@@ -423,7 +438,7 @@ async function deliverEmail({ to, subject, html, unsubscribeUrl, attachments, pr
   }
   try {
     const info = await t.sendMail({
-      from, to, replyTo: replyToAddress(), subject, html,
+      from: { name, address: from }, to, replyTo, subject, html,
       ...(headers ? { headers } : {}),
       ...(attachments?.length ? { attachments: attachments.map((a) => ({ filename: a.name, content: a.content })) } : {}),
     })
