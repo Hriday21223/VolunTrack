@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
+import PreviewStudentView from '@/components/PreviewStudentView.jsx'
 import { Bell, Users, AlertTriangle, RefreshCw, Mail, Download, FileSpreadsheet, Calendar as CalIcon, CalendarClock, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AppLayout from '@/components/AppLayout.jsx'
@@ -145,6 +146,7 @@ export default function ParentDashboard() {
 
       <AnnouncementBanner />
       <InstallAppCard />
+      <PreviewStudentView who="child" />
 
       <TaskApprovals onDecided={loadData} />
 

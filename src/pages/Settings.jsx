@@ -14,6 +14,7 @@ import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import UnlockPinCard from '@/components/UnlockPinCard.jsx'
 import AccountDataCard from '@/components/AccountDataCard.jsx'
+import AccountTypeCard from '@/components/AccountTypeCard.jsx'
 import Toast from '@/components/Toast.jsx'
 import QRCode from 'qrcode'
 import { format, parseISO } from 'date-fns'
@@ -1320,6 +1321,7 @@ export default function Settings() {
 
           {/* Every account (#886): sign other devices out, download my data. */}
           {localStorage.getItem('voluntrack:auth_token') && <AccountDataCard />}
+          {localStorage.getItem('voluntrack:auth_token') && <AccountTypeCard />}
 
           {/* Device-only accounts: a server account has nowhere to store this PIN. */}
           {!hasServerAccount && <Card>

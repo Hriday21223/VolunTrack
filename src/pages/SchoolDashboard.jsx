@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
+import PreviewStudentView from '@/components/PreviewStudentView.jsx'
 import StudentAvatar from '@/components/StudentAvatar.jsx'
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom'
 import TabLink from '@/components/TabLink.jsx'
@@ -1185,6 +1186,7 @@ export default function SchoolDashboard() {
 
               <FoundingClubCard number={schoolInfo?.foundingNumber} listed={schoolInfo?.foundingListed} canChange={user?.role === 'school'} />
 
+              <PreviewStudentView who="students" />
               {schoolInfo?.plan === 'club' && <ClubPlanCard count={schoolInfo.studentCount} limit={schoolInfo.studentLimit} canUpgrade={user?.role === 'school'} onUpgraded={() => { refreshUser?.(); loadData() }} />}
 
               {schoolInfo?.pin && (
