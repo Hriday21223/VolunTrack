@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { KeyRound, Trash2 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import BackupCodesList from '@/components/BackupCodesList.jsx'
 import { fmtDate } from '@/utils/date.js'
 import {
   passkeysAvailable, addPasskey, listPasskeys, removePasskey, defaultPasskeyName, isPasskeyCancel, addPasskeyErrorMessage,
@@ -128,11 +129,7 @@ export default function PasskeySettings() {
           <p className="text-xs text-amber-200/80 mb-2">
             {tr('If you lose this device, sign in with one of these instead of your passkey. Each works once, and this is the only time they\'re shown.')}
           </p>
-          <div className="grid grid-cols-2 gap-1">
-            {backupCodes.map((code) => (
-              <code key={code} className="text-xs font-mono text-amber-100 bg-slate-900/50 px-2 py-1 rounded text-center">{code}</code>
-            ))}
-          </div>
+          <BackupCodesList codes={backupCodes} />
           <button type="button" className="btn-ghost text-xs mt-2" onClick={() => setBackupCodes(null)}>{tr('I\'ve saved them')}</button>
         </div>
       )}

@@ -21,6 +21,8 @@ import { LINKTREE_URL } from '@/lib/social.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { openAppPermissions } from '@/lib/appPermissions.js'
 import PasskeySettings from '@/components/PasskeySettings.jsx'
+import BackupCodesCard from '@/components/BackupCodesCard.jsx'
+import BackupCodesList from '@/components/BackupCodesList.jsx'
 import BlockedOrganizers from '@/components/BlockedOrganizers.jsx'
 import CalendarFeedCard from '@/components/CalendarFeedCard.jsx'
 import ComebackEmailCard from '@/components/ComebackEmailCard.jsx'
@@ -1225,11 +1227,7 @@ export default function Settings() {
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
                   <p className="text-xs font-semibold text-amber-300 mb-1">{tr('Save your backup codes')}</p>
                   <p className="text-xs text-amber-200/80 mb-2">{tr('Store these safely. Each code can only be used once if you lose access to your authenticator.')}</p>
-                  <div className="grid grid-cols-2 gap-1">
-                    {totpSetup.backupCodes.map((code, i) => (
-                      <code key={i} className="text-xs font-mono text-amber-100 bg-slate-900/50 px-2 py-1 rounded text-center">{code}</code>
-                    ))}
-                  </div>
+                  <BackupCodesList codes={totpSetup.backupCodes} />
                 </div>
 
                 <form onSubmit={handleVerifyTotpSetup} className="space-y-3">
@@ -1315,6 +1313,7 @@ export default function Settings() {
 
           {/* Server accounts only; a school-SSO account's second factor is its school's. */}
           {localStorage.getItem('voluntrack:auth_token') && !isSsoAccount && <PasskeySettings />}
+          {localStorage.getItem('voluntrack:auth_token') && !isSsoAccount && <BackupCodesCard />}
 
           {/* Away lock (#871): a quick way back in after 5 minutes away. */}
           {localStorage.getItem('voluntrack:auth_token') && <UnlockPinCard />}

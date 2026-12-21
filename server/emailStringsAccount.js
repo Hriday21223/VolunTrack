@@ -1114,6 +1114,22 @@ const T16 = {
  ]
 }
 
+// Backup codes (#1716): a new set after the last one was used, and the notice
+// when someone makes a new set in Settings.
+const K17 = ["Your new VolunTrack backup codes", "You just used your last backup code to sign in, so here are 10 new ones.", "Each code works once, when you can’t use your authenticator app or passkey. Save them somewhere safe, like a password manager or on paper, then delete this email.", "New backup codes were made for your account."]
+const T17 = {
+  es: ["Tus nuevos códigos de respaldo de VolunTrack", "Acabas de usar tu último código de respaldo para iniciar sesión, así que aquí tienes 10 nuevos.", "Cada código sirve una sola vez, cuando no puedas usar tu app de autenticación o tu llave de acceso. Guárdalos en un lugar seguro, como un gestor de contraseñas o en papel, y luego borra este correo.", "Se crearon nuevos códigos de respaldo para tu cuenta."],
+  vi: ["Mã dự phòng VolunTrack mới của bạn", "Bạn vừa dùng mã dự phòng cuối cùng để đăng nhập, nên đây là 10 mã mới.", "Mỗi mã chỉ dùng được một lần, khi bạn không thể dùng ứng dụng xác thực hoặc khóa truy cập. Hãy lưu chúng ở nơi an toàn, như trình quản lý mật khẩu hoặc trên giấy, rồi xóa email này.", "Đã tạo mã dự phòng mới cho tài khoản của bạn."],
+  zh: ["你的新 VolunTrack 备用码", "你刚用最后一个备用码登录，这里是 10 个新的备用码。", "每个备用码只能用一次，在你无法使用身份验证应用或通行密钥时使用。请把它们保存在安全的地方，比如密码管理器或纸上，然后删除这封邮件。", "已为你的账号生成新的备用码。"],
+  hi: ["आपके नए VolunTrack बैकअप कोड", "आपने अभी साइन इन करने के लिए अपना आखिरी बैकअप कोड इस्तेमाल किया, इसलिए ये रहे 10 नए कोड।", "हर कोड सिर्फ़ एक बार काम करता है, जब आप अपना ऑथेंटिकेटर ऐप या पासकी इस्तेमाल न कर सकें। इन्हें किसी सुरक्षित जगह रखें, जैसे पासवर्ड मैनेजर या कागज़ पर, फिर यह ईमेल मिटा दें।", "आपके खाते के लिए नए बैकअप कोड बनाए गए।"],
+  ar: ["رموزك الاحتياطية الجديدة في VolunTrack", "لقد استخدمت للتو آخر رمز احتياطي لتسجيل الدخول، لذا إليك 10 رموز جديدة.", "كل رمز يعمل مرة واحدة فقط، عندما لا تستطيع استخدام تطبيق المصادقة أو مفتاح المرور. احفظها في مكان آمن، مثل مدير كلمات المرور أو على ورقة، ثم احذف هذه الرسالة.", "تم إنشاء رموز احتياطية جديدة لحسابك."],
+  pt: ["Seus novos códigos de backup do VolunTrack", "Você acabou de usar seu último código de backup para entrar, então aqui estão 10 novos.", "Cada código funciona uma vez, quando você não conseguir usar seu app autenticador ou sua chave de acesso. Guarde-os em um lugar seguro, como um gerenciador de senhas ou no papel, e depois apague este e-mail.", "Novos códigos de backup foram criados para sua conta."],
+  fr: ["Vos nouveaux codes de secours VolunTrack", "Vous venez d’utiliser votre dernier code de secours pour vous connecter, voici donc 10 nouveaux codes.", "Chaque code ne sert qu’une fois, quand vous ne pouvez pas utiliser votre application d’authentification ou votre clé d’accès. Gardez-les en lieu sûr, par exemple dans un gestionnaire de mots de passe ou sur papier, puis supprimez cet e-mail.", "De nouveaux codes de secours ont été créés pour votre compte."],
+  bn: ["আপনার নতুন VolunTrack ব্যাকআপ কোড", "আপনি এইমাত্র সাইন ইন করতে আপনার শেষ ব্যাকআপ কোডটি ব্যবহার করেছেন, তাই এখানে ১০টি নতুন কোড দেওয়া হলো।", "প্রতিটি কোড একবারই কাজ করে, যখন আপনি আপনার অথেনটিকেটর অ্যাপ বা পাসকি ব্যবহার করতে পারেন না। এগুলো নিরাপদ কোথাও রাখুন, যেমন পাসওয়ার্ড ম্যানেজারে বা কাগজে, তারপর এই ইমেলটি মুছে ফেলুন।", "আপনার অ্যাকাউন্টের জন্য নতুন ব্যাকআপ কোড তৈরি হয়েছে।"],
+  ru: ["Ваши новые резервные коды VolunTrack", "Вы только что использовали последний резервный код для входа, поэтому вот 10 новых.", "Каждый код работает один раз — когда вы не можете воспользоваться приложением-аутентификатором или ключом доступа. Сохраните их в надёжном месте, например в менеджере паролей или на бумаге, а затем удалите это письмо.", "Для вашего аккаунта созданы новые резервные коды."],
+  ja: ["新しいVolunTrackのバックアップコード", "最後のバックアップコードを使ってサインインしたため、新しいコードを10個お送りします。", "各コードは1回だけ使えます。認証アプリやパスキーが使えないときに使ってください。パスワードマネージャーや紙など安全な場所に保存してから、このメールを削除してください。", "あなたのアカウントに新しいバックアップコードが作成されました。"],
+}
+
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -1132,5 +1148,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K14.map((k, i) => [k, T14[lang][i]])),
     ...Object.fromEntries(K15.map((k, i) => [k, T15[lang][i]])),
     ...Object.fromEntries(K16.map((k, i) => [k, T16[lang][i]])),
+    ...Object.fromEntries(K17.map((k, i) => [k, T17[lang][i]])),
   }]),
 )

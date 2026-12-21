@@ -390,7 +390,9 @@ export default function Login() {
     try {
       await verifyBackupCode(tempToken, backupCode)
       setToast(true)
-      setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
+      // A new set of backup codes was just emailed: open Settings, where the card says so.
+      const next = sessionStorage.getItem('voluntrack:backup-codes-emailed') ? '/settings?section=security' : fromPath(loc)
+      setTimeout(() => nav(next, { replace: true }), 600)
     } catch (e) {
       setErr(e.message)
     } finally {
