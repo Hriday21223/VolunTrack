@@ -17,7 +17,7 @@ import { hashPassword, verifyPassword, signToken, signTempToken, verifyTempToken
          signEnrollmentToken, requireAuthOrEnrollment, mfaRequiredForRole, endSessions, refusePaused, signParentHelpToken } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
 import { signInPolicyForEmail, policyForUser } from '../policy.js'
-import { gradeAllowed } from '../requirements.js'
+import { gradeAllowed, emailKey } from '../requirements.js'
 import { verifyTurnstile, turnstileResult } from '../turnstile.js'
 import { turnstileUnlessMonitor } from '../monitor.js'
 import { recordAuditNow, AUDIT } from '../audit.js'
@@ -268,7 +268,8 @@ function readSignup(body) {
   const parentEmail = under13 ? validateEmail(body.parentEmail || '') : ''
   if (under13) {
     if (!parentEmail) return { error: "Enter your parent or guardian's email address." }
-    if (parentEmail === email) return { error: "Your parent or guardian's email must be different from yours." }
+    // emailKey: kid+mom@gmail.com is the child's own inbox, not a parent's.
+    if (emailKey(parentEmail) === emailKey(email)) return { error: "Your parent or guardian's email must be different from yours." }
     // Without a way to reach the parent the account could never be unlocked.
     if (!hasEmail()) return { error: 'We cannot send the approval email right now. Please try again later.', status: 503 }
   }
@@ -303,7 +304,7 @@ router.post('/register/send-code', authLimiter, requireDb, verifyTurnstile(), as
 
   try {
     await pruneStaleSignups()
-    const existing = await query('SELECT 1 FROM users WHERE email = $1', [email])
+    const existing = await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])
     if (existing.rowCount > 0) {
       return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     }
@@ -329,7 +330,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
 
   try {
     await pruneStaleSignups()
-    const existing = await query('SELECT 1 FROM users WHERE email = $1', [email])
+    const existing = await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])
     if (existing.rowCount > 0) {
       return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     }
@@ -1247,7 +1248,7 @@ router.post('/email-change/start', authLimiter, requireDb, requireAuth(), async 
     if (newEmail === String(row.email).toLowerCase()) {
       return res.status(400).json({ error: "That's already your email address." })
     }
-    const taken = await query('SELECT 1 FROM users WHERE email = $1', [newEmail])
+    const taken = await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1) AND id <> $2', [newEmail, row.id])
     if (taken.rowCount > 0) return res.status(409).json({ error: 'An account with that email already exists.' })
 
     const code = generateNumericCode(6)

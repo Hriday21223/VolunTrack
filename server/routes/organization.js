@@ -72,7 +72,7 @@ router.post('/register/send-code', limiter, requireDb, verifyTurnstile(), async 
   if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' })
   if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
   try {
-    if ((await query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
+    if ((await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])).rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     const issued = await issueSignupCode(email, requestLang(req), { kind: 'club', nudge: false })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
     return res.json({ ok: true, expiresInMinutes: SIGNUP_CODE_TTL_MINUTES })
@@ -121,7 +121,7 @@ async function registerOrganization(req, res) {
       email = String(invite.email).trim().toLowerCase()
     }
 
-    const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
+    const existingUser = await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])
     if (existingUser.rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
 
     if (emailCheck) {

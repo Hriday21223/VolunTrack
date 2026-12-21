@@ -2187,6 +2187,20 @@ export async function initSchema() {
   // For an under-13 student only: the day they turn 13 (#1103). Until then their
   // parent link can't be removed (routes/parent.js under13Lock).
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS turns_13_on DATE`) } catch {}
+  // Gmail aliases (Dec 21, 2026): one inbox has endless addresses (dots and
+  // "+anything" don't count, googlemail.com = gmail.com). email_key() is the
+  // real inbox, the same rule as emailKey() in server/requirements.js, so one
+  // inbox can't make a second account. Indexed for the sign-up checks.
+  try {
+    await query(`CREATE OR REPLACE FUNCTION email_key(e TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $fn$
+      SELECT CASE
+        WHEN position('@' IN lower(trim(e))) < 2 THEN lower(trim(e))
+        WHEN split_part(lower(trim(e)), '@', 2) IN ('gmail.com', 'googlemail.com')
+          THEN replace(split_part(split_part(lower(trim(e)), '@', 1), '+', 1), '.', '') || '@gmail.com'
+        ELSE split_part(split_part(lower(trim(e)), '@', 1), '+', 1) || '@' || split_part(lower(trim(e)), '@', 2)
+      END $fn$`)
+    await query('CREATE INDEX IF NOT EXISTS idx_users_email_key ON users (email_key(email))')
+  } catch (error) { console.error('email_key setup failed:', error.message) }
   // Wrong kind of account (Dec 21, 2026): when it was switched, so it happens once.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS account_type_changed_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parental_consent_status TEXT`) } catch {}
