@@ -6,6 +6,8 @@ import { useAuth } from '@/hooks/useAuth.jsx'
 import { cn } from '@/utils/cn.js'
 import { tr, language } from '@/lib/i18n.js'
 import { buzz, freshNotifications } from '@/lib/buzz.js'
+import { readingMs, groupSame } from '@/lib/toastTiming.js'
+import { useToastTimer } from '@/lib/useToastTimer.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const POLL_MS = 60 * 1000
@@ -124,7 +126,8 @@ export default function NotificationBell({ className }) {
   // right edge (the header wraps on a phone), so the panel is clamped to the
   // screen with a 16px gutter rather than hung off the bell's right side.
   const [panel, setPanel] = useState({ left: 0, width: PANEL_MAX })
-  const [toast, setToast] = useState(null) // { n, more }
+  const [toast, setToast] = useState(null) // { n, count, rest: [{ item, count }] }
+  const [fanned, setFanned] = useState(false)
   const swipeRef = useRef(null)
   const rootRef = useRef(null)
   const userIdRef = useRef(null)
@@ -149,7 +152,11 @@ export default function NotificationBell({ className }) {
         if (fresh.length) {
           const n = fresh[0]
           buzz(n, () => openRef.current?.(n))
-          setToast({ n, more: fresh.length - 1 })
+          // The same notice several times shows once with a count; the
+          // others stack behind it and fan out on hover or tap.
+          const [first, ...rest] = groupSame(fresh)
+          setToast({ n: first.item, count: first.count, rest })
+          setFanned(false)
         }
       }
     } catch { /* offline or asleep: try again on the next tick */ }
@@ -178,11 +185,10 @@ export default function NotificationBell({ className }) {
     }
   }, [user, isAdmin, load])
 
-  useEffect(() => {
-    if (!toast) return undefined
-    const t = setTimeout(() => setToast(null), TOAST_MS)
-    return () => clearTimeout(t)
-  }, [toast])
+  // Long enough to read (longer text, longer time; each stacked notice adds
+  // a little), paused while hovered or focused.
+  const toastText = toast ? [toast.n.title, toast.n.body, ...toast.rest.map((g) => g.item.title)].join(' ') : ''
+  const { pause: pauseToast, resume: resumeToast } = useToastTimer(Boolean(toast), toast ? readingMs(toastText, { min: TOAST_MS }) : null, () => setToast(null))
 
   const place = useCallback(() => {
     const rect = rootRef.current?.getBoundingClientRect()
@@ -353,18 +359,50 @@ export default function NotificationBell({ className }) {
             swipeRef.current = null
             if (start != null && start - e.changedTouches[0].clientY > 30) setToast(null)
           }}
-          className="fixed z-[4500] left-3 right-3 top-[var(--toast-top)] animate-toast-down motion-reduce:animate-none md:z-[60] md:left-auto md:right-6 md:top-auto md:bottom-6 md:w-96 md:animate-slide-up rounded-2xl border border-brand-500/40 bg-[#0b1a22]/95 backdrop-blur-xl shadow-2xl text-earth-100 flex items-start gap-3 p-4"
+          onMouseEnter={() => { pauseToast(); setFanned(true) }}
+          onMouseLeave={() => { resumeToast(); setFanned(false) }}
+          onFocus={pauseToast}
+          onBlur={resumeToast}
+          className="fixed z-[4500] left-3 right-3 top-[var(--toast-top)] animate-toast-down motion-reduce:animate-none md:z-[60] md:left-auto md:right-6 md:top-auto md:bottom-6 md:w-96 md:animate-slide-up"
         >
+          {toast.rest.length > 0 && !fanned && (
+            // The stacked look: card edges peeking out behind the top one.
+            <>
+              <span aria-hidden="true" className="absolute inset-x-3 -bottom-1.5 h-4 rounded-b-2xl border border-brand-500/30 bg-[#0b1a22]/90" />
+              {toast.rest.length > 1 && <span aria-hidden="true" className="absolute inset-x-6 -bottom-3 h-4 rounded-b-2xl border border-brand-500/20 bg-[#0b1a22]/80" />}
+            </>
+          )}
+          <div className="relative rounded-2xl border border-brand-500/40 bg-[#0b1a22]/95 backdrop-blur-xl shadow-2xl text-earth-100 flex items-start gap-3 p-4">
           <Bell className="w-5 h-5 mt-0.5 shrink-0 text-brand-300" aria-hidden="true" />
           <button type="button" onClick={() => openItem(toast.n)} className="min-w-0 flex-1 text-left">
             <span className="block text-xs font-medium text-earth-400">{KIND_LABELS[toast.n.kind] || tr('Update')}</span>
-            <span className="block text-sm font-semibold text-white">{toast.n.title}</span>
+            <span className="block text-sm font-semibold text-white">
+              {toast.n.title}
+              {toast.count > 1 && <span data-testid="buzz-toast-count" className="ml-2 align-middle rounded-full bg-brand-500/25 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-brand-200">×{toast.count}</span>}
+            </span>
             {toast.n.body && <span className="block text-xs text-earth-300 line-clamp-2">{toast.n.body}</span>}
-            {toast.more > 0 && <span className="block text-xs text-brand-300 mt-1">{tr('and {n} more', { n: toast.more })}</span>}
           </button>
           <button type="button" onClick={() => setToast(null)} className="p-1 -m-1 rounded text-earth-400 hover:text-white" aria-label={tr('Close')}>
             <X className="w-4 h-4" />
           </button>
+          </div>
+          {toast.rest.length > 0 && (fanned ? (
+            <ul data-testid="buzz-toast-stack" className="relative mt-1.5 space-y-1.5">
+              {toast.rest.slice(0, 4).map((g) => (
+                <li key={g.item.id}>
+                  <button type="button" onClick={() => openItem(g.item)} className="w-full text-left rounded-xl border border-brand-500/30 bg-[#0b1a22]/95 backdrop-blur-xl px-4 py-2.5 shadow-xl">
+                    <span className="block text-[0.6875rem] font-medium text-earth-400">{KIND_LABELS[g.item.kind] || tr('Update')}</span>
+                    <span className="block text-sm text-white truncate">{g.item.title}{g.count > 1 ? ` ×${g.count}` : ''}</span>
+                  </button>
+                </li>
+              ))}
+              {toast.rest.length > 4 && <li className="px-4 text-xs text-brand-300">{tr('and {n} more', { n: toast.rest.length - 4 })}</li>}
+            </ul>
+          ) : (
+            <button type="button" onClick={() => { pauseToast(); setFanned(true) }} className="relative mt-3 ml-12 text-xs text-brand-300">
+              {tr('and {n} more', { n: toast.rest.reduce((a, g) => a + g.count, 0) })}
+            </button>
+          ))}
         </div>,
         document.body,
       )}

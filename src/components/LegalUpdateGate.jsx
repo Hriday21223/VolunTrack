@@ -23,6 +23,9 @@ export default function LegalUpdateGate() {
   try { token = localStorage.getItem('voluntrack:auth_token') } catch { /* private mode */ }
   const version = legalVersionFor(user?.role)
   if (!user || !token || user.legalVersion === version) return null
+  // Admins are our own team: they agree once, and aren't asked again each
+  // time the Terms change for students, parents, schools or organizations.
+  if (user.role === 'admin' && user.legalVersion) return null
   // The app shows WebsiteOnlyNotice to these accounts instead (#1633).
   if (isNativeApp && websiteOnlyRole(user.role) && !inTestSession(user)) return null
   if (pathname === '/terms' || pathname === '/privacy' || pathname === '/refunds') return null
