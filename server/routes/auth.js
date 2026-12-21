@@ -173,6 +173,7 @@ export function publicUser(row) {
     schoolLimited: Boolean(row.school_org_name ? row.school_org_unlocked_for_pending : row.school_unlocked_for_pending),
     // The school's own logo and colour, shown in the app's side menu (#930).
     schoolName: row.school_name ?? null,
+    schoolContactEmail: row.school_contact_email ?? null,
     schoolLogoUrl: row.school_logo_url ?? null,
     schoolBrandColor: row.school_brand_color ?? null,
     // So this device's sign-in page can show the school next time (#934).
@@ -217,7 +218,7 @@ export function publicUser(row) {
 export const USER_WITH_SCHOOL_SELECT = `
   SELECT u.*, s.payment_status AS school_payment_status, s.plan AS school_plan,
          s.name AS school_name, s.brand_logo_url AS school_logo_url, s.brand_color AS school_brand_color,
-         s.pin AS school_code,
+         s.pin AS school_code, s.student_contact_email AS school_contact_email,
          -- A school in an organization is paid for by it (#962).
          so.name AS school_org_name, so.payment_status AS school_org_payment_status,
          -- Why it's locked (#1320): the school's own, or its organization's.

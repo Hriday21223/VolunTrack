@@ -5188,4 +5188,11 @@ export default {
   "A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.": "हेडर पंक्ति वाली स्प्रेडशीट में नाम (या पहला और अंतिम नाम) और कक्षा के कॉलम हो सकते हैं। फिर हर विद्यार्थी के जुड़ने पर उसकी कक्षा अपने-आप सेट हो जाती है।",
   "Pick a spreadsheet": "स्प्रेडशीट चुनें",
   "Pick a CSV file": "CSV फ़ाइल चुनें",
+  "Could not save the contact email.": "संपर्क ईमेल सेव नहीं हो सका।",
+  "Saved. Students will be asked to email {email}.": "सेव हो गया। विद्यार्थियों से {email} पर ईमेल करने को कहा जाएगा।",
+  "Removed. Replies go to the adviser who sent the invite.": "हटा दिया गया। जवाब उस सलाहकार को जाएँगे जिसने निमंत्रण भेजा।",
+  "Email for student questions": "विद्यार्थियों के सवालों के लिए ईमेल",
+  "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "आपके स्कूल का अपना ईमेल, जैसे सलाहकार या काउंसलर का। हम आपके विद्यार्थियों को जो ईमेल भेजते हैं उनमें आपके स्कूल का नाम दिखता है, जवाब इसी पते पर जाते हैं और विद्यार्थियों से VolunTrack के बजाय यहाँ लिखने को कहा जाता है। विद्यार्थी इसे सहायता में भी देखते हैं।",
+  "Questions about your hours or your school? Email your school adviser or counselor:": "अपने घंटों या स्कूल के बारे में सवाल? अपने स्कूल के सलाहकार या काउंसलर को ईमेल करें:",
+  "VolunTrack can’t change your school’s records.": "VolunTrack आपके स्कूल के रिकॉर्ड नहीं बदल सकता।",
 }

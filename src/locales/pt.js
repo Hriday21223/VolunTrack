@@ -5188,4 +5188,11 @@ export default {
   "A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.": "Uma planilha com linha de cabeçalho pode incluir colunas de Nome (ou Nome e Sobrenome) e Série. A série de cada aluno é definida quando ele entra.",
   "Pick a spreadsheet": "Escolher uma planilha",
   "Pick a CSV file": "Escolha um arquivo CSV",
+  "Could not save the contact email.": "Não foi possível salvar o e-mail de contato.",
+  "Saved. Students will be asked to email {email}.": "Salvo. Os alunos serão orientados a escrever para {email}.",
+  "Removed. Replies go to the adviser who sent the invite.": "Removido. As respostas vão para o orientador que enviou o convite.",
+  "Email for student questions": "E-mail para dúvidas dos alunos",
+  "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "O e-mail da própria escola, como o do orientador ou do conselheiro. Os e-mails que enviamos aos seus alunos mostram o nome da escola, as respostas vão para este endereço e pedimos que escrevam aqui em vez de para a VolunTrack. Os alunos também o veem na Ajuda.",
+  "Questions about your hours or your school? Email your school adviser or counselor:": "Dúvidas sobre suas horas ou sua escola? Escreva para o orientador ou conselheiro da escola:",
+  "VolunTrack can’t change your school’s records.": "A VolunTrack não pode alterar os registros da sua escola.",
 }

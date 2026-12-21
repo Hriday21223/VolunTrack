@@ -5189,4 +5189,11 @@ export default {
   "A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.": "Bảng tính có hàng tiêu đề có thể gồm cột Tên (hoặc Tên và Họ) và Lớp. Lớp của mỗi học sinh sẽ được đặt khi các em tham gia.",
   "Pick a spreadsheet": "Chọn bảng tính",
   "Pick a CSV file": "Chọn tệp CSV",
+  "Could not save the contact email.": "Không lưu được email liên hệ.",
+  "Saved. Students will be asked to email {email}.": "Đã lưu. Học sinh sẽ được nhắc gửi email đến {email}.",
+  "Removed. Replies go to the adviser who sent the invite.": "Đã xóa. Thư trả lời sẽ đến cố vấn đã gửi lời mời.",
+  "Email for student questions": "Email cho câu hỏi của học sinh",
+  "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "Email riêng của trường, như email của cố vấn hoặc tư vấn viên. Email chúng tôi gửi học sinh sẽ hiện tên trường, trả lời về địa chỉ này và nhắc học sinh viết vào đây thay vì gửi cho VolunTrack. Học sinh cũng thấy nó trong Trợ giúp.",
+  "Questions about your hours or your school? Email your school adviser or counselor:": "Có câu hỏi về giờ hoặc trường của bạn? Hãy gửi email cho cố vấn hoặc tư vấn viên của trường:",
+  "VolunTrack can’t change your school’s records.": "VolunTrack không thể thay đổi hồ sơ của trường bạn.",
 }

@@ -2187,6 +2187,9 @@ export async function initSchema() {
   // For an under-13 student only: the day they turn 13 (#1103). Until then their
   // parent link can't be removed (routes/parent.js under13Lock).
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS turns_13_on DATE`) } catch {}
+  // The school's own email for students' questions (Dec 21, 2026): emails we
+  // send its students reply to it and tell them to write there, not to us.
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS student_contact_email TEXT`) } catch {}
   // Gmail aliases (Dec 21, 2026): one inbox has endless addresses (dots and
   // "+anything" don't count, googlemail.com = gmail.com). email_key() is the
   // real inbox, the same rule as emailKey() in server/requirements.js, so one

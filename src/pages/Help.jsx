@@ -805,6 +805,15 @@ export default function Help() {
       </nav>
 
       <div className="min-w-0 mt-6 lg:mt-0">
+        {user?.schoolContactEmail && user.role === 'student' && (
+          // The school's own email (Dec 21, 2026): questions about hours or
+          // the school go there, not to VolunTrack.
+          <div data-testid="school-contact-note" className="mb-4 rounded-xl border border-brand-500/30 bg-brand-500/10 px-4 py-3 text-sm">
+            {tr('Questions about your hours or your school? Email your school adviser or counselor:')}{' '}
+            <a href={`mailto:${user.schoolContactEmail}`} className="font-semibold underline break-all">{user.schoolContactEmail}</a>
+            <span className="block mt-1 text-earth-500 dark:text-earth-400">{tr('VolunTrack can’t change your school’s records.')}</span>
+          </div>
+        )}
         {Panel === Faq ? <Faq query={faqQuery} onQuery={setFaqQuery} /> : <Panel />}
       </div>
     </div>
