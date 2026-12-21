@@ -7,8 +7,19 @@ import { tr } from '@/lib/i18n.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const PREVIEW_ROWS = 5
 
+// Excel and Numbers files (Dec 21, 2026) become CSV text on the device (the
+// first sheet), so they go through the same roster reader as a CSV.
+// SheetJS loads only when such a file is picked.
+async function rosterText(f) {
+  if (!/\.(xlsx|xls|numbers|ods)$/i.test(f.name)) return f.text()
+  const XLSX = await import('xlsx')
+  const book = XLSX.read(await f.arrayBuffer(), { type: 'array' })
+  const sheet = book.Sheets[book.SheetNames[0]]
+  return sheet ? XLSX.utils.sheet_to_csv(sheet, { blankrows: false }) : ''
+}
+
 // Students tab → Invite a whole class (#532): paste a list of emails or pick
-// a CSV. A CSV with a header row also gives names and grades (#584): the
+// a CSV or Excel file. One with a header row also gives names and grades (#584): the
 // invite greets each student by name, and the grade is set when they join.
 export default function InviteClassCard({ onDone }) {
   const [text, setText] = useState('')
@@ -26,7 +37,13 @@ export default function InviteClassCard({ onDone }) {
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    const roster = readRoster(await f.text())
+    let roster
+    try {
+      roster = readRoster(await rosterText(f))
+    } catch {
+      setError(tr('Could not read that file. Save it as Excel or CSV and try again.'))
+      return
+    }
     // A second file adds to the first; the same address keeps the newer row.
     setFromFile((prev) => ({
       students: [...new Map([...prev.students, ...roster.students].map((st) => [st.email, st])).values()],
@@ -74,8 +91,8 @@ export default function InviteClassCard({ onDone }) {
   return (
     <Card>
       <h3 className="font-semibold mb-1 flex items-center gap-2"><Users className="w-4 h-4 text-brand-600" />{' '}{tr('Invite a whole class')}</h3>
-      <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">{tr('Paste your students\' emails, or pick a CSV file from your roster. Students with an account accept in their Settings; everyone else gets an email with your join link. Up to 200 at a time.')}</p>
-      <p className="text-xs text-earth-500 dark:text-earth-400 mb-3">{tr('A CSV with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.')}</p>
+      <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">{tr('Paste your students\' emails, or pick a spreadsheet (Excel or CSV) from your roster. Students with an account accept in their Settings; everyone else gets an email with your join link. Up to 200 at a time.')}</p>
+      <p className="text-xs text-earth-500 dark:text-earth-400 mb-3">{tr('A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.')}</p>
       <textarea
         className="input min-h-[120px] font-mono text-sm"
         placeholder={'maya@school.edu\njordan@school.edu, sam@school.edu'}
@@ -87,9 +104,9 @@ export default function InviteClassCard({ onDone }) {
           {busy ? tr('Sending…') : emails.length ? `Invite ${emails.length} student${emails.length === 1 ? '' : 's'}` : tr('Invite')}
         </button>
         <button type="button" className="btn-ghost" onClick={() => file.current?.click()}>
-          <Upload className="w-4 h-4" />{' '}{tr('Pick a CSV file')}
+          <Upload className="w-4 h-4" />{' '}{tr('Pick a spreadsheet')}
         </button>
-        <input ref={file} type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={onFile} />
+        <input ref={file} type="file" accept=".csv,.xlsx,.xls,.numbers,.ods,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden" onChange={onFile} />
         {emails.length > 200 && <span className="text-sm text-red-500">{tr('That’s {n}; send up to 200 at a time.', { n: emails.length })}</span>}
       </div>
       {fromFile.students.length > 0 && (
