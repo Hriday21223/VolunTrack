@@ -1,16 +1,29 @@
+import { isNativeApp } from '@/lib/platform.js'
+
 // "What's new" (#708): recent features in plain words, newest first. Add an
 // entry when a release adds something people should know about; the menu
-// shows a dot until the viewer opens the page. `for` limits an item to roles.
+// shows a dot until the viewer opens the page. `for` limits an item to roles;
+// `on` limits it to the phone apps ('app') or the website ('web'), so each
+// device lists what's new on it (Dec 21, 2026). No `on` = both.
 export const WHATS_NEW = [
+  {
+    id: '2026-12-21-1',
+    date: '2026-12-21',
+    items: [
+      { text: "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away." },
+      { text: "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.", on: 'web' },
+      { text: "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.", on: 'app' },
+    ],
+  },
   {
     id: '2026-12-17-1',
     date: '2026-12-17',
     items: [
       { text: "Streak freeze: every 4 weeks in a row earns a 🧊 freeze (up to 2). Miss one week and a freeze keeps your streak going.", for: ["student"] },
       { text: "Every Monday you get a short \"Your week\" note: hours last week, your streak and what's coming up. Turn it off in Settings.", for: ["student", "volunteer"] },
-      { text: "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event." },
-      { text: "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.", for: ["student", "volunteer"] },
-      { text: "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code." },
+      { text: "Phone widgets for everyone: add VolunTrack to your iPhone or Android home screen (or iPhone Lock Screen) to see your hours, your children's hours, entries to check or your next event.", on: 'app' },
+      { text: "Live shift timer: after you check in with the QR code, the phone app shows a running clock on your Lock Screen or in your notifications until you check out.", for: ["student", "volunteer"] , on: 'app' },
+      { text: "Shortcuts: say \"Log hours in VolunTrack\" to Siri, or long-press the app icon on Android, to log hours, see your hours or scan a check-in code.", on: 'app' },
     ],
   },
   {
@@ -51,7 +64,7 @@ export const WHATS_NEW = [
       { text: "Invite your club: if your club still tracks hours on paper, send your adviser a ready-made message about the free club plan from your dashboard.", for: ["student"] },
       { text: "Place search on Log Hours now keeps working even when your network can’t reach the map search service.", for: ["student"] },
       { text: "See where you’re signed in: Settings → Account & Security lists your devices, and you can sign one out on its own." },
-      { text: "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting." },
+      { text: "Quick search: press Ctrl K (⌘K on a Mac) or the magnifier at the top to jump to any page or setting.", on: 'web' },
       { text: "Tell us whether a Help answer helped with Yes or No under it, so we can make unclear answers better." },
     ],
   },
@@ -165,14 +178,30 @@ export const WHATS_NEW = [
 
 const SEEN_KEY = 'voluntrack:whats-new-seen'
 
-export function itemsFor(role) {
-  return WHATS_NEW.map((r) => ({ ...r, items: r.items.filter((i) => !i.for || !role || i.for.includes(role)) })).filter((r) => r.items.length > 0)
+// What this device is: the phone apps or the website (a phone's browser
+// counts as the website).
+export function currentPlatform() {
+  return isNativeApp ? 'app' : 'web'
 }
 
-export function hasUnseen() {
-  try { return localStorage.getItem(SEEN_KEY) !== WHATS_NEW[0].id } catch { return false }
+export function itemsFor(role, platform = currentPlatform()) {
+  return WHATS_NEW
+    .map((r) => ({ ...r, items: r.items.filter((i) => (!i.for || !role || i.for.includes(role)) && (!i.on || i.on === platform)) }))
+    .filter((r) => r.items.length > 0)
 }
 
-export function markSeen() {
-  try { localStorage.setItem(SEEN_KEY, WHATS_NEW[0].id) } catch { /* private mode */ }
+// The newest release with something for this person on this device, so the
+// dot doesn't come back for lines only the other device shows.
+function newestId(role, platform) {
+  return itemsFor(role, platform)[0]?.id || null
+}
+
+export function hasUnseen(role, platform = currentPlatform()) {
+  const id = newestId(role, platform)
+  try { return Boolean(id) && localStorage.getItem(SEEN_KEY) !== id } catch { return false }
+}
+
+export function markSeen(role, platform = currentPlatform()) {
+  const id = newestId(role, platform)
+  try { if (id) localStorage.setItem(SEEN_KEY, id) } catch { /* private mode */ }
 }

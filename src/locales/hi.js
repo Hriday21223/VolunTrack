@@ -5161,4 +5161,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "नए कोड बनाने पर आपके पुराने बैकअप कोड काम करना बंद कर देंगे।",
   "Making codes…": "कोड बन रहे हैं…",
   "Make new backup codes": "नए बैकअप कोड बनाएं",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "बैकअप कोड: सेटिंग्स में दिखता है कि आपके कितने कोड बचे हैं, और आप नया सेट बना सकते हैं। अगर आप आखिरी कोड से साइन इन करते हैं, तो हम तुरंत 10 नए कोड ईमेल कर देते हैं।",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "पॉप-अप सूचनाएं अब पढ़ने लायक देर तक रहती हैं, जब आप उन पर पॉइंटर रखते हैं तो रुकी रहती हैं, दोहराई गई सूचना एक बार गिनती के साथ दिखती है, और कई एक साथ आने पर एक के ऊपर एक जमा हो जाती हैं।",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "ऐप में सूचना बैनर अब पढ़ने लायक देर तक रहते हैं, दोहराई गई सूचना एक बार गिनती के साथ दिखाते हैं, और कई एक साथ आने पर एक के ऊपर एक जमा हो जाते हैं। सब देखने के लिए \"और\" पर टैप करें।",
 }

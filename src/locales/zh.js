@@ -5162,4 +5162,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "生成新备用码后，旧备用码将失效。",
   "Making codes…": "正在生成…",
   "Make new backup codes": "生成新的备用码",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "备用码：设置里会显示你还剩几个，并可以生成一组新的。如果你用最后一个登录，我们会立即通过邮件发给你 10 个新的。",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "弹出通知现在会停留足够长的时间让你读完，鼠标指向时会暂停，重复的通知只显示一次并附上次数，同时收到多条时会叠在一起。",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "应用里的通知横幅现在会停留足够长的时间让你读完，重复的只显示一次并附上次数，同时收到多条时会叠在一起。点“以及更多”即可查看全部。",
 }

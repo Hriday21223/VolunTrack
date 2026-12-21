@@ -5161,4 +5161,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "Vos anciens codes de secours cessent de fonctionner quand vous en créez de nouveaux.",
   "Making codes…": "Création des codes…",
   "Make new backup codes": "Créer de nouveaux codes de secours",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "Codes de secours : les Paramètres indiquent combien il vous en reste et peuvent en créer une nouvelle série. Si vous vous connectez avec le dernier, nous vous envoyons aussitôt 10 nouveaux codes par e-mail.",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "Les notifications contextuelles restent maintenant assez longtemps pour être lues, attendent quand vous pointez dessus, n’affichent qu’une fois les doublons avec un compteur et s’empilent quand plusieurs arrivent en même temps.",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "Les bandeaux de notification de l’app restent maintenant assez longtemps pour être lus, n’affichent qu’une fois les doublons avec un compteur et s’empilent quand plusieurs arrivent en même temps. Touchez « et plus » pour tous les voir.",
 }

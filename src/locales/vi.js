@@ -5162,4 +5162,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "Mã dự phòng cũ sẽ ngừng hoạt động khi bạn tạo mã mới.",
   "Making codes…": "Đang tạo mã…",
   "Make new backup codes": "Tạo mã dự phòng mới",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "Mã dự phòng: Cài đặt cho biết bạn còn bao nhiêu mã và có thể tạo bộ mới. Nếu bạn đăng nhập bằng mã cuối cùng, chúng tôi sẽ gửi ngay 10 mã mới qua email.",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "Thông báo bật lên giờ hiển thị đủ lâu để đọc, chờ khi bạn trỏ chuột vào, gộp thông báo trùng thành một kèm số lần, và xếp chồng khi có nhiều cái cùng lúc.",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "Biểu ngữ thông báo trong ứng dụng giờ hiển thị đủ lâu để đọc, gộp thông báo trùng thành một kèm số lần, và xếp chồng khi có nhiều cái cùng lúc. Chạm \"và thêm\" để xem tất cả.",
 }
