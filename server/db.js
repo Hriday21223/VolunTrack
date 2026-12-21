@@ -2187,6 +2187,8 @@ export async function initSchema() {
   // For an under-13 student only: the day they turn 13 (#1103). Until then their
   // parent link can't be removed (routes/parent.js under13Lock).
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS turns_13_on DATE`) } catch {}
+  // Wrong kind of account (Dec 21, 2026): when it was switched, so it happens once.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS account_type_changed_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parental_consent_status TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_email TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_consent_token TEXT`) } catch {}

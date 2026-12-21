@@ -25,7 +25,7 @@ import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAcco
          sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog, sendSecurityChangeEmail, sendNewBackupCodesEmail } from '../email.js'
 import { emailAccountId } from '../accountIdEmail.js'
 import { hasPasskeys } from '../passkeys.js'
-import { checkSignupAge, turns13On } from '../ageRules.js'
+import { checkSignupAge, turns13On, MIN_AGE } from '../ageRules.js'
 import { loginEmailFrom, isChildEmail, usernameOf, cleanUsername, USERNAME_ROLES, LOGIN_USERNAME_ROLES } from '../childAccounts.js'
 import { usernameTaken } from '../usernames.js'
 import { APP_LANGUAGES, requestAppLang, requestLang } from '../emailStrings.js'
@@ -33,6 +33,7 @@ import { useSocialTicket, linkSocialLogin, randomPassword } from './authSocial.j
 import { upcomingEventsFor, notifyEventsCancelledByDeletion } from './school.js'
 
 import { legalVersionFor } from '../legal.js'
+import { accountTypeProblem } from '../accountType.js'
 const router = express.Router()
 import { asciiAddress } from '../inputSafety.js'
 import { signInPasskeyOptions } from './passkeys.js'
@@ -205,6 +206,7 @@ export function publicUser(row) {
     toursSeen: Array.isArray(row.tours_seen) ? row.tours_seen : [],
     // Whether an away-lock unlock PIN is set (#871); never the PIN itself.
     hasUnlockPin: Boolean(row.unlock_pin_hash),
+    accountTypeChanged: Boolean(row.account_type_changed_at),
     // Google, Apple and school sign-in accounts have none.
     hasPassword: Boolean(row.password_hash),
     legalVersion: row.email && process.env.MONITOR_EMAIL && row.email.toLowerCase() === process.env.MONITOR_EMAIL.toLowerCase() ? legalVersionFor(row.role) : (row.legal_version ?? null),
@@ -1041,6 +1043,58 @@ router.put('/me/legal', requireDb, requireAuth(), async (req, res) => {
   } catch (error) {
     console.error('legal accept failed:', error)
     return res.status(500).json({ error: 'Could not save that. Please try again.' })
+  }
+})
+
+// POST /api/auth/me/account-type { to, password, dateOfBirth } — wrong kind of account
+// (Dec 21, 2026): an empty student, parent or event host account switches to
+// one of the others. The checks are in server/accountType.js; the UPDATE
+// repeats the "still empty" part so a log saved at the same moment wins.
+router.post('/me/account-type', authLimiter, requireDb, requireAuth(), async (req, res) => {
+  const to = String(req.body?.to || '')
+  const password = typeof req.body?.password === 'string' ? req.body.password : ''
+  try {
+    const { rows } = await query(
+      `SELECT id, role, password_hash, school_id, organization_id, username, turns_13_on, parental_consent_status, account_type_changed_at,
+              (SELECT COUNT(*)::int FROM logs WHERE user_id = u.id) AS logs,
+              (SELECT COUNT(*)::int FROM public_tasks WHERE created_by = u.id) AS tasks,
+              (SELECT COUNT(*)::int FROM public_task_signups WHERE user_id = u.id) AS signups,
+              (SELECT COUNT(*)::int FROM parent_child_links WHERE parent_id = u.id OR child_id = u.id) AS links
+         FROM users u WHERE u.id = $1`,
+      [req.auth.sub],
+    )
+    const row = rows[0]
+    const problem = accountTypeProblem(row, to, row || {})
+    if (problem) return res.status(row ? 409 : 404).json({ error: problem })
+    // Parent and event host accounts are for adults: the same age check as
+    // their sign-up (the date isn't kept).
+    if (MIN_AGE[to]) {
+      const age = checkSignupAge(to, req.body?.dateOfBirth)
+      if (age.error) return res.status(400).json({ error: age.error })
+    }
+    if (row.password_hash) {
+      if (!password) return res.status(400).json({ error: 'Enter your password.' })
+      if (!(await verifyPassword(password, row.password_hash))) return res.status(403).json({ error: 'Incorrect password.' })
+    }
+    // The other kind of account has its own Terms, so they're asked to agree
+    // to those on their next page (legal_version cleared).
+    const { rowCount } = await query(
+      `UPDATE users u SET role = $2, legal_version = NULL, legal_accepted_at = NULL, account_type_changed_at = now()
+        WHERE u.id = $1 AND u.role = $3 AND u.school_id IS NULL AND u.organization_id IS NULL AND u.account_type_changed_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM logs WHERE user_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM public_tasks WHERE created_by = u.id)
+          AND NOT EXISTS (SELECT 1 FROM public_task_signups WHERE user_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM parent_child_links WHERE parent_id = u.id OR child_id = u.id)`,
+      [row.id, to, row.role],
+    )
+    if (!rowCount) return res.status(409).json({ error: 'Your account changed while you were doing this. Reload and try again.' })
+    const { rows: me } = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.id = $1`, [row.id])
+    const user = publicUser(me[0])
+    // The role is in the session token, so a new one is issued.
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
+  } catch (error) {
+    console.error('account type change failed:', error)
+    return res.status(500).json({ error: 'Could not change your account type.' })
   }
 })
 

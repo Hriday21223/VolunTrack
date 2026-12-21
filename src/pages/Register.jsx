@@ -267,6 +267,8 @@ export default function Register({ who } = {}) {
   const ageGated = readAgeGate(role)
   // An under-13 date entered earlier on this device still counts for students.
   const under13 = role === 'student' && Boolean(form.dateOfBirth) && (ageCheck.under13 || ageGated)
+  // 20 or older choosing Student: likely a parent or teacher (a hint only).
+  const grownUp = role === 'student' && Number.isFinite(ageCheck.age) && ageCheck.age >= 20
 
   // Recorded as soon as a too-young date is entered (on leaving the field),
   // not on submit: the parent-email field appearing would otherwise show a
@@ -585,6 +587,18 @@ export default function Register({ who } = {}) {
                   {tr("Only used to check our age rules — we don't keep it.")}
                 </p>
               </div>
+
+              {role === 'student' && grownUp && (
+                // Wrong kind of account (Dec 21, 2026): a grown-up picking
+                // Student is usually a parent or teacher.
+                <div data-testid="grown-up-hint" role="note" className="animate-fade-in-up rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+                  <p className="text-earth-700 dark:text-earth-200">{tr('Are you a parent or a teacher? Student accounts are for the person doing the volunteering.')}</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+                    <Link to="/register/parent" className="font-medium text-brand-700 dark:text-brand-300 hover:underline">{tr('Make a parent account')}</Link>
+                    <Link to="/school/register" className="font-medium text-brand-700 dark:text-brand-300 hover:underline">{tr('Set up a club or school')}</Link>
+                  </div>
+                </div>
+              )}
 
               {role === 'student' && (
                 <>
