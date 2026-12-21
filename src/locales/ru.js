@@ -5188,4 +5188,11 @@ export default {
   "A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.": "Таблица со строкой заголовков может содержать столбцы «Имя» (или «Имя» и «Фамилия») и «Класс». Класс каждого ученика задаётся, когда он присоединяется.",
   "Pick a spreadsheet": "Выбрать таблицу",
   "Pick a CSV file": "Выбрать CSV-файл",
+  "Could not save the contact email.": "Не удалось сохранить контактный адрес.",
+  "Saved. Students will be asked to email {email}.": "Сохранено. Ученикам будет предложено писать на {email}.",
+  "Removed. Replies go to the adviser who sent the invite.": "Удалено. Ответы будут приходить куратору, отправившему приглашение.",
+  "Email for student questions": "Адрес для вопросов учеников",
+  "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "Собственный адрес школы, например куратора или школьного консультанта. В письмах, которые мы отправляем вашим ученикам, указано название школы, ответы приходят на этот адрес, а ученикам предлагается писать сюда, а не в VolunTrack. Ученики видят его и в разделе «Помощь».",
+  "Questions about your hours or your school? Email your school adviser or counselor:": "Вопросы о ваших часах или школе? Напишите куратору или школьному консультанту:",
+  "VolunTrack can’t change your school’s records.": "VolunTrack не может изменить записи вашей школы.",
 }

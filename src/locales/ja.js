@@ -5188,4 +5188,11 @@ export default {
   "A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.": "見出し行のあるスプレッドシートには、名前（または名と姓）と学年の列を含められます。各生徒の学年は参加時に設定されます。",
   "Pick a spreadsheet": "スプレッドシートを選ぶ",
   "Pick a CSV file": "CSV ファイルを選ぶ",
+  "Could not save the contact email.": "連絡先メールを保存できませんでした。",
+  "Saved. Students will be asked to email {email}.": "保存しました。生徒には {email} にメールするよう案内されます。",
+  "Removed. Replies go to the adviser who sent the invite.": "削除しました。返信は招待を送った担当者に届きます。",
+  "Email for student questions": "生徒からの質問用メール",
+  "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "学校の連絡先メール（担当の先生やカウンセラーなど）。生徒に送るメールには学校名が表示され、返信はこのアドレスに届き、VolunTrack ではなくこちらに連絡するよう案内されます。生徒はヘルプでも確認できます。",
+  "Questions about your hours or your school? Email your school adviser or counselor:": "時間や学校について質問がありますか？学校の担当の先生またはカウンセラーにメールしてください：",
+  "VolunTrack can’t change your school’s records.": "VolunTrack は学校の記録を変更できません。",
 }

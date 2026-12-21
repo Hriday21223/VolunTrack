@@ -5188,4 +5188,11 @@ export default {
   "A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.": "يمكن أن يتضمن جدول البيانات الذي يحتوي على صف عناوين أعمدة الاسم (أو الاسم الأول واسم العائلة) والصف. ثم يُحدَّد صف كل طالب عند انضمامه.",
   "Pick a spreadsheet": "اختر جدول بيانات",
   "Pick a CSV file": "اختر ملف CSV",
+  "Could not save the contact email.": "تعذّر حفظ البريد الإلكتروني للتواصل.",
+  "Saved. Students will be asked to email {email}.": "تم الحفظ. سيُطلب من الطلاب مراسلة {email}.",
+  "Removed. Replies go to the adviser who sent the invite.": "تمت الإزالة. تذهب الردود إلى المشرف الذي أرسل الدعوة.",
+  "Email for student questions": "بريد لأسئلة الطلاب",
+  "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "البريد الخاص بمدرستك، مثل بريد المشرف أو المرشد. تعرض الرسائل التي نرسلها إلى طلابك اسم مدرستك، وتذهب الردود إلى هذا العنوان، ونطلب من الطلاب الكتابة إليه بدلاً من VolunTrack. يراه الطلاب في المساعدة أيضًا.",
+  "Questions about your hours or your school? Email your school adviser or counselor:": "أسئلة حول ساعاتك أو مدرستك؟ راسل مشرف مدرستك أو مرشدها:",
+  "VolunTrack can’t change your school’s records.": "لا يمكن لـ VolunTrack تغيير سجلات مدرستك.",
 }

@@ -2398,7 +2398,7 @@ export async function inviteStudentsToSchool(adviserId, { emails: raw = [], stud
   const valid = emails.filter((e) => e.length <= 254 && validator.isEmail(e))
   const result = { invited: 0, emailed: 0, alreadyHere: 0, atAnotherSchool: 0, notStudent: 0, recentlyEmailed: 0, invalid: emails.length - valid.length }
   const { rows: me } = await query(
-    `SELECT u.school_id, u.email AS adviser_email, s.name, s.pin FROM users u JOIN schools s ON s.id = u.school_id WHERE u.id = $1`,
+    `SELECT u.school_id, u.email AS adviser_email, s.student_contact_email, s.name, s.pin FROM users u JOIN schools s ON s.id = u.school_id WHERE u.id = $1`,
     [adviserId],
   )
   const school = me[0]
@@ -2453,9 +2453,9 @@ export async function inviteStudentsToSchool(adviserId, { emails: raw = [], stud
       to: email,
       // Shows as "<school> via VolunTrack"; a reply reaches the adviser.
       fromName: school.name,
-      replyTo: school.adviser_email,
+      replyTo: school.student_contact_email || school.adviser_email,
       subject: `${school.name} invited you to VolunTrack`,
-      html: `<p>Hi${rosterByEmail.get(email)?.name ? ` ${escapeHtml(rosterByEmail.get(email).name.split(/\s+/)[0])}` : ''},</p><p>${escapeHtml(school.name)} uses VolunTrack to keep track of volunteer and service hours, and your adviser invited you to join.</p><p><a href="${joinLink}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">Join ${escapeHtml(school.name)}</a></p><p>It's free for students. If the button doesn't work, sign up and enter the school code <strong>${escapeHtml(school.pin)}</strong>. If you weren't expecting this, you can ignore it.</p><p>Questions? Reply to this email to reach your adviser.</p>${emailFooterHtml()}`,
+      html: `<p>Hi${rosterByEmail.get(email)?.name ? ` ${escapeHtml(rosterByEmail.get(email).name.split(/\s+/)[0])}` : ''},</p><p>${escapeHtml(school.name)} uses VolunTrack to keep track of volunteer and service hours, and your adviser invited you to join.</p><p><a href="${joinLink}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">Join ${escapeHtml(school.name)}</a></p><p>It's free for students. If the button doesn't work, sign up and enter the school code <strong>${escapeHtml(school.pin)}</strong>. If you weren't expecting this, you can ignore it.</p><p>Questions about your hours or your school? Please email your school adviser or counselor${school.student_contact_email ? ` at <a href="mailto:${escapeHtml(school.student_contact_email)}">${escapeHtml(school.student_contact_email)}</a>` : ''}, not VolunTrack. Replying to this email reaches them too.</p>${emailFooterHtml()}`,
     }).catch((e) => console.error('class invite email failed:', e.message))
   }
   return result
@@ -3214,6 +3214,35 @@ router.put('/founding', limiter, requireDb, requireAuth('school'), async (req, r
   } catch (error) {
     console.error('founding listing failed:', error.message)
     return res.status(500).json({ error: 'Could not save that.' })
+  }
+})
+
+// The email students should write to with questions (Dec 21, 2026), set by
+// the school's main account in Setup → Branding. Emails VolunTrack sends its
+// students reply to it and point there instead of at us.
+router.get('/student-contact', limiter, requireDb, requireAuth('school', 'school_staff'), async (req, res) => {
+  try {
+    const { rows } = await query('SELECT s.student_contact_email FROM users u JOIN schools s ON s.id = u.school_id WHERE u.id = $1', [req.auth.sub])
+    return res.json({ email: rows[0]?.student_contact_email || '' })
+  } catch (error) {
+    console.error('student contact read failed:', error)
+    return res.status(500).json({ error: 'Could not load the contact email.' })
+  }
+})
+
+router.put('/student-contact', limiter, requireDb, requireAuth('school'), requirePaidSchool, async (req, res) => {
+  const raw = String(req.body?.email || '').trim()
+  if (raw && (raw.length > 254 || !validator.isEmail(raw))) return res.status(400).json({ error: 'Enter a valid email address.' })
+  try {
+    const { rowCount } = await query(
+      'UPDATE schools SET student_contact_email = $1 WHERE id = (SELECT school_id FROM users WHERE id = $2)',
+      [raw ? raw.toLowerCase() : null, req.auth.sub],
+    )
+    if (!rowCount) return res.status(404).json({ error: 'School not found.' })
+    return res.json({ email: raw.toLowerCase() })
+  } catch (error) {
+    console.error('student contact save failed:', error)
+    return res.status(500).json({ error: 'Could not save the contact email.' })
   }
 })
 

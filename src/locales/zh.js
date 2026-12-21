@@ -5189,4 +5189,11 @@ export default {
   "A spreadsheet with a header row can include Name (or First and Last name) and Grade columns. Each student’s grade is then set for them when they join.": "带标题行的电子表格可以包含“姓名”（或“名”和“姓”）以及“年级”列。学生加入时会自动设置其年级。",
   "Pick a spreadsheet": "选择电子表格",
   "Pick a CSV file": "选择 CSV 文件",
+  "Could not save the contact email.": "无法保存联系邮箱。",
+  "Saved. Students will be asked to email {email}.": "已保存。学生将被要求发邮件至 {email}。",
+  "Removed. Replies go to the adviser who sent the invite.": "已移除。回复将发送给发出邀请的指导老师。",
+  "Email for student questions": "学生咨询邮箱",
+  "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "贵校自己的邮箱，例如指导老师或辅导员的邮箱。我们发给学生的邮件会显示贵校名称，回复将发到此地址，并提醒学生写信到这里而不是 VolunTrack。学生在“帮助”中也能看到。",
+  "Questions about your hours or your school? Email your school adviser or counselor:": "对你的时数或学校有疑问？请发邮件给学校的指导老师或辅导员：",
+  "VolunTrack can’t change your school’s records.": "VolunTrack 无法更改你学校的记录。",
 }

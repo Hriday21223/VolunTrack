@@ -27,6 +27,7 @@ import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
 import { gradeLabel, gradeKey, SCHOOL_GRADES } from '@policy'
 import { useMyRequirements } from '@/lib/requirements.js'
 import TenantDomainSettings from '@/components/TenantDomainSettings.jsx'
+import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HoursReportPanel from '@/components/HoursReportPanel.jsx'
@@ -1347,6 +1348,9 @@ export default function SchoolDashboard() {
             </p>
             <TenantBrandingSettings />
           </Card>
+        )}
+        {tab === 'setup' && setupTab === 'branding' && user?.role === 'school' && (
+          <div className="mt-4"><SchoolContactEmailCard /></div>
         )}
 
         {tab === 'setup' && setupTab === 'staff' && user?.role === 'school' && (
