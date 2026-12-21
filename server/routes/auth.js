@@ -22,7 +22,7 @@ import { verifyTurnstile, turnstileResult } from '../turnstile.js'
 import { turnstileUnlessMonitor } from '../monitor.js'
 import { recordAuditNow, AUDIT } from '../audit.js'
 import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAccountDeletedEmail,
-         sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog, sendSecurityChangeEmail } from '../email.js'
+         sendEmailChangeCodeEmail, sendEmailChangedNotice, sendEmailOtpEmail, hasEmail, forLog, sendSecurityChangeEmail, sendNewBackupCodesEmail } from '../email.js'
 import { emailAccountId } from '../accountIdEmail.js'
 import { hasPasskeys } from '../passkeys.js'
 import { checkSignupAge, turns13On } from '../ageRules.js'
@@ -187,6 +187,8 @@ export function publicUser(row) {
     syncPin: syncPinLive(row) ? row.sync_pin : null,
     syncPinExpiresAt: syncPinLive(row) ? row.sync_pin_expires_at : null,
     totpEnabled: row.totp_enabled,
+    // How many backup codes are still unused (#1716); never the codes.
+    backupCodesLeft: backupCodesLeft(row.backup_codes),
     emailOtpEnabled: Boolean(row.email_otp_enabled),
     // 'sso' accounts have no password, so the UI asks them to confirm
     // sensitive actions (account deletion) a different way.
@@ -1490,6 +1492,10 @@ router.post('/sync-login', authLimiter, requireDb, verifyTurnstile(), async (req
 // Shared with server/routes/passkeys.js: a passkey stands where a TOTP code
 // does, so an account whose only second factor is a passkey gets the same
 // codes to fall back on when that device is lost.
+export function backupCodesLeft(stored) {
+  try { const list = JSON.parse(stored || '[]'); return Array.isArray(list) ? list.length : 0 } catch { return 0 }
+}
+
 export function generateBackupCodes(count = 10) {
   const codes = []
   for (let i = 0; i < count; i++) {
@@ -1688,6 +1694,39 @@ router.post('/totp/challenge', authLimiter, requireDb, async (req, res) => {
   }
 })
 
+// POST /api/auth/totp/backup-codes { password } or { code } — a new set of
+// backup codes (#1716), replacing every old one. Needs the password, or for
+// an account with none, a code from its authenticator app. The new codes
+// are shown once in this answer; the account is told by email.
+router.post('/totp/backup-codes', authLimiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const { rows: [row] } = await query('SELECT * FROM users WHERE id = $1', [req.auth.sub])
+    if (!row) return res.status(404).json({ error: 'Account not found.' })
+    if (!(row.totp_enabled || await hasPasskeys(row.id))) {
+      return res.status(400).json({ error: 'Turn on two-step sign-in first.' })
+    }
+    if (row.password_hash) {
+      const password = req.body?.password
+      if (!password || typeof password !== 'string') return res.status(400).json({ error: 'Enter your password.' })
+      if (!(await verifyPassword(password, row.password_hash))) return res.status(403).json({ error: 'Incorrect password.' })
+    } else {
+      const code = String(req.body?.code || '').trim()
+      if (!row.totp_enabled || !row.totp_secret || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ error: 'Enter the 6-digit code from your authenticator app.' })
+      }
+      const totp = new OTPAuth.TOTP({ issuer: 'VolunTrack', label: row.email, algorithm: 'SHA1', digits: 6, period: 30, secret: OTPAuth.Secret.fromBase32(row.totp_secret) })
+      if (totp.validate({ token: code, window: 1 }) === null) return res.status(401).json({ error: 'Invalid code. Try again.' })
+    }
+    const codes = generateBackupCodes(10)
+    await query('UPDATE users SET backup_codes = $1 WHERE id = $2', [await hashBackupCodes(codes), row.id])
+    noteSecurityChange(row, 'backup_codes')
+    return res.json({ backupCodes: codes, backupCodesLeft: codes.length })
+  } catch (error) {
+    console.error('backup codes refresh failed:', error)
+    return res.status(500).json({ error: 'Could not make new backup codes.' })
+  }
+})
+
 // POST /api/auth/totp/disable — disable 2FA (requires password)
 router.post('/totp/disable', authLimiter, requireDb, requireAuth(), async (req, res) => {
   const password = req.body.password
@@ -1807,9 +1846,25 @@ router.post('/totp/backup-recovery', authLimiter, requireDb, async (req, res) =>
       [row.id],
     ).catch((e) => console.error('totp counter reset failed:', e.message))
 
-    const user = publicUser(row)
+    // That was the last one (#1716): make a new set at once and email it to
+    // the account's own address, so they're never left without a way back in.
+    let stored = JSON.stringify(hashedCodes)
+    let newCodesEmailed = false
+    if (hashedCodes.length === 0) {
+      const fresh = generateBackupCodes(10)
+      const hashed = await hashBackupCodes(fresh)
+      const { rowCount } = await query('UPDATE users SET backup_codes = $1 WHERE id = $2 AND backup_codes = $3', [hashed, row.id, stored])
+      if (rowCount) {
+        stored = hashed
+        newCodesEmailed = true
+        sendNewBackupCodesEmail({ to: row.email, name: row.name, language: row.language, codes: fresh })
+          .catch((e) => console.error('new backup codes email failed:', e.message))
+      }
+    }
+
+    const user = publicUser({ ...row, backup_codes: stored })
     noteSignIn(req, user) // new-device email (#886); not awaited
-    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user, backupCodesLeft: user.backupCodesLeft, newCodesEmailed })
   } catch (error) {
     console.error('totp backup-recovery failed:', error)
     return res.status(500).json({ error: 'Could not verify backup code.' })

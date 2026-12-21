@@ -260,6 +260,9 @@ export function AuthProvider({ children }) {
     }
     const data = await response.json()
     localStorage.setItem('voluntrack:auth_token', data.token)
+    // The last backup code was used and a new set was emailed (#1716):
+    // the Backup codes card in Settings says so.
+    if (data.newCodesEmailed) sessionStorage.setItem('voluntrack:backup-codes-emailed', '1')
     await syncPullLogs(data.user.id)
     write(SESSION_KEY, data.user)
     setUser(data.user)

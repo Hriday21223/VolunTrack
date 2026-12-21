@@ -596,6 +596,7 @@ const SECURITY_CHANGES = {
   totp_off: 'Two-step sign-in with an authenticator app was turned off.',
   email_otp_off: 'Sign-in codes by email were turned off.',
   passkey_added: 'A new passkey was added to your account.',
+  backup_codes: 'New backup codes were made for your account.',
 }
 export async function sendSecurityChangeEmail({ to, name, language, change, when = new Date() }) {
   if (!SECURITY_CHANGES[change] || !to) return { sent: false }
@@ -616,6 +617,31 @@ export async function sendSecurityChangeEmail({ to, name, language, change, when
 <p>${t("If this was you, you don't need to do anything.")}</p>
 <p>${t('Not you? Reset your password right away, then contact us.')}</p>
 <p><a href="${reset}">${t('Reset my password')}</a></p>
+${emailFooterHtml(lang)}`,
+  })
+}
+
+// Backup codes (#1716): the last one was just used to sign in, so a new set
+// goes to the account's own address straight away. Never to @test.com.
+export async function sendNewBackupCodesEmail({ to, name, language, codes }) {
+  if (!to || !Array.isArray(codes) || !codes.length) return { sent: false }
+  if (/@test\.com$/i.test(String(to))) {
+    console.log('[backup codes] new set made, not emailed (@test.com)')
+    return { sent: false, skipped: true }
+  }
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
+  const list = codes.map((c) => `<li style="font-family:monospace;font-size:18px;letter-spacing:2px;margin:4px 0">${escapeHtml(c)}</li>`).join('')
+  return sendEmail({
+    to,
+    priority: 'high',
+    subject: t('Your new VolunTrack backup codes'),
+    html: `<p>${t('Hi {name},', { name: escapeHtml(String(name || '').split(' ')[0] || '') })}</p>
+<p>${t('You just used your last backup code to sign in, so here are 10 new ones.')}</p>
+<ul style="padding-left:20px">${list}</ul>
+<p>${t('Each code works once, when you can’t use your authenticator app or passkey. Save them somewhere safe, like a password manager or on paper, then delete this email.')}</p>
+<p>${t('Not you? Reset your password right away, then contact us.')}</p>
+<p><a href="${appLink()}/forgot-password">${t('Reset my password')}</a></p>
 ${emailFooterHtml(lang)}`,
   })
 }
