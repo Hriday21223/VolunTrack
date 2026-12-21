@@ -1,14 +1,16 @@
 import { createHash, randomInt } from 'crypto'
 
-// One-time app codes for one student (#1645). A school makes one on the
-// Students → Add tab; the student types it in the app's "Have a school code?"
-// box or the school step after sign-up, and it links that account to the
-// school once. Only a sha256 and the last four characters are kept.
+// App codes for one student (#1645). A school makes one on the Students → Add
+// tab; the student types it in the app's "Have a school code?" box or the
+// school step after sign-up, and it links that account to the school.
+// Permanent since Dec 21, 2026 (the owner's wish): it doesn't run out and the
+// same student can use it again (a new phone, rejoining), but the first
+// account to use it owns it, so nobody else can. The school can cancel it any
+// time. Only a sha256 and the last four characters are kept.
 
 // No 0/O, 1/I/L, so a code read aloud or off paper isn't mistyped.
 export const APP_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const APP_CODE_LENGTH = 8
-export const APP_CODE_DAYS = 14
 export const MAX_OPEN_APP_CODES = 300
 export const MAX_APP_CODE_LABEL = 80
 
@@ -34,5 +36,7 @@ export function readAppCodeLabel(raw) {
   return { label: label || null }
 }
 
-/** WHERE clause for a code that can still be used. */
-export const APP_CODE_OPEN_SQL = 'used_at IS NULL AND cancelled_at IS NULL AND expires_at > now()'
+/** WHERE clause for a code that still works (codes from before Dec 21, 2026 may carry an end date). */
+export const APP_CODE_OPEN_SQL = 'cancelled_at IS NULL AND (expires_at IS NULL OR expires_at > now())'
+/** …and that this account may use: nobody has used it yet, or this account did ($n = the account id). */
+export const appCodeForSql = (n) => `(used_at IS NULL OR used_by = ${n})`

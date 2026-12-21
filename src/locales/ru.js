@@ -5108,10 +5108,8 @@ export default {
   "Code for {name}:": "Код для {name}:",
   "Could not cancel the code.": "Не удалось отменить код.",
   "Could not make the code.": "Не удалось создать код.",
-  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.": "Создайте код для одного ученика. Он вводит его в приложении VolunTrack в разделе «Есть код школы?» или на шаге выбора школы после регистрации, и его аккаунт присоединяется к вашей школе. Каждый код работает один раз, 14 дней.",
   "No name": "Без имени",
   "No school found with that code, or it was already used. Check it with your adviser.": "Школа с таким кодом не найдена, или код уже использован. Уточните у своего куратора.",
-  "Not used yet · works until {date}": "Ещё не использован · действует до {date}",
   "Ran out": "Срок истёк",
   "Student’s name (only you see it)": "Имя ученика (видите только вы)",
   "Used by {name} on {date}": "Использован: {name}, {date}",
@@ -5195,4 +5193,6 @@ export default {
   "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "Собственный адрес школы, например куратора или школьного консультанта. В письмах, которые мы отправляем вашим ученикам, указано название школы, ответы приходят на этот адрес, а ученикам предлагается писать сюда, а не в VolunTrack. Ученики видят его и в разделе «Помощь».",
   "Questions about your hours or your school? Email your school adviser or counselor:": "Вопросы о ваших часах или школе? Напишите куратору или школьному консультанту:",
   "VolunTrack can’t change your school’s records.": "VolunTrack не может изменить записи вашей школы.",
+  "Not used yet": "Ещё не использован",
+  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "Создайте код для одного ученика. Он вводит его в приложении VolunTrack в разделе «Есть код школы?» или на шаге выбора школы после регистрации, и его аккаунт присоединяется к вашей школе. Код не истекает, и снова использовать его может только ученик, который ввёл его первым (например, на новом телефоне). Отмените его в любой момент, чтобы он перестал работать.",
 }

@@ -5108,10 +5108,8 @@ export default {
   "Code for {name}:": "Código para {name}:",
   "Could not cancel the code.": "Não foi possível cancelar o código.",
   "Could not make the code.": "Não foi possível criar o código.",
-  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.": "Crie um código para um aluno. Ele digita no app VolunTrack em “Tem um código da escola?”, ou na etapa da escola depois de se cadastrar, e a conta dele entra na sua escola. Cada código funciona uma vez, por 14 dias.",
   "No name": "Sem nome",
   "No school found with that code, or it was already used. Check it with your adviser.": "Nenhuma escola encontrada com esse código, ou ele já foi usado. Confira com seu orientador.",
-  "Not used yet · works until {date}": "Ainda não usado · funciona até {date}",
   "Ran out": "Expirou",
   "Student’s name (only you see it)": "Nome do aluno (só você vê)",
   "Used by {name} on {date}": "Usado por {name} em {date}",
@@ -5195,4 +5193,6 @@ export default {
   "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "O e-mail da própria escola, como o do orientador ou do conselheiro. Os e-mails que enviamos aos seus alunos mostram o nome da escola, as respostas vão para este endereço e pedimos que escrevam aqui em vez de para a VolunTrack. Os alunos também o veem na Ajuda.",
   "Questions about your hours or your school? Email your school adviser or counselor:": "Dúvidas sobre suas horas ou sua escola? Escreva para o orientador ou conselheiro da escola:",
   "VolunTrack can’t change your school’s records.": "A VolunTrack não pode alterar os registros da sua escola.",
+  "Not used yet": "Ainda não usado",
+  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "Crie um código para um aluno. Ele digita no app VolunTrack em “Tem um código da escola?” ou na etapa da escola depois do cadastro, e a conta entra na sua escola. O código não expira, e só o primeiro aluno que o usar pode usá-lo de novo (por exemplo, em um celular novo). Cancele quando quiser para que pare de funcionar.",
 }

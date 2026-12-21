@@ -3198,6 +3198,9 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS student_app_codes_school ON student_app_codes (school_id, created_at DESC)')
+    // Permanent codes (Dec 21, 2026): no end date; codes still working then keep working.
+    await query('ALTER TABLE student_app_codes ALTER COLUMN expires_at DROP NOT NULL')
+    await query('UPDATE student_app_codes SET expires_at = NULL WHERE expires_at > now() AND cancelled_at IS NULL')
   } catch (error) { console.error('student_app_codes table failed:', error.message) }
   // Coupons for one named school or organization (#966, server/coupons.js).
   // Only the hash is kept. A percent coupon is redeemed first and applied to

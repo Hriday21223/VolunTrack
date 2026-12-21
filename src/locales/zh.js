@@ -5109,10 +5109,8 @@ export default {
   "Code for {name}:": "{name} 的代码：",
   "Could not cancel the code.": "无法取消该代码。",
   "Could not make the code.": "无法生成代码。",
-  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.": "为一名学生生成代码。学生在 VolunTrack 应用的“有学校代码？”中输入，或在注册后的学校步骤中输入，其账户就会加入你的学校。每个代码只能用一次，有效期 14 天。",
   "No name": "无名称",
   "No school found with that code, or it was already used. Check it with your adviser.": "没有找到使用该代码的学校，或该代码已被使用。请向你的指导老师确认。",
-  "Not used yet · works until {date}": "尚未使用 · 有效至 {date}",
   "Ran out": "已过期",
   "Student’s name (only you see it)": "学生姓名（仅你可见）",
   "Used by {name} on {date}": "{name} 于 {date} 使用",
@@ -5196,4 +5194,6 @@ export default {
   "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "贵校自己的邮箱，例如指导老师或辅导员的邮箱。我们发给学生的邮件会显示贵校名称，回复将发到此地址，并提醒学生写信到这里而不是 VolunTrack。学生在“帮助”中也能看到。",
   "Questions about your hours or your school? Email your school adviser or counselor:": "对你的时数或学校有疑问？请发邮件给学校的指导老师或辅导员：",
   "VolunTrack can’t change your school’s records.": "VolunTrack 无法更改你学校的记录。",
+  "Not used yet": "尚未使用",
+  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "为一名学生生成代码。学生在 VolunTrack 应用的“有学校代码？”中输入，或在注册后的学校步骤中输入，其账户即加入你的学校。代码不会过期，只有第一个使用它的学生可以再次使用（例如在新手机上）。你可以随时取消，使其失效。",
 }
