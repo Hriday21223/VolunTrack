@@ -5161,4 +5161,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "تتوقف رموزك الاحتياطية القديمة عن العمل عندما تنشئ رموزًا جديدة.",
   "Making codes…": "جارٍ إنشاء الرموز…",
   "Make new backup codes": "إنشاء رموز احتياطية جديدة",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "الرموز الاحتياطية: تعرض الإعدادات عدد الرموز المتبقية لديك ويمكنها إنشاء مجموعة جديدة. إذا سجّلت الدخول بآخر رمز، نرسل إليك 10 رموز جديدة بالبريد فورًا.",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "أصبحت الإشعارات المنبثقة تبقى وقتًا كافيًا لقراءتها، وتنتظر عندما تشير إليها، وتعرض المكرر مرة واحدة مع العدد، وتتراكم عندما يصل عدد منها في الوقت نفسه.",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "أصبحت لافتات الإشعارات في التطبيق تبقى وقتًا كافيًا لقراءتها، وتعرض المكرر مرة واحدة مع العدد، وتتراكم عندما يصل عدد منها في الوقت نفسه. اضغط \"والمزيد\" لرؤيتها كلها.",
 }

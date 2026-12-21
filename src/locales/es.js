@@ -5162,4 +5162,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "Tus códigos de respaldo anteriores dejan de funcionar cuando creas nuevos.",
   "Making codes…": "Creando códigos…",
   "Make new backup codes": "Crear nuevos códigos de respaldo",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "Códigos de respaldo: Ajustes muestra cuántos te quedan y puede crear un juego nuevo. Si inicias sesión con el último, te enviamos 10 nuevos por correo al instante.",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "Los avisos emergentes ahora duran lo suficiente para leerlos, esperan mientras apuntas a ellos, muestran los repetidos una sola vez con un número y se apilan cuando llegan varios a la vez.",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "Los avisos de la app ahora duran lo suficiente para leerlos, muestran los repetidos una sola vez con un número y se apilan cuando llegan varios a la vez. Toca \"y más\" para verlos todos.",
 }

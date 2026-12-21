@@ -5161,4 +5161,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "新しいコードを作成すると、古いバックアップコードは使えなくなります。",
   "Making codes…": "作成中…",
   "Make new backup codes": "新しいバックアップコードを作成",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "バックアップコード：設定で残りの数を確認でき、新しいセットも作れます。最後のコードでサインインすると、すぐに新しいコードを10個メールでお送りします。",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "ポップアップ通知は読める長さだけ表示されるようになり、ポインターを合わせている間は消えず、同じ通知は回数付きで1つにまとめ、複数届いたときは重ねて表示します。",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "アプリの通知バナーは読める長さだけ表示されるようになり、同じ通知は回数付きで1つにまとめ、複数届いたときは重ねて表示します。「ほか」をタップするとすべて見られます。",
 }

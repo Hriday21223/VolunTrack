@@ -5161,4 +5161,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "Seus códigos de backup antigos param de funcionar quando você cria novos.",
   "Making codes…": "Criando códigos…",
   "Make new backup codes": "Criar novos códigos de backup",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "Códigos de backup: as Configurações mostram quantos ainda restam e podem criar um novo conjunto. Se você entrar com o último, enviamos 10 novos por e-mail na hora.",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "Os avisos pop-up agora ficam tempo suficiente para serem lidos, esperam enquanto você aponta para eles, mostram repetidos uma só vez com a contagem e se empilham quando chegam vários ao mesmo tempo.",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "Os avisos no app agora ficam tempo suficiente para serem lidos, mostram repetidos uma só vez com a contagem e se empilham quando chegam vários ao mesmo tempo. Toque em \"e mais\" para ver todos.",
 }

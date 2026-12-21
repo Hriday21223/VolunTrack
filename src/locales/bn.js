@@ -5161,4 +5161,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "নতুন কোড তৈরি করলে আপনার পুরোনো ব্যাকআপ কোড আর কাজ করবে না।",
   "Making codes…": "কোড তৈরি হচ্ছে…",
   "Make new backup codes": "নতুন ব্যাকআপ কোড তৈরি করুন",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "ব্যাকআপ কোড: সেটিংসে দেখা যায় আপনার কতগুলো বাকি আছে, আর নতুন সেট তৈরি করা যায়। শেষ কোডটি দিয়ে সাইন ইন করলে আমরা সঙ্গে সঙ্গে ১০টি নতুন কোড ইমেল করি।",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "পপ-আপ নোটিস এখন পড়ার মতো যথেষ্ট সময় থাকে, পয়েন্টার রাখলে অপেক্ষা করে, একই নোটিস বারবার এলে একবার সংখ্যাসহ দেখায়, আর একসাথে অনেকগুলো এলে একটার ওপর আরেকটা সাজিয়ে রাখে।",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "অ্যাপের নোটিস ব্যানার এখন পড়ার মতো যথেষ্ট সময় থাকে, একই নোটিস বারবার এলে একবার সংখ্যাসহ দেখায়, আর একসাথে অনেকগুলো এলে সাজিয়ে রাখে। সবগুলো দেখতে \"আরও\" ট্যাপ করুন।",
 }

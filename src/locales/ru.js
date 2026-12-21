@@ -5161,4 +5161,7 @@ export default {
   "Your old backup codes stop working when you make new ones.": "Старые резервные коды перестают работать, когда вы создаёте новые.",
   "Making codes…": "Создаём коды…",
   "Make new backup codes": "Создать новые резервные коды",
+  "Backup codes: Settings shows how many you have left and can make a new set. If you sign in with your last one, we email you 10 new ones right away.": "Резервные коды: в настройках видно, сколько их осталось, и можно создать новый набор. Если вы войдёте с последним кодом, мы сразу пришлём 10 новых на почту.",
+  "Pop-up notices now stay long enough to read, wait while you point at them, show repeats once with a count, and stack when several arrive at once.": "Всплывающие уведомления теперь остаются на экране достаточно долго, чтобы их прочитать, ждут, пока на них наведён указатель, показывают повторы один раз со счётчиком и складываются в стопку, если приходят сразу несколько.",
+  "Notice banners in the app now stay long enough to read, show repeats once with a count, and stack when several arrive at once. Tap \"and more\" to see them all.": "Баннеры уведомлений в приложении теперь остаются на экране достаточно долго, чтобы их прочитать, показывают повторы один раз со счётчиком и складываются в стопку, если приходят сразу несколько. Нажмите «и ещё», чтобы увидеть все.",
 }
