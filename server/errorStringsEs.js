@@ -86,7 +86,7 @@ export const ERRORS_ES = {
   "Use your invite link to finish setting up.": "Usa tu enlace de invitación para terminar.",
   "Could not load the picture.": "No se pudo cargar la foto.",
   "Please keep it kind: that has words we don't allow. Change it and try again.": "Por favor, sé amable: eso tiene palabras que no permitimos. Cámbialo e inténtalo de nuevo.",
-  "That code has been used, cancelled or has run out. Ask your school for a new one.": "Ese código ya se usó, se canceló o venció. Pide uno nuevo a tu escuela.",
+  "That code was cancelled or belongs to another student. Ask your school for your own code.": "Ese código se canceló o es de otro estudiante. Pide a tu escuela tu propio código.",
   "Your account is already linked to another school. Use your new school's school code to ask to move.": "Tu cuenta ya está vinculada a otra escuela. Usa el código de tu nueva escuela para pedir el cambio.",
   "Ask someone else: a reference has to come from another person.": "Pídesela a otra persona: una referencia tiene que venir de alguien más.",
   "Backup code is required.": "Falta el código de respaldo.",

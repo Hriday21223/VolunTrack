@@ -5108,10 +5108,8 @@ export default {
   "Code for {name}:": "الرمز لـ {name}:",
   "Could not cancel the code.": "تعذّر إلغاء الرمز.",
   "Could not make the code.": "تعذّر إنشاء الرمز.",
-  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.": "أنشئ رمزًا لطالب واحد. يكتبه في تطبيق VolunTrack تحت “لديك رمز مدرسة؟”، أو في خطوة المدرسة بعد التسجيل، فينضم حسابه إلى مدرستك. يعمل كل رمز مرة واحدة، لمدة 14 يومًا.",
   "No name": "بلا اسم",
   "No school found with that code, or it was already used. Check it with your adviser.": "لم يُعثر على مدرسة بهذا الرمز، أو سبق استخدامه. تحقّق منه مع مشرفك.",
-  "Not used yet · works until {date}": "لم يُستخدم بعد · يعمل حتى {date}",
   "Ran out": "انتهت صلاحيته",
   "Student’s name (only you see it)": "اسم الطالب (تراه أنت فقط)",
   "Used by {name} on {date}": "استخدمه {name} في {date}",
@@ -5195,4 +5193,6 @@ export default {
   "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "البريد الخاص بمدرستك، مثل بريد المشرف أو المرشد. تعرض الرسائل التي نرسلها إلى طلابك اسم مدرستك، وتذهب الردود إلى هذا العنوان، ونطلب من الطلاب الكتابة إليه بدلاً من VolunTrack. يراه الطلاب في المساعدة أيضًا.",
   "Questions about your hours or your school? Email your school adviser or counselor:": "أسئلة حول ساعاتك أو مدرستك؟ راسل مشرف مدرستك أو مرشدها:",
   "VolunTrack can’t change your school’s records.": "لا يمكن لـ VolunTrack تغيير سجلات مدرستك.",
+  "Not used yet": "لم يُستخدم بعد",
+  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "أنشئ رمزًا لطالب واحد. يكتبه في تطبيق VolunTrack تحت “لديك رمز مدرسة؟” أو في خطوة المدرسة بعد التسجيل، فينضم حسابه إلى مدرستك. لا تنتهي صلاحية الرمز، ولا يمكن إعادة استخدامه إلا من الطالب الأول الذي استخدمه (مثلًا على هاتف جديد). ألغِه في أي وقت لإيقافه.",
 }

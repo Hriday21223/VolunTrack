@@ -54,7 +54,7 @@ import { atRiskSql, lastActiveSql } from '../atRisk.js'
 import { schoolLimited, PENDING_LIMITED_MESSAGE } from '../schoolActive.js'
 import { readPaidWhen } from '../invoiceClaims.js'
 import { isObjectionable, OBJECTIONABLE_MESSAGE } from '../contentFilter.js'
-import { generateAppCode, appCodeFrom, hashAppCode, readAppCodeLabel, APP_CODE_OPEN_SQL, APP_CODE_DAYS, MAX_OPEN_APP_CODES } from '../studentAppCodes.js'
+import { generateAppCode, appCodeFrom, hashAppCode, readAppCodeLabel, APP_CODE_OPEN_SQL, appCodeForSql, MAX_OPEN_APP_CODES } from '../studentAppCodes.js'
 import { schoolIsActive, schoolInactiveMessage, schoolActiveCols, clubSeatProblem, clubStudentCount, joinWithSeat, CLUB_STUDENT_LIMIT, CLUB_MAX_CO_ADMINS, PLANS } from '../plans.js'
 import { SPOTS_USED_SQL, SIGNUP_SPOTS_SQL, spotsUsed, readGuests, groupTooBigMessage } from '../spots.js'
 import { readWaiverText, readWaiverAgreement, saveWaiverAgreement, hashWaiverToken, WAIVER_STATUS_SQL } from '../taskWaivers.js'
@@ -414,13 +414,14 @@ router.post('/join', limiter, appCodeTries, requireDb, requireAuth('student'), a
 
   try {
     let { rows } = await query('SELECT id, name FROM schools WHERE pin = $1', [pin])
-    // Not a school code: maybe a one-time app code the school made for this
-    // student (#1645). The school chose them, so its email-domain rule is
-    // skipped; it can only bring someone into a school for the first time.
+    // Not a school code: maybe an app code the school made for this student
+    // (#1645). The school chose them, so its email-domain rule is skipped; it
+    // only brings someone without a school in. Permanent, but only for the
+    // account that used it first.
     let appCode = null
     if (rows.length === 0 && appCodeFrom(pin)) {
-      appCode = (await query(`SELECT id, school_id FROM student_app_codes WHERE code_hash = $1 AND ${APP_CODE_OPEN_SQL}`, [hashAppCode(appCodeFrom(pin))])).rows[0] || null
-      if (!appCode) return res.status(404).json({ error: 'That code has been used, cancelled or has run out. Ask your school for a new one.' })
+      appCode = (await query(`SELECT id, school_id FROM student_app_codes WHERE code_hash = $1 AND ${APP_CODE_OPEN_SQL} AND ${appCodeForSql('$2')}`, [hashAppCode(appCodeFrom(pin)), req.auth.sub])).rows[0] || null
+      if (!appCode) return res.status(404).json({ error: 'That code was cancelled or belongs to another student. Ask your school for your own code.' })
       rows = (await query('SELECT id, name FROM schools WHERE id = $1', [appCode.school_id])).rows
     }
     if (rows.length === 0) return res.status(404).json({ error: 'No school found with that code.' })
@@ -487,14 +488,14 @@ router.post('/join', limiter, appCodeTries, requireDb, requireAuth('student'), a
         // The app code is spent in the same transaction, so two people can't
         // both use one.
         if (appCode) {
-          const spent = await client.query(`UPDATE student_app_codes SET used_at = now(), used_by = $2 WHERE id = $1 AND ${APP_CODE_OPEN_SQL} RETURNING id`, [appCode.id, req.auth.sub])
+          const spent = await client.query(`UPDATE student_app_codes SET used_at = COALESCE(used_at, now()), used_by = COALESCE(used_by, $2) WHERE id = $1 AND ${APP_CODE_OPEN_SQL} AND ${appCodeForSql('$2')} RETURNING id`, [appCode.id, req.auth.sub])
           if (!spent.rowCount) return false
         }
         await client.query('UPDATE users SET school_id = $1 WHERE id = $2', [target.id, req.auth.sub])
         return true
       }, { userId: req.auth.sub })
       if (joined.error) return res.status(409).json({ error: joined.error })
-      if (joined.result === false) return res.status(404).json({ error: 'That code has been used, cancelled or has run out. Ask your school for a new one.' })
+      if (joined.result === false) return res.status(404).json({ error: 'That code was cancelled or belongs to another student. Ask your school for your own code.' })
       const grade = await applyRosterGrade(target.id, req.auth.sub)
       return res.json({ ok: true, schoolId: target.id, schoolName: target.name, ...(grade ? { grade } : {}) })
     }
@@ -2292,7 +2293,7 @@ router.get('/app-codes', limiter, requireDb, requireAuth('school', 'school_staff
         label: r.label,
         createdAt: r.created_at,
         expiresAt: r.expires_at,
-        status: r.used_at ? 'used' : r.cancelled_at ? 'cancelled' : new Date(r.expires_at) <= new Date() ? 'expired' : 'open',
+        status: r.cancelled_at ? 'cancelled' : r.used_at ? 'used' : r.expires_at && new Date(r.expires_at) <= new Date() ? 'expired' : 'open',
         usedAt: r.used_at,
         usedBy: r.used_at ? (r.used_by_name || 'A student') : null,
       })),
@@ -2308,18 +2309,17 @@ router.post('/app-codes', limiter, requireDb, requireAuth('school', 'school_staf
   if (error) return res.status(400).json({ error })
   try {
     const schoolId = await staffSchoolId(req)
-    const open = (await query(`SELECT COUNT(*)::int AS n FROM student_app_codes WHERE school_id = $1 AND ${APP_CODE_OPEN_SQL}`, [schoolId])).rows[0].n
+    const open = (await query(`SELECT COUNT(*)::int AS n FROM student_app_codes WHERE school_id = $1 AND used_at IS NULL AND ${APP_CODE_OPEN_SQL}`, [schoolId])).rows[0].n
     if (open >= MAX_OPEN_APP_CODES) return res.status(409).json({ error: `You have ${MAX_OPEN_APP_CODES} unused codes. Cancel some before making more.` })
     const code = generateAppCode()
     const plain = code.replace('-', '')
-    const expiresAt = new Date(Date.now() + APP_CODE_DAYS * 24 * 60 * 60 * 1000)
     const { rows } = await query(
       `INSERT INTO student_app_codes (id, school_id, code_hash, code_hint, label, created_by, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, created_at`,
-      [uid('sac'), schoolId, hashAppCode(plain), plain.slice(-4), label, req.auth.sub, expiresAt],
+       VALUES ($1, $2, $3, $4, $5, $6, NULL) RETURNING id, created_at`,
+      [uid('sac'), schoolId, hashAppCode(plain), plain.slice(-4), label, req.auth.sub],
     )
     // The code itself leaves the server only here, once.
-    return res.status(201).json({ id: rows[0].id, code, label, expiresAt, createdAt: rows[0].created_at })
+    return res.status(201).json({ id: rows[0].id, code, label, expiresAt: null, createdAt: rows[0].created_at })
   } catch (error) {
     console.error('make app code failed:', error)
     return res.status(500).json({ error: 'Could not make the code.' })
@@ -2330,10 +2330,11 @@ router.delete('/app-codes/:id', limiter, requireDb, requireAuth('school', 'schoo
   try {
     const schoolId = await staffSchoolId(req)
     const { rowCount } = await query(
-      'UPDATE student_app_codes SET cancelled_at = now() WHERE id = $1 AND school_id = $2 AND used_at IS NULL AND cancelled_at IS NULL',
+      // A used code can be cancelled too: it then stops working for that student.
+      'UPDATE student_app_codes SET cancelled_at = now() WHERE id = $1 AND school_id = $2 AND cancelled_at IS NULL',
       [String(req.params.id), schoolId],
     )
-    if (!rowCount) return res.status(404).json({ error: 'That code was already used or cancelled.' })
+    if (!rowCount) return res.status(404).json({ error: 'That code was already cancelled.' })
     return res.json({ ok: true })
   } catch (error) {
     console.error('cancel app code failed:', error)

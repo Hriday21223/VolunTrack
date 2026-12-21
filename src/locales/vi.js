@@ -5109,10 +5109,8 @@ export default {
   "Code for {name}:": "Mã cho {name}:",
   "Could not cancel the code.": "Không hủy được mã.",
   "Could not make the code.": "Không tạo được mã.",
-  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.": "Tạo mã cho một học sinh. Các em nhập mã trong ứng dụng VolunTrack ở mục “Có mã trường?”, hoặc ở bước chọn trường sau khi đăng ký, và tài khoản sẽ tham gia trường của bạn. Mỗi mã dùng được một lần, trong 14 ngày.",
   "No name": "Không có tên",
   "No school found with that code, or it was already used. Check it with your adviser.": "Không tìm thấy trường với mã đó, hoặc mã đã được dùng. Hãy hỏi lại cố vấn của bạn.",
-  "Not used yet · works until {date}": "Chưa dùng · dùng được đến {date}",
   "Ran out": "Đã hết hạn",
   "Student’s name (only you see it)": "Tên học sinh (chỉ bạn thấy)",
   "Used by {name} on {date}": "{name} đã dùng vào {date}",
@@ -5196,4 +5194,6 @@ export default {
   "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "Email riêng của trường, như email của cố vấn hoặc tư vấn viên. Email chúng tôi gửi học sinh sẽ hiện tên trường, trả lời về địa chỉ này và nhắc học sinh viết vào đây thay vì gửi cho VolunTrack. Học sinh cũng thấy nó trong Trợ giúp.",
   "Questions about your hours or your school? Email your school adviser or counselor:": "Có câu hỏi về giờ hoặc trường của bạn? Hãy gửi email cho cố vấn hoặc tư vấn viên của trường:",
   "VolunTrack can’t change your school’s records.": "VolunTrack không thể thay đổi hồ sơ của trường bạn.",
+  "Not used yet": "Chưa dùng",
+  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "Tạo mã cho một học sinh. Em nhập mã trong ứng dụng VolunTrack ở mục “Có mã trường?”, hoặc ở bước chọn trường sau khi đăng ký, và tài khoản sẽ tham gia trường của bạn. Mã không hết hạn, và chỉ học sinh đầu tiên dùng mã mới có thể dùng lại (ví dụ trên điện thoại mới). Bạn có thể hủy mã bất cứ lúc nào để mã ngừng hoạt động.",
 }

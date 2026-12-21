@@ -67,13 +67,13 @@ export default function StudentAppCodesCard() {
     ? tr('Used by {name} on {date}', { name: c.usedBy, date: day(c.usedAt) })
     : c.status === 'cancelled' ? tr('Cancelled')
       : c.status === 'expired' ? tr('Ran out')
-        : tr('Not used yet · works until {date}', { date: day(c.expiresAt) }))
+        : tr('Not used yet'))
 
   return (
     <Card className="mb-4">
       <h3 className="font-semibold mb-1 flex items-center gap-2"><Smartphone className="w-4 h-4 text-brand-600" />{' '}{tr('App code for one student')}</h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        {tr('Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.')}
+        {tr('Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.')}
       </p>
       <form onSubmit={make} className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="app-code-label" className="sr-only">{tr('Student’s name (only you see it)')}</label>
@@ -103,7 +103,7 @@ export default function StudentAppCodesCard() {
                 <p className="truncate font-medium">{c.label || tr('No name')} <span className="font-mono text-xs text-earth-500">····{c.hint}</span></p>
                 <p className="text-xs text-earth-500 dark:text-earth-400">{statusText(c)}</p>
               </div>
-              {c.status === 'open' && <button type="button" onClick={() => cancel(c.id)} className="btn-sm btn-ghost shrink-0" data-no-success>{tr('Cancel')}</button>}
+              {(c.status === 'open' || c.status === 'used') && <button type="button" onClick={() => cancel(c.id)} className="btn-sm btn-ghost shrink-0" data-no-success>{tr('Cancel')}</button>}
             </li>
           ))}
         </ul>

@@ -5108,10 +5108,8 @@ export default {
   "Code for {name}:": "{name}-এর জন্য কোড:",
   "Could not cancel the code.": "কোডটি বাতিল করা যায়নি।",
   "Could not make the code.": "কোড তৈরি করা যায়নি।",
-  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.": "একজন শিক্ষার্থীর জন্য একটি কোড তৈরি করুন। সে VolunTrack অ্যাপে “স্কুল কোড আছে?”-এ, অথবা সাইন আপের পরে স্কুলের ধাপে এটি লেখে, এবং তার অ্যাকাউন্ট আপনার স্কুলে যোগ হয়। প্রতিটি কোড একবার, ১৪ দিনের জন্য কাজ করে।",
   "No name": "নাম নেই",
   "No school found with that code, or it was already used. Check it with your adviser.": "ওই কোডে কোনো স্কুল পাওয়া যায়নি, অথবা এটি আগেই ব্যবহার করা হয়েছে। আপনার উপদেষ্টার কাছে যাচাই করুন।",
-  "Not used yet · works until {date}": "এখনও ব্যবহার হয়নি · {date} পর্যন্ত কাজ করবে",
   "Ran out": "মেয়াদ শেষ",
   "Student’s name (only you see it)": "শিক্ষার্থীর নাম (শুধু আপনি দেখবেন)",
   "Used by {name} on {date}": "{name} {date}-এ ব্যবহার করেছে",
@@ -5195,4 +5193,6 @@ export default {
   "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "আপনার স্কুলের নিজের ইমেল, যেমন উপদেষ্টা বা কাউন্সেলরের। আমরা আপনার শিক্ষার্থীদের যে ইমেল পাঠাই তাতে স্কুলের নাম দেখায়, উত্তর এই ঠিকানায় আসে এবং শিক্ষার্থীদের VolunTrack-এর বদলে এখানে লিখতে বলা হয়। শিক্ষার্থীরা সাহায্যেও এটি দেখে।",
   "Questions about your hours or your school? Email your school adviser or counselor:": "তোমার ঘণ্টা বা স্কুল নিয়ে প্রশ্ন? স্কুলের উপদেষ্টা বা কাউন্সেলরকে ইমেল করো:",
   "VolunTrack can’t change your school’s records.": "VolunTrack তোমার স্কুলের রেকর্ড বদলাতে পারে না।",
+  "Not used yet": "এখনো ব্যবহার হয়নি",
+  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "একজন শিক্ষার্থীর জন্য একটি কোড তৈরি করুন। সে VolunTrack অ্যাপে “স্কুল কোড আছে?”-এ বা সাইন আপের পর স্কুলের ধাপে এটি লেখে, আর তার অ্যাকাউন্ট আপনার স্কুলে যুক্ত হয়। কোডের মেয়াদ শেষ হয় না, আর যে শিক্ষার্থী প্রথম এটি ব্যবহার করে কেবল সে-ই আবার ব্যবহার করতে পারে (যেমন নতুন ফোনে)। বন্ধ করতে যেকোনো সময় বাতিল করুন।",
 }

@@ -5108,10 +5108,8 @@ export default {
   "Code for {name}:": "{name} さんのコード：",
   "Could not cancel the code.": "コードを取り消せませんでした。",
   "Could not make the code.": "コードを作成できませんでした。",
-  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. Each code works once, for 14 days.": "生徒1人用のコードを作成します。生徒が VolunTrack アプリの「学校コードをお持ちですか？」か、登録後の学校の手順で入力すると、そのアカウントがあなたの学校に参加します。各コードは14日間、1回だけ使えます。",
   "No name": "名前なし",
   "No school found with that code, or it was already used. Check it with your adviser.": "そのコードの学校が見つからないか、すでに使われています。担当の先生に確認してください。",
-  "Not used yet · works until {date}": "未使用 · {date} まで有効",
   "Ran out": "期限切れ",
   "Student’s name (only you see it)": "生徒の名前（あなただけに表示）",
   "Used by {name} on {date}": "{name} さんが {date} に使用",
@@ -5195,4 +5193,6 @@ export default {
   "Your school’s own email, like your adviser’s or counselor’s. Emails we send your students show your school’s name, reply to this address and ask students to write here instead of to VolunTrack. Students see it in Help too.": "学校の連絡先メール（担当の先生やカウンセラーなど）。生徒に送るメールには学校名が表示され、返信はこのアドレスに届き、VolunTrack ではなくこちらに連絡するよう案内されます。生徒はヘルプでも確認できます。",
   "Questions about your hours or your school? Email your school adviser or counselor:": "時間や学校について質問がありますか？学校の担当の先生またはカウンセラーにメールしてください：",
   "VolunTrack can’t change your school’s records.": "VolunTrack は学校の記録を変更できません。",
+  "Not used yet": "未使用",
+  "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "1人の生徒用のコードを作ります。生徒が VolunTrack アプリの「学校コードをお持ちですか？」または登録後の学校の手順で入力すると、アカウントがあなたの学校に参加します。コードに期限はなく、最初に使った生徒だけがもう一度使えます（新しいスマホなど）。いつでも取り消して無効にできます。",
 }
