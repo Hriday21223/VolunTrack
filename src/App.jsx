@@ -282,6 +282,7 @@ function Shell() {
           <Route path="/online/:taskId" element={<Protected roles={ROUTE_ROLES['/attendance']}><TaskJoin /></Protected>} />
           <Route path="/admin/:tab?"  element={<AdminProtected><Admin /></AdminProtected>} />
           <Route path="/school/dashboard/:tab?/:sub?" element={<Protected roles={ROUTE_ROLES['/school/dashboard']}><SchoolDashboard /></Protected>} />
+          <Route path="/my-documents" element={<Protected roles={ROUTE_ROLES['/my-documents']}><SchoolDashboard /></Protected>} />
           <Route path="/school/flyer"  element={<Protected roles={ROUTE_ROLES['/school/flyer']}><SchoolFlyer /></Protected>} />
           <Route path="/organization/dashboard/:tab?" element={<Protected roles={ROUTE_ROLES['/organization/dashboard']}><OrganizationDashboard /></Protected>} />
 
