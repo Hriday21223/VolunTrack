@@ -33,6 +33,7 @@ const ROUTES = [
   '/register/student',
   '/register/parent',
   '/register/organizer',
+  '/register/task-maker',
   '/school/register',
   '/organization/register',
   '/contact',
