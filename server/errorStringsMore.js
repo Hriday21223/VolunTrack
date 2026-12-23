@@ -6,6 +6,7 @@
 
 export const ERRORS_MORE = {
   "hi": {
+    "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "वह अर्ली-एक्सेस कोड किसी दूसरे प्रकार के खाते के लिए है। जाँचें कि आपने सही खाता प्रकार चुना है, या सही कोड माँगें।",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "लॉन्च तक VolunTrack केवल आमंत्रण से है। अपना अर्ली-एक्सेस कोड डालें।",
     "That early-access code isn’t right, or it has been used up.": "वह अर्ली-एक्सेस कोड सही नहीं है, या उसका इस्तेमाल पूरा हो चुका है।",
     "Your phone app isn’t signed in. Use another way to sign in.": "आपके फ़ोन ऐप में साइन इन नहीं है। साइन इन करने का कोई दूसरा तरीका इस्तेमाल करें।",
@@ -108,6 +109,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "बहुत ज़्यादा गलत कोड। अपने माता-पिता से नया माँगें।"
   },
   "ar": {
+    "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "رمز الوصول المبكر هذا مخصص لنوع آخر من الحسابات. تأكد من اختيار نوع الحساب الصحيح، أو اطلب الرمز الصحيح.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack متاح بالدعوة فقط حتى الإطلاق. أدخل رمز الوصول المبكر.",
     "That early-access code isn’t right, or it has been used up.": "رمز الوصول المبكر هذا غير صحيح، أو تم استخدامه بالكامل.",
     "Your phone app isn’t signed in. Use another way to sign in.": "تطبيق هاتفك غير مسجّل الدخول. استخدم طريقة أخرى لتسجيل الدخول.",
@@ -210,6 +212,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "رموز خاطئة كثيرة جدًا. اطلب من ولي أمرك رمزًا جديدًا."
   },
   "pt": {
+    "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Esse código de acesso antecipado é para outro tipo de conta. Confira se você escolheu o tipo de conta certo ou peça o código certo.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "O VolunTrack é só para convidados até o lançamento. Digite seu código de acesso antecipado.",
     "That early-access code isn’t right, or it has been used up.": "Esse código de acesso antecipado não está certo ou já foi esgotado.",
     "Your phone app isn’t signed in. Use another way to sign in.": "A app do seu telemóvel não tem sessão iniciada. Use outra forma de entrar.",
@@ -312,6 +315,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Muitos códigos errados. Peça um novo ao seu responsável."
   },
   "fr": {
+    "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Ce code d’accès anticipé est pour un autre type de compte. Vérifiez le type de compte choisi, ou demandez le bon code.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack est sur invitation jusqu’au lancement. Saisissez votre code d’accès anticipé.",
     "That early-access code isn’t right, or it has been used up.": "Ce code d’accès anticipé n’est pas bon, ou il a déjà été utilisé jusqu’au bout.",
     "Your phone app isn’t signed in. Use another way to sign in.": "L’application de votre téléphone n’est pas connectée. Utilisez un autre moyen de connexion.",
@@ -414,6 +418,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Trop de codes erronés. Demandes-en un nouveau à ton parent."
   },
   "bn": {
+    "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "সেই আর্লি-অ্যাক্সেস কোডটি অন্য ধরনের অ্যাকাউন্টের জন্য। ঠিক অ্যাকাউন্টের ধরন বেছেছেন কিনা দেখুন, অথবা সঠিক কোডটি চান।",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "লঞ্চ পর্যন্ত VolunTrack শুধু আমন্ত্রণে চলছে। আপনার আর্লি-অ্যাক্সেস কোড লিখুন।",
     "That early-access code isn’t right, or it has been used up.": "সেই আর্লি-অ্যাক্সেস কোডটি সঠিক নয়, অথবা এটি ব্যবহার শেষ হয়ে গেছে।",
     "Your phone app isn’t signed in. Use another way to sign in.": "আপনার ফোনের অ্যাপে সাইন ইন করা নেই। সাইন ইন করতে অন্য উপায় ব্যবহার করুন।",
@@ -516,6 +521,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "অনেক বেশি ভুল কোড। আপনার অভিভাবকের কাছে নতুন একটি চান।"
   },
   "ru": {
+    "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Этот код раннего доступа для другого типа аккаунта. Проверьте, что выбран нужный тип аккаунта, или попросите правильный код.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "До запуска VolunTrack доступен только по приглашению. Введите код раннего доступа.",
     "That early-access code isn’t right, or it has been used up.": "Этот код раннего доступа неверен или уже израсходован.",
     "Your phone app isn’t signed in. Use another way to sign in.": "В приложении на телефоне вы не вошли. Войдите другим способом.",
@@ -618,6 +624,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Слишком много неверных кодов. Попроси у родителя новый."
   },
   "ja": {
+    "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "その先行アクセスコードは別の種類のアカウント用です。アカウントの種類が正しいか確認するか、正しいコードをもらってください。",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack はリリースまで招待制です。先行アクセスコードを入力してください。",
     "That early-access code isn’t right, or it has been used up.": "その先行アクセスコードは正しくないか、使用上限に達しています。",
     "Your phone app isn’t signed in. Use another way to sign in.": "スマートフォンのアプリにサインインしていません。別の方法でサインインしてください。",

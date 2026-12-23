@@ -1,6 +1,7 @@
 // Vietnamese and Simplified Chinese for server error messages (#637), used by
 // server/errorStrings.js. English text is the key, exactly as the route writes it.
 export const ERRORS_VI = {
+  "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Mã truy cập sớm đó dành cho loại tài khoản khác. Hãy kiểm tra bạn đã chọn đúng loại tài khoản, hoặc xin đúng mã.",
   "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack chỉ dành cho người được mời cho đến khi ra mắt. Hãy nhập mã truy cập sớm của bạn.",
   "That early-access code isn’t right, or it has been used up.": "Mã truy cập sớm đó không đúng hoặc đã hết lượt dùng.",
   "Your phone app isn’t signed in. Use another way to sign in.": "Ứng dụng trên điện thoại của bạn chưa đăng nhập. Hãy dùng cách đăng nhập khác.",
@@ -434,6 +435,7 @@ export const ERRORS_VI = {
 }
 
 export const ERRORS_ZH = {
+  "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "该抢先体验码适用于另一种账户。请确认你选择了正确的账户类型，或索取正确的邀请码。",
   "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack 在正式上线前仅限受邀使用。请输入你的抢先体验码。",
   "That early-access code isn’t right, or it has been used up.": "该抢先体验码不正确，或已被用完。",
   "Your phone app isn’t signed in. Use another way to sign in.": "你的手机应用未登录。请使用其他方式登录。",

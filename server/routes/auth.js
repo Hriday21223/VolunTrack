@@ -312,7 +312,7 @@ router.post('/register/send-code', authLimiter, requireDb, verifyTurnstile(), as
     }
     if (signup.username && await usernameTaken(signup.username)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
     // Invite-only until launch (server/earlyAccess.js): checked, not spent.
-    const early = await earlyAccessProblem(req.body?.earlyAccessCode)
+    const early = await earlyAccessProblem(req.body?.earlyAccessCode, signup.role)
     if (early) return res.status(early.status).json({ error: early.error, earlyAccess: true })
     const issued = await issueSignupCode(email, requestLang(req), { kind: 'person', nudge: !signup.under13 })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
@@ -345,7 +345,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
     // Invite-only until launch: one use of the code, given back if the
     // account can't be made. Spent before the emailed code, so a used-up
     // invite doesn't cost them that code.
-    const early = await spendEarlyAccess(req.body?.earlyAccessCode)
+    const early = await spendEarlyAccess(req.body?.earlyAccessCode, role)
     if (early.problem) return res.status(early.problem.status).json({ error: early.problem.error, earlyAccess: true })
     earlyId = early.id
     let social = null
