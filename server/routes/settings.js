@@ -130,6 +130,23 @@ router.post('/early-access/admin/codes/:id/end', limiter, requireDb, requireAuth
   }
 })
 
+// Change how many people a code is for (owner's wish, Dec 23, 2026): up or
+// down, never below the number who already used it.
+router.patch('/early-access/admin/codes/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const maxUses = Number(req.body?.maxUses)
+  if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_USES) return res.status(400).json({ error: `Pick how many people can use it (1 to ${MAX_USES}).` })
+  try {
+    const { rows: [r] } = await query('SELECT uses FROM early_access_codes WHERE id = $1 AND ended_at IS NULL', [String(req.params.id)])
+    if (!r) return res.status(404).json({ error: 'That code has ended. Make a new one.' })
+    if (maxUses < r.uses) return res.status(400).json({ error: `${r.uses} people already used it, so it can’t be lower than ${r.uses}.` })
+    await query('UPDATE early_access_codes SET max_uses = GREATEST($2, uses) WHERE id = $1 AND ended_at IS NULL', [String(req.params.id), maxUses])
+    return res.json(await earlyAccessAdminView())
+  } catch (error) {
+    console.error('early access edit failed:', error.message)
+    return res.status(500).json({ error: 'Could not change the code.' })
+  }
+})
+
 // Public: the Contact page reads this to render the office-hours card.
 router.get('/office-hours', limiter, requireDb, async (_req, res) => {
   try {

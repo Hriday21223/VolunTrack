@@ -46,6 +46,7 @@ export default function EarlyAccessCard() {
   const [forRoles, setForRoles] = useState(['student'])
   const [copied, setCopied] = useState('')
   const [showEnded, setShowEnded] = useState(false)
+  const [editing, setEditing] = useState(null) // { id, value } while changing a code's People number
 
   useEffect(() => { call('').then(setState).catch((e) => setError(e.message)) }, [])
 
@@ -59,6 +60,15 @@ export default function EarlyAccessCard() {
     run(async () => {
       const d = await call('/codes', { method: 'POST', body: JSON.stringify({ code, label, forRoles, maxUses: Number(maxUses) }) })
       setCode(''); setLabel('')
+      return d
+    })
+  }
+  const saveEdit = (e) => {
+    e.preventDefault()
+    const { id, value } = editing
+    run(async () => {
+      const d = await call(`/codes/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ maxUses: Number(value) }) })
+      setEditing(null)
       return d
     })
   }
@@ -134,10 +144,21 @@ export default function EarlyAccessCard() {
                     <span className="font-mono font-semibold">{c.code}</span>
                     <span className="text-xs rounded-full px-2 py-0.5 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">{labelOf(c.forRole)}</span>
                     {c.label && <span className="text-earth-500 dark:text-earth-400">{c.label}</span>}
-                    <span className="text-earth-600 dark:text-earth-300">{c.uses} of {c.maxUses} used</span>
+                    {editing?.id === c.id ? (
+                      <form onSubmit={saveEdit} className="flex items-center gap-2">
+                        <span className="text-earth-600 dark:text-earth-300">{c.uses} of</span>
+                        <label className="sr-only" htmlFor={`eac-max-${c.id}`}>How many people can use {c.code}</label>
+                        <input id={`eac-max-${c.id}`} className="input w-24 text-sm py-1" type="number" min={Math.max(1, c.uses)} max="5000" value={editing.value} onChange={(e) => setEditing({ id: c.id, value: e.target.value })} required autoFocus />
+                        <button type="submit" className="btn-primary btn-sm" disabled={busy}>Save</button>
+                        <button type="button" className="btn-ghost btn-sm" onClick={() => setEditing(null)}>Cancel</button>
+                      </form>
+                    ) : (
+                      <span className="text-earth-600 dark:text-earth-300">{c.uses} of {c.maxUses} used</span>
+                    )}
                     <span className="text-xs text-earth-400">{c.endedAt ? `Ended ${fmtDateTime(c.endedAt)}` : `Made ${fmtDateTime(c.createdAt)}`}</span>
                     {!c.endedAt && (
                       <span className="ml-auto flex gap-2">
+                        {editing?.id !== c.id && <button type="button" className="btn-ghost btn-sm" onClick={() => setEditing({ id: c.id, value: String(c.maxUses) })}>Edit people</button>}
                         <button type="button" className="btn-ghost btn-sm" onClick={() => copyLink(c.code, c.forRole)} data-no-success>
                           <Copy className="w-3.5 h-3.5" aria-hidden="true" /> {copied === c.code ? 'Copied' : 'Copy sign-up link'}
                         </button>
