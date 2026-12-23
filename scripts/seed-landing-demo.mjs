@@ -8,7 +8,7 @@
 //     node scripts/seed-landing-demo.mjs [apiBase=http://localhost:10001]
 //
 // Run a backend against that same database first (PORT=10001 DATABASE_URL=…
-// PGSSL=disable node server.js, with email env vars blank). Accounts go
+// PGSSL=disable ADMIN_EMAIL=admin@example.com node server.js, with email env vars blank). Accounts go
 // through the real API; states the API can't reach quickly (paid, approved,
 // linked) are set with SQL. Every name and address is invented.
 //
@@ -63,6 +63,21 @@ async function register(body) {
   )
   return call('POST', '/api/auth/register', { dateOfBirth: BIRTH[body.role], emailCode: SIGNUP_CODE, ...body })
 }
+// Organizations and schools with a registration code prove their email too
+// (#1692): the same code, put in directly.
+async function putSignupCode(email) {
+  await db.query(
+    `INSERT INTO signup_codes (email, code_hash, expires_at) VALUES ($1, $2, now() + interval '10 minutes')
+     ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0`,
+    [email, signupCodeHash],
+  )
+}
+// The admin the token above names must exist, and be the main admin: start
+// the backend with ADMIN_EMAIL=admin@example.com.
+await db.query(
+  `INSERT INTO users (id, email, name, role) VALUES ('usr_demo_admin', 'admin@example.com', 'Demo Admin', 'admin')
+   ON CONFLICT (id) DO NOTHING`,
+)
 const code = async (kind) => (await call('POST', '/api/registration-codes/admin', { kind }, admin)).code
 const day = (offset) => {
   const d = new Date()
@@ -71,8 +86,9 @@ const day = (offset) => {
 }
 
 // --- organization and its three schools
-const org = await call('POST', '/api/organization/register', {
-  name: 'Riverside School District', email: 'district@example.com', password: PASSWORD, registrationCode: await code('organization'),
+await putSignupCode('district@example.com')
+const org = await call('POST', '/api/organization/register/code', {
+  name: 'Riverside School District', email: 'district@example.com', password: PASSWORD, registrationCode: await code('organization'), emailCode: SIGNUP_CODE,
 })
 const SCHOOLS = [
   ['Lincoln High School', 'lincoln@example.com', 'lincoln-2026'],
@@ -81,7 +97,8 @@ const SCHOOLS = [
 ]
 const schools = []
 for (const [name, email, pin] of SCHOOLS) {
-  schools.push(await call('POST', '/api/school/register', { name, email, password: PASSWORD, pin, registrationCode: await code('school') }))
+  await putSignupCode(email)
+  schools.push(await call('POST', '/api/school/register/school', { name, email, password: PASSWORD, pin, registrationCode: await code('school'), emailCode: SIGNUP_CODE }))
 }
 const lincoln = schools[0]
 await db.query(`UPDATE schools SET organization_id = $1, payment_status = 'paid', paid_at = now() WHERE pin = ANY($2)`,
