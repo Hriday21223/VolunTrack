@@ -5257,4 +5257,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "आपके घंटे आपके खाते में सहेजे जाते हैं और आपके डिवाइसों पर सिंक होते हैं। ऐप ऑफ़लाइन चले, इसलिए एक कॉपी इस डिवाइस पर रहती है। हम आपका डेटा कभी नहीं बेचते और विज्ञापन नहीं दिखाते।",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "आपका खाता और परिवार के लिंक हमारे सर्वर पर रखे जाते हैं। आप अपने बच्चे के घंटे देख सकते हैं, पर उन्हें केवल आपका बच्चा और उसका स्कूल बदल सकते हैं। हम आपका डेटा कभी नहीं बेचते और विज्ञापन नहीं दिखाते।",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "आपका खाता हमारे सर्वर पर रखा जाता है। हम आपका डेटा कभी नहीं बेचते और विज्ञापन नहीं दिखाते। इस डिवाइस पर सत्र खत्म करने के लिए नीचे साइन आउट करें।",
+  "Your access": "आपकी पहुँच",
+  "You’re the main adviser.": "आप मुख्य सलाहकार हैं।",
+  "You’re a school helper.": "आप स्कूल सहायक हैं।",
+  "Main adviser and school helpers": "मुख्य सलाहकार और स्कूल सहायक",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "छात्रों और उनके घंटे देखें, घंटे स्वीकृत करें या वापस भेजें, रिपोर्ट बनाएँ, छात्रों को संदेश भेजें, स्कूल कार्यक्रम पोस्ट करें और क्लब संभालें।",
+  "Main adviser only": "केवल मुख्य सलाहकार",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "स्कूल सेटअप (आवश्यकताएँ, साइन-इन, ब्रांडिंग, बिलिंग), स्कूल सहायक जोड़ना या हटाना, स्कूल कोड बदलना, स्कूल किसी और को सौंपना, छात्रों को अगली कक्षा में ले जाना और लीडरबोर्ड सेटिंग्स।",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "आपके मुख्य सलाहकार आपको कुछ क्लबों तक सीमित कर सकते हैं। ज़्यादा चाहिए तो उनसे पूछें।",
+  "Approval history shows who approved which hours, and opening student records is logged.": "अनुमोदन इतिहास दिखाता है कि किसने कौन-से घंटे स्वीकृत किए, और छात्र रिकॉर्ड खोलना दर्ज होता है।",
 }
