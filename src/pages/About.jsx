@@ -158,7 +158,7 @@ function EarlyAccessNote({ className = '', light = false }) {
   return (
     <div className={`max-w-xl mx-auto text-sm leading-6 ${muted} ${className}`}>
       <p className="font-semibold text-white">{tr('Invite-only until launch: you’ll need an early-access code to sign up.')}</p>
-      <p className="mt-1">{tr('No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.')}</p>
+      <p className="mt-1">{tr('No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.')}</p>
       <p className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
         <a href={EARLY_ACCESS_INSTAGRAM} target="_blank" rel="noopener noreferrer" className={link}>{tr('Open our Instagram')}</a>
         <Link to="/school/register" className={link}>{tr('Starting a club or school? You don’t need a code.')}</Link>

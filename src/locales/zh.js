@@ -5227,10 +5227,10 @@ export default {
   "Or pick one:": "或选择一个：",
   "Pick this picture": "选择这张图片",
   "Invite-only until launch: you’ll need an early-access code to sign up.": "上线前仅限受邀：注册需要提前体验码。",
-  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "还没有体验码？在我们任意一条 Instagram 帖子下评论 EARLY，我们会私信发给你，或者向你的学校社团索取。",
+  "No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.": "还没有邀请码？我们每条 Instagram 帖子都写着一个要评论的词。在任意一条帖子下评论这个词，我们会私信你邀请码；也可以问你的学校社团。",
   "Open our Instagram": "打开我们的 Instagram",
   "Starting a club or school? You don’t need a code.": "要创建社团或学校？不需要体验码。",
-  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "没有体验码？在我们的 Instagram 上评论 EARLY，我们会私信发给你。",
+  "No code? Comment the word from any of our Instagram posts and we’ll DM you one.": "没有邀请码？在我们任意一条 Instagram 帖子下评论帖子里写的词，我们会私信你一个。",
   "Club adviser? See who’s short on hours before the deadline.": "社团指导老师？在截止日期前看到谁的时数还不够。",
   "Free for clubs up to 50 students": "最多 50 名学生的社团免费",
 }
