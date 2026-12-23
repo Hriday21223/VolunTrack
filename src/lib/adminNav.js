@@ -6,7 +6,7 @@ import {
   FlaskConical, Rocket, BarChart3, Tag, Gift, CreditCard, Ticket, DoorOpen, Activity, ShieldCheck, BadgeCheck, Construction, Mail, Clock,
 } from 'lucide-react'
 
-// The admin tabs in five groups (Dec 8). On a computer the groups are side-menu
+// The admin tabs in six groups (Dec 8; Billing split from Customers Dec 23). On a computer the groups are side-menu
 // entries (Sidebar.jsx) and the page shows the open group's tabs; on a phone
 // the page shows both rows. A new admin tab goes in one group here.
 export const ADMIN_TAB_GROUPS = [
@@ -23,10 +23,13 @@ export const ADMIN_TAB_GROUPS = [
   { id: 'customers', label: 'Customers', icon: School, tabs: [
     { id: 'schools', label: 'Schools', icon: School, tour: 'admin-schools', heading: 'Manage schools' },
     { id: 'organizations', label: 'Organizations', icon: Building2 },
-    { id: 'money', label: 'Money', icon: Banknote },
     { id: 'people', label: 'People', icon: Users, heading: 'Find a user' },
     { id: 'signup-stats', label: 'Sign-up stats', icon: BarChart3 },
     { id: 'signup-codes', label: 'Invites & codes', icon: UserPlus, tour: 'admin-invites', heading: 'Invites & registration codes' },
+  ] },
+  // Money and growth, apart from looking after customers (Dec 23 review, #1790).
+  { id: 'billing', label: 'Billing', icon: Banknote, tabs: [
+    { id: 'money', label: 'Money', icon: Banknote },
     { id: 'join-offer', label: 'Join offer', icon: Tag },
     { id: 'referrals', label: 'Referrals', icon: Gift },
     { id: 'payment-instructions', label: 'Payment instructions', icon: CreditCard },
