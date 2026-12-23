@@ -5221,4 +5221,7 @@ export default {
   "No, it’s not me": "Không, không phải tôi",
   "Approve on my phone instead": "Phê duyệt trên điện thoại của tôi",
   "Use another way instead": "Dùng cách khác",
+  "Early-access code": "Mã truy cập sớm",
+  "From your invite": "Từ lời mời của bạn",
+  "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack chỉ dành cho người được mời cho đến khi ra mắt. Câu lạc bộ ở trường hoặc một người bạn có thể cho bạn mã.",
 }

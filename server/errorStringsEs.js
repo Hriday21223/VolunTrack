@@ -2,6 +2,8 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack es solo por invitación hasta el lanzamiento. Escribe tu código de acceso anticipado.",
+  "That early-access code isn’t right, or it has been used up.": "Ese código de acceso anticipado no es correcto o ya se agotó.",
   "Your phone app isn’t signed in. Use another way to sign in.": "Tu app del teléfono no tiene la sesión iniciada. Usa otra forma de iniciar sesión.",
   "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "Demasiadas solicitudes a tu teléfono. Espera unos minutos o usa otra forma de iniciar sesión.",
   "Your phone hasn’t approved this sign-in.": "Tu teléfono no ha aprobado este inicio de sesión.",

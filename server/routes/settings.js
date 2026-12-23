@@ -9,6 +9,9 @@ import { emailStatus, emailHealthSnapshot, refreshEmailHealth, sendEmail } from 
 import { EMAIL_KEY_FIELDS, saveEmailOverrides } from '../emailSettings.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { readMaintenance, saveMaintenance, DEFAULT_MESSAGE } from '../maintenance.js'
+import { readEarlyAccess, saveEarlyAccess, cleanCode, CODE_RE, MAX_USES } from '../earlyAccess.js'
+import { uid } from '../ids.js'
+import crypto from 'node:crypto'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { requireOwnerOk } from '../approvals.js'
 
@@ -50,6 +53,76 @@ router.put('/maintenance', limiter, requireDb, requireAuth('admin'), requireOwne
   } catch (error) {
     console.error('maintenance save failed:', error.message)
     return res.status(500).json({ error: 'Could not change maintenance mode.' })
+  }
+})
+
+// Invite-only early access (Dec 22, 2026, server/earlyAccess.js). GET is
+// public: the sign-up page asks for a code only while it's on.
+router.get('/early-access', statusLimiter, async (_req, res) => {
+  const e = await readEarlyAccess().catch(() => ({ on: false }))
+  res.set('Cache-Control', 'no-store')
+  return res.json({ on: e.on })
+})
+
+async function earlyAccessAdminView() {
+  const e = await readEarlyAccess()
+  const { rows } = await query(
+    `SELECT id, code, label, max_uses, uses, created_at, ended_at FROM early_access_codes
+      ORDER BY ended_at IS NOT NULL, created_at DESC LIMIT 200`,
+  )
+  return {
+    on: e.on,
+    codes: rows.map((r) => ({ id: r.id, code: r.code, label: r.label, maxUses: r.max_uses, uses: r.uses, createdAt: r.created_at, endedAt: r.ended_at })),
+  }
+}
+
+router.get('/early-access/admin', limiter, requireDb, requireAuth('admin'), async (_req, res) => {
+  try {
+    return res.json(await earlyAccessAdminView())
+  } catch (error) {
+    console.error('early access load failed:', error.message)
+    return res.status(500).json({ error: 'Could not load early access.' })
+  }
+})
+
+router.put('/early-access/admin', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  if (typeof req.body?.on !== 'boolean') return res.status(400).json({ error: 'Say whether to turn it on or off.' })
+  try {
+    await saveEarlyAccess(req.body.on, req.auth.sub)
+    return res.json(await earlyAccessAdminView())
+  } catch (error) {
+    console.error('early access save failed:', error.message)
+    return res.status(500).json({ error: 'Could not change early access.' })
+  }
+})
+
+// A new code: the admin's own word (e.g. DHS-NHS) or a random one.
+router.post('/early-access/admin/codes', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const code = cleanCode(req.body?.code) || `VT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`
+  if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Use 4 to 24 letters, numbers or dashes for the code.' })
+  const maxUses = Number(req.body?.maxUses)
+  if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_USES) return res.status(400).json({ error: `Pick how many people can use it (1 to ${MAX_USES}).` })
+  const label = String(req.body?.label || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null
+  try {
+    await query(
+      'INSERT INTO early_access_codes (id, code, label, max_uses, created_by) VALUES ($1, $2, $3, $4, $5)',
+      [uid('eac'), code, label, maxUses, req.auth.sub],
+    )
+    return res.status(201).json(await earlyAccessAdminView())
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'That code already exists. Pick another.' })
+    console.error('early access code failed:', error.message)
+    return res.status(500).json({ error: 'Could not make the code.' })
+  }
+})
+
+router.post('/early-access/admin/codes/:id/end', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    await query('UPDATE early_access_codes SET ended_at = now() WHERE id = $1 AND ended_at IS NULL', [String(req.params.id)])
+    return res.json(await earlyAccessAdminView())
+  } catch (error) {
+    console.error('early access end failed:', error.message)
+    return res.status(500).json({ error: 'Could not end the code.' })
   }
 })
 

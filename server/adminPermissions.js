@@ -88,7 +88,7 @@ const RULES = [
   // Notes, follow-ups and stage for schools and organizations (#1266).
   [/^\/admin\/customers/, 'schools'],
   [/^\/settings\/blueprint-docs/, 'blueprint'],
-  [/^\/settings\/(email|office-hours|maintenance)/, 'settings'],
+  [/^\/settings\/(email|office-hours|maintenance|early-access)/, 'settings'],
   [/^\/parent\/admin/, 'settings'],
   [/^\/stats\/admin/, 'users'],
   [/^\/admin\/users/, 'users'],

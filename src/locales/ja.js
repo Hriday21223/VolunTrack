@@ -5220,4 +5220,7 @@ export default {
   "No, it’s not me": "いいえ、私ではありません",
   "Approve on my phone instead": "代わりにスマートフォンで承認する",
   "Use another way instead": "別の方法を使う",
+  "Early-access code": "先行アクセスコード",
+  "From your invite": "招待に記載されています",
+  "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack はリリースまで招待制です。学校のクラブや友だちからコードをもらえます。",
 }

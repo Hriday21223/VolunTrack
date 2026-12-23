@@ -5221,4 +5221,7 @@ export default {
   "No, it’s not me": "不，不是我",
   "Approve on my phone instead": "改为在我的手机上批准",
   "Use another way instead": "改用其他方式",
+  "Early-access code": "抢先体验码",
+  "From your invite": "来自你的邀请",
+  "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack 在正式上线前仅限受邀使用。你的学校社团或朋友可以给你一个邀请码。",
 }
