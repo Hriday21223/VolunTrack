@@ -4,11 +4,14 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { uid, generateRegistrationCode, generateUpgradeCode } from '../ids.js'
 import {
-  REGISTRATION_CODE_KINDS, DEFAULT_CODE_TTL_DAYS, MAX_CODE_TTL_DAYS, hashCode, codeHint,
+  REGISTRATION_CODE_KINDS, DEFAULT_CODE_TTL_DAYS, MAX_CODE_TTL_DAYS, hashCode, codeHint, normalizeCode,
 } from '../registrationCodes.js'
 import { hashUpgradeCode, upgradeCodeHint, readTrialDays } from '../upgradeCodes.js'
 import { validEventCode, EVENT_AUDIENCES } from '../eventCodes.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
+import validator from 'validator'
+import { sendEmail, emailFooterHtml } from '../email.js'
+import { escapeHtml } from '../html.js'
 
 // Admin management of one-time registration codes (#287). Redeeming one
 // happens inside POST /api/school/register and /api/organization/register.
@@ -55,6 +58,39 @@ router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res)
   } catch (error) {
     console.error('registration code create failed:', error)
     return res.status(500).json({ error: 'Could not create a code.' })
+  }
+})
+
+// POST /api/registration-codes/admin/:id/email — emails a code just made to
+// the school or organization (owner's wish, Dec 23, 2026). We keep only the
+// hash, so the admin's screen sends the code back; it must match this code,
+// which must still be usable. The link opens the register page with it filled in.
+router.post('/admin/:id/email', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase()
+  const code = String(req.body?.code || '')
+  if (!email || email.length > 254 || !validator.isEmail(email)) return res.status(400).json({ error: 'Enter a valid email address.' })
+  try {
+    const { rows: [r] } = await query(
+      `SELECT kind, expires_at, trial_days FROM registration_codes
+        WHERE id = $1 AND code_hash = $2 AND status = 'active' AND expires_at > now()`,
+      [String(req.params.id), hashCode(code)],
+    )
+    if (!r) return res.status(404).json({ error: 'That code was used, revoked or has expired. Make a new one.' })
+    const isOrg = r.kind === 'organization'
+    const pretty = normalizeCode(code).match(/.{1,4}/g).join('-')
+    const link = `${process.env.FRONTEND_URL || ''}/${isOrg ? 'organization' : 'school'}/register?${isOrg ? '' : 'plan=school&'}code=${encodeURIComponent(pretty)}&email=${encodeURIComponent(email)}`
+    const expires = new Date(r.expires_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    const trial = r.trial_days ? ` It comes with a ${r.trial_days}-day free trial.` : ''
+    const { sent } = await sendEmail({
+      to: email,
+      subject: `Your VolunTrack ${isOrg ? 'organization' : 'school'} registration code`,
+      html: `<p>Here is your code to set up your ${isOrg ? 'organization' : 'school'} on VolunTrack:</p><p style="font-family:monospace;font-size:20px;letter-spacing:2px"><strong>${escapeHtml(pretty)}</strong></p><p><a href="${escapeHtml(link)}">Set up your account</a> (the code is already filled in). It works once and expires on ${escapeHtml(expires)}.${escapeHtml(trial)}</p>${emailFooterHtml()}`,
+    })
+    if (!sent) return res.status(502).json({ error: 'The email didn’t go out. Copy the code and send it yourself.' })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('registration code email failed:', error.message)
+    return res.status(500).json({ error: 'Could not send the email.' })
   }
 })
 
