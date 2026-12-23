@@ -65,6 +65,7 @@ import WalkInsCard from '@/components/WalkInsCard.jsx'
 import { adminDownload } from '@/lib/adminDownload.js'
 import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
+import EarlyAccessCard from '@/components/EarlyAccessCard.jsx'
 import OwnerOkSettingsCard from '@/components/OwnerOkSettingsCard.jsx'
 import PayAheadDiscountButton from '@/components/PayAheadDiscountButton.jsx'
 import OwnerApprovalsCard from '@/components/OwnerApprovalsCard.jsx'
@@ -2690,7 +2691,10 @@ export default function Admin() {
           </Card>
         </>
       ) : tab === 'maintenance' ? (
-        <MaintenanceSwitchCard />
+        <div className="space-y-4">
+          <MaintenanceSwitchCard />
+          <EarlyAccessCard />
+        </div>
       ) : tab === 'owner-ok' ? (
         <OwnerOkSettingsCard />
       ) : tab === 'office-hours' ? (

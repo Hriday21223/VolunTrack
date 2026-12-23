@@ -2775,6 +2775,20 @@ export async function initSchema() {
     // "Your devices" (Settings): when one device was signed out on its own.
     await query('ALTER TABLE known_devices ADD COLUMN IF NOT EXISTS signed_out_at TIMESTAMPTZ')
   } catch (error) { console.error('sign-in alert tables failed:', error.message) }
+  // Invite-only early access codes (Dec 22, 2026, server/earlyAccess.js).
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS early_access_codes (
+      id         TEXT PRIMARY KEY,
+      code       TEXT NOT NULL UNIQUE,
+      label      TEXT,
+      max_uses   INTEGER NOT NULL CHECK (max_uses > 0),
+      uses       INTEGER NOT NULL DEFAULT 0,
+      created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      ended_at   TIMESTAMPTZ
+    )`)
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS early_access_code_id TEXT')
+  } catch (error) { console.error('early access table failed:', error.message) }
   // Phone sign-in approval (Dec 22, 2026, server/routes/phoneApproval.js):
   // which devices are the phone app, and the requests a signed-in phone app
   // answers by tapping the number the computer shows.

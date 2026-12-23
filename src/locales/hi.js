@@ -5220,4 +5220,7 @@ export default {
   "No, it’s not me": "नहीं, यह मैं नहीं हूँ",
   "Approve on my phone instead": "इसके बजाय मेरे फ़ोन पर स्वीकृत करें",
   "Use another way instead": "इसके बजाय कोई दूसरा तरीका इस्तेमाल करें",
+  "Early-access code": "अर्ली-एक्सेस कोड",
+  "From your invite": "आपके आमंत्रण से",
+  "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "लॉन्च तक VolunTrack केवल आमंत्रण से है। आपका स्कूल क्लब या कोई दोस्त आपको कोड दे सकता है।",
 }

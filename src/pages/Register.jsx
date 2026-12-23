@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { RESEND_WAIT_MS, formatWait } from '@/lib/resendWait'
 import SocialSignIn from '@/components/SocialSignIn.jsx'
 import { useState, useEffect, useId } from 'react'
-import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe, Building2, AtSign } from 'lucide-react'
+import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe, Building2, AtSign, Ticket } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
@@ -144,7 +144,7 @@ function takeSignupDraft() {
     const raw = sessionStorage.getItem(SIGNUP_DRAFT_KEY)
     const draft = raw ? JSON.parse(raw) : null
     if (!draft || typeof draft !== 'object') return {}
-    const keep = ['name', 'email', 'username', 'school', 'grade', 'studentIdNumber', 'schoolCode', 'dateOfBirth', 'parentEmail']
+    const keep = ['name', 'email', 'username', 'school', 'grade', 'studentIdNumber', 'schoolCode', 'dateOfBirth', 'parentEmail', 'earlyAccessCode']
     return Object.fromEntries(keep.filter((k) => typeof draft[k] === 'string').map((k) => [k, draft[k]]))
   } catch { return {} }
 }
@@ -185,8 +185,19 @@ export default function Register({ who } = {}) {
   // Coming back from Google or Apple (#661): the email is verified, so there is
   // no password and no emailed code, just the rest of the form.
   const socialTicket = params.get('social') || ''
-  const [form, setForm] = useState(() => ({ name: '', email: socialTicket ? String(params.get('email') || '') : '', password: '', school: '', grade: '', studentIdNumber: '', schoolCode: String(params.get('school') || '').trim().slice(0, 40), dateOfBirth: '', parentEmail: '', username: '', ...takeSignupDraft() }))
+  const [form, setForm] = useState(() => ({ name: '', email: socialTicket ? String(params.get('email') || '') : '', password: '', school: '', grade: '', studentIdNumber: '', schoolCode: String(params.get('school') || '').trim().slice(0, 40), dateOfBirth: '', parentEmail: '', username: '', earlyAccessCode: String(params.get('early') || '').trim().slice(0, 24), ...takeSignupDraft() }))
   useEffect(() => { try { sessionStorage.removeItem(SIGNUP_DRAFT_KEY) } catch { /* storage blocked */ } }, [])
+  // Invite-only until launch (Dec 22, 2026): ask for the early-access code
+  // only while the switch is on.
+  const [earlyAccess, setEarlyAccess] = useState(false)
+  useEffect(() => {
+    let live = true
+    fetch(`${import.meta.env.VITE_API_URL || '/api'}/settings/early-access`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (live && d?.on) setEarlyAccess(true) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [])
   // Picking a preferred language reloads the page in it (#840); what was
   // typed (never the password) is kept for this tab and put back above.
   const onPickLanguage = (e) => {
@@ -562,6 +573,12 @@ export default function Register({ who } = {}) {
                 </div>
                 <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{tr('VolunTrack and your emails will use this language. You can change it later in Settings.')}</p>
               </div>
+              {earlyAccess && (
+                <div className="animate-fade-in-up" style={{ animationDelay: '425ms' }}>
+                  <Field icon={Ticket} label={tr('Early-access code')} value={form.earlyAccessCode} onChange={onChange('earlyAccessCode')} placeholder={tr('From your invite')} autoCapitalize="characters" spellCheck={false} required />
+                  <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{tr('VolunTrack is invite-only until launch. Your school club or a friend can give you a code.')}</p>
+                </div>
+              )}
               <div className="animate-fade-in-up" style={{ animationDelay: '450ms' }}>
                 <Field icon={UserIcon}  label={tr('Full name')} value={form.name} onChange={onChange('name')} placeholder={tr('Jane Doe')} required />
               </div>

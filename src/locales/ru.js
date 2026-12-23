@@ -5220,4 +5220,7 @@ export default {
   "No, it’s not me": "Нет, это не я",
   "Approve on my phone instead": "Подтвердить на телефоне",
   "Use another way instead": "Использовать другой способ",
+  "Early-access code": "Код раннего доступа",
+  "From your invite": "Из вашего приглашения",
+  "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "До запуска VolunTrack доступен только по приглашению. Код может дать школьный клуб или друг.",
 }

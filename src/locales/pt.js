@@ -5220,4 +5220,7 @@ export default {
   "No, it’s not me": "Não, não sou eu",
   "Approve on my phone instead": "Aprovar no meu telemóvel",
   "Use another way instead": "Usar outro método",
+  "Early-access code": "Código de acesso antecipado",
+  "From your invite": "Do seu convite",
+  "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "O VolunTrack é só para convidados até o lançamento. Seu clube da escola ou um amigo pode te dar um código.",
 }

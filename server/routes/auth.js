@@ -37,6 +37,7 @@ import { accountTypeProblem } from '../accountType.js'
 const router = express.Router()
 import { asciiAddress } from '../inputSafety.js'
 import { signInPasskeyOptions } from './passkeys.js'
+import { earlyAccessProblem, spendEarlyAccess, giveBackEarlyAccess } from '../earlyAccess.js'
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
 const TOTP_MAX_ATTEMPTS = 8
@@ -310,6 +311,9 @@ router.post('/register/send-code', authLimiter, requireDb, verifyTurnstile(), as
       return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
     }
     if (signup.username && await usernameTaken(signup.username)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
+    // Invite-only until launch (server/earlyAccess.js): checked, not spent.
+    const early = await earlyAccessProblem(req.body?.earlyAccessCode)
+    if (early) return res.status(early.status).json({ error: early.error, earlyAccess: true })
     const issued = await issueSignupCode(email, requestLang(req), { kind: 'person', nudge: !signup.under13 })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
     return res.json({ ok: true, expiresInMinutes: SIGNUP_CODE_TTL_MINUTES })
@@ -329,6 +333,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
   if (signup.error) return res.status(signup.status || 400).json({ error: signup.error })
   const { name, email, password, grade, studentIdNumber, role, under13, parentEmail, turns13, username } = signup
 
+  let earlyId = null
   try {
     await pruneStaleSignups()
     const existing = await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])
@@ -337,13 +342,25 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
     }
     // Checked before the code is spent, so a taken name doesn't cost it.
     if (username && await usernameTaken(username)) return res.status(409).json({ error: 'That username is taken. Try another one.' })
+    // Invite-only until launch: one use of the code, given back if the
+    // account can't be made. Spent before the emailed code, so a used-up
+    // invite doesn't cost them that code.
+    const early = await spendEarlyAccess(req.body?.earlyAccessCode)
+    if (early.problem) return res.status(early.problem.status).json({ error: early.problem.error, earlyAccess: true })
+    earlyId = early.id
     let social = null
     if (viaSocial) {
       social = await useSocialTicket(req.body.socialTicket, email)
-      if (!social) return res.status(400).json({ error: 'That sign-up link expired. Try Google or Apple again.' })
+      if (!social) {
+        giveBackEarlyAccess(earlyId)
+        return res.status(400).json({ error: 'That sign-up link expired. Try Google or Apple again.' })
+      }
     } else {
       const codeProblem = await useSignupCode(email, req.body.emailCode)
-      if (codeProblem) return res.status(codeProblem.status).json({ error: codeProblem.error })
+      if (codeProblem) {
+        giveBackEarlyAccess(earlyId)
+        return res.status(codeProblem.status).json({ error: codeProblem.error })
+      }
     }
     const hash = await hashPassword(password)
     const id = uid('usr')
@@ -355,6 +372,8 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
       // The sign-up form's "I agree" box covers the current Terms / Privacy (#689).
       [id, role, name, email, hash, grade || null, studentIdNumber || null, signupPlatform(req), requestAppLang(req) !== 'en' ? requestAppLang(req) : null, legalVersionFor(role), username],
     )
+    earlyId = null // the account exists; the use stays spent
+    if (early.id) query('UPDATE users SET early_access_code_id = $1 WHERE id = $2', [early.id, id]).catch(() => {})
     if (social) await linkSocialLogin(rows[0].id, social)
     const user = publicUser(rows[0])
     // Signed up through a friend's invite link (#493): remember who, so the
@@ -387,6 +406,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
     noteSignIn(req, user, { alert: false }) // new-device email (#886); not awaited
     return res.status(201).json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
   } catch (error) {
+    if (earlyId) giveBackEarlyAccess(earlyId)
     if (error.code === '23505' && String(error.constraint || '').includes('username')) return res.status(409).json({ error: 'That username is taken. Try another one.' })
     console.error('register failed:', error)
     return res.status(500).json({ error: 'Could not create account.' })
