@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CreditCard, Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import { isNativeApp } from '@/lib/platform.js'
+import { useCardPayments } from '@/lib/cardPayments.js'
 
 // Card payments for invoices (#899): a *Pay by card* button that opens
 // Stripe's hosted checkout, and the note shown on coming back. Hidden unless
@@ -10,28 +11,6 @@ import { isNativeApp } from '@/lib/platform.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const token = () => localStorage.getItem('voluntrack:auth_token')
-
-let enabledPromise = null
-function cardPaymentsEnabled() {
-  if (!enabledPromise) {
-    enabledPromise = fetch(`${apiUrl}/invoices/card-payments`, { headers: { Authorization: `Bearer ${token()}` } })
-      .then((r) => (r.ok ? r.json() : { enabled: false }))
-      .then((d) => Boolean(d.enabled))
-      .catch(() => false)
-  }
-  return enabledPromise
-}
-
-/** Whether card payments are on (false until known). */
-function useCardPayments() {
-  const [enabled, setEnabled] = useState(false)
-  useEffect(() => {
-    let alive = true
-    cardPaymentsEnabled().then((on) => { if (alive) setEnabled(on) })
-    return () => { alive = false }
-  }, [])
-  return enabled
-}
 
 /** *Pay by card* for one open invoice; `canPay` is false for co-admins. */
 export function PayByCardButton({ invoice, canPay = true }) {
