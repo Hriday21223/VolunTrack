@@ -2187,6 +2187,12 @@ export async function initSchema() {
   // For an under-13 student only: the day they turn 13 (#1103). Until then their
   // parent link can't be removed (routes/parent.js under13Lock).
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS turns_13_on DATE`) } catch {}
+  // Reviews by a friend or family member of the founder are labelled so on the
+  // home page (Dec 22, 2026, the FTC's rule on insider reviews).
+  try { await query(`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS insider BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // "Stop renewing" (Dec 22, 2026): a customer can say it won't renew, as easily as it signed up.
+  try { await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS renewal_stopped_at TIMESTAMPTZ') } catch {}
+  try { await query('ALTER TABLE organizations ADD COLUMN IF NOT EXISTS renewal_stopped_at TIMESTAMPTZ') } catch {}
   // The school's own email for students' questions (Dec 21, 2026): emails we
   // send its students reply to it and tell them to write there, not to us.
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS student_contact_email TEXT`) } catch {}

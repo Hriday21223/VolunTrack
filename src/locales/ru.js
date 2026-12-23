@@ -5195,4 +5195,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "VolunTrack не может изменить записи вашей школы.",
   "Not used yet": "Ещё не использован",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "Создайте код для одного ученика. Он вводит его в приложении VolunTrack в разделе «Есть код школы?» или на шаге выбора школы после регистрации, и его аккаунт присоединяется к вашей школе. Код не истекает, и снова использовать его может только ученик, который ввёл его первым (например, на новом телефоне). Отмените его в любой момент, чтобы он перестал работать.",
+  "Could not change your plan.": "Не удалось изменить тариф.",
+  "Your plan won’t renew": "Тариф не будет продлён",
+  "Stop renewing": "Не продлевать",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "Тариф действует до {date}. После этого новых счетов не будет, а часы учеников сохранятся.",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "Тариф действует до конца оплаченного периода. После этого новых счетов не будет, а часы учеников сохранятся.",
+  "Keep my plan": "Оставить тариф",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "Не хотите продлевать? Деньги никогда не списываются автоматически. Сообщите здесь, и после оплаченного периода счетов не будет. До этого можно передумать в любой момент.",
+  "Friend of the founder": "Друг основателя",
 }

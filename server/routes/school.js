@@ -9001,7 +9001,7 @@ router.get('/admin/list', limiter, requireDb, requireAuth('admin'), async (req, 
         (SELECT COUNT(*) FROM users WHERE school_id = s.id AND role = 'student') AS student_count,
         ${renewalDueSql('s', 'school')} AS renewal_due,
         ${atRiskSql('s', 'school')} AS at_risk, ${lastActiveSql('s', 'school')} AS last_active_at,
-        (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'school' AND i.entity_id = s.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting
+        (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'school' AND i.entity_id = s.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting, s.renewal_stopped_at
        FROM schools s ORDER BY s.created_at DESC`,
     )
     return res.json({ schools: rows })
@@ -9023,7 +9023,7 @@ router.get('/admin/organizations', limiter, requireDb, requireAuth('admin'), asy
         COUNT(s.id)::int AS school_count,
         ${renewalDueSql('o', 'organization')} AS renewal_due,
         ${atRiskSql('o', 'organization')} AS at_risk, ${lastActiveSql('o', 'organization')} AS last_active_at,
-        (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'organization' AND i.entity_id = o.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting
+        (SELECT COUNT(*)::int FROM invoices i WHERE i.entity_type = 'organization' AND i.entity_id = o.id AND i.status = 'sent' AND i.claimed_at IS NOT NULL AND i.claim_rejected_at IS NULL) AS claims_waiting, o.renewal_stopped_at
        FROM organizations o
        LEFT JOIN schools s ON s.organization_id = o.id
        GROUP BY o.id

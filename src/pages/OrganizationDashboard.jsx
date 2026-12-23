@@ -28,6 +28,7 @@ import PdfPreview from '@/components/PdfPreview.jsx'
 import PaymentDetails from '@/components/PaymentDetails.jsx'
 import CouponCard from '@/components/CouponCard.jsx'
 import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
+import RenewalCard from '@/components/RenewalCard.jsx'
 import { PaidClaimLine, PayTogetherCard } from '@/components/InvoicePaidClaim.jsx'
 import ReferralCard from '@/components/ReferralCard.jsx'
 import OrgRequirements from '@/components/OrgRequirements.jsx'
@@ -222,6 +223,7 @@ export default function OrganizationDashboard() {
         {/* Tucked away until a new organization has schools or an invoice: a coupon is rare. */}
         {(locked || schools.length > 0 || invoices.length > 0) && <CouponCard className="mb-4" onRedeemed={loadInvoices} compact />}
         <PayAheadCard className="mb-4" onCreated={loadInvoices} />
+        <RenewalCard className="mb-4" />
         {/* How to pay while an invoice is open (#952), or while the organization is locked (#962, #1314). */}
         {accountCode && (locked || invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void')) && (
           <Card className="mb-4">

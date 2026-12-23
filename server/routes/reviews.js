@@ -263,10 +263,16 @@ router.post('/mine/:id/confirm', consentLimiter, requireDb, requireAuth(), async
 router.get('/public', limiter, requireDb, async (req, res) => {
   try {
     const { rows } = await query(
-      `SELECT id, rating, comment, name, role, created_at FROM reviews
+      // Never a test account's or an admin's own review (Dec 22, 2026): the
+      // home page shows only real customers. An insider (friend or family of
+      // the founder) is labelled on the page.
+      `SELECT id, rating, comment, name, role, insider, created_at FROM reviews r
        WHERE approved = true
          AND (publish_at IS NULL OR publish_at <= now())
          AND (expires_at IS NULL OR expires_at > now())
+         AND (r.email IS NULL OR r.email NOT ILIKE '%@test.com')
+         AND COALESCE(r.role, '') <> 'admin'
+         AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = r.user_id AND (u.role = 'admin' OR u.email ILIKE '%@test.com'))
        ORDER BY created_at DESC LIMIT 20`,
     )
     return res.json({ reviews: rows })
@@ -280,7 +286,7 @@ router.get('/public', limiter, requireDb, async (req, res) => {
 router.get('/admin/list', adminLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     const { rows } = await query(
-      `SELECT id, rating, comment, name, email, role, approved, consent_choice, publish_at, expires_at, created_at
+      `SELECT id, rating, comment, name, email, role, approved, consent_choice, publish_at, expires_at, created_at, insider
        FROM reviews ORDER BY created_at DESC`,
     )
     const now = new Date()
@@ -344,6 +350,20 @@ router.patch('/admin/:id/approve', adminLimiter, requireDb, requireAuth('admin')
 })
 
 // Delete a review (admin only).
+// Mark a review as written by a friend or family member of the founder (or
+// clear it). The home page then labels it, and it's left out of the rating
+// Google is told about.
+router.put('/admin/:id/insider', adminLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rowCount } = await query('UPDATE reviews SET insider = $1 WHERE id = $2', [req.body?.insider === true, String(req.params.id)])
+    if (!rowCount) return res.status(404).json({ error: 'Review not found.' })
+    return res.json({ ok: true, insider: req.body?.insider === true })
+  } catch (error) {
+    console.error('review insider flag failed:', error)
+    return res.status(500).json({ error: 'Could not update the review.' })
+  }
+})
+
 router.delete('/admin/:id', adminLimiter, requireDb, requireAuth('admin'), async (req, res) => {
   try {
     await query('DELETE FROM reviews WHERE id = $1', [req.params.id])

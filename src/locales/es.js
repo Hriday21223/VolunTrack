@@ -5196,4 +5196,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "VolunTrack no puede cambiar los registros de tu escuela.",
   "Not used yet": "Aún sin usar",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "Crea un código para un estudiante. Lo escribe en la app de VolunTrack en “¿Tienes un código de escuela?” o en el paso de la escuela después de registrarse, y su cuenta se une a tu escuela. El código no vence y solo el primer estudiante que lo use puede volver a usarlo (por ejemplo, en un teléfono nuevo). Cancélalo cuando quieras para que deje de funcionar.",
+  "Could not change your plan.": "No se pudo cambiar tu plan.",
+  "Your plan won’t renew": "Tu plan no se renovará",
+  "Stop renewing": "Dejar de renovar",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "Tu plan sigue activo hasta el {date}. Después no recibirás facturas nuevas, y tus estudiantes conservan sus horas.",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "Tu plan sigue activo hasta el final del período que pagaste. Después no recibirás facturas nuevas, y tus estudiantes conservan sus horas.",
+  "Keep my plan": "Mantener mi plan",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "¿No quieres renovar? Nunca se cobra nada automáticamente. Avísanos aquí y no recibirás facturas después del período que pagaste. Puedes cambiar de opinión en cualquier momento antes.",
+  "Friend of the founder": "Amigo del fundador",
 }

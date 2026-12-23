@@ -27,6 +27,7 @@ import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
 import { gradeLabel, gradeKey, SCHOOL_GRADES } from '@policy'
 import { useMyRequirements } from '@/lib/requirements.js'
 import TenantDomainSettings from '@/components/TenantDomainSettings.jsx'
+import RenewalCard from '@/components/RenewalCard.jsx'
 import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
@@ -904,6 +905,7 @@ export default function SchoolDashboard() {
         {billingTab && <ReferralCard />}
         {billingTab && <CouponCard onRedeemed={() => { refreshUser?.(); loadData() }} />}
         {billingTab && user?.role === 'school' && <PayAheadCard onCreated={reloadInvoices} />}
+        {billingTab && user?.role === 'school' && <RenewalCard className="mt-4" />}
         {/* How to pay only when something is owed (#952): a free club never pays. */}
         {billingTab && accountCode && (
           invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void')

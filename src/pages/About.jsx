@@ -169,12 +169,15 @@ export default function About() {
     const script = document.getElementById('ld-software-app')
     if (!script) return
     const data = JSON.parse(script.textContent)
-    if (testimonials.length > 0) {
-      const avg = testimonials.reduce((sum, t) => sum + t.rating, 0) / testimonials.length
+    // Insider reviews (friends or family of the founder) are shown, labelled,
+    // but not counted in the rating search engines see.
+    const counted = testimonials.filter((t) => !t.insider)
+    if (counted.length > 0) {
+      const avg = counted.reduce((sum, t) => sum + t.rating, 0) / counted.length
       data.aggregateRating = {
         '@type': 'AggregateRating',
         ratingValue: Math.round(avg * 10) / 10,
-        reviewCount: testimonials.length,
+        reviewCount: counted.length,
       }
     } else {
       delete data.aggregateRating
@@ -456,7 +459,7 @@ export default function About() {
                 <h2 className="mt-3 text-3xl font-bold text-earth-950 dark:text-white">{tr('What people are saying.')}</h2>
               </div>
               <div className="mt-10 grid gap-6 md:grid-cols-3">
-                {testimonials.map(({ id, rating, comment, name, role }, i) => (
+                {testimonials.map(({ id, rating, comment, name, role, insider }, i) => (
                   <Card key={id} className="spotlight-card border border-white/10 bg-slate-900/70 text-white p-6" style={{ animationDelay: `${i * 100}ms` }}>
                     <div className="flex gap-1 mb-4">
                       {[...Array(5)].map((_, j) => (
@@ -467,6 +470,7 @@ export default function About() {
                     <div className="mt-6 pt-4 border-t border-white/10">
                       <div className="font-semibold text-sm text-white">{name || anonymousReviewerName(role)}</div>
                       {name && <div className="text-xs text-earth-400">{roleLabel(role)}</div>}
+                      {insider && <div className="text-xs text-amber-300 mt-0.5">{tr('Friend of the founder')}</div>}
                     </div>
                   </Card>
                 ))}

@@ -5195,4 +5195,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "لا يمكن لـ VolunTrack تغيير سجلات مدرستك.",
   "Not used yet": "لم يُستخدم بعد",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "أنشئ رمزًا لطالب واحد. يكتبه في تطبيق VolunTrack تحت “لديك رمز مدرسة؟” أو في خطوة المدرسة بعد التسجيل، فينضم حسابه إلى مدرستك. لا تنتهي صلاحية الرمز، ولا يمكن إعادة استخدامه إلا من الطالب الأول الذي استخدمه (مثلًا على هاتف جديد). ألغِه في أي وقت لإيقافه.",
+  "Could not change your plan.": "تعذّر تغيير خطتك.",
+  "Your plan won’t renew": "لن تتجدد خطتك",
+  "Stop renewing": "إيقاف التجديد",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "تبقى خطتك فعّالة حتى {date}. لن تصلك فواتير جديدة بعد ذلك، ويحتفظ طلابك بساعاتهم.",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "تبقى خطتك فعّالة حتى نهاية الفترة التي دفعت مقابلها. لن تصلك فواتير جديدة بعد ذلك، ويحتفظ طلابك بساعاتهم.",
+  "Keep my plan": "الإبقاء على خطتي",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "لا تريد التجديد؟ لا يُخصم أي مبلغ تلقائيًا أبدًا. أخبرنا هنا ولن تصلك فواتير بعد الفترة التي دفعت مقابلها. يمكنك تغيير رأيك في أي وقت قبل ذلك.",
+  "Friend of the founder": "صديق المؤسس",
 }

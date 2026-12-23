@@ -5195,4 +5195,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "VolunTrack は学校の記録を変更できません。",
   "Not used yet": "未使用",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "1人の生徒用のコードを作ります。生徒が VolunTrack アプリの「学校コードをお持ちですか？」または登録後の学校の手順で入力すると、アカウントがあなたの学校に参加します。コードに期限はなく、最初に使った生徒だけがもう一度使えます（新しいスマホなど）。いつでも取り消して無効にできます。",
+  "Could not change your plan.": "プランを変更できませんでした。",
+  "Your plan won’t renew": "プランは更新されません",
+  "Stop renewing": "更新を停止",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "プランは {date} まで有効です。その後は新しい請求書は届かず、生徒の時間記録はそのまま残ります。",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "プランは支払い済みの期間の終わりまで有効です。その後は新しい請求書は届かず、生徒の時間記録はそのまま残ります。",
+  "Keep my plan": "プランを続ける",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "更新したくないですか？自動で請求されることはありません。ここで伝えれば、支払い済みの期間の後は請求書が届きません。それまではいつでも取り消せます。",
+  "Friend of the founder": "創業者の友人",
 }
