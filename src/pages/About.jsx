@@ -12,6 +12,7 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { useMagnetic, useSpotlight } from '@/hooks/useMotion.js'
 import { roleLabel, anonymousReviewerName } from '@/lib/reviewerLabel.js'
 import { tr } from '@/lib/i18n.js'
+import { useEarlyAccessOn, EARLY_ACCESS_INSTAGRAM } from '@/lib/earlyAccess.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -143,6 +144,25 @@ function FaqItem({ q, a }) {
           {a}
         </div>
       )}
+    </div>
+  )
+}
+
+// While sign-up is invite-only (#1761), say so next to the sign-up buttons:
+// the form asks for a code, and nothing here used to mention one.
+function EarlyAccessNote({ className = '', light = false }) {
+  const on = useEarlyAccessOn()
+  if (!on) return null
+  const muted = light ? 'text-brand-100' : 'text-earth-300'
+  const link = light ? 'text-white underline underline-offset-4' : 'text-brand-300 hover:text-brand-200 underline underline-offset-4'
+  return (
+    <div className={`max-w-xl mx-auto text-sm leading-6 ${muted} ${className}`}>
+      <p className="font-semibold text-white">{tr('Invite-only until launch: you’ll need an early-access code to sign up.')}</p>
+      <p className="mt-1">{tr('No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.')}</p>
+      <p className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+        <a href={EARLY_ACCESS_INSTAGRAM} target="_blank" rel="noopener noreferrer" className={link}>{tr('Open our Instagram')}</a>
+        <Link to="/school/register" className={link}>{tr('Starting a club or school? You don’t need a code.')}</Link>
+      </p>
     </div>
   )
 }
@@ -316,6 +336,7 @@ export default function About() {
             <p className="mt-4 text-sm">
               <Link to="/demo" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Not sure yet? Try the demo, no account needed')}</Link>
             </p>
+            <EarlyAccessNote className="mt-5" />
             <div className="mt-8 flex flex-wrap items-center justify-center gap-5 text-sm text-earth-400">
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('No credit card')}</span>
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('Private by design')}</span>
@@ -498,6 +519,7 @@ export default function About() {
             <p className="mt-3 text-brand-100 max-w-lg mx-auto leading-7">
               {tr('Log your first hours in minutes. It’s free for students, with no credit card and no ads.')}
             </p>
+            <EarlyAccessNote className="mt-4" light />
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <Link to="/register" className="btn-secondary inline-flex items-center gap-2 justify-center bg-white text-brand-700 hover:bg-white/90 px-8 py-3 rounded-xl font-semibold">
                 {tr('Create your free account')} <ArrowRight className="w-4 h-4" />

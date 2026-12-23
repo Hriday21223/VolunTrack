@@ -5225,4 +5225,9 @@ export default {
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "До запуска VolunTrack доступен только по приглашению. Код может дать школьный клуб или друг.",
   "Or pick one:": "Или выберите готовую:",
   "Pick this picture": "Выбрать эту картинку",
+  "Invite-only until launch: you’ll need an early-access code to sign up.": "До запуска только по приглашениям: для регистрации нужен код раннего доступа.",
+  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "Ещё нет кода? Напишите EARLY в комментарии к любому нашему посту в Instagram, и мы пришлём код в личные сообщения, или спросите в школьном клубе.",
+  "Open our Instagram": "Открыть наш Instagram",
+  "Starting a club or school? You don’t need a code.": "Создаёте клуб или школу? Код не нужен.",
+  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "Нет кода? Напишите EARLY в комментарии в нашем Instagram, и мы пришлём код в личные сообщения.",
 }

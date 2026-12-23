@@ -5226,4 +5226,9 @@ export default {
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack chỉ dành cho người được mời cho đến khi ra mắt. Câu lạc bộ ở trường hoặc một người bạn có thể cho bạn mã.",
   "Or pick one:": "Hoặc chọn một ảnh:",
   "Pick this picture": "Chọn ảnh này",
+  "Invite-only until launch: you’ll need an early-access code to sign up.": "Chỉ dành cho người được mời đến khi ra mắt: bạn cần mã truy cập sớm để đăng ký.",
+  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "Chưa có mã? Bình luận EARLY dưới bất kỳ bài đăng Instagram nào của chúng tôi và chúng tôi sẽ nhắn tin gửi bạn một mã, hoặc hỏi câu lạc bộ ở trường bạn.",
+  "Open our Instagram": "Mở Instagram của chúng tôi",
+  "Starting a club or school? You don’t need a code.": "Bạn lập câu lạc bộ hoặc trường học? Không cần mã.",
+  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "Chưa có mã? Bình luận EARLY trên Instagram của chúng tôi và chúng tôi sẽ nhắn tin gửi bạn một mã.",
 }

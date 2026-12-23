@@ -5226,4 +5226,9 @@ export default {
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack es solo por invitación hasta el lanzamiento. Tu club escolar o un amigo pueden darte un código.",
   "Or pick one:": "O elige una:",
   "Pick this picture": "Elegir esta imagen",
+  "Invite-only until launch: you’ll need an early-access code to sign up.": "Solo por invitación hasta el lanzamiento: necesitas un código de acceso anticipado para registrarte.",
+  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "¿Aún no tienes código? Comenta EARLY en cualquiera de nuestras publicaciones de Instagram y te enviaremos uno por mensaje, o pídelo a tu club escolar.",
+  "Open our Instagram": "Abrir nuestro Instagram",
+  "Starting a club or school? You don’t need a code.": "¿Vas a crear un club o una escuela? No necesitas código.",
+  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "¿Sin código? Comenta EARLY en nuestro Instagram y te enviaremos uno por mensaje.",
 }

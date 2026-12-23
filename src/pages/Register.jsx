@@ -14,6 +14,7 @@ import { markWelcomePending, clearWelcomePending } from '@/lib/welcome.js'
 import { cleanInviteCode, readInvite, rememberInvite, clearInvite } from '@/lib/invite.js'
 import { useSeo } from '@/hooks/useSeo.js'
 import { tr, LANGUAGES, language as appLanguage, setLanguage } from '@/lib/i18n.js'
+import { EARLY_ACCESS_INSTAGRAM } from '@/lib/earlyAccess.js'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 
 // Remembers, on this device only, that a too-young date of birth was entered
@@ -576,7 +577,10 @@ export default function Register({ who } = {}) {
               {earlyAccess && (
                 <div className="animate-fade-in-up" style={{ animationDelay: '425ms' }}>
                   <Field icon={Ticket} label={tr('Early-access code')} value={form.earlyAccessCode} onChange={onChange('earlyAccessCode')} placeholder={tr('From your invite')} autoCapitalize="characters" spellCheck={false} required />
-                  <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{tr('VolunTrack is invite-only until launch. Your school club or a friend can give you a code.')}</p>
+                  <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
+                    {tr('VolunTrack is invite-only until launch. Your school club or a friend can give you a code.')}{' '}
+                    <a href={EARLY_ACCESS_INSTAGRAM} target="_blank" rel="noopener noreferrer" className="text-brand-700 dark:text-brand-300 underline">{tr('No code? Comment EARLY on our Instagram and we’ll DM you one.')}</a>
+                  </p>
                 </div>
               )}
               <div className="animate-fade-in-up" style={{ animationDelay: '450ms' }}>
