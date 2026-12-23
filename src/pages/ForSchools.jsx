@@ -161,6 +161,25 @@ export default function ForSchools() {
           </Card>
         </section>
 
+        {/* Pricing in plain words (#1770). English only, like the rest of this page. */}
+        <section className="mt-16" aria-labelledby="pricing">
+          <h2 id="pricing" className="text-2xl font-bold text-center">Pricing</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-3 max-w-5xl mx-auto">
+            {[
+              { who: 'Students, volunteers, parents and Task Makers', price: 'Free', note: 'Always. No credit card and no ads.' },
+              { who: 'One club or class, up to 50 students', price: 'Free', note: 'Every school feature included. Start today, no code needed.' },
+              { who: 'Schools and organizations', price: 'Custom price', note: 'A whole school, a district or a nonprofit is paid, priced for its size. A district pays per school, on one invoice. Tell us about it and we will send a quote.' },
+            ].map((p) => (
+              <Card key={p.who} className="p-6">
+                <p className="text-sm text-earth-500 dark:text-earth-400">{p.who}</p>
+                <p className="mt-2 text-3xl font-bold">{p.price}</p>
+                <p className="mt-2 text-sm text-earth-600 dark:text-earth-300 leading-6">{p.note}</p>
+              </Card>
+            ))}
+          </div>
+          <p className="mt-5 text-center text-sm"><Link to="/contact" className="text-brand-600 dark:text-brand-300 underline underline-offset-4">Get a quote for your school</Link></p>
+        </section>
+
         <section className="mt-16 max-w-3xl mx-auto" aria-labelledby="faq">
           <h2 id="faq" className="text-2xl font-bold text-center">Questions advisers ask</h2>
           <div className="mt-8 space-y-3">

@@ -24,7 +24,7 @@ const KIDS = [
     upcoming: [{ what: 'Holiday toy drive', place: 'Community Center', when: AHEAD(5), status: 'Approved' }],
   },
   {
-    id: 'k2', name: 'Maya', school: 'Lincoln Middle School', goal: 20, goalName: 'Service learning hours',
+    id: 'k2', name: 'Maya', school: 'Lincoln Middle School', goal: 20, goalName: 'service learning hours',
     entries: [
       { what: 'Walked dogs', place: 'Happy Tails Animal Shelter', hours: 2, date: DAY(6), verified: true },
       { what: 'Planted trees', place: 'Riverside Park', hours: 3, date: DAY(20), verified: true },
@@ -54,7 +54,7 @@ export default function ParentDemo() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card className="flex flex-col items-center text-center">
-          <p className="text-sm text-earth-500 dark:text-earth-400">{kid.name}’s {kid.goalName.toLowerCase()}</p>
+          <p className="text-sm text-earth-500 dark:text-earth-400">{kid.name}’s {kid.goalName}</p>
           <ProgressRing className="mt-3" percent={total / kid.goal} size={150} label={`${fmt(total)}h`} sublabel={`of ${kid.goal}h`} />
           <p className="mt-3 text-sm">{kid.school}</p>
         </Card>
