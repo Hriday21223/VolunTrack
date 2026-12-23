@@ -53,6 +53,9 @@ export default function Profile() {
   // A student who joined a school is filed under that school, whatever the
   // free-text School field below says — show the school they actually belong to.
   const { schoolName: linkedSchoolName, policy: myPolicy } = useMyRequirements()
+  // The school the account has joined (the same name the side menu shows);
+  // the requirements answer can be slow or missing, so it isn't enough alone.
+  const joinedSchool = linkedSchoolName || user?.schoolName || ''
   // A student's grade is a fact a school files them under — and it decides
   // which per-grade hour requirement applies (server/requirements.js), which
   // only works if everyone picks from the same list rather than typing prose.
@@ -207,7 +210,7 @@ export default function Profile() {
           <div className="mt-3 font-display font-semibold text-lg">{form.name || tr('Volunteer')}</div>
           {isVolunteerProfile ? (
             <>
-              <div className="text-sm text-earth-500 dark:text-earth-400">{linkedSchoolName || form.school || (isStudent ? tr('No school set') : roleLabel(user?.role))}</div>
+              <div className="text-sm text-earth-500 dark:text-earth-400">{joinedSchool || form.school || (isStudent ? tr('No school set') : roleLabel(user?.role))}</div>
               <div className="text-xs text-earth-500 dark:text-earth-400">{form.grade}</div>
             </>
           ) : (
@@ -222,7 +225,11 @@ export default function Profile() {
             <Field icon={Mail}          label="Email"     value={form.email} onChange={onChange('email')} disabled />
             {isVolunteerProfile && (
               <>
-                <Field icon={School}        label={tr('School / Organization')} value={form.school} onChange={onChange('school')} />
+                {joinedSchool ? (
+                  <Field icon={School} label={tr('School')} value={joinedSchool} readOnly disabled />
+                ) : (
+                  <Field icon={School}        label={tr('School / Organization')} value={form.school} onChange={onChange('school')} />
+                )}
                 {isStudent ? (
                   <GradeField value={form.grade} onChange={onChange('grade')} grades={myPolicy?.goals?.grades} />
                 ) : (

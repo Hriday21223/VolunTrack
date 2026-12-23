@@ -65,6 +65,7 @@ export async function exportLogsPDF({ user, logs, returnBlob, copy = 'student', 
   doc.setFont('helvetica', 'normal').setFontSize(10)
   doc.setTextColor(90)
   doc.text(`${fmtHours(approved)} approved by a supervisor or organizer`, 420, 86, { align: 'left' })
+  doc.text(`${fmtHours(Math.max(0, total - approved))} not approved yet`, 420, 100, { align: 'left' })
   doc.setTextColor(0)
 
   // The drawn signatures are kept only on the device where they were made;

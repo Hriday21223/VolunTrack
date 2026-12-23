@@ -9,6 +9,7 @@ import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
 import { isNativeApp } from '@/lib/platform.js'
+import { usesMiles, radiusOptions, formatDistance, radiusLabel } from '@/lib/distance.js'
 import { fmtClock, fmtDate } from '@/utils/date.js'
 import ReportTaskDialog from '@/components/ReportTaskDialog.jsx'
 import CancelSignup from '@/components/CancelSignup.jsx'
@@ -49,12 +50,9 @@ function readView() {
 // capacitor://localhost (or https://localhost), so use the site's address.
 const SITE = (isNativeApp && import.meta.env.VITE_SITE_URL) || window.location.origin
 
-const fmtDist = (km) => {
-  if (km === null || km === undefined) return null
-  const n = Number(km)
-  if (n < 1) return `${Math.round(n * 1000)}m`
-  return `${n.toFixed(1)}km`
-}
+const MILES = usesMiles()
+const RADII = radiusOptions(MILES)
+const fmtDist = (km) => formatDistance(km, MILES)
 
 // The "When" filter: each choice is a range of calendar days, inclusive, in
 // the viewer's own time zone (task dates are plain days).
@@ -86,7 +84,7 @@ export default function Opportunities() {
   const [loaded, setLoaded] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [userLoc, setUserLoc] = useState(null)
-  const [nearbyRadius, setNearbyRadius] = useState(25)
+  const [nearbyRadius, setNearbyRadius] = useState(MILES ? 40 : 25)
   const [toast, setToast] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
   const [reporting, setReporting] = useState(null)
@@ -431,10 +429,12 @@ export default function Opportunities() {
           <div>
             <h2 className="text-xl font-bold">{tr('Opportunities near you')}</h2>
             <p className="text-sm text-earth-400 mt-1">
-              {userLoc ? tr('Showing tasks within {km} km of your location', { km: nearbyRadius }) : tr('Enable location to see nearby tasks')}
+              {userLoc
+                ? tr('Showing tasks within {distance} of you, and online ones', { distance: radiusLabel(nearbyRadius, MILES) })
+                : tr('Showing every task, online ones too. Turn on location to see what’s near you.')}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          {userLoc && <div className="flex items-center gap-2">
             <label htmlFor="nearby-radius" className="text-xs text-earth-400">{tr('Radius:')}</label>
             <select
               id="nearby-radius"
@@ -442,13 +442,9 @@ export default function Opportunities() {
               onChange={(e) => setNearbyRadius(Number(e.target.value))}
               className="input py-1 px-2 text-sm w-24"
             >
-              <option value={5}>{tr('5 km')}</option>
-              <option value={10}>{tr('10 km')}</option>
-              <option value={25}>{tr('25 km')}</option>
-              <option value={50}>{tr('50 km')}</option>
-              <option value={100}>{tr('100 km')}</option>
+              {RADII.map((o) => <option key={o.km} value={o.km}>{o.label}</option>)}
             </select>
-          </div>
+          </div>}
         </div>
 
         <div className="relative">
@@ -601,8 +597,17 @@ export default function Opportunities() {
           <Card>
             <div className="text-center py-8">
               <MapPin className="w-10 h-10 text-earth-600 mx-auto mb-3" />
-              <p className="text-earth-400">{tr('No volunteer opportunities within')}{' '}{nearbyRadius}{tr('km.')}</p>
-              <p className="text-xs text-earth-500 mt-1">{tr('Try increasing the radius or check back later.')}</p>
+              {userLoc ? (
+                <>
+                  <p className="text-earth-400">{tr('No volunteer opportunities within {distance}.', { distance: radiusLabel(nearbyRadius, MILES) })}</p>
+                  <p className="text-xs text-earth-500 mt-1">{tr('Try increasing the radius or check back later.')}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-earth-400">{tr('No volunteer opportunities are posted right now.')}</p>
+                  <p className="text-xs text-earth-500 mt-1">{tr('New events are added all the time, so check back soon.')}</p>
+                </>
+              )}
             </div>
           </Card>
         ) : shownTasks.length === 0 && search ? (
