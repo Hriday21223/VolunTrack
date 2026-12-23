@@ -11,7 +11,7 @@ const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const TYPES = [
   { id: 'student', label: 'Students', page: 'student' },
   { id: 'parent', label: 'Parents', page: 'parent' },
-  { id: 'volunteer', label: 'Task Makers', page: 'organizer' },
+  { id: 'volunteer', label: 'Task Makers', page: 'task-maker' },
 ]
 const rolesOf = (forRole) => (forRole ? String(forRole).split(',') : [])
 const labelOf = (forRole) => {

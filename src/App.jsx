@@ -190,6 +190,8 @@ function Shell() {
           <Route path="/register/student"   element={<PublicOnly><Register who="student" /></PublicOnly>} />
           <Route path="/register/parent"    element={<PublicOnly><Register who="parent" /></PublicOnly>} />
           <Route path="/register/organizer" element={<PublicOnly><Register who="organizer" /></PublicOnly>} />
+          {/* Same page, named for what people call it (Dec 23, 2026). */}
+          <Route path="/register/task-maker" element={<PublicOnly><Register who="organizer" /></PublicOnly>} />
           {/* Open signed in too: Settings links here for a forgotten current password (#831). */}
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password"  element={<ResetPassword />} />
