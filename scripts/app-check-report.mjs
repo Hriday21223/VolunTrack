@@ -16,6 +16,14 @@ const PLATFORMS = { ios: 'iPhone', android: 'Android' }
 const results = []
 for (const [key, label] of Object.entries(PLATFORMS)) {
   const file = path.join(dir, key, 'report.xml')
+  // A cancelled job never ran: GitHub had no runner for it (macOS runners
+  // are often short; "not acquired by Runner … even after multiple
+  // attempts"). That says nothing about the app, so it isn't a failure.
+  const job = process.env[`${key.toUpperCase()}_RESULT`]
+  if (!fs.existsSync(file) && (job === 'cancelled' || job === 'skipped')) {
+    console.log(`SKIP  ${label}: the job was ${job} before it ran (no GitHub runner), so nothing was checked.`)
+    continue
+  }
   if (!fs.existsSync(file)) {
     results.push({ name: `App build (${label})`, ok: false, detail: `the ${label} app didn't build or the simulator didn't start (job: ${process.env[`${key.toUpperCase()}_RESULT`] || 'unknown'})` })
     continue
@@ -25,6 +33,10 @@ for (const [key, label] of Object.entries(PLATFORMS)) {
 }
 
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name} — ${r.detail}`)
+if (!results.length) {
+  console.log('Nothing ran, so there is nothing to report.')
+  process.exit(0)
+}
 const failed = results.filter((r) => !r.ok).length
 console.log(`\n${results.length - failed}/${results.length} passed`)
 

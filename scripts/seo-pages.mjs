@@ -61,6 +61,7 @@ export const DISALLOWED_PATHS = [
   '/my-tasks',
   '/admin',
   '/school/dashboard',
+  '/my-documents',
   '/organization/dashboard',
   // Backend API — not actually served on this domain in production
   // (VITE_API_URL points elsewhere), disallowed defensively anyway.
