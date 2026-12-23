@@ -21,6 +21,27 @@ import { notify } from './notifications.js'
 import { schoolProgress } from './routes/school.js'
 import { emitWebhook, schoolOwners } from './webhooks.js'
 
+// The student's parents get one bell too (#1803), in their own language.
+// Fire-and-forget: a failure never stops the student's reminder.
+export function parentDeadlineCopy(s, childName, lang, translate) {
+  const name = String(childName || '').trim().split(/\s+/)[0] || translate(lang, 'Your child')
+  return {
+    kind: 'child_deadline',
+    title: translate(lang, '{name} has {hours} hours to go', { name, hours: fmt(s.remaining) }),
+    body: translate(lang, 'Due in {days} day(s) for {school}.', { days: s.days, school: s.schoolName }),
+    link: '/parent',
+  }
+}
+function tellParentsOfDeadline(s) {
+  query(
+    `SELECT p.id, p.language FROM parent_child_links k
+       JOIN users p ON p.id = k.parent_id AND p.role = 'parent'
+      WHERE k.child_id = $1`,
+    [s.id],
+  ).then(({ rows }) => Promise.all(rows.map((p) => notify(p.id, parentDeadlineCopy(s, s.name, p.language, et)))))
+    .catch((error) => console.error('parent deadline notice failed:', error.message))
+}
+
 // [stage, first day of the window, last day] in days before the deadline.
 export const STAGES = [[30, 28, 30], [14, 12, 14], [3, 1, 3]]
 
@@ -106,6 +127,7 @@ export async function runDeadlineReminders({ dryRun = false, now = new Date() } 
         body: `Your hours for ${s.schoolName} are due in ${s.days} day${s.days === 1 ? '' : 's'}.`,
         link: '/log',
       })
+      tellParentsOfDeadline(s)
       if (!s.email || /@test\.com$/i.test(s.email)) continue
       const { rows } = await query('SELECT monthly_progress_opt_out, language FROM users WHERE id = $1', [s.id])
       if (rows[0]?.monthly_progress_opt_out) continue

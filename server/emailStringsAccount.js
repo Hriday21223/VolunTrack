@@ -1130,6 +1130,21 @@ const T17 = {
   ja: ["新しいVolunTrackのバックアップコード", "最後のバックアップコードを使ってサインインしたため、新しいコードを10個お送りします。", "各コードは1回だけ使えます。認証アプリやパスキーが使えないときに使ってください。パスワードマネージャーや紙など安全な場所に保存してから、このメールを削除してください。", "あなたのアカウントに新しいバックアップコードが作成されました。"],
 }
 
+// To parents (#1803): their child's hours approved / sent back, and the school's deadline.
+const K18 = ["{name}’s hours were approved", "{name}’s hours were sent back", "Your child", "{name} has {hours} hours to go", "Due in {days} day(s) for {school}."]
+const T18 = {
+  es: ["Las horas de {name} fueron aprobadas", "Las horas de {name} fueron devueltas", "Tu hijo/a", "A {name} le faltan {hours} horas", "Vence en {days} día(s) para {school}."],
+  vi: ["Giờ của {name} đã được duyệt", "Giờ của {name} đã bị trả lại", "Con bạn", "{name} còn thiếu {hours} giờ", "Hạn chót sau {days} ngày cho {school}."],
+  zh: ["{name}的时长已获批准", "{name}的时长被退回了", "您的孩子", "{name}还差 {hours} 小时", "{school}的截止日期还有 {days} 天。"],
+  hi: ["{name} के घंटे स्वीकृत हो गए", "{name} के घंटे वापस भेजे गए", "आपका बच्चा", "{name} के {hours} घंटे बाकी हैं", "{school} के लिए {days} दिन में जमा करने हैं।"],
+  ar: ["تم اعتماد ساعات {name}", "أُعيدت ساعات {name}", "طفلك", "تبقّى لـ{name} {hours} ساعة", "الموعد النهائي بعد {days} يوم لـ{school}."],
+  pt: ["As horas de {name} foram aprovadas", "As horas de {name} foram devolvidas", "Seu filho/sua filha", "Faltam {hours} horas para {name}", "Prazo em {days} dia(s) para {school}."],
+  fr: ["Les heures de {name} ont été approuvées", "Les heures de {name} ont été renvoyées", "Votre enfant", "Il reste {hours} heures à {name}", "À rendre dans {days} jour(s) pour {school}."],
+  bn: ["{name}-এর ঘণ্টা অনুমোদিত হয়েছে", "{name}-এর ঘণ্টা ফেরত পাঠানো হয়েছে", "আপনার সন্তান", "{name}-এর আর {hours} ঘণ্টা বাকি", "{school}-এর জন্য {days} দিনের মধ্যে জমা দিতে হবে।"],
+  ru: ["Часы {name} подтверждены", "Часы {name} возвращены", "Ваш ребёнок", "{name} осталось {hours} ч.", "Срок для {school}: через {days} дн."],
+  ja: ["{name}さんの時間が承認されました", "{name}さんの時間が差し戻されました", "お子さん", "{name}さんはあと{hours}時間です", "{school}の締め切りまであと{days}日です。"],
+}
+
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -1149,5 +1164,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K15.map((k, i) => [k, T15[lang][i]])),
     ...Object.fromEntries(K16.map((k, i) => [k, T16[lang][i]])),
     ...Object.fromEntries(K17.map((k, i) => [k, T17[lang][i]])),
+    ...Object.fromEntries(K18.map((k, i) => [k, T18[lang][i]])),
   }]),
 )
