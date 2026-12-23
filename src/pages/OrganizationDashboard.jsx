@@ -26,6 +26,7 @@ import { generateInvoicePDF, poLabel } from '@/lib/export.js'
 import { PayByCardButton, CardPaymentReturn, CardPaymentNote } from '@/components/PayByCard.jsx'
 import PdfPreview from '@/components/PdfPreview.jsx'
 import PaymentDetails from '@/components/PaymentDetails.jsx'
+import HowPaymentWorks from '@/components/HowPaymentWorks.jsx'
 import CouponCard from '@/components/CouponCard.jsx'
 import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
 import RenewalCard from '@/components/RenewalCard.jsx'
@@ -224,6 +225,10 @@ export default function OrganizationDashboard() {
         {(locked || schools.length > 0 || invoices.length > 0) && <CouponCard className="mb-4" onRedeemed={loadInvoices} compact />}
         <PayAheadCard className="mb-4" onCreated={loadInvoices} />
         <RenewalCard className="mb-4" />
+        {/* How paying works (#1800), the same story as Admin → Money. */}
+        <Card className="mb-4">
+          <HowPaymentWorks />
+        </Card>
         {/* How to pay while an invoice is open (#952), or while the organization is locked (#962, #1314). */}
         {accountCode && (locked || invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void')) && (
           <Card className="mb-4">

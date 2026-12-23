@@ -5282,4 +5282,11 @@ export default {
   "This page is live: it was up to date on {date}.": "Cette page est en direct : elle était à jour le {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "Qui a confirmé chaque entrée (école, responsable ou organisateur, jamais leur nom)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "Les universités voient un relevé vérifié : seulement les heures confirmées, et qui a confirmé chacune.",
+  "How paying works": "Comment se passe le paiement",
+  "We email each invoice, and it shows here too.": "Nous envoyons chaque facture par e-mail, et elle s’affiche aussi ici.",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "Payez par virement bancaire aux coordonnées indiquées sous Comment payer. Indiquez la référence sur le paiement pour que nous puissions le retrouver.",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "Appuyez ensuite sur « J’ai payé celle-ci » sous la facture et saisissez le numéro de confirmation de la banque.",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "Notre équipe vérifie la banque et marque la facture comme payée. Tant que nous n’avons pas trouvé le paiement, elle reste Pas encore payé, ce qui peut prendre quelques jours ouvrés. Si nous ne le retrouvons pas, nous vous écrirons et vous pourrez renvoyer le numéro.",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "Ou appuyez sur Payer par carte pour payer via Stripe. Un paiement par carte marque la facture comme payée tout seul en moins d’une minute.",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "Seul le compte principal de l’école peut appuyer sur « J’ai payé celle-ci » ou payer par carte.",
 }

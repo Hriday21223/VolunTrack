@@ -5282,4 +5282,11 @@ export default {
   "This page is live: it was up to date on {date}.": "এই পেজটি লাইভ: {date} তারিখে এটি হালনাগাদ ছিল।",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "প্রতিটি এন্ট্রি কে নিশ্চিত করেছেন (স্কুল, সুপারভাইজার বা আয়োজক, নাম কখনো নয়)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "কলেজ একটি যাচাই করা রেকর্ড দেখে: শুধু নিশ্চিত ঘণ্টা, আর প্রতিটি কে নিশ্চিত করেছেন।",
+  "How paying works": "পেমেন্ট কীভাবে হয়",
+  "We email each invoice, and it shows here too.": "আমরা প্রতিটি ইনভয়েস ইমেইল করি, আর এটি এখানেও দেখা যায়।",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "“কীভাবে পেমেন্ট করবেন”-এর বিবরণে ব্যাংক ট্রান্সফার করে পেমেন্ট করুন। পেমেন্টে রেফারেন্স লিখুন যাতে আমরা মেলাতে পারি।",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "তারপর ইনভয়েসের নিচে “আমি এটি পরিশোধ করেছি” চাপুন এবং ব্যাংকের কনফার্মেশন নম্বর লিখুন।",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "আমাদের টিম ব্যাংক দেখে ইনভয়েসটি পরিশোধিত হিসেবে চিহ্নিত করে। পেমেন্ট খুঁজে না পাওয়া পর্যন্ত এটি “এখনো পরিশোধ হয়নি” থাকে, এতে কয়েক কর্মদিবস লাগতে পারে। মেলাতে না পারলে আমরা আপনাকে ইমেইল করব এবং আপনি নম্বরটি আবার পাঠাতে পারবেন।",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "অথবা Stripe দিয়ে পেমেন্ট করতে “কার্ডে পেমেন্ট করুন” চাপুন। কার্ড পেমেন্ট এক মিনিটের মধ্যে ইনভয়েসটি নিজে থেকেই পরিশোধিত করে দেয়।",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "শুধু স্কুলের মূল অ্যাকাউন্ট “আমি এটি পরিশোধ করেছি” চাপতে বা কার্ডে পেমেন্ট করতে পারে।",
 }
