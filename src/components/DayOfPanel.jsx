@@ -44,10 +44,10 @@ export default function DayOfPanel({ task, onDone, onError }) {
   }
 
   const sendLate = async (eta) => {
-    if (await post('running-late', { etaMinutes: eta })) onDone?.(tr('The organizer knows you are running late.'))
+    if (await post('running-late', { etaMinutes: eta })) onDone?.(tr('The Task Maker knows you are running late.'))
   }
   const cantMakeIt = async () => {
-    if (await post('cant-make-it')) onDone?.(tr('Sign-up cancelled. The organizer has been told, and your spot goes to the next person waiting.'))
+    if (await post('cant-make-it')) onDone?.(tr('Sign-up cancelled. The Task Maker has been told, and your spot goes to the next person waiting.'))
   }
 
   return (
@@ -83,7 +83,7 @@ export default function DayOfPanel({ task, onDone, onError }) {
           )}
           {mode === 'late' && (
             <div className="space-y-2">
-              <p className="text-xs text-earth-400">{tr('About how late? The organizer gets a notification.')}</p>
+              <p className="text-xs text-earth-400">{tr('About how late? The Task Maker gets a notification.')}</p>
               <div className="flex flex-wrap gap-2">
                 {ETAS.map((n) => (
                   <button key={n} type="button" className="btn-sm btn-ghost" disabled={busy} onClick={() => sendLate(n)}>

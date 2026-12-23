@@ -137,7 +137,7 @@ const PHONE_SCREENS = [
   { role: 'student', label: tr('Student'), file: 'student-log-phone.webp', alt: tr('Logging hours on a phone: activity, date and times, place and proof.') },
   { role: 'student', label: tr('Student'), file: 'student-opportunities-phone.webp', alt: tr('Volunteer opportunities near you on a phone, each with its date, place and spots left.') },
   { role: 'parent', label: tr('Parent'), file: 'parent-phone.webp', alt: tr('The family dashboard on a phone: a child’s progress toward the school’s required hours.') },
-  { role: 'volunteer', label: tr('Volunteer'), file: 'volunteer-phone.webp', alt: tr('A task organizer’s volunteer tasks on a phone, with dates, places and sign-ups.') },
+  { role: 'volunteer', label: tr('Volunteer'), file: 'volunteer-phone.webp', alt: tr('A Task Maker’s volunteer tasks on a phone, with dates, places and sign-ups.') },
   { role: 'volunteer', label: tr('Volunteer'), file: 'volunteer-signups-phone.webp', alt: tr('Volunteers signed up for a task on a phone, with Approve and Reject buttons.') },
 ]
 

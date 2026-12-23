@@ -59,7 +59,7 @@ export default function EmergencyContactCard({ child }) {
         <div className="flex-1 min-w-0">
           <h3 className="font-display font-semibold text-sm">{tr('Emergency contact for {name}’s events', { name: first })}</h3>
           <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">
-            {tr('The organizer of an event {name} signed up for sees this on their check-in list, only around the day of the event. It isn’t shown anywhere else.', { name: first })}
+            {tr('The Task Maker of an event {name} signed up for sees this on their check-in list, only around the day of the event. It isn’t shown anywhere else.', { name: first })}
           </p>
 
           {!editing && saved && (

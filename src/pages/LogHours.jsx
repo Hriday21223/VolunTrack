@@ -802,7 +802,7 @@ export default function LogHours({ editId, onCloseEdit }) {
                   {(!form.verificationStatus || form.verificationStatus === 'none') && (
                     <p className="text-xs text-earth-400 mt-1">
                       {organizerOnFile
-                        ? tr('{organizer} reviews and signs this on their My Tasks page in VolunTrack — no email is sent.', { organizer: linkedTask.creator_name || tr('The task organizer') })
+                        ? tr('{organizer} reviews and signs this on their My Tasks page in VolunTrack — no email is sent.', { organizer: linkedTask.creator_name || tr('The Task Maker') })
                         : tr("Your supervisor will get an email with a link to review these hours. If they approve, they'll sign right there to confirm it — if they reject, no signature is needed. This usually takes a day or two.")}
                     </p>
                   )}
@@ -843,7 +843,7 @@ export default function LogHours({ editId, onCloseEdit }) {
               {signoffRoute && linkedTask && (
                 <div className="mb-5">
                   <p className="text-sm text-earth-600 dark:text-earth-300">
-                    <strong>{linkedTask.creator_name || tr('The task organizer')}</strong>{' '}{tr('will sign this on their My Tasks page — nothing to send.')}
+                    <strong>{linkedTask.creator_name || tr('The Task Maker')}</strong>{' '}{tr('will sign this on their My Tasks page — nothing to send.')}
                   </p>
                   <label className="flex items-center gap-2 text-sm mt-3">
                     <input
@@ -853,7 +853,7 @@ export default function LogHours({ editId, onCloseEdit }) {
                     />
                     {tr('They’re next to me now — have them sign here instead')}
                   </label>
-                  {signerHere && <SignatureField label={tr('Organizer signature *')} form={form} setForm={setForm} field="supervisorSignature" missing={miss('supervisorSignature')} />}
+                  {signerHere && <SignatureField label={tr('Task Maker signature *')} form={form} setForm={setForm} field="supervisorSignature" missing={miss('supervisorSignature')} />}
                 </div>
               )}
 

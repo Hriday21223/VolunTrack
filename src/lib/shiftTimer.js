@@ -30,7 +30,7 @@ export function shiftStartText({ title, checkedInAt }) {
 
 /** The words shown after check-out. Pure, for tests. */
 export function shiftEndText({ hours, leftEarly }) {
-  if (leftEarly) return tr('Checked out. The organizer will review your hours.')
+  if (leftEarly) return tr('Checked out. The Task Maker will review your hours.')
   if (hours == null) return tr('Checked out.')
   return tr(hours === 1 ? '1 hour sent to the organizer to sign.' : '{n} hours sent to the organizer to sign.', { n: hours })
 }

@@ -194,7 +194,7 @@ function EventChatThread({ taskId }) {
       <div className="mb-3 rounded-xl border border-brand-500/30 bg-brand-500/5 px-3 py-2 text-xs text-earth-600 dark:text-earth-300 flex gap-2">
         <ShieldCheck className="w-4 h-4 shrink-0 text-brand-600 mt-0.5" aria-hidden="true" />
         <span>
-          {tr('Everyone in this event sees these messages: the organizer, co-hosts, approved volunteers and their parents. Volunteers are shown by first name and last initial. Don’t share phone numbers, addresses or other private details. Messages are deleted 30 days after the event.')}
+          {tr('Everyone in this event sees these messages: the Task Maker, co-hosts, approved volunteers and their parents. Volunteers are shown by first name and last initial. Don’t share phone numbers, addresses or other private details. Messages are deleted 30 days after the event.')}
           {state.place === 'parent' && <> {tr('You can read along because your child is in this event.')}</>}
         </span>
       </div>
@@ -208,7 +208,7 @@ function EventChatThread({ taskId }) {
                 {!m.mine && (
                   <div className="text-xs font-semibold mb-0.5">
                     {m.from}
-                    {m.host && <span className="ml-1 rounded-full bg-brand-600/15 text-brand-700 dark:text-brand-300 px-1.5 py-px font-medium">{tr('Organizer')}</span>}
+                    {m.host && <span className="ml-1 rounded-full bg-brand-600/15 text-brand-700 dark:text-brand-300 px-1.5 py-px font-medium">{tr('Task Maker')}</span>}
                   </div>
                 )}
                 {m.deleted ? tr('Message deleted') : m.body}

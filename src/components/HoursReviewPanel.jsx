@@ -135,7 +135,7 @@ export default function HoursReviewPanel({ onSetPlaces }) {
     <Card>
       <h3 className="font-semibold mb-1 flex items-center gap-2"><ClipboardCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Hours to check')}</h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        {tr('Entries no supervisor or event organizer has confirmed. They count for now; approve them, or send one back with a reason and it stops counting until the student fixes it.')}
+        {tr('Entries no supervisor or Task Maker has confirmed. They count for now; approve them, or send one back with a reason and it stops counting until the student fixes it.')}
       </p>
       {data && (
         <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">

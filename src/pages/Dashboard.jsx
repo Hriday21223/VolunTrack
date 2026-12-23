@@ -93,7 +93,7 @@ const STUDENT_TOUR_STEPS = [
   { selector: '[data-tour="weekly-chart"]', title: tr('Weekly chart'), description: tr('See your hours for the current week broken down by day, so you can keep momentum going.') },
   { selector: '[data-tour="recent-activity"]', title: tr('Recent activity'), description: tr('Your most recently logged sessions show up here — jump back in any time to log more.') },
   { selector: '[data-tour="nav-opportunities"], [data-tour="nav-more"]', title: tr('Find volunteer events'), description: tr('Opportunities lists events near you. Tap When I\'m free to see only the ones that fit your week, and sign up for every date of a weekly event at once.') },
-  { selector: '[data-tour="nav-attendance"], [data-tour="nav-more"]', title: tr('Check in at events'), description: tr('On the day, check in with the event\'s QR code or kiosk PIN, and check out with the organizer\'s PIN. Your hours are worked out for you.') },
+  { selector: '[data-tour="nav-attendance"], [data-tour="nav-more"]', title: tr('Check in at events'), description: tr('On the day, check in with the event\'s QR code or kiosk PIN, and check out with the Task Maker\'s PIN. Your hours are worked out for you.') },
   { selector: '[data-tour="nav-whats-new"], [data-tour="nav-more"]', title: tr("What's new"), description: tr('New features show up here, with a dot when there is something you haven\'t seen.') },
 ]
 
@@ -541,7 +541,7 @@ export default function Dashboard() {
                       </div>
                     )}
                     {t.my_signup_status === 'pending' && (
-                      <p className="text-xs text-amber-400 mt-1">{tr('Awaiting organizer approval')}</p>
+                      <p className="text-xs text-amber-400 mt-1">{tr('Awaiting Task Maker approval')}</p>
                     )}
                     {t.my_signup_status === 'rejected' && (
                       <p className="text-xs text-red-400 mt-1">{tr('Signup rejected')}</p>
@@ -583,7 +583,7 @@ export default function Dashboard() {
                             body: JSON.stringify({ ...(t.min_age != null ? { ageConfirmed: true } : {}), ...parentPart }),
                           })
                           if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Failed') }
-                          setToastMsg(tr('Signed up — awaiting organizer approval')); setToast(true); loadPublicTasks()
+                          setToastMsg(tr('Signed up — awaiting Task Maker approval')); setToast(true); loadPublicTasks()
                         } catch (e) { setStatus(before); setToastMsg(e.message); setToast(true) }
                       }} className="btn-primary text-sm">{tr('Sign up')}</button>
                     )}

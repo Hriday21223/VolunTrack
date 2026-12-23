@@ -42,7 +42,7 @@ export default function WaiverDialog({ task, user, onClose, onAgree }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id="waiver-title" className="font-display font-semibold text-lg flex items-center gap-2"><FileSignature className="w-4 h-4 text-brand-400" />{' '}{tr('Waiver')}</h2>
-            <p className="text-sm text-earth-400 mt-0.5">{tr('{organizer} asks every volunteer at {title} to agree to this.', { organizer: task.creator_name || tr('The organizer'), title: task.title })}</p>
+            <p className="text-sm text-earth-400 mt-0.5">{tr('{organizer} asks every volunteer at {title} to agree to this.', { organizer: task.creator_name || tr('The Task Maker'), title: task.title })}</p>
           </div>
           <button type="button" onClick={onClose} disabled={busy} className="btn-ghost p-1" aria-label={tr('Close')}><X className="w-4 h-4" /></button>
         </div>

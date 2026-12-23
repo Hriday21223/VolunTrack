@@ -102,7 +102,7 @@ export default function TaskJoin() {
               <a href={joined} className="btn-primary inline-flex items-center gap-2 mt-4"><Video className="w-4 h-4" aria-hidden="true" /> {tr('Open the meeting')}</a>
             </div>
           ) : !join ? (
-            <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-[#A9C2B4]">{tr('The organizer hasn’t set a start time yet, so the join button can’t open. Ask them, or check back later.')}</p>
+            <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-[#A9C2B4]">{tr('The Task Maker hasn’t set a start time yet, so the join button can’t open. Ask them, or check back later.')}</p>
           ) : join.state === 'over' ? (
             <p className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-[#A9C2B4]">{tr('This meeting has ended.')}</p>
           ) : early ? (

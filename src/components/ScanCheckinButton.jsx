@@ -93,7 +93,7 @@ export default function ScanCheckinButton({ className = 'btn-primary text-sm', l
             </div>
             <div id="checkin-qr-reader" className="mt-4 overflow-hidden rounded-xl bg-black min-h-[240px]" />
             {err && <p className="text-sm text-amber-300 mt-3" role="alert">{err}</p>}
-            <p className="text-sm text-earth-400 mt-3">{leaving ? tr('Point your camera at the QR code on the organizer’s screen to check out.') : tr('Point your camera at the QR code on the organizer\'s screen: once when you arrive, and again when you leave.')}</p>
+            <p className="text-sm text-earth-400 mt-3">{leaving ? tr('Point your camera at the QR code on the Task Maker’s screen to check out.') : tr('Point your camera at the QR code on the Task Maker\'s screen: once when you arrive, and again when you leave.')}</p>
           </div>
         </div>,
         document.body,

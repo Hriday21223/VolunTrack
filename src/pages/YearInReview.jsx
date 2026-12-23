@@ -339,10 +339,10 @@ export default function YearInReview() {
             </p>
             <p className="mt-3 text-sm text-slate-300">
               {s.approvedHours === s.totalHours
-                ? tr('Every hour approved by a supervisor or organizer. 🎉')
+                ? tr('Every hour approved by a supervisor or Task Maker. 🎉')
                 : s.approvedHours === 0
-                  ? tr('None approved by a supervisor or organizer yet — pending hours and hours not sent for approval are counted here.')
-                  : tr('{approved} of these approved by a supervisor or organizer ({n} entries); the rest are pending or not sent for approval.', {
+                  ? tr('None approved by a supervisor or Task Maker yet — pending hours and hours not sent for approval are counted here.')
+                  : tr('{approved} of these approved by a supervisor or Task Maker ({n} entries); the rest are pending or not sent for approval.', {
                   approved: hoursText(s.approvedHours), n: s.approvedSessions,
                 })}
             </p>

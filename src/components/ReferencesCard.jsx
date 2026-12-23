@@ -86,7 +86,7 @@ export default function ReferencesCard({ logs = [], notify }) {
     <Card className="mb-6">
       <h3 className="font-semibold mb-1 flex items-center gap-2"><Quote className="w-4 h-4 text-brand-600" />{' '}{tr('References')}</h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        {tr('Ask a supervisor or organizer who saw you volunteer to write a few lines about it, for college and scholarship applications. They get an email link and don’t need an account.')}
+        {tr('Ask a supervisor or Task Maker who saw you volunteer to write a few lines about it, for college and scholarship applications. They get an email link and don’t need an account.')}
       </p>
 
       {refs.length > 0 && (

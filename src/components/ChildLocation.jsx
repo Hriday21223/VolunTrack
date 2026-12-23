@@ -65,8 +65,8 @@ export default function ChildLocation({ childId, childName }) {
         <div className="mt-2">
           <p className="text-xs text-earth-500 dark:text-earth-400">
             {data.parentOk
-              ? tr('You allowed {name} to share their location with you and the event’s organizer while checked in to an event. They still turn it on for each event.', { name: childName })
-              : tr('{name} is under 13, so they can share their location at events only if you allow it. Only you and the event’s organizer would see it, only while they’re checked in, and it’s never saved.', { name: childName })}
+              ? tr('You allowed {name} to share their location with you and the event’s Task Maker while checked in to an event. They still turn it on for each event.', { name: childName })
+              : tr('{name} is under 13, so they can share their location at events only if you allow it. Only you and the event’s Task Maker would see it, only while they’re checked in, and it’s never saved.', { name: childName })}
           </p>
           <button type="button" onClick={() => allow(!data.parentOk)} className={`btn-sm mt-2 ${data.parentOk ? 'btn-ghost' : 'btn-primary'}`} disabled={busy}>
             {data.parentOk ? tr('Stop allowing it') : tr('Allow location sharing at events')}

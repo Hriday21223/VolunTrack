@@ -288,7 +288,7 @@ export default function Opportunities() {
         : tr("Signed up. We asked your parent to OK it — the organizer sees it once they do."))
       : d.waitlisted
         ? `You're #${d.position} on the waitlist. We'll email you if a spot opens up.`
-        : tr('Signed up — awaiting organizer approval'))
+        : tr('Signed up — awaiting Task Maker approval'))
     setToast(true)
     reload()
   }
@@ -459,7 +459,7 @@ export default function Opportunities() {
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape' && searchInput) clearSearch() }}
             maxLength={MAX_SEARCH_LENGTH}
-            placeholder={tr('Search tasks, places or organizers')}
+            placeholder={tr('Search tasks, places or Task Makers')}
             aria-label={tr('Search tasks')}
             className="input w-full pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden"
           />
@@ -538,7 +538,7 @@ export default function Opportunities() {
             </button>
             {followOpen && (
               <>
-                <p className="text-xs text-earth-500 mt-2">{tr('We email you when these organizers post a new task.')}</p>
+                <p className="text-xs text-earth-500 mt-2">{tr('We email you when these Task Makers post a new task.')}</p>
                 <ul className="mt-2 space-y-2">
                   {following.map((o) => (
                     <li key={o.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2">
@@ -703,7 +703,7 @@ export default function Opportunities() {
                     {t.organizer_rating_count > 0 && (
                       <span
                         className="inline-flex items-center gap-0.5 text-amber-400"
-                        title={tr('Average of {n} ratings from volunteers across this organizer\'s tasks', { n: t.organizer_rating_count })}
+                        title={tr('Average of {n} ratings from volunteers across this Task Maker\'s tasks', { n: t.organizer_rating_count })}
                       >
                         ★ {Number(t.organizer_rating_avg).toFixed(1)} <span className="text-earth-500">({t.organizer_rating_count})</span>
                       </span>
@@ -749,7 +749,7 @@ export default function Opportunities() {
                     </div>
                   )}
                   {t.my_signup_status === 'pending' && (
-                    <p className="text-xs text-amber-400 mt-1">{tr('Awaiting organizer approval')}</p>
+                    <p className="text-xs text-amber-400 mt-1">{tr('Awaiting Task Maker approval')}</p>
                   )}
                   {t.my_signup_status === 'rejected' && (
                     <p className="text-xs text-red-400 mt-1">{tr('Signup rejected')}</p>
@@ -807,7 +807,7 @@ export default function Opportunities() {
                   )}
                   {/* Said at every sign-up (#1629): location is optional and only while checked in. */}
                   {!t.my_signup_status && !t.is_online && !t.my_too_young && (
-                    <span className="text-[0.6875rem] text-earth-500 text-right max-w-[11rem]">{tr('If you choose, the organizer can see where you are only while you’re checked in.')}</span>
+                    <span className="text-[0.6875rem] text-earth-500 text-right max-w-[11rem]">{tr('If you choose, the Task Maker can see where you are only while you’re checked in.')}</span>
                   )}
                   {full && !t.my_signup_status && (
                     <span className="text-xs text-earth-500">{tr('Full')}{Number(t.waitlist_count) > 0 ? ` · ${tr('{n} waiting', { n: t.waitlist_count })}` : ''}</span>
@@ -855,7 +855,7 @@ export default function Opportunities() {
         <ParentPinEntry
           taskId={pinFor}
           onClose={() => { setPinFor(null); setToastMsg(tr("Signed up. Type your parent's PIN any time from Attendance.")); setToast(true) }}
-          onDone={() => { setPinFor(null); setToastMsg(tr('Your parent said yes. Now the organizer will confirm your sign-up.')); setToast(true); reload() }}
+          onDone={() => { setPinFor(null); setToastMsg(tr('Your parent said yes. Now the Task Maker will confirm your sign-up.')); setToast(true); reload() }}
         />
       )}
       {waiverFor && (
