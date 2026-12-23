@@ -57,10 +57,12 @@ export const ADMIN_TAB_GROUPS = [
   ] },
 ]
 
-// The groups this admin can use (`tabs` from /admin/team/me; null = all yet).
+// The groups this admin can use (`tabs` from /admin/team/me). Until that
+// answers (null) only Today shows, so a co-admin never glimpses tabs they
+// can't use (#1784).
 export function visibleGroups(tabs) {
   return ADMIN_TAB_GROUPS
-    .map((g) => ({ ...g, tabs: g.tabs.filter((t) => !tabs || tabs.includes(t.id)) }))
+    .map((g) => ({ ...g, tabs: g.tabs.filter((t) => (tabs ? tabs.includes(t.id) : t.id === 'today')) }))
     .filter((g) => g.tabs.length > 0)
 }
 

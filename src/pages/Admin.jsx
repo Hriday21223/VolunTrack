@@ -412,9 +412,11 @@ export default function Admin() {
   useAdminActive(Boolean(access))
   // Co-admins check in before using most of the panel (#1696).
   const checkInLocked = Boolean(access?.needsCheckIn && !access.checkedIn && !(access.checkInFreeTabs || []).includes(tab))
-  const can = (t) => !access || access.tabs.includes(t)
+  // Until /admin/team/me answers, only Today: nothing else is shown or loaded
+  // as if allowed (#1784).
+  const can = (t) => (access ? access.tabs.includes(t) : t === 'today')
   useEffect(() => { if (access) setAdminNav({ tabs: access.tabs }) }, [access])
-  const canArea = (a) => !access || access.permissions.includes(a)
+  const canArea = (a) => Boolean(access?.permissions.includes(a))
   useEffect(() => {
     if (access && !access.tabs.includes(tab) && access.tabs[0]) nav(`/admin/${access.tabs[0]}`, { replace: true })
   }, [access, tab, nav])
@@ -2012,7 +2014,9 @@ export default function Admin() {
       {tab === 'inbox' && !loadingThreads && !checkInLocked && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />
       )}
-      {checkInLocked ? (
+      {!access && tab !== 'today' ? (
+        <Card data-testid="admin-access-loading"><p className="text-center text-earth-400 py-8">Checking what you can use…</p></Card>
+      ) : checkInLocked ? (
         <CheckInFirst />
       ) : tab === 'reviews' ? (
         loadingReviews ? (
