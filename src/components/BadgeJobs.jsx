@@ -47,7 +47,7 @@ export default function BadgeJobs({ taskId }) {
       {data.jobs.length > 0 && (
         <>
           <p className="mt-2 text-sm text-white/80">
-            {mine ? tr('Your job: {job}', { job: mine.title }) : tr('Pick a job. The organizer can change it.')}
+            {mine ? tr('Your job: {job}', { job: mine.title }) : tr('Pick a job. The Task Maker can change it.')}
           </p>
           <ul className="mt-3 space-y-2">
             {data.jobs.map((j) => {

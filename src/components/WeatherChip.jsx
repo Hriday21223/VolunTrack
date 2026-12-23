@@ -57,7 +57,7 @@ export default function WeatherChip({ task, className = '' }) {
   const rainy = rain != null && rain >= RAIN_ALERT_PERCENT
   const hot = f ? high >= HOT_F : high >= HOT_C
   const Icon = ICONS[weatherKind(forecast.code)] || Cloud
-  const notes = [rainy && tr('Rain likely — check with the organizer'), hot && tr('Bring water')].filter(Boolean)
+  const notes = [rainy && tr('Rain likely — check with the Task Maker'), hot && tr('Bring water')].filter(Boolean)
   const label = tr('Forecast: high {high}, low {low}', { high: `${high}${unit}`, low: `${low}${unit}` })
     + (rain != null ? `, ${tr('{n}% chance of rain', { n: rain })}` : '')
 

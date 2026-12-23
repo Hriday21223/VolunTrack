@@ -166,7 +166,7 @@ export default function TaskQuestions({ task, organizer = false, className = '' 
         <div className="mt-2 space-y-2">
           {!data && !error && <p className="text-earth-500">{tr('Loading…')}</p>}
           {data && data.questions.length === 0 && (
-            <p className="text-earth-500">{data.isOrganizer ? tr('No questions yet.') : tr('No answered questions yet. Ask the organizer below.')}</p>
+            <p className="text-earth-500">{data.isOrganizer ? tr('No questions yet.') : tr('No answered questions yet. Ask the Task Maker below.')}</p>
           )}
           {data?.isOrganizer ? (
             <ul className="space-y-2">
@@ -181,10 +181,10 @@ export default function TaskQuestions({ task, organizer = false, className = '' 
                   <p className="text-earth-700 dark:text-earth-200 whitespace-pre-wrap break-words">{q.question}</p>
                   {q.answer ? (
                     <p className="mt-1 pl-2 border-l-2 border-brand-500/40 text-earth-600 dark:text-earth-300 whitespace-pre-wrap break-words">
-                      <span className="font-medium">{tr('Organizer')}:</span> {q.answer}
+                      <span className="font-medium">{tr('Task Maker')}:</span> {q.answer}
                     </p>
                   ) : (
-                    <p className="mt-1 text-earth-500">{tr('Waiting for an answer. Only you and the organizer can see this.')}</p>
+                    <p className="mt-1 text-earth-500">{tr('Waiting for an answer. Only you and the Task Maker can see this.')}</p>
                   )}
                   {q.mine && (
                     <button type="button" onClick={() => withdraw(q)} className="mt-1 text-earth-500 hover:text-red-400">{tr('Delete my question')}</button>
@@ -201,8 +201,8 @@ export default function TaskQuestions({ task, organizer = false, className = '' 
                 maxLength={QUESTION_MAX}
                 value={draft}
                 onChange={(e) => { setDraft(e.target.value); setSent(false) }}
-                placeholder={tr('Ask the organizer a question')}
-                aria-label={tr('Ask the organizer a question')}
+                placeholder={tr('Ask the Task Maker a question')}
+                aria-label={tr('Ask the Task Maker a question')}
               />
               <div className="flex items-center gap-2">
                 <button type="submit" disabled={busy || !draft.trim()} className="btn-sm btn-secondary">{tr('Ask')}</button>
@@ -211,7 +211,7 @@ export default function TaskQuestions({ task, organizer = false, className = '' 
               <p className="text-earth-600">{tr('Other students never see your name. Once answered, your question and the answer are shown to everyone who can see this task.')}</p>
             </form>
           )}
-          {sent && <p className="text-emerald-400">{tr('Question sent. You’ll get a notification when the organizer answers.')}</p>}
+          {sent && <p className="text-emerald-400">{tr('Question sent. You’ll get a notification when the Task Maker answers.')}</p>}
           {data?.readOnly && <p className="text-earth-500">{tr('This task was cancelled, so questions are closed.')}</p>}
           {error && <p className="text-red-400" role="alert">{error}</p>}
         </div>

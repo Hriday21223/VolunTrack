@@ -18,7 +18,7 @@ export function WebsiteOnlyCard({ path = '/login', signedIn = false, onSignOut }
         {tr('School and organization accounts work on the website')}
       </h2>
       <p className="mt-2 text-sm text-earth-600 dark:text-earth-300">
-        {tr('The VolunTrack app is for students, parents and event hosts. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.')}
+        {tr('The VolunTrack app is for students, parents and Task Makers. Schools, club advisers, co-advisers and organizations use VolunTrack on the website, on a computer or in your phone’s browser.')}
       </p>
       <a href={link} target="_blank" rel="noopener noreferrer" className="btn-primary mt-5 w-full inline-flex items-center justify-center gap-2">
         {tr('Open the website')} <ExternalLink className="w-4 h-4" aria-hidden="true" />

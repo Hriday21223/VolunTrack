@@ -31,14 +31,14 @@ const COMPARE = {
   ],
   schools: [
     'Every student’s hours in one dashboard, as they log them',
-    'Hours signed off by the supervisor or organizer, marked Approved',
+    'Hours signed off by the supervisor or Task Maker, marked Approved',
     'You approve or send back entries yourself, with a reason',
     'Who is behind, deadline reminders, school-wide reports and certificates',
   ],
 }
 
 const FAQS = [
-  { q: 'Students can download their own reports. Why would we need an account?', a: 'A student’s report is one student’s own record: most of it is self-reported, it comes one file at a time, and a PDF can be edited before it reaches you. With a school account you see every student’s hours in one place as they log them, see which hours a supervisor or organizer signed off, approve or send back entries yourself, and get totals, who is behind and graduation reports without adding anything up by hand.' },
+  { q: 'Students can download their own reports. Why would we need an account?', a: 'A student’s report is one student’s own record: most of it is self-reported, it comes one file at a time, and a PDF can be edited before it reaches you. With a school account you see every student’s hours in one place as they log them, see which hours a supervisor or Task Maker signed off, approve or send back entries yourself, and get totals, who is behind and graduation reports without adding anything up by hand.' },
   { q: 'What does it cost?', a: 'VolunTrack is free for students, volunteers and parents. One club or class with up to 50 students is free too, with every feature. A whole school, or a club with more students, is paid: send us a message and we will reply with a quote. A district pays per school, on one invoice for all its schools. If another school referred you, you both get a discount.' },
   { q: 'Can each counselor see only their own students?', a: 'Yes. Add each counselor as a co-adviser. They are asked which last names (and grades) they look after, for example A to Chaw, and then see and approve only those students. You can change it any time in School setup.' },
   { q: 'Can students send proof without uploading a file?', a: 'Yes. A student at your school can paste a link to a file in Google Drive, OneDrive, Dropbox, iCloud or Box. A Google Drive file opens right inside your Hours to check list.' },

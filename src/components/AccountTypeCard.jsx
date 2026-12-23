@@ -104,7 +104,7 @@ export default function AccountTypeCard() {
                 <label className="block text-sm">
                   <span className="block mb-1 text-earth-600 dark:text-earth-300">{tr('Your date of birth')}</span>
                   <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className="input w-full" required data-testid="account-type-dob" />
-                  <span className="block mt-1 text-xs text-earth-500 dark:text-earth-400">{tr('Parent and event host accounts are for adults 18 or older.')}</span>
+                  <span className="block mt-1 text-xs text-earth-500 dark:text-earth-400">{tr('Parent and Task Maker accounts are for adults 18 or older.')}</span>
                 </label>
               )}
               {needsPassword && (

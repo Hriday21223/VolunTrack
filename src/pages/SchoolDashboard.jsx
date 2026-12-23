@@ -1560,7 +1560,7 @@ export default function SchoolDashboard() {
                         </div>
                       )}
                       {t.my_signup_status === 'pending' && (
-                        <p className="text-xs text-amber-400 mt-1">{tr('Awaiting organizer approval')}</p>
+                        <p className="text-xs text-amber-400 mt-1">{tr('Awaiting Task Maker approval')}</p>
                       )}
                       {t.my_signup_status === 'rejected' && (
                         <p className="text-xs text-red-400 mt-1">{tr('Signup rejected')}</p>
@@ -1590,7 +1590,7 @@ export default function SchoolDashboard() {
                               body: JSON.stringify({ ...(t.min_age != null ? { ageConfirmed: true } : {}), ...parentPart }),
                             })
                             if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Failed') }
-                            setToastMsg(tr('Signed up — awaiting organizer approval')); setToast(true); loadData()
+                            setToastMsg(tr('Signed up — awaiting Task Maker approval')); setToast(true); loadData()
                           } catch (e) { setToastMsg(e.message); setToast(true) }
                         }} className="btn-primary text-sm">{tr('Sign up')}</button>
                       )}

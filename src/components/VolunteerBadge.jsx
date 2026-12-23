@@ -70,7 +70,7 @@ export default function VolunteerBadge({ taskId, onClose }) {
             <div className="mx-auto mt-5 grid h-20 w-20 place-items-center rounded-full bg-white/20 font-display text-3xl font-bold ring-4 ring-white/40">{initials(b.name)}</div>
             <p className="mt-3 text-center font-display text-2xl font-bold break-words">{b.name}</p>
             <p className="mt-1 flex items-center justify-center gap-1.5 text-sm font-semibold">
-              <BadgeCheck className="w-4 h-4" />{' '}{tr('Approved by the organizer')}
+              <BadgeCheck className="w-4 h-4" />{' '}{tr('Approved by the Task Maker')}
             </p>
             <div className="mt-5 rounded-2xl bg-black/20 p-4 text-sm space-y-1.5">
               <p className="font-semibold text-base break-words">{b.title}</p>
