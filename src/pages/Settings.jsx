@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/useTheme.js'
 import { hashPin } from '@/api/index.js'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
+import SchoolAccessCard from '@/components/SchoolAccessCard.jsx'
 import UnlockPinCard from '@/components/UnlockPinCard.jsx'
 import AccountDataCard from '@/components/AccountDataCard.jsx'
 import AccountTypeCard from '@/components/AccountTypeCard.jsx'
@@ -1620,6 +1621,7 @@ export default function Settings() {
             </Card>
           )}
 
+          {(user?.role === 'school' || user?.role === 'school_staff') && <SchoolAccessCard role={user.role} />}
           {user?.role === 'school' && (
             <Card>
               <div className="flex items-center gap-2 mb-3">

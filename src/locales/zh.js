@@ -5258,4 +5258,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "你的时长保存在你的账户中，并在你的设备之间同步。此设备上会保留一份副本，让应用离线也能使用。我们绝不出售你的数据，也不显示广告。",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "你的账户和家庭关联保存在我们的服务器上。你可以查看孩子的时长，但只有孩子和他们的学校可以修改。我们绝不出售你的数据，也不显示广告。",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "你的账户保存在我们的服务器上。我们绝不出售你的数据，也不显示广告。在下方退出登录即可结束此设备上的会话。",
+  "Your access": "你的权限",
+  "You’re the main adviser.": "你是主要指导老师。",
+  "You’re a school helper.": "你是学校助手。",
+  "Main adviser and school helpers": "主要指导老师和学校助手",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "查看学生及其时长，批准或退回时长，生成报告，给学生发消息，发布学校活动并管理社团。",
+  "Main adviser only": "仅主要指导老师",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "学校设置（要求、登录、品牌、账单），添加或移除学校助手，更改学校代码，把学校交给他人，学生升年级，以及排行榜设置。",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "主要指导老师可以把你限制在部分社团。如需更多权限，请询问他们。",
+  "Approval history shows who approved which hours, and opening student records is logged.": "审批记录显示谁批准了哪些时长，打开学生记录也会被记录。",
 }

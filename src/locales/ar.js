@@ -5257,4 +5257,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "تُحفظ ساعاتك في حسابك وتتم مزامنتها بين أجهزتك. تبقى نسخة على هذا الجهاز ليعمل التطبيق دون اتصال. لا نبيع بياناتك أبدًا ولا نعرض إعلانات.",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "يُحفظ حسابك وروابط عائلتك على خادمنا. يمكنك رؤية ساعات طفلك، لكن طفلك ومدرسته فقط يمكنهم تغييرها. لا نبيع بياناتك أبدًا ولا نعرض إعلانات.",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "يُحفظ حسابك على خادمنا. لا نبيع بياناتك أبدًا ولا نعرض إعلانات. سجّل الخروج أدناه لإنهاء جلستك على هذا الجهاز.",
+  "Your access": "صلاحياتك",
+  "You’re the main adviser.": "أنت المشرف الرئيسي.",
+  "You’re a school helper.": "أنت مساعد في المدرسة.",
+  "Main adviser and school helpers": "المشرف الرئيسي ومساعدو المدرسة",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "رؤية الطلاب وساعاتهم، واعتماد الساعات أو إعادتها، وإعداد التقارير، ومراسلة الطلاب، ونشر فعاليات المدرسة، وإدارة الأندية.",
+  "Main adviser only": "المشرف الرئيسي فقط",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "إعداد المدرسة (المتطلبات، تسجيل الدخول، الهوية، الفوترة)، وإضافة مساعدين أو إزالتهم، وتغيير رمز المدرسة، وتسليم المدرسة لشخص آخر، ونقل الطلاب إلى الصف التالي، وإعدادات لوحة الصدارة.",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "يمكن للمشرف الرئيسي أن يقصرك على بعض الأندية. اسأله إن احتجت أكثر.",
+  "Approval history shows who approved which hours, and opening student records is logged.": "يعرض سجل الاعتماد من اعتمد أي ساعات، ويُسجَّل فتح سجلات الطلاب.",
 }

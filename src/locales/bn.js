@@ -5257,4 +5257,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "আপনার ঘণ্টা আপনার অ্যাকাউন্টে সংরক্ষিত থাকে এবং আপনার ডিভাইসগুলোতে সিঙ্ক হয়। অ্যাপ অফলাইনে চালাতে একটি কপি এই ডিভাইসে থাকে। আমরা কখনো আপনার তথ্য বিক্রি করি না বা বিজ্ঞাপন দেখাই না।",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "আপনার অ্যাকাউন্ট ও পারিবারিক লিংক আমাদের সার্ভারে রাখা হয়। আপনি সন্তানের ঘণ্টা দেখতে পারেন, কিন্তু কেবল আপনার সন্তান ও তার স্কুল সেগুলো বদলাতে পারে। আমরা কখনো আপনার তথ্য বিক্রি করি না বা বিজ্ঞাপন দেখাই না।",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "আপনার অ্যাকাউন্ট আমাদের সার্ভারে রাখা হয়। আমরা কখনো আপনার তথ্য বিক্রি করি না বা বিজ্ঞাপন দেখাই না। এই ডিভাইসে সেশন শেষ করতে নিচে সাইন আউট করুন।",
+  "Your access": "আপনার অ্যাক্সেস",
+  "You’re the main adviser.": "আপনি প্রধান উপদেষ্টা।",
+  "You’re a school helper.": "আপনি স্কুলের সহকারী।",
+  "Main adviser and school helpers": "প্রধান উপদেষ্টা ও স্কুলের সহকারীরা",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "ছাত্রছাত্রী ও তাদের ঘণ্টা দেখা, ঘণ্টা অনুমোদন বা ফেরত পাঠানো, রিপোর্ট তৈরি, ছাত্রছাত্রীদের বার্তা পাঠানো, স্কুলের ইভেন্ট পোস্ট করা এবং ক্লাব পরিচালনা।",
+  "Main adviser only": "শুধু প্রধান উপদেষ্টা",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "স্কুল সেটআপ (শর্ত, সাইন-ইন, ব্র্যান্ডিং, বিলিং), স্কুলের সহকারী যোগ বা সরানো, স্কুল কোড বদলানো, স্কুল অন্য কাউকে হস্তান্তর, ছাত্রছাত্রীদের পরের শ্রেণিতে তোলা এবং লিডারবোর্ড সেটিংস।",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "আপনার প্রধান উপদেষ্টা আপনাকে কিছু ক্লাবে সীমিত করতে পারেন। আরও দরকার হলে তাঁকে বলুন।",
+  "Approval history shows who approved which hours, and opening student records is logged.": "অনুমোদনের ইতিহাসে দেখা যায় কে কোন ঘণ্টা অনুমোদন করেছেন, আর ছাত্রছাত্রীদের রেকর্ড খোলা লগ করা হয়।",
 }
