@@ -191,6 +191,8 @@ export default function ForSchools() {
             ))}
           </div>
           <p className="mt-4 text-center text-sm">
+            <Link to="/school-privacy" className="text-brand-600 dark:text-brand-400 hover:underline">Student privacy and data safety</Link>
+            {' · '}
             <Link to="/privacy" className="text-brand-600 dark:text-brand-400 hover:underline">Privacy policy</Link>
             {' · '}
             <Link to="/help" className="text-brand-600 dark:text-brand-400 hover:underline">Help for schools</Link>
