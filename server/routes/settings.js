@@ -103,8 +103,10 @@ router.post('/early-access/admin/codes', limiter, requireDb, requireAuth('admin'
   const maxUses = Number(req.body?.maxUses)
   if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_USES) return res.status(400).json({ error: `Pick how many people can use it (1 to ${MAX_USES}).` })
   const label = String(req.body?.label || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null
-  const forRole = String(req.body?.forRole || '')
-  if (!CODE_ROLES.includes(forRole)) return res.status(400).json({ error: 'Pick which kind of account the code is for.' })
+  // 'any' = students, Task Makers and parents (stored as NULL).
+  const picked = String(req.body?.forRole || '')
+  const forRole = picked === 'any' ? null : picked
+  if (forRole !== null && !CODE_ROLES.includes(forRole)) return res.status(400).json({ error: 'Pick which kind of account the code is for.' })
   try {
     await query(
       'INSERT INTO early_access_codes (id, code, label, for_role, max_uses, created_by) VALUES ($1, $2, $3, $4, $5, $6)',
