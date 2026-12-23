@@ -54,6 +54,8 @@ const ROUTES = [
   // The adviser-facing page (#491).
   '/for-schools',
   '/for-nhs-advisers',
+  // Student privacy and data safety for schools (#1774).
+  '/school-privacy',
   // Press and launch kit (#1455).
   '/press',
   // The sample dashboard anyone can try (#1438).

@@ -78,6 +78,7 @@ export const SITEMAP_ENTRIES = [
   { path: '/register/organizer', src: ['src/pages/Register.jsx'], changefreq: 'monthly', priority: '0.7' },
   { path: '/for-schools', src: ['src/pages/ForSchools.jsx'], changefreq: 'monthly', priority: '0.8' },
   { path: '/for-nhs-advisers', src: ['src/pages/ForNhsAdvisers.jsx'], changefreq: 'monthly', priority: '0.8' },
+  { path: '/school-privacy', src: ['src/pages/SchoolPrivacy.jsx'], changefreq: 'monthly', priority: '0.6' },
   { path: '/school/register', src: ['src/pages/SchoolRegister.jsx'], changefreq: 'monthly', priority: '0.7' },
   { path: '/organization/register', src: ['src/pages/OrganizationRegister.jsx'], changefreq: 'monthly', priority: '0.7' },
   { path: '/contact', src: ['src/pages/Contact.jsx'], changefreq: 'monthly', priority: '0.6' },

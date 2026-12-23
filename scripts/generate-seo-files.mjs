@@ -91,6 +91,7 @@ const llmsTxt = `# VolunTrack
 - [Organization sign up](${SITE_URL}/organization/register): manage multiple schools under one organization
 - [For schools](${SITE_URL}/for-schools): for NHS, Key Club and service-club advisers — approving hours, requirements, QR check-in, reports, and the starter kit (join link, QR flyer, ready-to-send messages)
 - [For NHS advisers](${SITE_URL}/for-nhs-advisers): for National Honor Society chapter advisers — members log service hours on their phones, supervisors confirm by email, the adviser sees who is behind; free for one chapter up to 50 members
+- [Student privacy for schools](${SITE_URL}/school-privacy): how VolunTrack protects student data in plain English — who sees records, students under 13 (COPPA), FERPA, security, access records, a school's own storage, export and deletion
 - [Press kit](${SITE_URL}/press): a short description of VolunTrack, quick facts, the founder, and logos and screenshots to download; launches February 28, 2027
 - [Demo](${SITE_URL}/demo): try sample dashboards without an account — a student (goal progress, weekly pace, verified hours, badges, a practice log entry), a club adviser (members' progress, approving hours), a parent (a child's hours, read only) and an event host (sign-ups, waitlist, check-in); nothing is saved
 - [Free tools](${SITE_URL}/tools): free, no-account tools for students
