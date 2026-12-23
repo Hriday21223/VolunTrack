@@ -37,7 +37,7 @@ export default function SchoolRegister() {
   // (#817 clubs, #1692 schools with a registration code).
   const needsCode = !inviteToken
   // ?email= comes from Settings → Wrong kind of account? (a teacher who first made a student account).
-  const [form, setForm] = useState(() => ({ name: '', email: inviteToken ? '' : (searchParams.get('email') || '').slice(0, 254), password: '', pin: '', referralCode: '', registrationCode: '' }))
+  const [form, setForm] = useState(() => ({ name: '', email: inviteToken ? '' : (searchParams.get('email') || '').slice(0, 254), password: '', pin: '', referralCode: '', registrationCode: inviteToken ? '' : (searchParams.get('code') || '').slice(0, 24) }))
   // Typed twice so a typo doesn't lock them out (#831). Never sent.
   const [confirmPw, setConfirmPw] = useState('')
   const [busy, setBusy] = useState(false)

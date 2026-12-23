@@ -30,7 +30,8 @@ export default function OrganizationRegister() {
   const { refreshUser } = useAuth()
   const [searchParams] = useSearchParams()
   const inviteToken = searchParams.get('token')
-  const [form, setForm] = useState({ name: '', email: '', password: '', registrationCode: '' })
+  // A code emailed from the admin (Dec 23, 2026) arrives in the link.
+  const [form, setForm] = useState(() => ({ name: '', email: inviteToken ? '' : (searchParams.get('email') || '').slice(0, 254), password: '', registrationCode: inviteToken ? '' : (searchParams.get('code') || '').slice(0, 24) }))
   // Typed twice so a typo doesn't lock them out (#831). Never sent.
   const [confirmPw, setConfirmPw] = useState('')
   const [busy, setBusy] = useState(false)

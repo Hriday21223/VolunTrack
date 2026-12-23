@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, Check, Copy, KeyRound, Plus, School } from 'lucide-react'
+import { Building2, Check, Copy, KeyRound, Mail, Plus, School } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import useEscapeKey from '@/hooks/useEscapeKey.js'
 
@@ -20,6 +20,9 @@ export default function RegistrationCodesPanel() {
   useEscapeKey(() => setForm(null), Boolean(form))
   const [copied, setCopied] = useState(false)
   const [confirmRevoke, setConfirmRevoke] = useState(null)
+  // Email the code straight to the school or organization (Dec 23, 2026).
+  const [sendTo, setSendTo] = useState('')
+  const [mail, setMail] = useState(null) // null | 'sending' | { sentTo } | { error }
 
   const load = useCallback(async () => {
     try {
@@ -50,6 +53,8 @@ export default function RegistrationCodesPanel() {
       if (!res.ok) throw new Error(data.error || 'Could not create a code.')
       setForm(null)
       setCopied(false)
+      setSendTo('')
+      setMail(null)
       setCreated(data)
       load()
     } catch (e) {
@@ -69,6 +74,25 @@ export default function RegistrationCodesPanel() {
       setErr(data.error || 'Could not revoke the code.')
     }
     load()
+  }
+
+  const emailIt = async (e) => {
+    e.preventDefault()
+    const to = sendTo.trim()
+    if (!to) return
+    setMail('sending')
+    try {
+      const res = await fetch(`${apiUrl}/registration-codes/admin/${encodeURIComponent(created.id)}/email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ code: created.code, email: to }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not send the email.')
+      setMail({ sentTo: to })
+    } catch (err) {
+      setMail({ error: err.message })
+    }
   }
 
   const copy = async () => {
@@ -193,6 +217,17 @@ export default function RegistrationCodesPanel() {
             <p className="text-xs text-earth-400 mt-2">
               They enter it at <span className="font-mono">/{created.kind === 'organization' ? 'organization' : 'school'}/register</span>.
             </p>
+            <form onSubmit={emailIt} className="mt-4">
+              <label htmlFor="rc-email" className="text-xs font-medium text-earth-600 dark:text-earth-300">Email it to them</label>
+              <div className="flex gap-2 mt-1">
+                <input id="rc-email" type="email" className="input flex-1 text-sm" placeholder={created.kind === 'organization' ? 'director@district.org' : 'adviser@school.edu'} value={sendTo} onChange={(e) => { setSendTo(e.target.value); if (mail && mail !== 'sending') setMail(null) }} required />
+                <button type="submit" className="btn-secondary" disabled={mail === 'sending'} data-no-success>
+                  <Mail className="w-4 h-4" aria-hidden="true" /> {mail === 'sending' ? 'Sending…' : 'Send'}
+                </button>
+              </div>
+              {mail?.sentTo && <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1" role="status">Sent to {mail.sentTo}, with a link that fills the code in for them.</p>}
+              {mail?.error && <p className="text-xs text-red-600 dark:text-red-300 mt-1" role="alert">{mail.error}</p>}
+            </form>
             <div className="flex gap-2 mt-4">
               <button onClick={copy} className="btn-ghost flex-1">
                 {copied ? <><Check className="w-4 h-4" /> Copied</> : <><Copy className="w-4 h-4" /> Copy</>}
