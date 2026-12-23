@@ -18,6 +18,7 @@ import { uid } from '../ids.js'
 import crypto from 'node:crypto'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { requireOwnerOk } from '../approvals.js'
+import { LAUNCH_DATE } from '../launchChecklist.js'
 
 const router = express.Router()
 
@@ -184,6 +185,59 @@ router.patch('/early-access/automation/codes/:code', keyLimiter, requireDb, requ
     const code = String(req.params.code).trim().toUpperCase()
     return res.json((await keyCodes()).find((c) => c.code === code) || { ok: true })
   } catch (error) { return codeFail(res, error, 'change the code') }
+})
+
+// Daily numbers for the automation key (owner's wish, Dec 23, 2026): counts
+// only, never a name, email or message, so a morning email can say "12 new
+// students yesterday". Days are Chicago days; @test.com accounts don't count.
+const TZ = 'America/Chicago'
+const ROLES = ['student', 'parent', 'volunteer', 'school', 'school_staff', 'org']
+const byRole = (rows) => Object.fromEntries(ROLES.map((r) => [r, rows.find((x) => x.role === r)?.n || 0]))
+router.get('/automation/stats', keyLimiter, requireDb, requireAutomationKey, async (_req, res) => {
+  try {
+    const day = `(now() AT TIME ZONE '${TZ}')::date`
+    const yesterday = `created_at >= ((${day} - 1)::timestamp AT TIME ZONE '${TZ}') AND created_at < (${day}::timestamp AT TIME ZONE '${TZ}')`
+    const today = `created_at >= (${day}::timestamp AT TIME ZONE '${TZ}')`
+    const real = "email NOT ILIKE '%@test.com'"
+    const count = async (sql) => (await query(sql)).rows[0]?.n || 0
+    const roles = async (when) => byRole((await query(`SELECT role, COUNT(*)::int AS n FROM users WHERE ${real} ${when ? `AND ${when}` : ''} GROUP BY role`)).rows)
+    const [{ rows: [d] }, yRoles, tRoles, totals] = await Promise.all([
+      query(`SELECT (${day} - 1)::text AS yesterday, ${day}::text AS today`),
+      roles(yesterday), roles(today), roles(null),
+    ])
+    const [schools, orgs, early, hours, contact, rev, codes, e] = await Promise.all([
+      count(`SELECT COUNT(*)::int AS n FROM schools WHERE ${yesterday}`),
+      count(`SELECT COUNT(*)::int AS n FROM organizations WHERE ${yesterday}`),
+      count(`SELECT COUNT(*)::int AS n FROM users WHERE ${real} AND early_access_code_id IS NOT NULL AND ${yesterday}`),
+      query(`SELECT COALESCE(SUM(l.hours), 0)::float AS h, COUNT(*)::int AS n FROM logs l JOIN users u ON u.id = l.user_id
+              WHERE u.email NOT ILIKE '%@test.com' AND l.created_at >= ((${day} - 1)::timestamp AT TIME ZONE '${TZ}') AND l.created_at < (${day}::timestamp AT TIME ZONE '${TZ}')`),
+      count(`SELECT COUNT(*)::int AS n FROM contact_messages WHERE direction = 'inbound' AND ${yesterday}`),
+      query(`SELECT COUNT(*)::int AS n, ROUND(AVG(rating)::numeric, 1)::float AS avg, COUNT(*) FILTER (WHERE rating <= 2)::int AS low FROM reviews WHERE ${yesterday}`),
+      keyCodes(),
+      readEarlyAccess(),
+    ])
+    const daysToLaunch = Math.ceil((Date.parse(`${LAUNCH_DATE}T00:00:00-06:00`) - Date.now()) / 86_400_000)
+    res.set('Cache-Control', 'no-store')
+    return res.json({
+      timezone: TZ,
+      yesterday: d.yesterday,
+      today: d.today,
+      launchDate: LAUNCH_DATE,
+      daysToLaunch,
+      newAccounts: { yesterday: yRoles, todaySoFar: tRoles },
+      totalAccounts: totals,
+      newSchools: schools,
+      newOrganizations: orgs,
+      hoursLogged: { entries: hours.rows[0].n, hours: hours.rows[0].h },
+      contactMessages: contact,
+      reviews: { count: rev.rows[0].n, averageRating: rev.rows[0].avg, lowRatings: rev.rows[0].low },
+      earlyAccess: {
+        on: e.on,
+        signupsYesterday: early,
+        codes: codes.map(({ code, forRoles, uses, maxUses, left }) => ({ code, forRoles, uses, maxUses, left })),
+      },
+    })
+  } catch (error) { return codeFail(res, error, 'load the numbers') }
 })
 
 // Public: the Contact page reads this to render the office-hours card.

@@ -189,7 +189,7 @@ export default function EarlyAccessCard() {
           <div className="mt-5 pt-4 border-t border-earth-200/60 dark:border-earth-700/60">
             <h4 className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4 text-brand-600" aria-hidden="true" /> Automation key</h4>
             <p className="text-xs text-earth-500 dark:text-earth-400 mt-1 mb-2">
-              For an outside automation (like the Instagram DM flow). It can only see the open codes, make up to 10 codes a day and change a code’s People number. It can’t end codes, turn early access off, or do anything else in VolunTrack. Put it in the automation’s secure storage, never in a chat.
+              For an outside automation (like the Instagram DM flow). It can only see the open codes, make up to 10 codes a day, change a code’s People number, and read the daily numbers (counts only, no names or emails). It can’t end codes, turn early access off, or do anything else in VolunTrack. Put it in the automation’s secure storage, never in a chat.
             </p>
             {newKey ? (
               <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3">
