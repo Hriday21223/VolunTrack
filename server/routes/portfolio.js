@@ -62,7 +62,34 @@ export const DEFAULT_OPTIONS = Object.freeze({
   showSkills: true,
   // What came of it (#1528): off until the student ticks it.
   showImpact: false,
+  // Who confirmed each entry (#1804): kinds only, never a name.
+  showVerification: true,
 })
+
+// How an approved entry was confirmed (#1804), for the college link: a kind,
+// never who. Order matters: a signed transcript keeps its own claims, then
+// whoever approved it in VolunTrack, then the supervisor.
+export const VERIFIED_HOW = ['transcript', 'school', 'organizer', 'organization', 'supervisor_in_person', 'supervisor_email', 'approved']
+export function verifiedHow(l) {
+  if (l.import_source_id) return 'transcript'
+  if (l.approver_role === 'school' || l.approver_role === 'school_staff') return 'school'
+  if (l.approver_role === 'volunteer') return 'organizer'
+  if (l.approver_role === 'org') return 'organization'
+  if (l.supervisor_signed_in_person) return 'supervisor_in_person'
+  if (l.supervisor_link_approved) return 'supervisor_email'
+  return 'approved'
+}
+export function verificationSummary(logs) {
+  const counts = new Map()
+  for (const l of logs) {
+    const how = verifiedHow(l)
+    const c = counts.get(how) || { how, entries: 0, hours: 0 }
+    c.entries += 1
+    c.hours += Number(l.hours) || 0
+    counts.set(how, c)
+  }
+  return VERIFIED_HOW.filter((h) => counts.has(h)).map((h) => ({ ...counts.get(h), hours: round2(counts.get(h).hours) }))
+}
 
 const UNDER_13_ERROR = 'Public portfolios are for students 13 and older.'
 
@@ -81,7 +108,7 @@ function pickKnown(obj) {
   const out = {}
   if (!obj || typeof obj !== 'object') return out
   if (obj.nameDisplay === 'full' || obj.nameDisplay === 'first_initial') out.nameDisplay = obj.nameDisplay
-  for (const key of ['showSchool', 'showCategories', 'showBadges', 'showActivities', 'showSkills', 'showImpact']) {
+  for (const key of ['showSchool', 'showCategories', 'showBadges', 'showActivities', 'showSkills', 'showImpact', 'showVerification']) {
     if (typeof obj[key] === 'boolean') out[key] = obj[key]
   }
   return out
@@ -427,10 +454,13 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
     // Only these columns of approved entries ever leave this route, and
     // skills only as totals.
     const { rows: logs } = await query(
-      `SELECT to_char(date, 'YYYY-MM-DD') AS date, activity, category, hours, skills, endorsed_skills, impact
-         FROM logs
-        WHERE user_id = $1 AND verification_status = 'approved'
-        ORDER BY date DESC, created_at DESC`,
+      `SELECT to_char(l.date, 'YYYY-MM-DD') AS date, l.activity, l.category, l.hours, l.skills, l.endorsed_skills, l.impact,
+              l.import_source_id, l.supervisor_signed_in_person, a.role AS approver_role,
+              EXISTS (SELECT 1 FROM supervisor_verifications v WHERE v.log_id = l.id AND v.status = 'approved') AS supervisor_link_approved
+         FROM logs l
+         LEFT JOIN users a ON a.id = l.verified_by
+        WHERE l.user_id = $1 AND l.verification_status = 'approved'
+        ORDER BY l.date DESC, l.created_at DESC`,
       [owner.id],
     )
 
@@ -439,7 +469,10 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
       name: displayName(owner.name, options.nameDisplay),
       totalHours,
       entryCount: logs.length,
+      // When this copy was made, so a printout says how current it is.
+      checkedAt: new Date().toISOString(),
     }
+    if (options.showVerification) out.verification = verificationSummary(logs)
     if (options.showSchool && owner.school_name) out.school = owner.school_name
     if (options.showCategories) {
       const byCat = new Map()
@@ -482,6 +515,7 @@ router.get('/:slug', publicLimiter, requireDb, async (req, res) => {
         title: String(l.activity || l.category || 'Volunteer activity').slice(0, 140),
         date: l.date,
         hours: round2(l.hours),
+        ...(options.showVerification ? { how: verifiedHow(l) } : {}),
       }))
       out.activitiesTruncated = logs.length > MAX_ACTIVITIES
     }

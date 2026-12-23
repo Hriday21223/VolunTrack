@@ -18,6 +18,7 @@ const SHOW_OPTIONS = [
   { key: 'showBadges', label: () => tr('Badges') },
   { key: 'showActivities', label: () => tr('List of activities (title, date and hours)') },
   { key: 'showSchool', label: () => tr('My school') },
+  { key: 'showVerification', label: () => tr('Who confirmed each entry (school, supervisor or event organizer, never their names)') },
 ]
 
 export default function PortfolioCard() {
@@ -82,7 +83,7 @@ export default function PortfolioCard() {
         <Globe className="w-4 h-4 text-brand-600" /> {tr('Volunteer portfolio')}
       </h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        {tr('A public page with your approved volunteer hours that you can put on a college application. Only people you give the link to can find it, and search engines are asked not to list it.')}
+        {tr('A public page with your approved volunteer hours that you can put on a college application. Only people you give the link to can find it, and search engines are asked not to list it.')}{' '}{tr('Colleges see a verified record: only confirmed hours, and who confirmed each one.')}
       </p>
 
       {!state ? (
