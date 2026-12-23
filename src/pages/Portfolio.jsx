@@ -12,6 +12,7 @@ import { getPublicPortfolio } from '@/lib/portfolio.js'
 import { unitLabel } from '@/lib/impactCounts.js'
 import { tr } from '@/lib/i18n.js'
 import { fmtDate } from '@/utils/date.js'
+import { verifiedHowLabel } from '@/lib/verifiedHow.js'
 
 // Public volunteer portfolio (/p/:slug): what a student chose to share from
 // their APPROVED hours, for a college application. No sign-in; the slug is the
@@ -98,6 +99,21 @@ function PortfolioBody({ data }) {
           </div>
         </div>
       </div>
+
+      {data.verification?.length > 0 && (
+        <section className="mt-6 rounded-xl border border-brand-200 dark:border-[#1f2e25] p-4 break-inside-avoid" data-testid="verified-record">
+          <h2 className="font-display font-semibold flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-brand-600" /> {tr('Verified record')}</h2>
+          <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{tr('Every hour here was confirmed by someone other than the student. Hours still waiting or sent back are never shown.')}</p>
+          <ul className="mt-3 grid gap-1 text-sm">
+            {data.verification.map((v) => (
+              <li key={v.how} className="flex justify-between gap-3">
+                <span>{verifiedHowLabel(v.how)}</span>
+                <span className="tabular-nums text-earth-500 dark:text-earth-400 shrink-0">{hours(v.hours)} · {v.entries === 1 ? tr('1 entry') : tr('{n} entries', { n: v.entries })}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {data.entryCount > 0 ? (
         <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
           <BadgeCheck className="w-4 h-4 shrink-0" /> {tr('Hours verified by Task Makers on VolunTrack')}
@@ -224,7 +240,7 @@ function PortfolioBody({ data }) {
               <li key={`${a.date}-${i}`} className="flex items-baseline justify-between gap-3 py-2 text-sm break-inside-avoid">
                 <div className="min-w-0">
                   <div className="font-medium break-words">{a.title}</div>
-                  <div className="text-xs text-earth-500 dark:text-earth-400">{fmtDate(a.date)}</div>
+                  <div className="text-xs text-earth-500 dark:text-earth-400">{fmtDate(a.date)}{a.how ? ` · ${verifiedHowLabel(a.how)}` : ''}</div>
                 </div>
                 <span className="font-medium tabular-nums shrink-0">{hours(a.hours)}</span>
               </li>
@@ -237,7 +253,10 @@ function PortfolioBody({ data }) {
       )}
 
       <div className="mt-8 pt-4 border-t border-earth-100 dark:border-[#1f2e25] flex flex-wrap items-center justify-between gap-3 text-xs text-earth-500 dark:text-earth-400">
-        <span>{tr('Shared by the student from VolunTrack. Only hours a Task Maker or supervisor approved are counted.')}</span>
+        <span>
+          {tr('Shared by the student from VolunTrack. Only hours a Task Maker or supervisor approved are counted.')}
+          {data.checkedAt && <> {tr('This page is live: it was up to date on {date}.', { date: fmtDate(data.checkedAt.slice(0, 10)) })}</>}
+        </span>
         <button onClick={() => window.print()} className="btn-secondary inline-flex items-center gap-1.5 text-sm print:hidden">
           <Printer className="w-4 h-4" /> {tr('Print')}
         </button>
