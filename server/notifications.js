@@ -37,6 +37,9 @@ export const NOTIFICATION_KINDS = new Set([
   'family_goal',
   'child_checked_in',
   'child_checked_out',
+  // To a parent: their child's hours were approved or sent back, or the
+  // school's deadline is close and they're short (#1803).
+  'child_hours_approved', 'child_hours_rejected', 'child_deadline',
   'parent_account_help',
   'parent_ok_request',
   'parent_ok_given',
@@ -106,6 +109,40 @@ export function safeLink(link) {
   return clip(s, LIMITS.link)
 }
 
+// A student's approved / sent-back hours, copied to each linked parent's bell
+// (and push, under Family). The parent's title is in their language; the
+// student's own line is the body. Fire-and-forget, never throws.
+const PARENT_COPY = {
+  hours_approved: ['child_hours_approved', '{name}’s hours were approved'],
+  hours_rejected: ['child_hours_rejected', '{name}’s hours were sent back'],
+}
+export function parentCopyFor(kind, childName, lang, translate) {
+  const hit = PARENT_COPY[kind]
+  if (!hit) return null
+  const first = String(childName || '').trim().split(/\s+/)[0] || translate(lang, 'Your child')
+  return { kind: hit[0], title: translate(lang, hit[1], { name: first }) }
+}
+async function tellParentsOfHours(childId, kind, childTitle) {
+  try {
+    const { rows } = await query(
+      `SELECT p.id, p.language, c.name AS child_name
+         FROM parent_child_links k
+         JOIN users p ON p.id = k.parent_id AND p.role = 'parent'
+         JOIN users c ON c.id = k.child_id AND c.role = 'student'
+        WHERE k.child_id = $1`,
+      [childId],
+    )
+    if (rows.length === 0) return
+    const { et } = await import('./emailStrings.js')
+    for (const p of rows) {
+      const copy = parentCopyFor(kind, p.child_name, p.language, et)
+      if (copy) await notify(p.id, { ...copy, body: childTitle, link: '/parent' })
+    }
+  } catch (error) {
+    console.error('parent hours notice failed:', error.message)
+  }
+}
+
 /**
  * Adds one notification to a user's bell.
  * @param {string} userId recipient (users.id)
@@ -122,6 +159,8 @@ export async function notify(userId, { kind, title, body, link } = {}) {
     )
     // The same notice as a phone or browser push, if they turned one on (#603).
     pushNotification(String(userId), { kind, title: clip(title, LIMITS.title), body: clip(body, LIMITS.body), link: safeLink(link) })
+    // Their parents hear about approved and sent-back hours too (#1803).
+    if (PARENT_COPY[kind]) tellParentsOfHours(String(userId), kind, clip(title, LIMITS.title))
     await query(
       `DELETE FROM notifications WHERE user_id = $1 AND created_at < now() - interval '${NOTIFICATION_RETENTION_DAYS} days'`,
       [String(userId)],
