@@ -5266,4 +5266,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "স্কুল সেটআপ (শর্ত, সাইন-ইন, ব্র্যান্ডিং, বিলিং), স্কুলের সহকারী যোগ বা সরানো, স্কুল কোড বদলানো, স্কুল অন্য কাউকে হস্তান্তর, ছাত্রছাত্রীদের পরের শ্রেণিতে তোলা এবং লিডারবোর্ড সেটিংস।",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "আপনার প্রধান উপদেষ্টা আপনাকে কিছু ক্লাবে সীমিত করতে পারেন। আরও দরকার হলে তাঁকে বলুন।",
   "Approval history shows who approved which hours, and opening student records is logged.": "অনুমোদনের ইতিহাসে দেখা যায় কে কোন ঘণ্টা অনুমোদন করেছেন, আর ছাত্রছাত্রীদের রেকর্ড খোলা লগ করা হয়।",
+  "Log it again today": "আজ আবার লিখুন",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "এক ট্যাপে আজকের জন্য একই কাজ লেখা হয়, একই সময়, জায়গা ও সুপারভাইজার সহ।",
+  "Log for today": "আজকের জন্য লিখুন",
 }

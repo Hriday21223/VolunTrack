@@ -5267,4 +5267,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "Configuración de la escuela (requisitos, inicio de sesión, imagen, facturación), añadir o quitar ayudantes, cambiar el código de la escuela, pasar la escuela a otra persona, subir de grado a los estudiantes y los ajustes de la clasificación.",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "Tu asesor principal puede limitarte a algunos clubes. Pídele más acceso si lo necesitas.",
   "Approval history shows who approved which hours, and opening student records is logged.": "El historial de aprobaciones muestra quién aprobó qué horas, y se registra cada vez que se abren los registros de un estudiante.",
+  "Log it again today": "Regístralo otra vez hoy",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "Un toque registra la misma actividad para hoy, con el mismo horario, lugar y supervisor.",
+  "Log for today": "Registrar hoy",
 }

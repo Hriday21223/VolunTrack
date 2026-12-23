@@ -5267,4 +5267,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "Thiết lập trường (yêu cầu, đăng nhập, thương hiệu, thanh toán), thêm hoặc xóa người hỗ trợ, đổi mã trường, chuyển giao trường cho người khác, lên lớp cho học sinh và cài đặt bảng xếp hạng.",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "Cố vấn chính có thể giới hạn bạn ở một số câu lạc bộ. Hãy hỏi họ nếu bạn cần thêm.",
   "Approval history shows who approved which hours, and opening student records is logged.": "Lịch sử duyệt cho thấy ai đã duyệt giờ nào, và việc mở hồ sơ học sinh đều được ghi lại.",
+  "Log it again today": "Ghi lại cho hôm nay",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "Một chạm ghi cùng hoạt động cho hôm nay, cùng giờ, địa điểm và người giám sát.",
+  "Log for today": "Ghi hôm nay",
 }

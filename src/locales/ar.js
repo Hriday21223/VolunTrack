@@ -5266,4 +5266,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "إعداد المدرسة (المتطلبات، تسجيل الدخول، الهوية، الفوترة)، وإضافة مساعدين أو إزالتهم، وتغيير رمز المدرسة، وتسليم المدرسة لشخص آخر، ونقل الطلاب إلى الصف التالي، وإعدادات لوحة الصدارة.",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "يمكن للمشرف الرئيسي أن يقصرك على بعض الأندية. اسأله إن احتجت أكثر.",
   "Approval history shows who approved which hours, and opening student records is logged.": "يعرض سجل الاعتماد من اعتمد أي ساعات، ويُسجَّل فتح سجلات الطلاب.",
+  "Log it again today": "سجّله مرة أخرى اليوم",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "نقرة واحدة تسجّل النشاط نفسه لليوم، بالأوقات والمكان والمشرف نفسه.",
+  "Log for today": "سجّل لليوم",
 }

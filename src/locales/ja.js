@@ -5266,4 +5266,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "学校の設定（要件、サインイン、ブランド、請求）、ヘルパーの追加・削除、学校コードの変更、学校の引き継ぎ、生徒の進級、ランキングの設定。",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "メインのアドバイザーはあなたを一部のクラブに限定できます。もっと必要なら相談してください。",
   "Approval history shows who approved which hours, and opening student records is logged.": "承認履歴で誰がどの時間を承認したか分かり、生徒の記録を開くと記録されます。",
+  "Log it again today": "今日もう一度記録",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "ワンタップで同じ活動を今日の分として、同じ時間・場所・監督者で記録します。",
+  "Log for today": "今日の分を記録",
 }
