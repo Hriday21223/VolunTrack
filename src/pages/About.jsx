@@ -11,7 +11,8 @@ import { HoursStory, FloatingStart, PhonePreview } from '@/components/HomeMotion
 import { useSeo } from '@/hooks/useSeo.js'
 import { useMagnetic, useSpotlight } from '@/hooks/useMotion.js'
 import { roleLabel, anonymousReviewerName } from '@/lib/reviewerLabel.js'
-import { tr } from '@/lib/i18n.js'
+import { tr, language } from '@/lib/i18n.js'
+import { daysToLaunch, launchDateText } from '@/lib/launch.js'
 import { useEarlyAccessOn, EARLY_ACCESS_INSTAGRAM } from '@/lib/earlyAccess.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -157,7 +158,12 @@ function EarlyAccessNote({ className = '', light = false }) {
   const link = light ? 'text-white underline underline-offset-4' : 'text-brand-300 hover:text-brand-200 underline underline-offset-4'
   return (
     <div className={`max-w-xl mx-auto text-sm leading-6 ${muted} ${className}`}>
-      <p className="font-semibold text-white">{tr('Invite-only until launch: you’ll need an early-access code to sign up.')}</p>
+      {/* The launch date and a countdown (#1770); the plain line on launch day or after. */}
+      <p className="font-semibold text-white">
+        {daysToLaunch() > 0
+          ? tr('Invite-only until we launch on {date} ({days} days to go): you’ll need an early-access code to sign up.', { date: launchDateText(language), days: daysToLaunch() })
+          : tr('Invite-only until launch: you’ll need an early-access code to sign up.')}
+      </p>
       <p className="mt-1">{tr('No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.')}</p>
       <p className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
         <a href={EARLY_ACCESS_INSTAGRAM} target="_blank" rel="noopener noreferrer" className={link}>{tr('Open our Instagram')}</a>
@@ -506,6 +512,30 @@ export default function About() {
             </section>
           )}
 
+
+          {/* Pricing in plain words, not only in the FAQ (#1770). */}
+          <section data-animate className="mt-20" aria-labelledby="pricing">
+            <div className="text-center">
+              <p className="text-sm uppercase tracking-[0.35em] text-brand-600">{tr('Pricing')}</p>
+              <h2 id="pricing" className="mt-3 text-3xl font-bold text-earth-950 dark:text-white">{tr('Free for students. Simple for schools.')}</h2>
+            </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-3 max-w-5xl mx-auto">
+              {[
+                { who: tr('Students, volunteers, parents and Task Makers'), price: tr('Free'), note: tr('No credit card and no ads.') },
+                { who: tr('One club or class, up to 50 students'), price: tr('Free'), note: tr('Every school feature included.') },
+                { who: tr('Schools and organizations'), price: tr('Custom price'), note: tr('Paid, priced for your size: a whole school, a district or a nonprofit. Tell us about it and we’ll send a quote.') },
+              ].map((p) => (
+                <Card key={p.who} className="p-6 border border-white/10 bg-slate-900/70 text-white">
+                  <p className="text-sm text-earth-300">{p.who}</p>
+                  <p className="mt-2 text-3xl font-bold">{p.price}</p>
+                  <p className="mt-2 text-sm text-earth-300 leading-6">{p.note}</p>
+                </Card>
+              ))}
+            </div>
+            <p className="mt-5 text-center text-sm">
+              <Link to="/contact" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Get a quote for your school')}</Link>
+            </p>
+          </section>
 
           <section data-animate className="mt-20">
             <div className="text-center">
