@@ -5223,4 +5223,6 @@ export default {
   "Early-access code": "Код раннего доступа",
   "From your invite": "Из вашего приглашения",
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "До запуска VolunTrack доступен только по приглашению. Код может дать школьный клуб или друг.",
+  "Or pick one:": "Или выберите готовую:",
+  "Pick this picture": "Выбрать эту картинку",
 }

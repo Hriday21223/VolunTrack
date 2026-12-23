@@ -5224,4 +5224,6 @@ export default {
   "Early-access code": "抢先体验码",
   "From your invite": "来自你的邀请",
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack 在正式上线前仅限受邀使用。你的学校社团或朋友可以给你一个邀请码。",
+  "Or pick one:": "或选择一个：",
+  "Pick this picture": "选择这张图片",
 }
