@@ -2789,6 +2789,8 @@ export async function initSchema() {
     )`)
     await query('ALTER TABLE early_access_codes ADD COLUMN IF NOT EXISTS for_role TEXT')
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS early_access_code_id TEXT')
+    // Made through the automation key (Dec 23, 2026), for its daily cap.
+    await query('ALTER TABLE early_access_codes ADD COLUMN IF NOT EXISTS via_key BOOLEAN NOT NULL DEFAULT false')
   } catch (error) { console.error('early access table failed:', error.message) }
   // Phone sign-in approval (Dec 22, 2026, server/routes/phoneApproval.js):
   // which devices are the phone app, and the requests a signed-in phone app

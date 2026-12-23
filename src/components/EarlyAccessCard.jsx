@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Ticket, Copy } from 'lucide-react'
+import { Ticket, Copy, KeyRound } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { fmtDateTime } from '@/utils/date.js'
 import { siteUrl } from '@/lib/appRoles.js'
@@ -46,6 +46,8 @@ export default function EarlyAccessCard() {
   const [forRoles, setForRoles] = useState(['student'])
   const [copied, setCopied] = useState('')
   const [showEnded, setShowEnded] = useState(false)
+  const [newKey, setNewKey] = useState('') // shown once, right after it's made
+  const [keyCopied, setKeyCopied] = useState(false)
   const [editing, setEditing] = useState(null) // { id, value } while changing a code's People number
 
   useEffect(() => { call('').then(setState).catch((e) => setError(e.message)) }, [])
@@ -71,6 +73,15 @@ export default function EarlyAccessCard() {
       setEditing(null)
       return d
     })
+  }
+  const makeKey = () => run(async () => {
+    const d = await call('/key', { method: 'POST' })
+    setNewKey(d.key); setKeyCopied(false)
+    return d
+  })
+  const offKey = () => run(async () => { setNewKey(''); return call('/key', { method: 'DELETE' }) })
+  const copyKey = async () => {
+    try { await navigator.clipboard.writeText(newKey); setKeyCopied(true) } catch { setError('Could not copy. Select the key and copy it.') }
   }
   const toggleRole = (id) => setForRoles((rs) => (rs.includes(id) ? rs.filter((r) => r !== id) : TYPES.map((t) => t.id).filter((r) => r === id || rs.includes(r))))
   const copyLink = async (c, role) => {
@@ -175,6 +186,30 @@ export default function EarlyAccessCard() {
               {showEnded ? 'Hide ended codes' : `Show ${ended.length} ended ${ended.length === 1 ? 'code' : 'codes'}`}
             </button>
           )}
+          <div className="mt-5 pt-4 border-t border-earth-200/60 dark:border-earth-700/60">
+            <h4 className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4 text-brand-600" aria-hidden="true" /> Automation key</h4>
+            <p className="text-xs text-earth-500 dark:text-earth-400 mt-1 mb-2">
+              For an outside automation (like the Instagram DM flow). It can only see the open codes, make up to 10 codes a day and change a code’s People number. It can’t end codes, turn early access off, or do anything else in VolunTrack. Put it in the automation’s secure storage, never in a chat.
+            </p>
+            {newKey ? (
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3">
+                <p className="text-xs font-semibold text-amber-800 dark:text-amber-200 mb-1">Copy it now. You won’t see it again.</p>
+                <p className="font-mono text-xs break-all select-all">{newKey}</p>
+                <div className="flex gap-2 mt-2">
+                  <button type="button" className="btn-secondary btn-sm" onClick={copyKey} data-no-success><Copy className="w-3.5 h-3.5" aria-hidden="true" /> {keyCopied ? 'Copied' : 'Copy key'}</button>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => setNewKey('')}>Done</button>
+                </div>
+              </div>
+            ) : state.automationKey ? (
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span>Key ending <span className="font-mono">{state.automationKey.hint}</span>, made {fmtDateTime(state.automationKey.createdAt)}{state.automationKey.lastUsedAt ? `, last used ${fmtDateTime(state.automationKey.lastUsedAt)}` : ', not used yet'}</span>
+                <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={makeKey}>Make a new one</button>
+                <button type="button" className="btn-ghost btn-sm text-red-600 dark:text-red-300" disabled={busy} onClick={offKey}>Turn off</button>
+              </div>
+            ) : (
+              <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={makeKey}>Make an automation key</button>
+            )}
+          </div>
           {error && <p className="text-sm text-red-600 dark:text-red-300 mt-2" role="alert">{error}</p>}
         </>
       )}
