@@ -31,7 +31,7 @@ export default function Portfolio() {
 
   useSeo({
     title: state.data ? tr('{name} · Volunteer portfolio', { name: state.data.name }) : tr('Volunteer portfolio'),
-    description: tr('Volunteer hours verified by organizers on VolunTrack.'),
+    description: tr('Volunteer hours verified by Task Makers on VolunTrack.'),
     path: `/p/${slug}`,
   })
 
@@ -100,7 +100,7 @@ function PortfolioBody({ data }) {
       </div>
       {data.entryCount > 0 ? (
         <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
-          <BadgeCheck className="w-4 h-4 shrink-0" /> {tr('Hours verified by organizers on VolunTrack')}
+          <BadgeCheck className="w-4 h-4 shrink-0" /> {tr('Hours verified by Task Makers on VolunTrack')}
         </p>
       ) : (
         <p className="mt-3 text-sm text-earth-500 dark:text-earth-400">{tr('No approved hours yet.')}</p>
@@ -148,7 +148,7 @@ function PortfolioBody({ data }) {
               <li key={i} className="rounded-xl border border-earth-100 dark:border-[#1f2e25] p-4">
                 <blockquote className="text-sm whitespace-pre-wrap break-words">&ldquo;{w.message}&rdquo;</blockquote>
                 <p className="text-xs text-earth-500 mt-2">
-                  — {w.from === 'Event organizer' ? tr('Event organizer') : tr('Supervisor')}{w.what ? `, ${w.what}` : ''}
+                  — {w.from === 'Event organizer' ? tr('Task Maker') : tr('Supervisor')}{w.what ? `, ${w.what}` : ''}
                 </p>
               </li>
             ))}
@@ -237,7 +237,7 @@ function PortfolioBody({ data }) {
       )}
 
       <div className="mt-8 pt-4 border-t border-earth-100 dark:border-[#1f2e25] flex flex-wrap items-center justify-between gap-3 text-xs text-earth-500 dark:text-earth-400">
-        <span>{tr('Shared by the student from VolunTrack. Only hours an organizer or supervisor approved are counted.')}</span>
+        <span>{tr('Shared by the student from VolunTrack. Only hours a Task Maker or supervisor approved are counted.')}</span>
         <button onClick={() => window.print()} className="btn-secondary inline-flex items-center gap-1.5 text-sm print:hidden">
           <Printer className="w-4 h-4" /> {tr('Print')}
         </button>

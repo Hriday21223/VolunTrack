@@ -40,6 +40,7 @@ const SsoReturn = lazy(() => import('@/pages/SsoReturn.jsx'))
 const Contact = lazy(() => import('@/pages/Contact.jsx'))
 const ForSchools = lazy(() => import('@/pages/ForSchools.jsx'))
 const ForNhsAdvisers = lazy(() => import('@/pages/ForNhsAdvisers.jsx'))
+const SchoolPrivacy = lazy(() => import('@/pages/SchoolPrivacy.jsx'))
 const Press = lazy(() => import('@/pages/Press.jsx'))
 const FoundingClubs = lazy(() => import('@/pages/FoundingClubs.jsx'))
 const Demo = lazy(() => import('@/pages/Demo.jsx'))
@@ -207,6 +208,7 @@ function Shell() {
           <Route path="/contact"         element={<Contact />} />
           <Route path="/for-schools"     element={<ForSchools />} />
           <Route path="/for-nhs-advisers" element={<ForNhsAdvisers />} />
+          <Route path="/school-privacy" element={<SchoolPrivacy />} />
           <Route path="/press" element={<Press />} />
           <Route path="/founding-clubs" element={<FoundingClubs />} />
           <Route path="/demo"            element={<Demo />} />

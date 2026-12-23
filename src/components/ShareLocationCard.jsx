@@ -73,7 +73,7 @@ export default function ShareLocationCard({ taskId }) {
         {state.sharing ? tr('Sharing your location') : tr('Share your location')}
       </p>
       <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
-        {tr('So nobody gets lost, the organizer and your parents can see where you are while you’re checked in. It stops when you check out, and your location is never saved.')}
+        {tr('So nobody gets lost, the Task Maker and your parents can see where you are while you’re checked in. It stops when you check out, and your location is never saved.')}
       </p>
       {state.reason === 'needs_parent' ? (
         <p className="text-xs text-amber-500 mt-2">

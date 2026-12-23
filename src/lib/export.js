@@ -65,6 +65,7 @@ export async function exportLogsPDF({ user, logs, returnBlob, copy = 'student', 
   doc.setFont('helvetica', 'normal').setFontSize(10)
   doc.setTextColor(90)
   doc.text(`${fmtHours(approved)} approved by a supervisor or organizer`, 420, 86, { align: 'left' })
+  doc.text(`${fmtHours(Math.max(0, total - approved))} not approved yet`, 420, 100, { align: 'left' })
   doc.setTextColor(0)
 
   // The drawn signatures are kept only on the device where they were made;
@@ -500,6 +501,13 @@ const SIGNED_HOW_LABELS = {
 // report's totals.
 const VERIFICATION_LABELS = { approved: 'Approved', rejected: 'Rejected' }
 
+// Sign-off checks (#1780, server/signoffChecks.js FLAG_TEXT).
+const SIGNOFF_FLAG_LABELS = {
+  same_network: 'Signed from the student’s network',
+  signed_fast: 'Signed within 2 minutes',
+  student_name: 'Signed with the student’s name',
+}
+
 /**
  * Detail CSV — one row per log, for spreadsheets. Uses the same csvCell
  * escaping as exportLogsCSV so a comma in an activity name can't shift
@@ -507,7 +515,7 @@ const VERIFICATION_LABELS = { approved: 'Approved', rejected: 'Rejected' }
  */
 export function schoolHoursCSV(logs) {
   const rows = [
-    ['School', 'Student', 'Email', 'Grade', 'Date', 'Activity', 'Category', 'Hours', 'Status', 'Signed how', 'Organization', 'Supervisor', 'Location', 'Notes'],
+    ['School', 'Student', 'Email', 'Grade', 'Date', 'Activity', 'Category', 'Hours', 'Status', 'Signed how', 'Sign-off checks', 'Organization', 'Supervisor', 'Location', 'Notes'],
     ...logs.map((l) => [
       l.schoolName || '',
       l.studentName || '',
@@ -519,6 +527,7 @@ export function schoolHoursCSV(logs) {
       l.hours ?? '',
       VERIFICATION_LABELS[l.verificationStatus] || 'Pending',
       SIGNED_HOW_LABELS[l.signedHow] || '',
+      (l.signoffFlags || []).map((f) => SIGNOFF_FLAG_LABELS[f]).filter(Boolean).join('; '),
       l.orgName || '',
       l.supervisorName || '',
       l.location || '',

@@ -301,6 +301,8 @@ export function DataProvider({ children }) {
         if (log) setLogs((prev) => prev.map((x) => (x.id === l.id ? log : x)))
         return
       }
+      // A withdrawn approval (#1780) counts as rejected.
+      if (result?.status === 'withdrawn') result.status = 'rejected'
       if (result && (result.status === 'approved' || result.status === 'rejected')) {
         const log = updateLog(l.id, {
           verificationStatus: result.status,

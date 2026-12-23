@@ -198,23 +198,34 @@ export default function Status() {
   // before the first check completes.
   const [apiOk, setApiOk] = useState(true)
   const [health, setHealth] = useState(null)
+  // Until the first full reading, say "Checking…" rather than showing an
+  // all-clear banner over tiles that say "unknown" (#1770).
+  const [checking, setChecking] = useState(true)
 
   useEffect(() => {
+    let retries = 0
+    let retryTimer = 0
     const check = async () => {
       const result = await getHealth()
       // The backend answered, just not with health data (a rate-limited poll
-      // is the common case). It's reachable — keep the service details we
-      // already have rather than flipping them to "unreachable".
+      // or a server still waking up). It's reachable — keep the service
+      // details we already have rather than flipping them to "unreachable",
+      // and with none yet, ask again soon instead of waiting a whole poll.
       if (result === HEALTH_UNKNOWN) {
         setApiOk(true)
+        setHealth((h) => {
+          if (!h && retries < 3) { retries += 1; retryTimer = setTimeout(check, 5000) } else if (!h) setChecking(false)
+          return h
+        })
         return
       }
       setApiOk(result !== null)
       setHealth(result)
+      setChecking(false)
     }
     check()
     const id = setInterval(check, POLL_MS)
-    return () => clearInterval(id)
+    return () => { clearInterval(id); clearTimeout(retryTimer) }
   }, [])
 
   useEffect(() => {
@@ -291,7 +302,7 @@ export default function Status() {
   // These two tiles describe the server's internals, so with nothing to go on
   // the honest answer is "unknown" — the old fallbacks asserted "Database: not
   // configured" and "Email: connected", both of which can be flatly wrong.
-  const unknownDetail = health ? null : 'unknown'
+  const unknownDetail = health ? null : checking ? 'checking…' : 'unknown'
 
   // Only real infra checks are "critical" — client capability checks below
   // are informational only, since this app is designed to work offline
@@ -342,16 +353,20 @@ export default function Status() {
       </PublicHeader>
 
       <main id="main" className="max-w-3xl mx-auto px-4 md:px-8 pb-20">
-        <div className={`text-center p-6 rounded-2xl mb-6 ${allOk ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800' : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'}`}>
-          <div className="text-4xl mb-2">{allOk ? '✅' : '⚠️'}</div>
+        {/* Three states: still checking, all clear, or something down. With no
+            reading at all the banner never claims more than the tiles show. */}
+        <div className={`text-center p-6 rounded-2xl mb-6 ${!allOk ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800' : checking ? 'bg-earth-50 dark:bg-white/5 border border-earth-200 dark:border-white/10' : 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'}`}>
+          <div className="text-4xl mb-2">{!allOk ? '⚠️' : checking ? '⏳' : '✅'}</div>
           <h1 className="text-2xl font-bold text-earth-800 dark:text-earth-100">
-            {allOk ? 'All Systems Operational' : 'Issues Detected'}
+            {!allOk ? 'Issues Detected' : checking ? 'Checking VolunTrack…' : 'All Systems Operational'}
           </h1>
           <p className="text-sm text-earth-500 dark:text-earth-400 mt-1">
-            {allOk ? 'VolunTrack is running normally.' : [
+            {!allOk ? [
               `Not working right now: ${downNames.join(', ')}.`,
               active.length ? `${active.length} open ${active.length === 1 ? 'incident' : 'incidents'}.` : '',
-            ].filter(Boolean).join(' ')}
+            ].filter(Boolean).join(' ')
+              : checking ? 'This takes a few seconds while the server answers.'
+                : health ? 'VolunTrack is running normally.' : 'VolunTrack is responding. The database and email checks couldn’t be read just now; this page tries again every minute.'}
           </p>
         </div>
 

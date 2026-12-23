@@ -77,7 +77,7 @@ export default function TaskCohosts({ task, userId, onLeft, onMessage }) {
       <p className="text-xs text-earth-500 mt-0.5">
         {isCreator
           ? tr('Co-hosts can approve sign-ups, take attendance, run check-in, verify hours and message volunteers. Only you can edit or cancel the task.')
-          : tr('You are co-hosting this task for {name}.', { name: task.creator_name || tr('the organizer') })}
+          : tr('You are co-hosting this task for {name}.', { name: task.creator_name || tr('the Task Maker') })}
       </p>
       {cohosts === null && !error ? (
         <p className="text-xs text-earth-500 mt-2">{tr('Loading…')}</p>

@@ -1017,7 +1017,20 @@ export async function initSchema() {
   // silently flip the organizer's decision. See the verify routes in
   // server/routes/school.js and server.js.
   try { await query(`ALTER TABLE supervisor_verifications DROP CONSTRAINT IF EXISTS supervisor_verifications_status_check`) } catch {}
-  try { await query(`ALTER TABLE supervisor_verifications ADD CONSTRAINT supervisor_verifications_status_check CHECK (status IN ('pending','approved','rejected','superseded','wrong_person'))`) } catch {}
+  try { await query(`ALTER TABLE supervisor_verifications ADD CONSTRAINT supervisor_verifications_status_check CHECK (status IN ('pending','approved','rejected','superseded','wrong_person','withdrawn'))`) } catch {}
+  // Sign-off checks (#1780, server/signoffChecks.js): the signer's typed name,
+  // scrambled network fingerprints (request and signing), browser type, what
+  // a school may want to look at, the emailed code for links the student
+  // sent, a decline reason, and the receipt's withdraw link (hash only).
+  for (const col of [
+    'request_ip_hash TEXT', 'signer_name TEXT', 'signer_ip_hash TEXT', 'signer_agent TEXT', 'signoff_flags TEXT[]',
+    'email_code_hash TEXT', 'email_code_sent_at TIMESTAMPTZ', 'email_code_tries INT NOT NULL DEFAULT 0', 'email_confirmed_at TIMESTAMPTZ',
+    'decline_reason TEXT', 'withdraw_token_hash TEXT', 'withdrawn_at TIMESTAMPTZ', 'withdraw_reason TEXT',
+  ]) {
+    try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS ${col}`) } catch {}
+  }
+  try { await query(`CREATE INDEX IF NOT EXISTS idx_supervisor_verifications_withdraw ON supervisor_verifications(withdraw_token_hash) WHERE withdraw_token_hash IS NOT NULL`) } catch {}
+  try { await query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS signoff_flags TEXT[]`) } catch {}
   // 'wrong_person' (#1514): whoever got the email said it isn't them, or they
   // didn't supervise this. Reminders stop; the entry stays waiting so the
   // student can fix the address and send a new link.

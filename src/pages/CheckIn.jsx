@@ -101,10 +101,10 @@ export default function CheckIn() {
   if (walkIn && !pinNeeded) {
     icon = <UserPlus className="w-10 h-10 text-brand-400" />
     heading = tr('Join as a walk-in?')
-    lines = [tr('You didn’t sign up for {title}. Join now and check in, and your hours go to the organizer to sign.', { title: walkIn.title })]
+    lines = [tr('You didn’t sign up for {title}. Join now and check in, and your hours go to the Task Maker to sign.', { title: walkIn.title })]
   } else if (pinNeeded) {
     icon = leaving ? <LogOut className="w-10 h-10 text-brand-400" /> : <LogIn className="w-10 h-10 text-brand-400" />
-    heading = tr('Look at the organizer’s screen')
+    heading = tr('Look at the Task Maker’s screen')
     lines = [tr('A 4-digit code is showing under your name. Type it here within 2 minutes.')]
   } else if (error) {
     icon = <AlertTriangle className="w-10 h-10 text-amber-400" />
@@ -115,13 +115,13 @@ export default function CheckIn() {
     heading = result.tooSoon ? tr("You're already checked in") : tr("You're checked in")
     lines = [`${result.title} · ${tr('since {time}', { time: time(result.checkedInAt) })}`, result.tooSoon
       ? tr('You checked in at {time}. You can check out 10 minutes after checking in, from {later}.', { time: time(result.checkedInAt), later: time(new Date(new Date(result.checkedInAt).getTime() + 10 * 60000).toISOString()) })
-      : tr('Scan the same QR code again when you leave. Your hours are then sent to the organizer to sign.')]
+      : tr('Scan the same QR code again when you leave. Your hours are then sent to the Task Maker to sign.')]
   } else if (result?.state === 'checked_out' || result?.state === 'done') {
     icon = <CheckCircle className="w-10 h-10 text-emerald-400" />
     heading = result.state === 'done' ? tr('Already checked out') : tr('Checked out — thank you!')
     lines = [
       `${result.title} · ${time(result.checkedInAt)}–${time(result.checkedOutAt)}`,
-      result.leftEarly ? tr('You stayed {stayed} of the {minimum} minutes this event asks for, so the organizer will review your hours.', { stayed: result.leftEarly.stayed, minimum: result.leftEarly.minimum }) : '',
+      result.leftEarly ? tr('You stayed {stayed} of the {minimum} minutes this event asks for, so the Task Maker will review your hours.', { stayed: result.leftEarly.stayed, minimum: result.leftEarly.minimum }) : '',
       !result.leftEarly && result.hours != null ? tr(result.logged === false
         ? (result.hours === 1 ? '1 hour was already logged for today.' : '{n} hours were already logged for today.')
         : (result.hours === 1 ? '1 hour sent to the organizer to sign.' : '{n} hours sent to the organizer to sign.'), { n: result.hours }) : '',
@@ -147,7 +147,7 @@ export default function CheckIn() {
                 className="input text-center text-2xl tracking-[0.4em] w-48"
                 inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="\d{4}" required autoFocus
                 value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                aria-label={tr('Code from the organizer’s screen')}
+                aria-label={tr('Code from the Task Maker’s screen')}
               />
               {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
               <button type="submit" className="btn-primary" disabled={busy || pin.length !== 4}>{busy ? tr('Checking…') : leaving ? tr('Check out') : tr('Check in')}</button>

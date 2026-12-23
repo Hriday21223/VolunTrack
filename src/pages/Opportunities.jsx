@@ -9,6 +9,7 @@ import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
 import { isNativeApp } from '@/lib/platform.js'
+import { usesMiles, radiusOptions, formatDistance, radiusLabel } from '@/lib/distance.js'
 import { fmtClock, fmtDate } from '@/utils/date.js'
 import ReportTaskDialog from '@/components/ReportTaskDialog.jsx'
 import CancelSignup from '@/components/CancelSignup.jsx'
@@ -49,12 +50,9 @@ function readView() {
 // capacitor://localhost (or https://localhost), so use the site's address.
 const SITE = (isNativeApp && import.meta.env.VITE_SITE_URL) || window.location.origin
 
-const fmtDist = (km) => {
-  if (km === null || km === undefined) return null
-  const n = Number(km)
-  if (n < 1) return `${Math.round(n * 1000)}m`
-  return `${n.toFixed(1)}km`
-}
+const MILES = usesMiles()
+const RADII = radiusOptions(MILES)
+const fmtDist = (km) => formatDistance(km, MILES)
 
 // The "When" filter: each choice is a range of calendar days, inclusive, in
 // the viewer's own time zone (task dates are plain days).
@@ -86,7 +84,7 @@ export default function Opportunities() {
   const [loaded, setLoaded] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [userLoc, setUserLoc] = useState(null)
-  const [nearbyRadius, setNearbyRadius] = useState(25)
+  const [nearbyRadius, setNearbyRadius] = useState(MILES ? 40 : 25)
   const [toast, setToast] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
   const [reporting, setReporting] = useState(null)
@@ -288,7 +286,7 @@ export default function Opportunities() {
         : tr("Signed up. We asked your parent to OK it — the organizer sees it once they do."))
       : d.waitlisted
         ? `You're #${d.position} on the waitlist. We'll email you if a spot opens up.`
-        : tr('Signed up — awaiting organizer approval'))
+        : tr('Signed up — awaiting Task Maker approval'))
     setToast(true)
     reload()
   }
@@ -431,10 +429,12 @@ export default function Opportunities() {
           <div>
             <h2 className="text-xl font-bold">{tr('Opportunities near you')}</h2>
             <p className="text-sm text-earth-400 mt-1">
-              {userLoc ? tr('Showing tasks within {km} km of your location', { km: nearbyRadius }) : tr('Enable location to see nearby tasks')}
+              {userLoc
+                ? tr('Showing tasks within {distance} of you, and online ones', { distance: radiusLabel(nearbyRadius, MILES) })
+                : tr('Showing every task, online ones too. Turn on location to see what’s near you.')}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          {userLoc && <div className="flex items-center gap-2">
             <label htmlFor="nearby-radius" className="text-xs text-earth-400">{tr('Radius:')}</label>
             <select
               id="nearby-radius"
@@ -442,13 +442,9 @@ export default function Opportunities() {
               onChange={(e) => setNearbyRadius(Number(e.target.value))}
               className="input py-1 px-2 text-sm w-24"
             >
-              <option value={5}>{tr('5 km')}</option>
-              <option value={10}>{tr('10 km')}</option>
-              <option value={25}>{tr('25 km')}</option>
-              <option value={50}>{tr('50 km')}</option>
-              <option value={100}>{tr('100 km')}</option>
+              {RADII.map((o) => <option key={o.km} value={o.km}>{o.label}</option>)}
             </select>
-          </div>
+          </div>}
         </div>
 
         <div className="relative">
@@ -459,7 +455,7 @@ export default function Opportunities() {
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Escape' && searchInput) clearSearch() }}
             maxLength={MAX_SEARCH_LENGTH}
-            placeholder={tr('Search tasks, places or organizers')}
+            placeholder={tr('Search tasks, places or Task Makers')}
             aria-label={tr('Search tasks')}
             className="input w-full pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden"
           />
@@ -538,7 +534,7 @@ export default function Opportunities() {
             </button>
             {followOpen && (
               <>
-                <p className="text-xs text-earth-500 mt-2">{tr('We email you when these organizers post a new task.')}</p>
+                <p className="text-xs text-earth-500 mt-2">{tr('We email you when these Task Makers post a new task.')}</p>
                 <ul className="mt-2 space-y-2">
                   {following.map((o) => (
                     <li key={o.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2">
@@ -601,8 +597,17 @@ export default function Opportunities() {
           <Card>
             <div className="text-center py-8">
               <MapPin className="w-10 h-10 text-earth-600 mx-auto mb-3" />
-              <p className="text-earth-400">{tr('No volunteer opportunities within')}{' '}{nearbyRadius}{tr('km.')}</p>
-              <p className="text-xs text-earth-500 mt-1">{tr('Try increasing the radius or check back later.')}</p>
+              {userLoc ? (
+                <>
+                  <p className="text-earth-400">{tr('No volunteer opportunities within {distance}.', { distance: radiusLabel(nearbyRadius, MILES) })}</p>
+                  <p className="text-xs text-earth-500 mt-1">{tr('Try increasing the radius or check back later.')}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-earth-400">{tr('No volunteer opportunities are posted right now.')}</p>
+                  <p className="text-xs text-earth-500 mt-1">{tr('New events are added all the time, so check back soon.')}</p>
+                </>
+              )}
             </div>
           </Card>
         ) : shownTasks.length === 0 && search ? (
@@ -703,7 +708,7 @@ export default function Opportunities() {
                     {t.organizer_rating_count > 0 && (
                       <span
                         className="inline-flex items-center gap-0.5 text-amber-400"
-                        title={tr('Average of {n} ratings from volunteers across this organizer\'s tasks', { n: t.organizer_rating_count })}
+                        title={tr('Average of {n} ratings from volunteers across this Task Maker\'s tasks', { n: t.organizer_rating_count })}
                       >
                         ★ {Number(t.organizer_rating_avg).toFixed(1)} <span className="text-earth-500">({t.organizer_rating_count})</span>
                       </span>
@@ -749,7 +754,7 @@ export default function Opportunities() {
                     </div>
                   )}
                   {t.my_signup_status === 'pending' && (
-                    <p className="text-xs text-amber-400 mt-1">{tr('Awaiting organizer approval')}</p>
+                    <p className="text-xs text-amber-400 mt-1">{tr('Awaiting Task Maker approval')}</p>
                   )}
                   {t.my_signup_status === 'rejected' && (
                     <p className="text-xs text-red-400 mt-1">{tr('Signup rejected')}</p>
@@ -807,7 +812,7 @@ export default function Opportunities() {
                   )}
                   {/* Said at every sign-up (#1629): location is optional and only while checked in. */}
                   {!t.my_signup_status && !t.is_online && !t.my_too_young && (
-                    <span className="text-[0.6875rem] text-earth-500 text-right max-w-[11rem]">{tr('If you choose, the organizer can see where you are only while you’re checked in.')}</span>
+                    <span className="text-[0.6875rem] text-earth-500 text-right max-w-[11rem]">{tr('If you choose, the Task Maker can see where you are only while you’re checked in.')}</span>
                   )}
                   {full && !t.my_signup_status && (
                     <span className="text-xs text-earth-500">{tr('Full')}{Number(t.waitlist_count) > 0 ? ` · ${tr('{n} waiting', { n: t.waitlist_count })}` : ''}</span>
@@ -855,7 +860,7 @@ export default function Opportunities() {
         <ParentPinEntry
           taskId={pinFor}
           onClose={() => { setPinFor(null); setToastMsg(tr("Signed up. Type your parent's PIN any time from Attendance.")); setToast(true) }}
-          onDone={() => { setPinFor(null); setToastMsg(tr('Your parent said yes. Now the organizer will confirm your sign-up.')); setToast(true); reload() }}
+          onDone={() => { setPinFor(null); setToastMsg(tr('Your parent said yes. Now the Task Maker will confirm your sign-up.')); setToast(true); reload() }}
         />
       )}
       {waiverFor && (

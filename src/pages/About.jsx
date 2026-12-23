@@ -11,7 +11,9 @@ import { HoursStory, FloatingStart, PhonePreview } from '@/components/HomeMotion
 import { useSeo } from '@/hooks/useSeo.js'
 import { useMagnetic, useSpotlight } from '@/hooks/useMotion.js'
 import { roleLabel, anonymousReviewerName } from '@/lib/reviewerLabel.js'
-import { tr } from '@/lib/i18n.js'
+import { tr, language } from '@/lib/i18n.js'
+import { daysToLaunch, launchDateText } from '@/lib/launch.js'
+import { useEarlyAccessOn, EARLY_ACCESS_INSTAGRAM } from '@/lib/earlyAccess.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -30,7 +32,7 @@ const DETAILED_FEATURES = [
   { icon: Bell, title: tr('Reminders'), body: tr('Set recurring reminders so you never forget to log a session. Turn on notifications and they reach you even when VolunTrack isn\'t open.') },
   { icon: Smartphone, title: tr('Works on any device'), body: tr('Log hours from your phone, tablet, or laptop. Add it to your home screen and it keeps working offline.') },
   { icon: TrendingUp, title: tr('Visual progress tracking'), body: tr('Monitor your monthly trends with bar charts, watch goal rings fill up, and see your all-time totals on one dashboard.') },
-  { icon: QrCode, title: tr('Event check-in and check-out'), body: tr('Volunteers check in and out at events with a QR code, a kiosk and their own private PIN, or a check-out PIN from the organizer. Their hours are worked out from the times and sent to the organizer to sign.') },
+  { icon: QrCode, title: tr('Event check-in and check-out'), body: tr('Volunteers check in and out at events with a QR code, a kiosk and their own private PIN, or a check-out PIN from the Task Maker. Their hours are worked out from the times and sent to the Task Maker to sign.') },
   { icon: CalendarClock, title: tr('Find events when you\'re free'), body: tr('Tell VolunTrack the days and times you\'re usually free, and Opportunities shows only the events that fit.') },
   { icon: ClipboardCheck, title: tr('Clubs and assignments'), body: tr('Advisers group students into clubs, give a club an hours assignment with a due date, and see who has finished. Students attach their entries to it.') },
 ]
@@ -114,11 +116,11 @@ const AUDIENCES = [
 const FAQS = [
   { q: tr('Is VolunTrack free?'), a: tr('Yes for students, volunteers, parents and people who post volunteer tasks, with every feature and no ads or hidden fees. One club or class with up to 50 students is free too. A whole school or district pays for its account; contact us for a quote.') },
   { q: tr('Can I export my hours for school requirements?'), a: tr('Yes. From the Reports page you can download a formatted PDF, export a CSV for spreadsheets, or print a certificate of service. Every entry carries its date, hours, activity, category, supervisor, and verification status. If you\'re linked to a school, you can also submit a report to them directly and track whether it\'s approved.') },
-  { q: tr('How does supervisor verification work?'), a: tr('Your supervisor approves the entry with a signature, or rejects it. If they\'re next to you, they can sign right on your phone. If not, add their email: VolunTrack can email them a one-time review link, or give you a ready-made email to send yourself. They don’t need an account, and on a laptop they can scan a QR code to sign on their phone. For tasks from the Opportunities page, the organizer signs it off from their own VolunTrack account. The entry then shows as Pending, Approved, or Rejected, and your school can see how each one was signed.') },
-  { q: tr('Is my data private?'), a: tr('Yes. Your hours are stored in a secure database, protected by your password and, if you turn them on, two-factor authentication or a passkey. They\'re visible only to you, the school you join, parents you invite, and the organizers of events you sign up for. A signature drawn on your own phone stays on it; a signature from an emailed link or an event organizer is kept with the entry so your school can check it. We never sell your data or show ads.') },
+  { q: tr('How does supervisor verification work?'), a: tr('Your supervisor approves the entry with a signature, or rejects it. If they\'re next to you, they can sign right on your phone. If not, add their email: VolunTrack can email them a one-time review link, or give you a ready-made email to send yourself. They don’t need an account, and on a laptop they can scan a QR code to sign on their phone. For tasks from the Opportunities page, the Task Maker signs it off from their own VolunTrack account. The entry then shows as Pending, Approved, or Rejected, and your school can see how each one was signed.') },
+  { q: tr('Is my data private?'), a: tr('Yes. Your hours are stored in a secure database, protected by your password and, if you turn them on, two-factor authentication or a passkey. They\'re visible only to you, the school you join, parents you invite, and the Task Makers of events you sign up for. A signature drawn on your own phone stays on it; a signature from an emailed link or a Task Maker is kept with the entry so your school can check it. We never sell your data or show ads.') },
   { q: tr('Can schools and organizations use VolunTrack?'), a: tr('Yes. One club or class with up to 50 students can start free right away from the school sign-up page. For a whole school, contact us for a quote and we\'ll send a one-time registration code to set up its account. The school then shares a join code so students link their hours to the school for review and approval, with dashboards for reports, students, and announcements. A school sets its own requirements: which fields an entry needs, extra questions, the hour goal, and whether each entry must be signed (by the supervisor, the student, or both) or come with the school\'s own form, including a Google Form students fill in without leaving VolunTrack. Up to 10 co-admins can share a school\'s dashboard. Organization accounts (for managing multiple schools) are set up the same way, with an invite or a one-time code from us, on custom pricing.') },
   { q: tr('Can a parent follow my hours?'), a: tr('Only if you invite them. In Settings, generate a family link code and share it with your parent, who enters it in their own account. Each code works once, and you can see and remove linked parents at any time. They get a read-only view of hours you log from the moment they link. Earlier entries stay private, and they can\'t edit or delete anything. They can also get an optional weekly progress email they can unsubscribe from at any time.') },
-  { q: tr('Where can I find volunteer opportunities?'), a: tr('Anyone can browse open opportunities on our Volunteer opportunities page, no account needed, and if you\'re 13 or older you can sign up for many of them with just your name and email. With a free account, the Opportunities page sorts them by distance and signs you up in one tap. Once the organizer approves you, they sign off your hours from their own account, so there\'s nothing to email.') },
+  { q: tr('Where can I find volunteer opportunities?'), a: tr('Anyone can browse open opportunities on our Volunteer opportunities page, no account needed, and if you\'re 13 or older you can sign up for many of them with just your name and email. With a free account, the Opportunities page sorts them by distance and signs you up in one tap. Once the Task Maker approves you, they sign off your hours from their own account, so there\'s nothing to email.') },
   { q: tr('What if I forget to log a session?'), a: tr('You can log past sessions anytime. Just set the date when you add the entry. The Reminders page also lets you schedule recurring nudges so sessions don\'t pile up unrecorded.') },
   { q: tr('Does VolunTrack work offline?'), a: tr('Yes. VolunTrack is a Progressive Web App. After your first visit, it keeps working without an internet connection, and the hours already on your device stay available. Anything that needs the server, like syncing or school submissions, catches up once you\'re back online.') },
   { q: tr('What if I switch devices?'), a: tr('Sign in on the new device with your email and password and your hours come with you. To skip typing your password, go to Settings on a signed-in device and generate a sync PIN (the card is called Mobile sync PIN on a computer, Laptop sync PIN on a phone). On the new device, choose Use sync PIN on the login page and enter the 5-digit code, or scan its QR code. A sync PIN works once and expires after 15 minutes.') },
@@ -143,6 +145,30 @@ function FaqItem({ q, a }) {
           {a}
         </div>
       )}
+    </div>
+  )
+}
+
+// While sign-up is invite-only (#1761), say so next to the sign-up buttons:
+// the form asks for a code, and nothing here used to mention one.
+function EarlyAccessNote({ className = '', light = false }) {
+  const on = useEarlyAccessOn()
+  if (!on) return null
+  const muted = light ? 'text-brand-100' : 'text-earth-300'
+  const link = light ? 'text-white underline underline-offset-4' : 'text-brand-300 hover:text-brand-200 underline underline-offset-4'
+  return (
+    <div className={`max-w-xl mx-auto text-sm leading-6 ${muted} ${className}`}>
+      {/* The launch date and a countdown (#1770); the plain line on launch day or after. */}
+      <p className="font-semibold text-white">
+        {daysToLaunch() > 0
+          ? tr('Invite-only until we launch on {date} ({days} days to go): you’ll need an early-access code to sign up.', { date: launchDateText(language), days: daysToLaunch() })
+          : tr('Invite-only until launch: you’ll need an early-access code to sign up.')}
+      </p>
+      <p className="mt-1">{tr('No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.')}</p>
+      <p className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+        <a href={EARLY_ACCESS_INSTAGRAM} target="_blank" rel="noopener noreferrer" className={link}>{tr('Open our Instagram')}</a>
+        <Link to="/school/register" className={link}>{tr('Starting a club or school? You don’t need a code.')}</Link>
+      </p>
     </div>
   )
 }
@@ -258,6 +284,9 @@ export default function About() {
             <Link to="/status" className="btn-ghost">{tr('Status')}</Link>
             <Link to="/login" className="btn-ghost">{tr('Sign in')}</Link>
             <Link to="/register" className="btn-primary">{tr('Get started')}</Link>
+            {/* The page is translated (#988); the picker lives in the top bar so
+                it doesn't push the hero's proof down (#1764). */}
+            <LanguagePicker compact />
           </div>
 
           <button
@@ -277,6 +306,7 @@ export default function About() {
               <Link to="/status" className="btn-ghost w-full justify-start" onClick={() => setNavOpen(false)}>{tr('Status')}</Link>
               <Link to="/login" className="btn-ghost w-full justify-start" onClick={() => setNavOpen(false)}>{tr('Sign in')}</Link>
               <Link to="/register" className="btn-primary w-full justify-center" onClick={() => setNavOpen(false)}>{tr('Get started')}</Link>
+              <LanguagePicker compact className="px-3 py-2" />
             </div>
           )}
         </header>
@@ -316,13 +346,17 @@ export default function About() {
             <p className="mt-4 text-sm">
               <Link to="/demo" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Not sure yet? Try the demo, no account needed')}</Link>
             </p>
+            {/* Advisers are the ones who pay; give them a line of their own (#1764). */}
+            <p className="mt-3 text-sm text-earth-300">
+              {tr('Club adviser? See who’s short on hours before the deadline.')}{' '}
+              <Link to="/for-schools" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Free for clubs up to 50 students')}</Link>
+            </p>
+            <EarlyAccessNote className="mt-5" />
             <div className="mt-8 flex flex-wrap items-center justify-center gap-5 text-sm text-earth-400">
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('No credit card')}</span>
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('Private by design')}</span>
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('Export anytime')}</span>
             </div>
-            {/* The page is translated (#988); let visitors switch here too. */}
-            <div className="mt-6 flex justify-center"><LanguagePicker compact /></div>
             <PhonePreview role={audience} />
           </section>
 
@@ -479,6 +513,30 @@ export default function About() {
           )}
 
 
+          {/* Pricing in plain words, not only in the FAQ (#1770). */}
+          <section data-animate className="mt-20" aria-labelledby="pricing">
+            <div className="text-center">
+              <p className="text-sm uppercase tracking-[0.35em] text-brand-600">{tr('Pricing')}</p>
+              <h2 id="pricing" className="mt-3 text-3xl font-bold text-earth-950 dark:text-white">{tr('Free for students. Simple for schools.')}</h2>
+            </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-3 max-w-5xl mx-auto">
+              {[
+                { who: tr('Students, volunteers, parents and Task Makers'), price: tr('Free'), note: tr('No credit card and no ads.') },
+                { who: tr('One club or class, up to 50 students'), price: tr('Free'), note: tr('Every school feature included.') },
+                { who: tr('Schools and organizations'), price: tr('Custom price'), note: tr('Paid, priced for your size: a whole school, a district or a nonprofit. Tell us about it and we’ll send a quote.') },
+              ].map((p) => (
+                <Card key={p.who} className="p-6 border border-white/10 bg-slate-900/70 text-white">
+                  <p className="text-sm text-earth-300">{p.who}</p>
+                  <p className="mt-2 text-3xl font-bold">{p.price}</p>
+                  <p className="mt-2 text-sm text-earth-300 leading-6">{p.note}</p>
+                </Card>
+              ))}
+            </div>
+            <p className="mt-5 text-center text-sm">
+              <Link to="/contact" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Get a quote for your school')}</Link>
+            </p>
+          </section>
+
           <section data-animate className="mt-20">
             <div className="text-center">
               <p className="text-sm uppercase tracking-[0.35em] text-brand-600">{tr('FAQ')}</p>
@@ -498,6 +556,7 @@ export default function About() {
             <p className="mt-3 text-brand-100 max-w-lg mx-auto leading-7">
               {tr('Log your first hours in minutes. It’s free for students, with no credit card and no ads.')}
             </p>
+            <EarlyAccessNote className="mt-4" light />
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
               <Link to="/register" className="btn-secondary inline-flex items-center gap-2 justify-center bg-white text-brand-700 hover:bg-white/90 px-8 py-3 rounded-xl font-semibold">
                 {tr('Create your free account')} <ArrowRight className="w-4 h-4" />
@@ -517,7 +576,7 @@ export default function About() {
               <ul className="mt-6 space-y-3 text-sm text-earth-700 dark:text-earth-300">
                 <li className="flex items-start gap-3"><CheckCircle className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" /> {tr('Save each session with location, category, and supervisor details')}</li>
                 <li className="flex items-start gap-3"><CheckCircle className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" /> {tr('Watch your month and goal progress in one dashboard')}</li>
-                <li className="flex items-start gap-3"><CheckCircle className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" /> {tr('Get each entry signed in person, by email, or by the task organizer')}</li>
+                <li className="flex items-start gap-3"><CheckCircle className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" /> {tr('Get each entry signed in person, by email, or by the Task Maker')}</li>
                 <li className="flex items-start gap-3"><CheckCircle className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" /> {tr('Export proofs instantly for school or community review')}</li>
               </ul>
             </Card>
@@ -526,7 +585,7 @@ export default function About() {
                 <div className="text-sm uppercase tracking-[0.35em] text-brand-200">{tr('What’s new')}</div>
                 <div className="text-3xl font-bold">{tr('Sign up for events without an account')}</div>
                 <p className="leading-7 text-brand-100">
-                  {tr('Anyone 13 or older can now find volunteer opportunities on our website and sign up with just a name and email; after the event, the organizer emails them a signed certificate. Students can also scan a paper log, sign their own entries and preview a report before sending it to school.')}
+                  {tr('Anyone 13 or older can now find volunteer opportunities on our website and sign up with just a name and email; after the event, the Task Maker emails them a signed certificate. Students can also scan a paper log, sign their own entries and preview a report before sending it to school.')}
                 </p>
                 <Link to="/volunteer-opportunities" className="btn-secondary inline-flex items-center gap-2 bg-white text-brand-700 hover:bg-white/90">{tr('Find opportunities')}</Link>
               </div>

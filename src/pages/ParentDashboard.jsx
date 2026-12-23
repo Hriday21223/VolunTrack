@@ -718,7 +718,7 @@ function TaskApprovals({ onDecided }) {
         <CalendarClock className="w-4 h-4 text-amber-600 shrink-0" />{' '}{tr('Waiting for your OK')}
       </h3>
       <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">
-        {tr('Your child is under 13, so these sign-ups reach the organizer only after you approve them.')}
+        {tr('Your child is under 13, so these sign-ups reach the Task Maker only after you approve them.')}
       </p>
       {message && <p className="text-sm mt-2 text-brand-700 dark:text-brand-300" role="status">{message}</p>}
       {items.length > 0 && (
@@ -740,7 +740,7 @@ function TaskApprovals({ onDecided }) {
                 {item.description && <p className="text-xs text-earth-500 dark:text-earth-400 mt-1 break-words">{item.description}</p>}
                 {item.waiverText && (
                   <details className="mt-2 text-xs">
-                    <summary className="cursor-pointer font-medium text-amber-700 dark:text-amber-300">{tr('The organizer\'s waiver: approving also agrees to it for your child')}</summary>
+                    <summary className="cursor-pointer font-medium text-amber-700 dark:text-amber-300">{tr('The Task Maker\'s waiver: approving also agrees to it for your child')}</summary>
                     <p className="mt-1 whitespace-pre-line rounded-lg border border-earth-200 dark:border-white/10 p-2 max-h-48 overflow-auto">{item.waiverText}</p>
                   </details>
                 )}

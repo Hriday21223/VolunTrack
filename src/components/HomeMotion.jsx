@@ -137,7 +137,7 @@ const PHONE_SCREENS = [
   { role: 'student', label: tr('Student'), file: 'student-log-phone.webp', alt: tr('Logging hours on a phone: activity, date and times, place and proof.') },
   { role: 'student', label: tr('Student'), file: 'student-opportunities-phone.webp', alt: tr('Volunteer opportunities near you on a phone, each with its date, place and spots left.') },
   { role: 'parent', label: tr('Parent'), file: 'parent-phone.webp', alt: tr('The family dashboard on a phone: a child’s progress toward the school’s required hours.') },
-  { role: 'volunteer', label: tr('Volunteer'), file: 'volunteer-phone.webp', alt: tr('A task organizer’s volunteer tasks on a phone, with dates, places and sign-ups.') },
+  { role: 'volunteer', label: tr('Volunteer'), file: 'volunteer-phone.webp', alt: tr('A Task Maker’s volunteer tasks on a phone, with dates, places and sign-ups.') },
   { role: 'volunteer', label: tr('Volunteer'), file: 'volunteer-signups-phone.webp', alt: tr('Volunteers signed up for a task on a phone, with Approve and Reject buttons.') },
 ]
 
@@ -178,7 +178,7 @@ export function PhonePreview({ role } = {}) {
         className="relative rounded-[2.75rem] will-change-transform"
         style={{ transform: `rotateX(${(1 - tilt) * 24}deg) scale(${0.9 + tilt * 0.1})`, transformOrigin: '50% 100%' }}
       >
-      <div className="relative rounded-[2.75rem] border-[10px] border-[#101a14] bg-[#101a14] shadow-[0_40px_80px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10 overflow-hidden h-[520px]">
+      <div className="relative rounded-[2.75rem] border-[10px] border-[#101a14] bg-[#101a14] shadow-[0_40px_80px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10 overflow-hidden h-[598px]">
         <div className="absolute left-1/2 top-2 z-10 h-6 w-24 -translate-x-1/2 rounded-full bg-black" aria-hidden="true" />
         {PHONE_SCREENS.map((sc, n) => (
           <img
@@ -191,7 +191,8 @@ export function PhonePreview({ role } = {}) {
             className={`absolute inset-x-0 top-8 bottom-0 h-[calc(100%-2rem)] w-full object-cover object-top transition-opacity duration-700 ${n === i ? 'opacity-100' : 'opacity-0'}`}
           />
         ))}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#101a14] to-transparent" aria-hidden="true" />
+        {/* No fade at the bottom: the app's tab bar is what makes it read as the app (#1766).
+            The frame is the shots' shape (390×760), so nothing is cut off. */}
       </div>
       </div>
       <p className="mt-4 text-center text-xs font-medium text-brand-300" aria-hidden="true">{PHONE_SCREENS[i].label}</p>

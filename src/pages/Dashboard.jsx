@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Clock, Calendar as CalIcon, TrendingUp, Plus, Trophy, ChevronRight, PartyPopper, MapPin, School, Users, Hand, FileText, MessageSquare, Calendar, AlertTriangle, Globe } from 'lucide-react'
+import { Clock, Calendar as CalIcon, TrendingUp, Plus, Trophy, ChevronRight, PartyPopper, MapPin, School, Users, Hand, FileText, MessageSquare, Calendar, AlertTriangle, Globe, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { canOpen } from '@/lib/roleAccess.js'
 import { useData } from '@/hooks/useData.jsx'
@@ -93,7 +93,7 @@ const STUDENT_TOUR_STEPS = [
   { selector: '[data-tour="weekly-chart"]', title: tr('Weekly chart'), description: tr('See your hours for the current week broken down by day, so you can keep momentum going.') },
   { selector: '[data-tour="recent-activity"]', title: tr('Recent activity'), description: tr('Your most recently logged sessions show up here — jump back in any time to log more.') },
   { selector: '[data-tour="nav-opportunities"], [data-tour="nav-more"]', title: tr('Find volunteer events'), description: tr('Opportunities lists events near you. Tap When I\'m free to see only the ones that fit your week, and sign up for every date of a weekly event at once.') },
-  { selector: '[data-tour="nav-attendance"], [data-tour="nav-more"]', title: tr('Check in at events'), description: tr('On the day, check in with the event\'s QR code or kiosk PIN, and check out with the organizer\'s PIN. Your hours are worked out for you.') },
+  { selector: '[data-tour="nav-attendance"], [data-tour="nav-more"]', title: tr('Check in at events'), description: tr('On the day, check in with the event\'s QR code or kiosk PIN, and check out with the Task Maker\'s PIN. Your hours are worked out for you.') },
   { selector: '[data-tour="nav-whats-new"], [data-tour="nav-more"]', title: tr("What's new"), description: tr('New features show up here, with a dot when there is something you haven\'t seen.') },
 ]
 
@@ -152,6 +152,12 @@ export default function Dashboard() {
   // Rejected hours are listed, but never counted toward anything.
   const counted = useMemo(() => countedLogs(logs), [logs])
   const total = useMemo(() => counted.reduce((s, l) => s + (Number(l.hours) || 0), 0), [counted])
+  // The total split the way Reports and the PDF say it: approved by a
+  // supervisor or the school, and the rest (waiting or self-reported).
+  const approvedTotal = useMemo(() => counted
+    .filter((l) => (l.verificationStatus || l.verification_status) === 'approved')
+    .reduce((s, l) => s + (Number(l.hours) || 0), 0), [counted])
+  const notApprovedTotal = Math.max(0, total - approvedTotal)
 
   // Recomputes when the calendar month changes; identity is stable across renders
   // within the same month so the memo below doesn't invalidate every keystroke.
@@ -481,6 +487,7 @@ export default function Dashboard() {
       {isNativeApp && dashTab === 'home' && (
         <NativeHomeHero
           total={total}
+          approved={approvedTotal}
           sessions={counted.length}
           thisMonth={thisMonth}
           ringValue={primary ? primaryHours : termGoal ? termGoal.hours : total}
@@ -541,7 +548,7 @@ export default function Dashboard() {
                       </div>
                     )}
                     {t.my_signup_status === 'pending' && (
-                      <p className="text-xs text-amber-400 mt-1">{tr('Awaiting organizer approval')}</p>
+                      <p className="text-xs text-amber-400 mt-1">{tr('Awaiting Task Maker approval')}</p>
                     )}
                     {t.my_signup_status === 'rejected' && (
                       <p className="text-xs text-red-400 mt-1">{tr('Signup rejected')}</p>
@@ -583,7 +590,7 @@ export default function Dashboard() {
                             body: JSON.stringify({ ...(t.min_age != null ? { ageConfirmed: true } : {}), ...parentPart }),
                           })
                           if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'Failed') }
-                          setToastMsg(tr('Signed up — awaiting organizer approval')); setToast(true); loadPublicTasks()
+                          setToastMsg(tr('Signed up — awaiting Task Maker approval')); setToast(true); loadPublicTasks()
                         } catch (e) { setStatus(before); setToastMsg(e.message); setToast(true) }
                       }} className="btn-primary text-sm">{tr('Sign up')}</button>
                     )}
@@ -759,7 +766,7 @@ export default function Dashboard() {
         <Card className="p-3">
           <div className="text-[0.625rem] font-medium text-earth-500 uppercase tracking-wide">{tr('Total hours')}</div>
           <div className="mt-1 text-xl font-bold text-white"><CountUp value={total} format={fmtHours} /></div>
-          <div className="text-[0.625rem] text-earth-400">{logs.length}{' '}{tr('sessions')}</div>
+          <div className="text-[0.625rem] text-earth-400">{tr('{hours} approved', { hours: fmtHours(approvedTotal) })}</div>
         </Card>
         <Card className="p-3">
           <div className="text-[0.625rem] font-medium text-earth-500 uppercase tracking-wide">{tr('This month')}</div>
@@ -791,7 +798,7 @@ export default function Dashboard() {
               <div className="space-y-3 text-white">
                 <span className="text-xs uppercase tracking-[0.35em] text-brand-300">{tr('Your hours')}</span>
                 <h2 className="text-xl font-bold leading-tight">
-                  {logs.length ? tr('You’ve logged {hours} this year.', { hours: fmtHours(total) }) : tr('Log your first hours')}
+                  {logs.length ? tr('You’ve logged {hours} so far.', { hours: fmtHours(total) }) : tr('Log your first hours')}
                 </h2>
                 <p className="max-w-xl text-sm text-slate-300 leading-6">
                   {logs.length
@@ -804,13 +811,14 @@ export default function Dashboard() {
                 </div>
               </div>
               <div className="rounded-[1.5rem] bg-slate-950/95 p-4 ring-1 ring-white/10 shadow-soft">
-                <div className="text-xs text-earth-400">{tr('Total this year')}</div>
+                <div className="text-xs text-earth-400">{tr('Total hours')}</div>
                 <div className="mt-2 text-3xl font-bold text-white"><CountUp value={total} format={fmtHours} /></div>
-                <div className="mt-1 text-xs text-earth-400">{logs.length}{' '}{tr('volunteer sessions logged')}</div>
-                <div className="mt-3 grid gap-2">
-                  <StatCard icon={Clock} label={tr('This month')} value={<CountUp value={thisMonth} format={fmtHours} />} accent="brand" compact />
-                  <StatCard icon={CalIcon} label={tr('Sessions')} value={<CountUp value={logs.length} />} accent="earth" compact />
+                <div className="mt-1 text-xs text-earth-400">{counted.length}{' '}{tr('volunteer sessions logged')}</div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <StatCard icon={CheckCircle2} label={tr('Approved')} value={<CountUp value={approvedTotal} format={fmtHours} />} accent="brand" compact />
+                  <StatCard icon={Clock} label={tr('Not approved yet')} value={<CountUp value={notApprovedTotal} format={fmtHours} />} accent="amber" compact />
                 </div>
+                <div className="mt-2 text-xs text-earth-400">{tr('This month: {hours}', { hours: fmtHours(thisMonth) })}</div>
               </div>
             </div>
           </Card>

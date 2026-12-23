@@ -104,7 +104,7 @@ export default function QuickCheckIn() {
       <div className="text-center">
         {done.state === 'checked_out' || done.state === 'done' ? <LogOut className="w-12 h-12 mx-auto text-emerald-400" /> : <CheckCircle className="w-12 h-12 mx-auto text-emerald-400" />}
         <h1 className="text-2xl font-bold mt-3">
-          {done.state === 'checked_out' ? tr('Thanks, {name}! {n} hours sent to the organizer to sign.', { name: done.name, n: done.hours })
+          {done.state === 'checked_out' ? tr('Thanks, {name}! {n} hours sent to the Task Maker to sign.', { name: done.name, n: done.hours })
             : done.state === 'done' ? tr('You’re all done for today.')
               : done.tooSoon ? tr('You checked in at {time}. You can check out 10 minutes after checking in, from {later}.', { time: clock(done.checkedInAt), later: clock(new Date(new Date(done.checkedInAt).getTime() + 10 * 60000).toISOString()) })
                 : tr('Welcome, {name}! You’re checked in.', { name: done.name })}
@@ -123,7 +123,7 @@ export default function QuickCheckIn() {
           </>
         )}
         {(done.state === 'checked_out' || done.state === 'done') && (
-          <p className="text-white/70 mt-3">{tr('Once the organizer approves your hours, we email you a signed certificate.')}</p>
+          <p className="text-white/70 mt-3">{tr('Once the Task Maker approves your hours, we email you a signed certificate.')}</p>
         )}
       </div>,
     )
@@ -173,7 +173,7 @@ export default function QuickCheckIn() {
           <ResendCodeButton sentAt={sentAt} hint={false} busy={busy} className="underline disabled:no-underline disabled:opacity-70" onClick={() => sendCode()} />
           <button type="button" className="underline" onClick={() => { setStep('form'); setError('') }}>{tr('Wrong email? Change it')}</button>
         </div>
-        <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the organizer.')}</p>
+        <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the Task Maker.')}</p>
       </form>,
     )
   }
@@ -182,7 +182,7 @@ export default function QuickCheckIn() {
     return shell(
       <form onSubmit={sendCode}>
         <h1 className="text-2xl font-bold text-center">{tr('Check in without an account')}</h1>
-        <p className="text-white/70 mt-2 mb-5 text-center">{tr('After the event, the organizer approves your hours and we email you a signed certificate.')}</p>
+        <p className="text-white/70 mt-2 mb-5 text-center">{tr('After the event, the Task Maker approves your hours and we email you a signed certificate.')}</p>
         <input type="text" required autoFocus maxLength={80} className="w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder={tr('Your full name')}
           aria-label={tr('Your full name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         <input type="email" required className="mt-3 w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder="name@example.com"
@@ -191,7 +191,7 @@ export default function QuickCheckIn() {
           <input type="checkbox" className="w-5 h-5" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
           {tr('I’m 13 or older')}
         </label>
-        <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the organizer: they’ll put you on the paper sign-in sheet.')}</p>
+        <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the Task Maker: they’ll put you on the paper sign-in sheet.')}</p>
         {error && <p role="alert" className="text-red-300 mt-3">{error}</p>}
         <button type="submit" className="mt-5 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={busy || name.trim().length < 2 || !email.includes('@') || !adult}>
           {busy ? tr('Sending…') : tr('Email me a code')}

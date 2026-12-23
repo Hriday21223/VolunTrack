@@ -49,7 +49,7 @@ export default function KindWordsCard() {
             <p className="text-sm whitespace-pre-wrap break-words">&ldquo;{w.message}&rdquo;</p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-earth-500 dark:text-earth-400">
-                {w.kind === 'thanks' ? tr('Event organizer') : tr('Supervisor')}
+                {w.kind === 'thanks' ? tr('Task Maker') : tr('Supervisor')}
                 {w.what ? ` · ${w.what}` : ''}
                 {w.date ? ` · ${fmtDate(w.date)}` : ''}
               </span>
@@ -67,7 +67,7 @@ export default function KindWordsCard() {
         ))}
       </ul>
       {error && <p className="text-sm text-red-600 dark:text-red-400 mt-2" role="alert">{error}</p>}
-      <p className="text-xs text-earth-400 mt-3">{tr('Your portfolio shows only the words, the activity and “Event organizer” or “Supervisor”, never their name. It shows them only while your portfolio is on.')}</p>
+      <p className="text-xs text-earth-400 mt-3">{tr('Your portfolio shows only the words, the activity and “Task Maker” or “Supervisor”, never their name. It shows them only while your portfolio is on.')}</p>
     </Card>
   )
 }

@@ -121,6 +121,11 @@ import { isSignatureImage } from './server/signature.js'
 import { cleanSkills, cleanEndorsedSkills, STARTER_SKILLS } from './server/skills.js'
 import { cleanNote } from './server/kindWords.js'
 import { recordLogEvent } from './server/logHistory.js'
+import {
+  cleanSignerName, cleanReason, newCode, codeHash, withdrawHash, ipFingerprint, maskEmail, needsEmailCode,
+  signoffFlags, signoffNote, ATTEST_TEXT, CODE_MINUTES, CODE_TRIES, CODE_RESEND_SECONDS, WITHDRAW_DAYS,
+} from './server/signoffChecks.js'
+import { notify } from './server/notifications.js'
 import { isChildEmail } from './server/childAccounts.js'
 import { dropPrototypeKeys } from './server/inputSafety.js'
 
@@ -697,9 +702,9 @@ async function createSupervisorVerification(req, { student, supervisorEmail, sup
       )
     }
     await query(
-      `INSERT INTO supervisor_verifications (id, token, status_token, student_user_id, student_name, student_email, supervisor_name, supervisor_email, activity, hours, delivery, log_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-      [uid('sv'), token, statusToken, req.auth.sub, student.name, student.email || null, supervisorName || null, supervisorEmail, activity, hours, delivery, linkedLogId],
+      `INSERT INTO supervisor_verifications (id, token, status_token, student_user_id, student_name, student_email, supervisor_name, supervisor_email, activity, hours, delivery, log_id, request_ip_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [uid('sv'), token, statusToken, req.auth.sub, student.name, student.email || null, supervisorName || null, supervisorEmail, activity, hours, delivery, linkedLogId, ipFingerprint(req.ip)],
     )
     if (linkedLogId) {
       await query('UPDATE logs SET verification_token = $1, verification_status = $2 WHERE id = $3', [token, 'pending', linkedLogId])
@@ -861,6 +866,7 @@ app.get('/api/verify-hours/:token', async (req, res) => {
     // read-only status token. Neither is disclosed by this response.
     const { rows } = await query(
       `SELECT v.student_name, v.supervisor_name, v.activity, v.hours, v.status, v.supervisor_signature, v.created_at, v.endorsed_skills, v.note,
+              v.token = $1 AS is_signer, v.delivery, v.email_confirmed_at, v.supervisor_email, v.decline_reason, v.withdraw_reason,
               (SELECT l.skills FROM logs l WHERE l.verification_token = v.token OR l.id = v.log_id ORDER BY (l.verification_token = v.token) DESC LIMIT 1) AS tagged_skills
          FROM supervisor_verifications v WHERE v.token = $1 OR v.status_token = $1`,
       [token],
@@ -882,6 +888,13 @@ app.get('/api/verify-hours/:token', async (req, res) => {
       endorsedSkills: cleanSkills(row.endorsed_skills),
       // The supervisor's note for the student (#1530).
       note: row.note || null,
+      // Sign-off checks (#1780). Only the signing link learns where a code
+      // would go; the student's status handle never does.
+      needsEmailCode: row.is_signer ? needsEmailCode(row) : undefined,
+      codeGoesTo: row.is_signer && needsEmailCode(row) ? maskEmail(row.supervisor_email) : undefined,
+      attestText: ATTEST_TEXT,
+      declineReason: row.decline_reason || null,
+      withdrawReason: row.withdraw_reason || null,
     })
   } catch (error) {
     console.error('Fetch verification failed:', error)
@@ -892,14 +905,22 @@ app.get('/api/verify-hours/:token', async (req, res) => {
 // Approve or reject one supervisor request by its approval token. Shared by
 // the single link and the supervisor inbox (#694). → { status } or
 // { error, code }.
-async function decideVerification(token, action, signature, actorSub = null, skills = [], note = null) {
+// `checks` (#1780): { signerName, attest, code, reason, ip, agent, emailProven }.
+// emailProven = the request came through a link that was emailed to the
+// supervisor (the inbox), which proves the address as the code would.
+async function decideVerification(token, action, signature, actorSub = null, skills = [], note = null, checks = {}) {
   if (action !== 'approve' && action !== 'reject') return { error: 'Invalid action.', code: 400 }
   // A rejection needs no signature — only an approval vouches for the work.
   if (action === 'approve' && !isSignatureImage(signature)) return { error: 'A signature is required to approve these hours.', code: 400 }
+  const signerName = cleanSignerName(checks.signerName)
+  if (action === 'approve' && !signerName) return { error: 'Type your full name to approve these hours.', code: 400 }
+  if (action === 'approve' && checks.attest !== true) return { error: 'Tick the box to confirm you supervised this work.', code: 400 }
   // Deliberately matches on `token` alone: the student's status token is
   // read-only and must not reach this write path.
   const { rows } = await query(
-    'SELECT status, student_user_id, student_email, student_name, supervisor_name, activity, hours, created_at FROM supervisor_verifications WHERE token = $1',
+    `SELECT status, student_user_id, student_email, student_name, supervisor_name, supervisor_email, activity, hours, created_at,
+            delivery, email_confirmed_at, email_code_hash, email_code_sent_at, email_code_tries, request_ip_hash
+       FROM supervisor_verifications WHERE token = $1`,
     [token],
   )
   if (rows.length === 0) return { error: 'Verification link not found.', code: 404 }
@@ -915,6 +936,40 @@ async function decideVerification(token, action, signature, actorSub = null, ski
   if (rows[0].status !== 'pending') return { status: rows[0].status }
   if (linkExpired(rows[0].status, rows[0].created_at)) return { error: LINK_EXPIRED_MESSAGE, code: 410 }
 
+  // A link the student sent themselves could be opened by the student, so an
+  // approval first proves the supervisor's inbox with the emailed code. The
+  // code is spent in the same UPDATE that checks it.
+  let emailConfirmed = Boolean(rows[0].email_confirmed_at) || checks.emailProven === true
+  if (action === 'approve' && !checks.emailProven && needsEmailCode(rows[0])) {
+    const code = String(checks.code ?? '').replace(/\D/g, '')
+    if (!rows[0].email_code_hash) return { error: 'Send yourself a code first: we email it to confirm it’s you.', code: 400, needsEmailCode: true }
+    if (code.length !== 6) return { error: 'Enter the 6-digit code we emailed you.', code: 400, needsEmailCode: true }
+    const { rowCount: matched } = await query(
+      `UPDATE supervisor_verifications SET email_confirmed_at = now(), email_code_hash = NULL
+        WHERE token = $1 AND email_code_hash = $2 AND email_code_tries < $3
+          AND email_code_sent_at > now() - make_interval(mins => $4)`,
+      [token, codeHash(token, code), CODE_TRIES, CODE_MINUTES],
+    )
+    if (!matched) {
+      const { rows: [after] } = await query(
+        'UPDATE supervisor_verifications SET email_code_tries = email_code_tries + 1 WHERE token = $1 RETURNING email_code_tries, email_code_sent_at',
+        [token],
+      )
+      const old = !after?.email_code_sent_at || Date.now() - new Date(after.email_code_sent_at).getTime() > CODE_MINUTES * 60_000
+      if (old) return { error: 'That code has expired. Send a new one.', code: 400, needsEmailCode: true }
+      if (after.email_code_tries >= CODE_TRIES) return { error: 'Too many wrong codes. Send a new one.', code: 400, needsEmailCode: true }
+      return { error: 'That code isn’t right. Check the newest email from VolunTrack.', code: 400, needsEmailCode: true }
+    }
+    emailConfirmed = true
+  }
+
+  const signerIp = ipFingerprint(checks.ip)
+  const flags = action === 'approve'
+    ? signoffFlags({ requestIp: rows[0].request_ip_hash, signerIp, createdAt: rows[0].created_at, signerName, studentName: rows[0].student_name })
+    : []
+  const reason = action === 'reject' ? cleanReason(checks.reason) : null
+  const withdrawToken = action === 'approve' ? generateToken() : null
+
   const newStatus = action === 'approve' ? 'approved' : 'rejected'
   const sig = action === 'approve' ? signature : null
   // Skills the supervisor saw (#1526), only with an approval.
@@ -926,9 +981,12 @@ async function decideVerification(token, action, signature, actorSub = null, ski
   // A note for the student (#1530), only with an approval.
   const kindNote = action === 'approve' ? cleanNote(note) : null
   const { rowCount: decidedNow } = await query(
-    `UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2, endorsed_skills = $5, note = $6
+    `UPDATE supervisor_verifications SET status = $1, responded_at = now(), supervisor_signature = $2, endorsed_skills = $5, note = $6,
+            signer_name = $7, signer_ip_hash = $8, signer_agent = $9, signoff_flags = $10, decline_reason = $11, withdraw_token_hash = $12
       WHERE token = $3 AND status = 'pending' AND created_at > now() - make_interval(days => $4)`,
-    [newStatus, sig, token, LINK_DAYS, endorsed.length ? endorsed : null, kindNote],
+    [newStatus, sig, token, LINK_DAYS, endorsed.length ? endorsed : null, kindNote,
+      signerName, signerIp, checks.agent ? String(checks.agent).slice(0, 200) : null, flags.length ? flags : null, reason,
+      withdrawToken ? withdrawHash(withdrawToken) : null],
   )
   if (!decidedNow) {
     // Someone answered a moment earlier (first answer wins), or it just expired.
@@ -943,13 +1001,16 @@ async function decideVerification(token, action, signature, actorSub = null, ski
   // supervisor_verifications, which the student's device reads back through
   // GET /api/verify-hours/:token (#186).
   const { rows: decided } = await query(
-    'UPDATE logs SET verification_status = $1, endorsed_skills = $3 WHERE verification_token = $2 RETURNING id',
-    [newStatus, token, endorsed.length ? endorsed : null],
+    `UPDATE logs SET verification_status = $1, endorsed_skills = $3, signoff_flags = $4,
+            review_note = CASE WHEN $5::text IS NOT NULL THEN $5 ELSE review_note END
+      WHERE verification_token = $2 RETURNING id`,
+    [newStatus, token, endorsed.length ? endorsed : null, flags.length ? flags : null, reason ? `Your supervisor said: ${reason}` : null],
   )
   // Webhooks (#622): the school's systems hear about the supervisor's answer.
+  const historyNote = signoffNote({ signerName, emailConfirmed: emailConfirmed && action === 'approve', flags, reason })
   for (const l of decided) {
     emitHours(newStatus === 'approved' ? 'hours.approved' : 'hours.rejected', l.id)
-    recordLogEvent({ logId: l.id, event: newStatus, byKind: 'supervisor', byName: rows[0].supervisor_name || null })
+    recordLogEvent({ logId: l.id, event: newStatus, byKind: 'supervisor', byName: signerName || rows[0].supervisor_name || null, note: historyNote })
   }
 
   // Best-effort: let the student know the outcome. Never fails the response.
@@ -963,12 +1024,168 @@ async function decideVerification(token, action, signature, actorSub = null, ski
       sendEmail({
         to: row.student_email,
         subject: `Your supervisor ${verb} your VolunTrack hours`,
-        html: `<p><strong>${who}</strong> ${verb} the <strong>${row.hours}</strong> hour(s) you logged for "${safeActivity}".</p>${kindNote ? `<p>They wrote: &ldquo;<em>${escapeHtml(kindNote)}</em>&rdquo;</p><p>It's saved under Kind words on your Reports page.</p>` : ''}${emailFooterHtml()}`,
+        html: `<p><strong>${who}</strong> ${verb} the <strong>${row.hours}</strong> hour(s) you logged for "${safeActivity}".</p>${reason ? `<p>They wrote: &ldquo;<em>${escapeHtml(reason)}</em>&rdquo;</p>` : ''}${kindNote ? `<p>They wrote: &ldquo;<em>${escapeHtml(kindNote)}</em>&rdquo;</p><p>It's saved under Kind words on your Reports page.</p>` : ''}${emailFooterHtml()}`,
       }).catch((error) => console.error('Student outcome email failed:', error))
     }
   }
-  return { status: newStatus }
+  return { status: newStatus, withdrawToken, receipt: withdrawToken ? { email: row.supervisor_email, studentName: row.student_name, activity: row.activity, hours: Number(row.hours) } : null }
 }
+
+// The receipt a supervisor gets after approving (#1780), one email for one
+// or several approvals, each with its own withdraw link. If someone else
+// signed in their name, this is how they find out.
+async function sendSignoffReceipt(email, items) {
+  if (!email || !items.length) return
+  const base = frontendBase()
+  const lines = items.map((i) => `<li style="margin-bottom:8px"><strong>${escapeHtml(i.studentName)}</strong>: ${escapeHtml(String(i.hours))} hour(s) for “${escapeHtml(i.activity)}” · <a href="${escapeHtml(`${base}/verify-hours?withdraw=${i.withdrawToken}`)}" style="color:#3f8344">Withdraw this approval</a></li>`).join('')
+  if (/@test\.com$/i.test(email) || !hasEmail()) {
+    console.log(`[signoff receipt] ${email}: ${items.map((i) => `${base}/verify-hours?withdraw=${i.withdrawToken}`).join(' ')}`)
+    return
+  }
+  await sendEmail({
+    to: email,
+    subject: items.length === 1 ? 'You approved volunteer hours on VolunTrack' : `You approved ${items.length} volunteer hour entries on VolunTrack`,
+    html: `<p>Thanks for confirming these hours:</p><ul>${lines}</ul>
+      <p>If you didn’t sign this, or something was wrong, use the link within ${WITHDRAW_DAYS} days to withdraw your approval. The hours will stop counting and the student will be told.</p>
+      ${emailFooterHtml()}`,
+  }).catch((error) => console.error('signoff receipt failed:', error.message))
+}
+
+function frontendBase() {
+  const first = (process.env.FRONTEND_URL || '').split(',').map((s) => s.trim()).find(Boolean)
+  return (first || 'http://localhost:5173').replace(/\/$/, '')
+}
+
+const signoffCodeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many codes. Try again in a few minutes.' } })
+const withdrawLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+
+// POST /api/verify-hours/:token/send-code (#1780): email the 6-digit code to
+// the supervisor's address on the request (never one typed here).
+app.post('/api/verify-hours/:token/send-code', signoffCodeLimiter, async (req, res) => {
+  if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })
+  try {
+    const token = req.params.token
+    const code = newCode()
+    const { rows: [row] } = await query(
+      `UPDATE supervisor_verifications
+          SET email_code_hash = $2, email_code_sent_at = now(), email_code_tries = 0
+        WHERE token = $1 AND status = 'pending' AND delivery = 'student' AND email_confirmed_at IS NULL
+          AND created_at > now() - make_interval(days => $3)
+          AND (email_code_sent_at IS NULL OR email_code_sent_at < now() - make_interval(secs => $4))
+        RETURNING supervisor_email, student_name`,
+      [token, codeHash(token, code), LINK_DAYS, CODE_RESEND_SECONDS],
+    )
+    if (!row) {
+      const { rows: [now] } = await query('SELECT status, delivery, email_confirmed_at, email_code_sent_at FROM supervisor_verifications WHERE token = $1', [token])
+      if (!now) return res.status(404).json({ error: 'Verification link not found.' })
+      if (now.status !== 'pending' || now.delivery !== 'student' || now.email_confirmed_at) return res.status(409).json({ error: 'No code is needed for this link.' })
+      return res.status(409).json({ error: 'We just sent a code. Wait a minute before asking for another.' })
+    }
+    if (/@test\.com$/i.test(row.supervisor_email) || !hasEmail()) {
+      if (!isProd) console.log(`[signoff code] ${row.supervisor_email}: ${code}`)
+    } else {
+      const sent = await sendEmail({
+        to: row.supervisor_email,
+        subject: `${code} is your VolunTrack code`,
+        html: `<p>Your code to confirm ${escapeHtml(row.student_name)}’s volunteer hours is:</p>
+          <p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p>
+          <p>It works for ${CODE_MINUTES} minutes. If you didn’t ask for it, someone may be trying to sign in your name: ignore this email and the hours stay unapproved.</p>
+          ${emailFooterHtml()}`,
+      })
+      if (!sent.sent) {
+        await query('UPDATE supervisor_verifications SET email_code_hash = NULL, email_code_sent_at = NULL WHERE token = $1', [token])
+        return res.status(502).json({ error: 'We couldn’t send the code. Try again in a minute.' })
+      }
+    }
+    return res.json({ ok: true, sentTo: maskEmail(row.supervisor_email) })
+  } catch (error) {
+    console.error('signoff code failed:', error)
+    return res.status(500).json({ error: 'Could not send the code.' })
+  }
+})
+
+// Withdrawing an approval from the receipt's link (#1780). Ahead of the
+// /:token/:action route, which would read "withdraw" as a token.
+async function withdrawRow(token) {
+  if (!/^[A-Za-z0-9_-]{20,200}$/.test(String(token || ''))) return null
+  const { rows } = await query(
+    `SELECT id, token, status, student_user_id, student_email, student_name, signer_name, supervisor_name, activity, hours, responded_at, withdraw_reason
+       FROM supervisor_verifications WHERE withdraw_token_hash = $1`,
+    [withdrawHash(token)],
+  )
+  return rows[0] || null
+}
+
+app.get('/api/verify-hours/withdraw/:token', withdrawLimiter, async (req, res) => {
+  if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })
+  res.set('Cache-Control', 'no-store')
+  try {
+    const row = await withdrawRow(req.params.token)
+    if (!row) return res.status(404).json({ error: 'This link isn’t valid. Use the link in your receipt email.' })
+    const tooLate = Date.now() - new Date(row.responded_at).getTime() > WITHDRAW_DAYS * 86_400_000
+    return res.json({
+      studentName: row.student_name,
+      activity: row.activity,
+      hours: Number(row.hours),
+      status: row.status,
+      approvedAt: row.responded_at,
+      canWithdraw: row.status === 'approved' && !tooLate,
+      tooLate: row.status === 'approved' && tooLate,
+      withdrawDays: WITHDRAW_DAYS,
+    })
+  } catch (error) {
+    console.error('withdraw read failed:', error)
+    return res.status(500).json({ error: 'Could not load this approval.' })
+  }
+})
+
+app.post('/api/verify-hours/withdraw/:token', withdrawLimiter, async (req, res) => {
+  if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })
+  try {
+    const reason = cleanReason(req.body?.reason)
+    const { rows: [row] } = await query(
+      `UPDATE supervisor_verifications SET status = 'withdrawn', withdrawn_at = now(), withdraw_reason = $2
+        WHERE withdraw_token_hash = $1 AND status = 'approved' AND responded_at > now() - make_interval(days => $3)
+        RETURNING token, student_user_id, student_email, student_name, signer_name, supervisor_name, activity, hours`,
+      [withdrawHash(String(req.params.token || '')), reason, WITHDRAW_DAYS],
+    )
+    if (!row) {
+      const now = await withdrawRow(req.params.token)
+      if (!now) return res.status(404).json({ error: 'This link isn’t valid. Use the link in your receipt email.' })
+      if (now.status === 'withdrawn') return res.json({ status: 'withdrawn' })
+      return res.status(410).json({ error: `Approvals can be withdrawn for ${WITHDRAW_DAYS} days. Contact the student’s school instead.` })
+    }
+    const who = row.signer_name || row.supervisor_name || 'Your supervisor'
+    const note = `Your supervisor withdrew their approval${reason ? `: ${reason}` : '.'}`
+    const { rows: logs } = await query(
+      `UPDATE logs SET verification_status = 'rejected', review_note = $2 WHERE verification_token = $1 RETURNING id`,
+      [row.token, note],
+    )
+    for (const l of logs) {
+      emitHours('hours.rejected', l.id)
+      recordLogEvent({ logId: l.id, event: 'rejected', byKind: 'supervisor', byName: who, note: `Withdrew their approval${reason ? ` · Reason: ${reason}` : ''}` })
+    }
+    if (row.student_user_id) {
+      notify(row.student_user_id, {
+        kind: 'hours_rejected',
+        title: 'Your supervisor withdrew an approval',
+        body: `${who} withdrew their approval of ${Number(row.hours)} hour(s) for “${row.activity}”.${reason ? ` They wrote: ${reason}` : ''}`,
+        link: '/calendar',
+      })
+    }
+    if (row.student_email && hasEmail() && !/@test\.com$/i.test(row.student_email)) {
+      sendEmail({
+        to: row.student_email,
+        subject: 'Your supervisor withdrew an approval on VolunTrack',
+        html: `<p><strong>${escapeHtml(who)}</strong> withdrew their approval of the <strong>${escapeHtml(String(Number(row.hours)))}</strong> hour(s) you logged for “${escapeHtml(row.activity)}”, so they no longer count.</p>${reason ? `<p>They wrote: &ldquo;<em>${escapeHtml(reason)}</em>&rdquo;</p>` : ''}<p>If this is a mistake, talk to your supervisor, then edit the entry and send a new link.</p>${emailFooterHtml()}`,
+      }).catch((error) => console.error('withdraw email failed:', error.message))
+    }
+    return res.json({ status: 'withdrawn' })
+  } catch (error) {
+    console.error('withdraw failed:', error)
+    return res.status(500).json({ error: 'Could not withdraw the approval.' })
+  }
+})
 
 // "This isn't me" (#1514): ahead of the approve/reject route below, which
 // would read not-me as an action.
@@ -987,8 +1204,12 @@ app.post('/api/verify-hours/:token/not-me', async (req, res) => {
 app.post('/api/verify-hours/:token/:action', async (req, res) => {
   if (!hasDatabase()) return res.status(404).json({ error: 'Not available.' })
   try {
-    const out = await decideVerification(req.params.token, req.params.action, req.body?.signature, req.auth?.sub || null, req.body?.skills, req.body?.note)
-    if (out.error) return res.status(out.code).json({ error: out.error })
+    const out = await decideVerification(req.params.token, req.params.action, req.body?.signature, req.auth?.sub || null, req.body?.skills, req.body?.note, {
+      signerName: req.body?.signerName, attest: req.body?.attest === true, code: req.body?.code, reason: req.body?.reason,
+      ip: req.ip, agent: req.get('user-agent'),
+    })
+    if (out.error) return res.status(out.code).json({ error: out.error, ...(out.needsEmailCode ? { needsEmailCode: true } : {}) })
+    if (out.receipt) sendSignoffReceipt(out.receipt.email, [{ ...out.receipt, withdrawToken: out.withdrawToken }])
     return res.json({ status: out.status })
   } catch (error) {
     console.error('Update verification failed:', error)
@@ -1060,19 +1281,26 @@ app.post('/api/supervisor-inbox/:token', inboxLimiter, async (req, res) => {
     const reject = Array.isArray(req.body?.reject) ? req.body.reject.map(String) : []
     if (approve.length + reject.length === 0) return res.status(400).json({ error: 'Choose at least one request.' })
     if (approve.length > 0 && !isSignatureImage(req.body?.signature)) return res.status(400).json({ error: 'A signature is required to approve these hours.' })
+    if (approve.length > 0 && !cleanSignerName(req.body?.signerName)) return res.status(400).json({ error: 'Type your full name to approve these hours.' })
+    if (approve.length > 0 && req.body?.attest !== true) return res.status(400).json({ error: 'Tick the box to confirm you supervised this work.' })
+    // The inbox link was emailed to this address, which proves it (#1780).
+    const checks = { signerName: req.body?.signerName, attest: req.body?.attest === true, ip: req.ip, agent: req.get('user-agent'), emailProven: true }
+    const receipts = []
     const mine = new Map((await pendingForSupervisor(email)).map((r) => [r.id, r.token]))
     let approved = 0
     let rejected = 0
     for (const id of approve) {
       if (!mine.has(id)) continue
-      const out = await decideVerification(mine.get(id), 'approve', req.body.signature, req.auth?.sub || null)
+      const out = await decideVerification(mine.get(id), 'approve', req.body.signature, req.auth?.sub || null, [], null, checks)
       if (out.status === 'approved') approved += 1
+      if (out.receipt) receipts.push({ ...out.receipt, withdrawToken: out.withdrawToken })
     }
     for (const id of reject) {
       if (!mine.has(id) || approve.includes(id)) continue
-      const out = await decideVerification(mine.get(id), 'reject', null, req.auth?.sub || null)
+      const out = await decideVerification(mine.get(id), 'reject', null, req.auth?.sub || null, [], null, checks)
       if (out.status === 'rejected') rejected += 1
     }
+    if (receipts.length) sendSignoffReceipt(email, receipts)
     return res.json({ ok: true, approved, rejected })
   } catch (error) {
     console.error('supervisor inbox decide failed:', error)

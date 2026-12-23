@@ -103,3 +103,7 @@ test('every FAQ answer has its own id for "Was this helpful?"', () => {
   assert.ok(ids.every((id) => /^faq_[a-f0-9]{8}$/.test(id)))
   assert.equal(new Set(ids).size, ids.length)
 })
+
+test('the old word "organizer" still finds Task Maker answers (#1772)', () => {
+  assert.equal(top('can an organizer approve many volunteers hours at once', 'volunteer'), ORGANIZER.q)
+})
