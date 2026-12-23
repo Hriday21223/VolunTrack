@@ -20,7 +20,7 @@ const ONE_LINER = 'VolunTrack is a free app that helps students log volunteer ho
 const DESCRIPTION = 'VolunTrack is a volunteer-hour tracker for students, the clubs and schools that require service hours, and the people who host volunteer events. Students log each activity on their phone in about a minute, and the person who supervised it confirms the hours from an email link, with no account needed. Advisers of honor societies and service clubs see every member’s total and who is behind, approve hours in one place, check volunteers in at events with a QR code, and print reports when hours are due. It works in any web browser, in 11 languages, and is free for students, parents and event hosts, and for one club of up to 50 students.'
 
 const FACTS = [
-  ['Launch', 'January 30, 2027'],
+  ['Launch', 'February 28, 2027'],
   ['Made by', `${OPERATOR_NAME}${OPERATOR_LOCATION ? `, ${OPERATOR_LOCATION}` : ''}`],
   ['Who it’s for', 'Students, parents, club and school advisers, and volunteer event hosts'],
   ['Price', 'Free for students, parents and hosts, and for one club of up to 50 students. Whole schools and districts are paid, on a quote.'],
@@ -74,7 +74,7 @@ function CopyButton({ text }) {
 export default function Press() {
   useSeo({
     title: 'Press Kit',
-    description: 'VolunTrack press kit: a short description, quick facts, the founder, and logos and screenshots to download. VolunTrack launches January 30, 2027.',
+    description: 'VolunTrack press kit: a short description, quick facts, the founder, and logos and screenshots to download. VolunTrack launches February 28, 2027.',
     path: '/press',
     image: '/og-image.png',
   })
@@ -90,7 +90,7 @@ export default function Press() {
       <main className="max-w-5xl mx-auto px-4 md:px-8 pb-20">
         <section className="text-center max-w-3xl mx-auto pt-4">
           <p className="text-sm font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Press kit</p>
-          <h1 className="mt-3 text-3xl md:text-5xl font-bold leading-tight">VolunTrack launches January 30, 2027</h1>
+          <h1 className="mt-3 text-3xl md:text-5xl font-bold leading-tight">VolunTrack launches February 28, 2027</h1>
           <p className="mt-4 text-lg text-earth-500 dark:text-earth-400">{ONE_LINER}</p>
           <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
             <Link to="/contact?topic=press" className="btn-primary"><Mail className="w-4 h-4" aria-hidden="true" /> Press questions</Link>
