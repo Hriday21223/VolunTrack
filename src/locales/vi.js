@@ -5227,10 +5227,10 @@ export default {
   "Or pick one:": "Hoặc chọn một ảnh:",
   "Pick this picture": "Chọn ảnh này",
   "Invite-only until launch: you’ll need an early-access code to sign up.": "Chỉ dành cho người được mời đến khi ra mắt: bạn cần mã truy cập sớm để đăng ký.",
-  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "Chưa có mã? Bình luận EARLY dưới bất kỳ bài đăng Instagram nào của chúng tôi và chúng tôi sẽ nhắn tin gửi bạn một mã, hoặc hỏi câu lạc bộ ở trường bạn.",
+  "No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.": "Chưa có mã? Mỗi bài đăng Instagram của chúng tôi đều ghi một từ để bình luận. Bình luận từ đó trên bất kỳ bài nào và chúng tôi sẽ nhắn tin mã cho bạn, hoặc hỏi câu lạc bộ ở trường.",
   "Open our Instagram": "Mở Instagram của chúng tôi",
   "Starting a club or school? You don’t need a code.": "Bạn lập câu lạc bộ hoặc trường học? Không cần mã.",
-  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "Chưa có mã? Bình luận EARLY trên Instagram của chúng tôi và chúng tôi sẽ nhắn tin gửi bạn một mã.",
+  "No code? Comment the word from any of our Instagram posts and we’ll DM you one.": "Chưa có mã? Bình luận từ ghi trong bất kỳ bài đăng Instagram nào của chúng tôi và chúng tôi sẽ nhắn tin mã cho bạn.",
   "Club adviser? See who’s short on hours before the deadline.": "Bạn là cố vấn câu lạc bộ? Xem ai còn thiếu giờ trước hạn chót.",
   "Free for clubs up to 50 students": "Miễn phí cho câu lạc bộ tối đa 50 học sinh",
 }

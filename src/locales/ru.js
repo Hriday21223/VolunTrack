@@ -5226,10 +5226,10 @@ export default {
   "Or pick one:": "Или выберите готовую:",
   "Pick this picture": "Выбрать эту картинку",
   "Invite-only until launch: you’ll need an early-access code to sign up.": "До запуска только по приглашениям: для регистрации нужен код раннего доступа.",
-  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "Ещё нет кода? Напишите EARLY в комментарии к любому нашему посту в Instagram, и мы пришлём код в личные сообщения, или спросите в школьном клубе.",
+  "No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.": "Ещё нет кода? В каждом нашем посте в Instagram написано слово для комментария. Напишите его под любым постом, и мы пришлём код в личные сообщения, или спросите в школьном клубе.",
   "Open our Instagram": "Открыть наш Instagram",
   "Starting a club or school? You don’t need a code.": "Создаёте клуб или школу? Код не нужен.",
-  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "Нет кода? Напишите EARLY в комментарии в нашем Instagram, и мы пришлём код в личные сообщения.",
+  "No code? Comment the word from any of our Instagram posts and we’ll DM you one.": "Нет кода? Напишите в комментарии слово из любого нашего поста в Instagram, и мы пришлём код в личные сообщения.",
   "Club adviser? See who’s short on hours before the deadline.": "Руководитель клуба? Узнайте, кому не хватает часов, до крайнего срока.",
   "Free for clubs up to 50 students": "Бесплатно для клубов до 50 учеников",
 }

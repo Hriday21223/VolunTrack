@@ -5226,10 +5226,10 @@ export default {
   "Or pick one:": "অথবা একটি বেছে নিন:",
   "Pick this picture": "এই ছবিটি বেছে নিন",
   "Invite-only until launch: you’ll need an early-access code to sign up.": "লঞ্চ পর্যন্ত শুধু আমন্ত্রণে: সাইন আপ করতে আর্লি-অ্যাক্সেস কোড লাগবে।",
-  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "এখনও কোড নেই? আমাদের যেকোনো Instagram পোস্টে EARLY কমেন্ট করুন, আমরা DM-এ কোড পাঠাব, অথবা আপনার স্কুল ক্লাবকে জিজ্ঞেস করুন।",
+  "No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.": "এখনও কোড নেই? আমাদের প্রতিটি Instagram পোস্টে কমেন্ট করার জন্য একটি শব্দ লেখা থাকে। যেকোনো পোস্টে সেই শব্দটি কমেন্ট করুন, আমরা আপনাকে DM-এ একটি কোড পাঠাব, অথবা আপনার স্কুলের ক্লাবকে জিজ্ঞেস করুন।",
   "Open our Instagram": "আমাদের Instagram খুলুন",
   "Starting a club or school? You don’t need a code.": "ক্লাব বা স্কুল শুরু করছেন? কোড লাগবে না।",
-  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "কোড নেই? আমাদের Instagram-এ EARLY কমেন্ট করুন, আমরা DM-এ কোড পাঠাব।",
+  "No code? Comment the word from any of our Instagram posts and we’ll DM you one.": "কোড নেই? আমাদের যেকোনো Instagram পোস্টের শব্দটি কমেন্ট করুন, আমরা আপনাকে DM-এ একটি পাঠাব।",
   "Club adviser? See who’s short on hours before the deadline.": "ক্লাব উপদেষ্টা? সময়সীমার আগে দেখুন কার ঘণ্টা কম আছে।",
   "Free for clubs up to 50 students": "৫০ জন শিক্ষার্থী পর্যন্ত ক্লাবের জন্য বিনামূল্যে",
 }

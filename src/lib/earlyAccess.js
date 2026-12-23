@@ -18,5 +18,6 @@ export function useEarlyAccessOn() {
   return on
 }
 
-// Where someone without a code can ask for one: comment EARLY on our posts.
+// Where someone without a code can ask for one: each post says a word to
+// comment, and the automation DMs a code (the word changes from post to post).
 export const EARLY_ACCESS_INSTAGRAM = 'https://www.instagram.com/volunteertrackofficial'

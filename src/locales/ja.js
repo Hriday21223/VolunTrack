@@ -5226,10 +5226,10 @@ export default {
   "Or pick one:": "または、ひとつ選ぶ：",
   "Pick this picture": "この画像を選ぶ",
   "Invite-only until launch: you’ll need an early-access code to sign up.": "リリースまでは招待制です。登録には早期アクセスコードが必要です。",
-  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "まだコードがない場合は、Instagram のどの投稿にでも EARLY とコメントしてください。DM でコードをお送りします。学校のクラブに聞くこともできます。",
+  "No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.": "まだコードがない場合：Instagram の各投稿には、コメントする言葉が書いてあります。どれかの投稿にその言葉をコメントすると、DM でコードをお送りします。学校のクラブに聞くこともできます。",
   "Open our Instagram": "Instagram を開く",
   "Starting a club or school? You don’t need a code.": "クラブや学校を始める方は、コードは不要です。",
-  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "コードがない場合は、Instagram に EARLY とコメントしてください。DM でコードをお送りします。",
+  "No code? Comment the word from any of our Instagram posts and we’ll DM you one.": "コードがない場合は、Instagram のどれかの投稿に書いてある言葉をコメントしてください。DM でコードをお送りします。",
   "Club adviser? See who’s short on hours before the deadline.": "クラブの顧問の方へ：締め切り前に、時間が足りない生徒がひと目でわかります。",
   "Free for clubs up to 50 students": "生徒50人までのクラブは無料",
 }
