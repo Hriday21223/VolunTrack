@@ -6,14 +6,22 @@ import { siteUrl } from '@/lib/appRoles.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
-// Each code is for one kind of account; its link opens that sign-up page.
+// Each code is for one or more kinds of account (stored 'student,parent';
+// none = any). A code for one kind links to that sign-up page.
 const TYPES = [
-  { id: 'any', label: 'Any account', page: '' },
   { id: 'student', label: 'Students', page: 'student' },
   { id: 'parent', label: 'Parents', page: 'parent' },
   { id: 'volunteer', label: 'Task Makers', page: 'organizer' },
 ]
-const typeOf = (role) => TYPES.find((t) => t.id === (role || 'any'))
+const rolesOf = (forRole) => (forRole ? String(forRole).split(',') : [])
+const labelOf = (forRole) => {
+  const picked = TYPES.filter((t) => rolesOf(forRole).includes(t.id))
+  return picked.length === 0 || picked.length === TYPES.length ? 'Any account' : picked.map((t) => t.label).join(' + ')
+}
+const pageOf = (forRole) => {
+  const r = rolesOf(forRole)
+  return r.length === 1 ? TYPES.find((t) => t.id === r[0])?.page || '' : ''
+}
 
 async function call(path, init = {}) {
   const res = await fetch(`${apiUrl}/settings/early-access/admin${path}`, {
@@ -35,7 +43,7 @@ export default function EarlyAccessCard() {
   const [code, setCode] = useState('')
   const [label, setLabel] = useState('')
   const [maxUses, setMaxUses] = useState('50')
-  const [forRole, setForRole] = useState('student')
+  const [forRoles, setForRoles] = useState(['student'])
   const [copied, setCopied] = useState('')
 
   useEffect(() => { call('').then(setState).catch((e) => setError(e.message)) }, [])
@@ -46,14 +54,16 @@ export default function EarlyAccessCard() {
   }
   const make = (e) => {
     e.preventDefault()
+    if (forRoles.length === 0) { setError('Pick at least one kind of account.'); return }
     run(async () => {
-      const d = await call('/codes', { method: 'POST', body: JSON.stringify({ code, label, forRole, maxUses: Number(maxUses) }) })
+      const d = await call('/codes', { method: 'POST', body: JSON.stringify({ code, label, forRoles, maxUses: Number(maxUses) }) })
       setCode(''); setLabel('')
       return d
     })
   }
+  const toggleRole = (id) => setForRoles((rs) => (rs.includes(id) ? rs.filter((r) => r !== id) : TYPES.map((t) => t.id).filter((r) => r === id || rs.includes(r))))
   const copyLink = async (c, role) => {
-    const page = typeOf(role)?.page
+    const page = pageOf(role)
     try {
       await navigator.clipboard.writeText(`${siteUrl()}/register${page ? `/${page}` : ''}?early=${encodeURIComponent(c)}`)
       setCopied(c); setTimeout(() => setCopied(''), 1500)
@@ -69,7 +79,7 @@ export default function EarlyAccessCard() {
         <Ticket className="w-4 h-4 text-brand-600" aria-hidden="true" /> Invite-only early access
       </h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        While it’s on, new students, Task Makers and parents need an early-access code to make an account (Google and Apple sign-up too). Pick who each code is for: a student code can’t make a parent account, and an “Any account” code works for students, Task Makers and parents. Schools, clubs and organizations sign up as before, and everyone who already has an account keeps using it. Turn it off on launch day.
+        While it’s on, new students, Task Makers and parents need an early-access code to make an account (Google and Apple sign-up too). Pick who each code is for, one kind or more: a Students code can’t make a parent account, a Students + Parents code works for both, and ticking all three makes it work for any account. Schools, clubs and organizations sign up as before, and everyone who already has an account keeps using it. Turn it off on launch day.
       </p>
       {!state ? (
         <p className="text-sm text-earth-400">{error || 'Loading…'}</p>
@@ -86,12 +96,18 @@ export default function EarlyAccessCard() {
             {state.on && open.length === 0 && <p className="text-xs text-red-600 dark:text-red-300" role="alert">No codes yet: nobody new can sign up. Make one below.</p>}
           </div>
 
-          <form onSubmit={make} className="grid gap-2 sm:grid-cols-[9rem_1fr_1fr_6rem_auto] items-end">
-            <label className="text-xs font-medium text-earth-600 dark:text-earth-300">Account type
-              <select className="input w-full text-sm mt-1" value={forRole} onChange={(e) => setForRole(e.target.value)}>
-                {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
-            </label>
+          <form onSubmit={make} className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem_auto] items-end">
+            <fieldset className="sm:col-span-4">
+              <legend className="text-xs font-medium text-earth-600 dark:text-earth-300">Account types (all three = any account)</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
+                {TYPES.map((t) => (
+                  <label key={t.id} className="inline-flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+                    <input type="checkbox" className="w-4 h-4 accent-brand-600" checked={forRoles.includes(t.id)} onChange={() => toggleRole(t.id)} />
+                    {t.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label className="text-xs font-medium text-earth-600 dark:text-earth-300">Code (empty = random)
               <input className="input w-full text-sm mt-1 uppercase" value={code} onChange={(e) => setCode(e.target.value)} placeholder="DHS-NHS" maxLength={24} />
             </label>
@@ -111,7 +127,7 @@ export default function EarlyAccessCard() {
                 {state.codes.map((c) => (
                   <li key={c.id} className={`py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${c.endedAt ? 'opacity-60' : ''}`}>
                     <span className="font-mono font-semibold">{c.code}</span>
-                    <span className="text-xs rounded-full px-2 py-0.5 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">{typeOf(c.forRole)?.label}</span>
+                    <span className="text-xs rounded-full px-2 py-0.5 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">{labelOf(c.forRole)}</span>
                     {c.label && <span className="text-earth-500 dark:text-earth-400">{c.label}</span>}
                     <span className="text-earth-600 dark:text-earth-300">{c.uses} of {c.maxUses} used</span>
                     <span className="text-xs text-earth-400">{c.endedAt ? `Ended ${fmtDateTime(c.endedAt)}` : `Made ${fmtDateTime(c.createdAt)}`}</span>

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanCode, CODE_RE } from '../server/earlyAccess.js'
+import { cleanCode, CODE_RE, codeRolesValue, codeAllowsRole } from '../server/earlyAccess.js'
 
 test('cleanCode uppercases and drops spaces', () => {
   assert.equal(cleanCode(' vt-ab 12 '), 'VT-AB12')
@@ -14,4 +14,23 @@ test('CODE_RE takes 4 to 24 letters, numbers or dashes', () => {
   assert.ok(!CODE_RE.test('ABC'))
   assert.ok(!CODE_RE.test('A'.repeat(25)))
   assert.ok(!CODE_RE.test('AB_CD'))
+})
+
+test('codeRolesValue keeps one or more kinds, all three or any = NULL', () => {
+  assert.equal(codeRolesValue(['student']), 'student')
+  assert.equal(codeRolesValue(['parent', 'student']), 'student,parent')
+  assert.equal(codeRolesValue('student'), 'student')
+  assert.equal(codeRolesValue('any'), null)
+  assert.equal(codeRolesValue(['student', 'parent', 'volunteer']), null)
+  assert.equal(codeRolesValue(['school']), undefined)
+  assert.equal(codeRolesValue([]), undefined)
+  assert.equal(codeRolesValue(undefined), undefined)
+})
+
+test('codeAllowsRole matches any listed kind, NULL allows all', () => {
+  assert.ok(codeAllowsRole('student,parent', 'parent'))
+  assert.ok(!codeAllowsRole('student,parent', 'volunteer'))
+  assert.ok(codeAllowsRole('student', 'student'))
+  assert.ok(codeAllowsRole(null, 'volunteer'))
+  assert.ok(!codeAllowsRole('student', ''))
 })

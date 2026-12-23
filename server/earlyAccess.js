@@ -16,6 +16,24 @@ export const MAX_USES = 5000
 // works for any of them.
 export const CODE_ROLES = ['student', 'parent', 'volunteer']
 
+// A code can be for more than one kind (owner's wish, Dec 23, 2026), e.g.
+// students and parents but not Task Makers: stored comma-separated
+// ('student,parent'). All three, or 'any', is stored as NULL. Returns
+// undefined when nothing valid was picked.
+export function codeRolesValue(input) {
+  const list = (Array.isArray(input) ? input : String(input ?? '').split(','))
+    .map((r) => String(r).trim())
+  if (list.includes('any')) return null
+  const picked = CODE_ROLES.filter((r) => list.includes(r))
+  if (picked.length === 0) return undefined
+  return picked.length === CODE_ROLES.length ? null : picked.join(',')
+}
+
+// Does a code stored with this for_role let this kind of account sign up?
+export function codeAllowsRole(forRole, role) {
+  return forRole == null || String(forRole).split(',').includes(String(role || ''))
+}
+
 let state = { on: false }
 let loadedAt = 0
 
@@ -66,7 +84,7 @@ export async function earlyAccessProblem(code, role) {
   if (!c) return { status: 403, error: CODE_NEEDED, earlyAccess: true }
   const { rows } = await query(
     `SELECT 1 FROM early_access_codes WHERE code = $1 AND ended_at IS NULL AND uses < max_uses
-        AND (for_role IS NULL OR for_role = $2)`,
+        AND (for_role IS NULL OR $2 = ANY(string_to_array(for_role, ',')))`,
     [c, String(role || '')],
   )
   return rows[0] ? null : whyRefused(c)
@@ -82,7 +100,7 @@ export async function spendEarlyAccess(code, role) {
   const { rows } = await query(
     `UPDATE early_access_codes SET uses = uses + 1
       WHERE code = $1 AND ended_at IS NULL AND uses < max_uses
-        AND (for_role IS NULL OR for_role = $2) RETURNING id`,
+        AND (for_role IS NULL OR $2 = ANY(string_to_array(for_role, ','))) RETURNING id`,
     [c, String(role || '')],
   )
   return rows[0] ? { id: rows[0].id } : { problem: await whyRefused(c) }
