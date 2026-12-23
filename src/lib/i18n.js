@@ -1,7 +1,3 @@
-import es from '@/locales/es.js'
-import vi from '@/locales/vi.js'
-import zh from '@/locales/zh.js'
-
 // Translations. English is the source: the English text is the key, so any
 // string without a translation simply shows in English. Wrap text in tr():
 //
@@ -30,8 +26,13 @@ export const LANGUAGES = [
   { code: 'ru', label: 'Русский' },
   { code: 'ja', label: '日本語' },
 ]
-const DICTIONARIES = { es, vi, zh }
+// Every language file loads only for someone who uses it (#1759): the three
+// that used to be built in made up most of the main bundle, which then
+// outgrew the 2 MB service-worker precache limit.
 const LAZY_DICTIONARIES = {
+  es: () => import('@/locales/es.js'),
+  vi: () => import('@/locales/vi.js'),
+  zh: () => import('@/locales/zh.js'),
   hi: () => import('@/locales/hi.js'),
   ar: () => import('@/locales/ar.js'),
   pt: () => import('@/locales/pt.js'),
@@ -58,7 +59,7 @@ function detect() {
 }
 
 export const language = detect()
-let dictionary = DICTIONARIES[language] || null
+let dictionary = null
 
 if (typeof document !== 'undefined') {
   document.documentElement.lang = language

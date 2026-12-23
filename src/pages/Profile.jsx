@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, lazy, Suspense } from 'react'
 import { Camera, Save, School, GraduationCap, User as UserIcon, Mail, Hash, Lock, Copy, Check } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { roleLabel } from '@/lib/roleLabels.js'
@@ -14,6 +14,8 @@ import { tr } from '@/lib/i18n.js'
 import { makeAvatar } from '@/lib/compressImage.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
+// Loaded on its own so its icons don't grow the main bundle past the 2 MB precache limit.
+const PresetAvatars = lazy(() => import('@/components/PresetAvatars.jsx'))
 
 // Shown under the name for accounts that don't have a school/grade of their own.
 const ROLE_LABEL = {
@@ -187,6 +189,14 @@ export default function Profile() {
           <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">
             {isStudent ? tr('Only you, your school and your linked parents can see your picture.') : tr('Only you can see your picture.')}
           </p>
+          <Suspense fallback={null}><PresetAvatars
+            disabled={avatarBusy}
+            onPick={async (avatar) => {
+              if (!avatar) { setAvatarError(tr('That picture could not be used. Try a different one.')); return }
+              setAvatarBusy(true)
+              try { await saveAvatar(avatar) } finally { setAvatarBusy(false) }
+            }}
+          /></Suspense>
           {avatarBusy && <div className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('Saving your picture…')}</div>}
           {avatarError && <div role="alert" className="mt-2 text-xs text-red-600 dark:text-red-300">{avatarError}</div>}
           {form.avatar && !avatarBusy && (

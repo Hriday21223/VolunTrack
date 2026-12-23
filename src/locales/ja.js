@@ -5223,4 +5223,6 @@ export default {
   "Early-access code": "先行アクセスコード",
   "From your invite": "招待に記載されています",
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack はリリースまで招待制です。学校のクラブや友だちからコードをもらえます。",
+  "Or pick one:": "または、ひとつ選ぶ：",
+  "Pick this picture": "この画像を選ぶ",
 }

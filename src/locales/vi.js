@@ -5224,4 +5224,6 @@ export default {
   "Early-access code": "Mã truy cập sớm",
   "From your invite": "Từ lời mời của bạn",
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack chỉ dành cho người được mời cho đến khi ra mắt. Câu lạc bộ ở trường hoặc một người bạn có thể cho bạn mã.",
+  "Or pick one:": "Hoặc chọn một ảnh:",
+  "Pick this picture": "Chọn ảnh này",
 }

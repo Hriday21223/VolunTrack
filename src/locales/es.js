@@ -5224,4 +5224,6 @@ export default {
   "Early-access code": "Código de acceso anticipado",
   "From your invite": "De tu invitación",
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack es solo por invitación hasta el lanzamiento. Tu club escolar o un amigo pueden darte un código.",
+  "Or pick one:": "O elige una:",
+  "Pick this picture": "Elegir esta imagen",
 }

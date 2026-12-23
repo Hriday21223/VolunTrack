@@ -5223,4 +5223,6 @@ export default {
   "Early-access code": "رمز الوصول المبكر",
   "From your invite": "من دعوتك",
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack متاح بالدعوة فقط حتى الإطلاق. يمكن لنادي مدرستك أو أحد أصدقائك أن يعطيك رمزًا.",
+  "Or pick one:": "أو اختر واحدة:",
+  "Pick this picture": "اختر هذه الصورة",
 }

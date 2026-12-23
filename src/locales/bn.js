@@ -5223,4 +5223,6 @@ export default {
   "Early-access code": "আর্লি-অ্যাক্সেস কোড",
   "From your invite": "আপনার আমন্ত্রণ থেকে",
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "লঞ্চ পর্যন্ত VolunTrack শুধু আমন্ত্রণে চলছে। আপনার স্কুল ক্লাব বা কোনো বন্ধু আপনাকে একটি কোড দিতে পারে।",
+  "Or pick one:": "অথবা একটি বেছে নিন:",
+  "Pick this picture": "এই ছবিটি বেছে নিন",
 }
