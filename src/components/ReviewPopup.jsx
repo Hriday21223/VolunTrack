@@ -7,6 +7,10 @@ import { tr } from '@/lib/i18n.js'
 
 const LABELS = ['', 'Needs work', 'Okay', 'Pretty good', 'Great', 'Amazing!']
 
+// Logging the first hours also earns badges, whose pop-ups come at the same
+// moment. Wait until they've had time to be read before asking for a review.
+const DELAY_MS = 9000
+
 export default function ReviewPopup() {
   const { showReview, submitReview, dismissReview } = useData()
   const { user } = useAuth()
@@ -16,15 +20,22 @@ export default function ReviewPopup() {
   const [wantsName, setWantsName] = useState(false)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    if (!showReview) return
+    if (!showReview) { setReady(false); return }
+    const timer = setTimeout(() => setReady(true), DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [showReview])
+
+  useEffect(() => {
+    if (!showReview || !ready) return
     const onKeyDown = (e) => { if (e.key === 'Escape') dismissReview() }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showReview, dismissReview])
+  }, [showReview, ready, dismissReview])
 
-  if (!showReview) return null
+  if (!showReview || !ready) return null
 
   const onSubmit = () => {
     if (rating === 0) return

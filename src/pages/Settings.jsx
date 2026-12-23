@@ -1887,7 +1887,7 @@ export default function Settings() {
           <Card>
             <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Privacy')}</h3>
             <p className="text-sm text-earth-500 dark:text-earth-400">
-              {tr('Your logged hours are stored on this device. If you\'ve created an account, some features above (Family sharing, school linking, cross-device sync, two-factor authentication) also store data on our server. Sign out below to clear your session.')}
+              {privacyNote(user?.role, Boolean(localStorage.getItem('voluntrack:auth_token')))}
             </p>
             <div className="text-xs text-earth-500 dark:text-earth-400 mt-3 space-y-1">
               <div>{tr('Signed in as')}{' '}<span className="font-medium text-earth-800 dark:text-earth-100">{user?.username || user?.email}</span></div>
@@ -2075,4 +2075,14 @@ function GoalLetter({ goal, editing, text, onText, onStart, onCancel, onSave }) 
       {reading && <p className="text-sm mt-1 whitespace-pre-wrap break-words italic">{goal.letter}</p>}
     </div>
   )
+}
+
+// The Privacy card's one line, true for the kind of account reading it: only
+// a student logs hours, and only an account with no sign-in keeps them on the
+// device alone.
+function privacyNote(role, signedIn) {
+  if (!signedIn) return tr('Your logged hours are stored on this device. If you\'ve created an account, some features above (Family sharing, school linking, cross-device sync, two-factor authentication) also store data on our server. Sign out below to clear your session.')
+  if (role === 'student') return tr('Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.')
+  if (role === 'parent') return tr('Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.')
+  return tr('Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.')
 }
