@@ -45,6 +45,7 @@ export default function EarlyAccessCard() {
   const [maxUses, setMaxUses] = useState('50')
   const [forRoles, setForRoles] = useState(['student'])
   const [copied, setCopied] = useState('')
+  const [showEnded, setShowEnded] = useState(false)
 
   useEffect(() => { call('').then(setState).catch((e) => setError(e.message)) }, [])
 
@@ -71,7 +72,11 @@ export default function EarlyAccessCard() {
   }
 
   const open = state?.codes.filter((c) => !c.endedAt) || []
+  const ended = state?.codes.filter((c) => c.endedAt) || []
   const used = open.reduce((n, c) => n + c.uses, 0)
+  // Ended codes leave the list (owner's wish, Dec 23, 2026: keep it clean);
+  // they're kept, and one click shows them again.
+  const shown = showEnded ? [...open, ...ended] : open
 
   return (
     <Card>
@@ -120,11 +125,11 @@ export default function EarlyAccessCard() {
             <button type="submit" className="btn-primary btn-sm" disabled={busy}>Make code</button>
           </form>
 
-          {state.codes.length > 0 && (
+          {open.length > 0 && <p className="text-xs text-earth-500 dark:text-earth-400 mt-4 mb-1">{used} people joined with the codes still open.</p>}
+          {shown.length > 0 && (
             <>
-              <p className="text-xs text-earth-500 dark:text-earth-400 mt-4 mb-1">{used} people joined with the codes still open.</p>
               <ul className="divide-y divide-earth-200/60 dark:divide-earth-700/60">
-                {state.codes.map((c) => (
+                {shown.map((c) => (
                   <li key={c.id} className={`py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${c.endedAt ? 'opacity-60' : ''}`}>
                     <span className="font-mono font-semibold">{c.code}</span>
                     <span className="text-xs rounded-full px-2 py-0.5 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">{labelOf(c.forRole)}</span>
@@ -143,6 +148,11 @@ export default function EarlyAccessCard() {
                 ))}
               </ul>
             </>
+          )}
+          {ended.length > 0 && (
+            <button type="button" className="btn-ghost btn-sm mt-2 text-earth-500 dark:text-earth-400" onClick={() => setShowEnded((v) => !v)} data-no-success>
+              {showEnded ? 'Hide ended codes' : `Show ${ended.length} ended ${ended.length === 1 ? 'code' : 'codes'}`}
+            </button>
           )}
           {error && <p className="text-sm text-red-600 dark:text-red-300 mt-2" role="alert">{error}</p>}
         </>
