@@ -34,3 +34,11 @@ test('codeAllowsRole matches any listed kind, NULL allows all', () => {
   assert.ok(codeAllowsRole(null, 'volunteer'))
   assert.ok(!codeAllowsRole('student', ''))
 })
+
+test('signupLink opens the one account type a code is for', async () => {
+  const { signupLink } = await import('../server/earlyAccess.js')
+  assert.match(signupLink('VT-1', 'volunteer'), /\/register\/task-maker\?early=VT-1$/)
+  assert.match(signupLink('VT-2', 'student'), /\/register\/student\?early=VT-2$/)
+  assert.match(signupLink('VT-3', 'student,parent'), /\/register\?early=VT-3$/)
+  assert.match(signupLink('VT-4', null), /\/register\?early=VT-4$/)
+})

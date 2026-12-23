@@ -9,7 +9,11 @@ import { emailStatus, emailHealthSnapshot, refreshEmailHealth, sendEmail } from 
 import { EMAIL_KEY_FIELDS, saveEmailOverrides } from '../emailSettings.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { readMaintenance, saveMaintenance, DEFAULT_MESSAGE } from '../maintenance.js'
-import { readEarlyAccess, saveEarlyAccess, cleanCode, CODE_RE, MAX_USES, codeRolesValue } from '../earlyAccess.js'
+import {
+  readEarlyAccess, saveEarlyAccess, createCode, setCodeMaxUses, CodeError,
+  automationKeyInfo, makeAutomationKey, revokeAutomationKey, requireAutomationKey,
+  codesMadeByKeyToday, KEY_DAILY_CODES, signupLink,
+} from '../earlyAccess.js'
 import { uid } from '../ids.js'
 import crypto from 'node:crypto'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
@@ -72,6 +76,7 @@ async function earlyAccessAdminView() {
   )
   return {
     on: e.on,
+    automationKey: await automationKeyInfo(),
     codes: rows.map((r) => ({ id: r.id, code: r.code, label: r.label, forRole: r.for_role, maxUses: r.max_uses, uses: r.uses, createdAt: r.created_at, endedAt: r.ended_at })),
   }
 }
@@ -96,28 +101,19 @@ router.put('/early-access/admin', limiter, requireDb, requireAuth('admin'), asyn
   }
 })
 
-// A new code: the admin's own word (e.g. DHS-NHS) or a random one.
+const codeFail = (res, error, what) => {
+  if (error instanceof CodeError) return res.status(error.status).json({ error: error.message })
+  console.error(`early access ${what} failed:`, error.message)
+  return res.status(500).json({ error: `Could not ${what}.` })
+}
+
+// A new code: the admin's own word (e.g. DHS-NHS) or a random one, for one or
+// more of student, parent, volunteer (forRoles; the older forRole too).
 router.post('/early-access/admin/codes', limiter, requireDb, requireAuth('admin'), async (req, res) => {
-  const code = cleanCode(req.body?.code) || `VT-${crypto.randomBytes(3).toString('hex').toUpperCase()}`
-  if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Use 4 to 24 letters, numbers or dashes for the code.' })
-  const maxUses = Number(req.body?.maxUses)
-  if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_USES) return res.status(400).json({ error: `Pick how many people can use it (1 to ${MAX_USES}).` })
-  const label = String(req.body?.label || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null
-  // One or more of student, parent, volunteer (forRoles), or the older single
-  // forRole; 'any' or all three = any of them (stored as NULL).
-  const forRole = codeRolesValue(req.body?.forRoles ?? req.body?.forRole)
-  if (forRole === undefined) return res.status(400).json({ error: 'Pick which kind of account the code is for.' })
   try {
-    await query(
-      'INSERT INTO early_access_codes (id, code, label, for_role, max_uses, created_by) VALUES ($1, $2, $3, $4, $5, $6)',
-      [uid('eac'), code, label, forRole, maxUses, req.auth.sub],
-    )
+    await createCode({ ...req.body, forRoles: req.body?.forRoles ?? req.body?.forRole, by: req.auth.sub })
     return res.status(201).json(await earlyAccessAdminView())
-  } catch (error) {
-    if (error.code === '23505') return res.status(409).json({ error: 'That code already exists. Pick another.' })
-    console.error('early access code failed:', error.message)
-    return res.status(500).json({ error: 'Could not make the code.' })
-  }
+  } catch (error) { return codeFail(res, error, 'make the code') }
 })
 
 router.post('/early-access/admin/codes/:id/end', limiter, requireDb, requireAuth('admin'), async (req, res) => {
@@ -133,18 +129,61 @@ router.post('/early-access/admin/codes/:id/end', limiter, requireDb, requireAuth
 // Change how many people a code is for (owner's wish, Dec 23, 2026): up or
 // down, never below the number who already used it.
 router.patch('/early-access/admin/codes/:id', limiter, requireDb, requireAuth('admin'), async (req, res) => {
-  const maxUses = Number(req.body?.maxUses)
-  if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_USES) return res.status(400).json({ error: `Pick how many people can use it (1 to ${MAX_USES}).` })
   try {
-    const { rows: [r] } = await query('SELECT uses FROM early_access_codes WHERE id = $1 AND ended_at IS NULL', [String(req.params.id)])
-    if (!r) return res.status(404).json({ error: 'That code has ended. Make a new one.' })
-    if (maxUses < r.uses) return res.status(400).json({ error: `${r.uses} people already used it, so it can’t be lower than ${r.uses}.` })
-    await query('UPDATE early_access_codes SET max_uses = GREATEST($2, uses) WHERE id = $1 AND ended_at IS NULL', [String(req.params.id), maxUses])
+    await setCodeMaxUses({ id: req.params.id }, req.body?.maxUses)
     return res.json(await earlyAccessAdminView())
-  } catch (error) {
-    console.error('early access edit failed:', error.message)
-    return res.status(500).json({ error: 'Could not change the code.' })
-  }
+  } catch (error) { return codeFail(res, error, 'change the code') }
+})
+
+// The automation key (server/earlyAccess.js): the admin makes it (shown once)
+// or turns it off.
+router.post('/early-access/admin/key', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const key = await makeAutomationKey(req.auth.sub)
+    return res.status(201).json({ key, ...(await earlyAccessAdminView()) })
+  } catch (error) { return codeFail(res, error, 'make the key') }
+})
+router.delete('/early-access/admin/key', limiter, requireDb, requireAuth('admin'), async (_req, res) => {
+  try {
+    await revokeAutomationKey()
+    return res.json(await earlyAccessAdminView())
+  } catch (error) { return codeFail(res, error, 'turn off the key') }
+})
+
+// What the automation key can do, and nothing more: see the open codes, make
+// a code (up to KEY_DAILY_CODES a day) and change a code's People number.
+const keyLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
+const keyCodes = async () => {
+  const { rows } = await query(
+    `SELECT code, label, for_role, max_uses, uses, created_at FROM early_access_codes
+      WHERE ended_at IS NULL ORDER BY created_at DESC LIMIT 200`,
+  )
+  return rows.map((r) => ({
+    code: r.code, label: r.label, forRoles: r.for_role ? r.for_role.split(',') : ['student', 'parent', 'volunteer'],
+    uses: r.uses, maxUses: r.max_uses, left: Math.max(r.max_uses - r.uses, 0), signupLink: signupLink(r.code, r.for_role), createdAt: r.created_at,
+  }))
+}
+router.get('/early-access/automation/codes', keyLimiter, requireDb, requireAutomationKey, async (_req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    return res.json({ on: (await readEarlyAccess()).on, codes: await keyCodes() })
+  } catch (error) { return codeFail(res, error, 'load the codes') }
+})
+router.post('/early-access/automation/codes', keyLimiter, requireDb, requireAutomationKey, async (req, res) => {
+  try {
+    if (await codesMadeByKeyToday() >= KEY_DAILY_CODES) return res.status(403).json({ error: `This key can make up to ${KEY_DAILY_CODES} codes a day. Make more in Admin.` })
+    const code = await createCode({ label: req.body?.label, forRoles: req.body?.forRoles, maxUses: req.body?.maxUses, by: req.earlyKey.by, viaKey: true })
+    console.log(`early access code ${code} made by the automation key`)
+    const made = (await keyCodes()).find((c) => c.code === code)
+    return res.status(201).json(made)
+  } catch (error) { return codeFail(res, error, 'make the code') }
+})
+router.patch('/early-access/automation/codes/:code', keyLimiter, requireDb, requireAutomationKey, async (req, res) => {
+  try {
+    await setCodeMaxUses({ code: req.params.code }, req.body?.maxUses)
+    const code = String(req.params.code).trim().toUpperCase()
+    return res.json((await keyCodes()).find((c) => c.code === code) || { ok: true })
+  } catch (error) { return codeFail(res, error, 'change the code') }
 })
 
 // Public: the Contact page reads this to render the office-hours card.
