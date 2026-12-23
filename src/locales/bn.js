@@ -5195,4 +5195,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "VolunTrack তোমার স্কুলের রেকর্ড বদলাতে পারে না।",
   "Not used yet": "এখনো ব্যবহার হয়নি",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "একজন শিক্ষার্থীর জন্য একটি কোড তৈরি করুন। সে VolunTrack অ্যাপে “স্কুল কোড আছে?”-এ বা সাইন আপের পর স্কুলের ধাপে এটি লেখে, আর তার অ্যাকাউন্ট আপনার স্কুলে যুক্ত হয়। কোডের মেয়াদ শেষ হয় না, আর যে শিক্ষার্থী প্রথম এটি ব্যবহার করে কেবল সে-ই আবার ব্যবহার করতে পারে (যেমন নতুন ফোনে)। বন্ধ করতে যেকোনো সময় বাতিল করুন।",
+  "Could not change your plan.": "আপনার প্ল্যান বদলানো যায়নি।",
+  "Your plan won’t renew": "আপনার প্ল্যান নবায়ন হবে না",
+  "Stop renewing": "নবায়ন বন্ধ করুন",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "আপনার প্ল্যান {date} পর্যন্ত চালু থাকবে। এরপর আর নতুন ইনভয়েস আসবে না, আর আপনার শিক্ষার্থীদের ঘণ্টা থেকে যাবে।",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "যে সময়ের জন্য টাকা দিয়েছেন তার শেষ পর্যন্ত আপনার প্ল্যান চালু থাকবে। এরপর আর নতুন ইনভয়েস আসবে না, আর আপনার শিক্ষার্থীদের ঘণ্টা থেকে যাবে।",
+  "Keep my plan": "আমার প্ল্যান রাখুন",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "নবায়ন করতে চান না? কখনো নিজে থেকে টাকা কাটা হয় না। এখানে জানান, তাহলে যে সময়ের জন্য টাকা দিয়েছেন তার পর আর ইনভয়েস আসবে না। তার আগে যেকোনো সময় মত বদলাতে পারেন।",
+  "Friend of the founder": "প্রতিষ্ঠাতার বন্ধু",
 }

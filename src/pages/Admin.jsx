@@ -1753,6 +1753,20 @@ export default function Admin() {
     } catch (e) { setToastMessage(e.message || 'Failed to schedule review'); setToast(true) }
   }
 
+  // Friend or family of the founder: labelled on the home page (FTC rule).
+  const toggleInsider = async (r) => {
+    try {
+      const token = localStorage.getItem('voluntrack:auth_token')
+      const res = await fetch(`${apiUrl}/reviews/admin/${r.id}/insider`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ insider: !r.insider }),
+      })
+      if (!res.ok) throw new Error('Failed')
+      setReviews((prev) => prev.map((x) => (x.id === r.id ? { ...x, insider: !r.insider } : x)))
+    } catch { setToastMessage('Could not update the review'); setToast(true) }
+  }
+
   const deleteReview = async (id) => {
     if (!confirm('Delete this review permanently?')) return
     try {
@@ -2035,6 +2049,7 @@ export default function Admin() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-medium text-earth-300">{r.name || `Anonymous${r.role ? ` (${r.role})` : ''}`}</span>
                         {r.email && <span className="text-xs text-earth-500">{r.email}</span>}
+                        {(/@test\.com$/i.test(r.email || '') || r.role === 'admin') && <span className="text-xs text-amber-300">Test or admin account: never shown on the home page</span>}
                         <span className="text-xs text-earth-500">{new Date(r.created_at).toLocaleString()}</span>
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_STYLE.cls}`}>
                           {STATUS_STYLE.label}
@@ -2089,6 +2104,9 @@ export default function Admin() {
                           <CheckCircle2 className="w-4 h-4" />
                         </button>
                       )}
+                      <button onClick={() => toggleInsider(r)} aria-pressed={Boolean(r.insider)} className={`btn-sm ${r.insider ? 'btn-secondary text-amber-300' : 'btn-ghost'}`} title="Written by a friend or family member of the founder: shown with a label, left out of the rating">
+                        {r.insider ? 'Friend of the founder ✓' : 'Friend or family?'}
+                      </button>
                       <button onClick={() => deleteReview(r.id)} className="p-2 rounded-lg text-red-400 hover:bg-red-500/10" title="Delete">
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -2204,6 +2222,11 @@ export default function Admin() {
                         {s.at_risk && (
                           <button type="button" onClick={() => setCrmFor({ kind: 'school', id: s.id })} data-testid="risk-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-500/15 text-red-400 hover:bg-red-500/25" title={`No hours, sign-ins or new students for 30 days${s.last_active_at ? ` (last active ${new Date(s.last_active_at).toLocaleDateString()})` : ''}. Open their notes.`}>
                             At risk
+                          </button>
+                        )}
+                        {s.renewal_stopped_at && (
+                          <button type="button" onClick={() => openHistory('school', s)} data-testid="renewal-stopped-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-500/15 text-red-300 hover:bg-red-500/25" title="They pressed Stop renewing. Don't send invoices for later periods; close it with Cancel plan in Payment history when it ends.">
+                            Stopped renewing ({new Date(s.renewal_stopped_at).toLocaleDateString([], { month: 'short', day: 'numeric' })})
                           </button>
                         )}
                         {s.claims_waiting > 0 && (
@@ -2454,6 +2477,11 @@ export default function Admin() {
                         {org.at_risk && (
                           <button type="button" onClick={() => setCrmFor({ kind: 'organization', id: org.id })} data-testid="risk-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-500/15 text-red-400 hover:bg-red-500/25" title={`No hours, sign-ins or new students for 30 days${org.last_active_at ? ` (last active ${new Date(org.last_active_at).toLocaleDateString()})` : ''}. Open their notes.`}>
                             At risk
+                          </button>
+                        )}
+                        {org.renewal_stopped_at && (
+                          <button type="button" onClick={() => openHistory('organization', org)} data-testid="renewal-stopped-badge" className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-500/15 text-red-300 hover:bg-red-500/25" title="They pressed Stop renewing. Don't send invoices for later periods; close it with Cancel plan in Payment history when it ends.">
+                            Stopped renewing ({new Date(org.renewal_stopped_at).toLocaleDateString([], { month: 'short', day: 'numeric' })})
                           </button>
                         )}
                         {org.claims_waiting > 0 && (

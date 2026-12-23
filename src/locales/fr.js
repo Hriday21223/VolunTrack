@@ -5195,4 +5195,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "VolunTrack ne peut pas modifier les dossiers de votre établissement.",
   "Not used yet": "Pas encore utilisé",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "Créez un code pour un élève. Il le saisit dans l’application VolunTrack sous « Vous avez un code d’établissement ? » ou à l’étape de l’établissement après l’inscription, et son compte rejoint votre établissement. Le code n’expire pas, et seul le premier élève à l’utiliser peut le réutiliser (par exemple sur un nouveau téléphone). Annulez-le à tout moment pour le désactiver.",
+  "Could not change your plan.": "Impossible de modifier votre formule.",
+  "Your plan won’t renew": "Votre formule ne sera pas renouvelée",
+  "Stop renewing": "Arrêter le renouvellement",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "Votre formule reste active jusqu’au {date}. Vous ne recevrez plus de factures ensuite, et vos élèves gardent leurs heures.",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "Votre formule reste active jusqu’à la fin de la période payée. Vous ne recevrez plus de factures ensuite, et vos élèves gardent leurs heures.",
+  "Keep my plan": "Garder ma formule",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "Vous ne voulez pas renouveler ? Rien n’est jamais prélevé automatiquement. Dites-le ici et vous ne recevrez plus de factures après la période payée. Vous pouvez changer d’avis à tout moment avant.",
+  "Friend of the founder": "Ami du fondateur",
 }

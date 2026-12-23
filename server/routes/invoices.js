@@ -517,10 +517,11 @@ export async function sendInvoiceReminders({ dryRun = false } = {}) {
   const { rows: [t] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`)
   const today = t.d
   const { rows } = await query(
-    `SELECT i.*, to_char(i.due_date, 'YYYY-MM-DD') AS due_s, e.name, e.contact_email, e.account_code, e.invoice_reminders_off
+    `SELECT i.*, to_char(i.due_date, 'YYYY-MM-DD') AS due_s, e.name, e.contact_email, e.account_code, e.invoice_reminders_off,
+            e.renewal_stopped_at, to_char(e.payment_due_date, 'YYYY-MM-DD') AS paid_through
        FROM invoices i
-       JOIN (SELECT 'school' AS kind, id, name, contact_email, account_code, invoice_reminders_off FROM schools
-             UNION ALL SELECT 'organization', id, name, contact_email, account_code, invoice_reminders_off FROM organizations) e
+       JOIN (SELECT 'school' AS kind, id, name, contact_email, account_code, invoice_reminders_off, renewal_stopped_at, payment_due_date FROM schools
+             UNION ALL SELECT 'organization', id, name, contact_email, account_code, invoice_reminders_off, renewal_stopped_at, payment_due_date FROM organizations) e
          ON e.kind = i.entity_type AND e.id = i.entity_id
       WHERE i.status = 'sent' AND i.due_date IS NOT NULL
         AND i.due_date BETWEEN (now() AT TIME ZONE 'America/Chicago')::date - 30 AND (now() AT TIME ZONE 'America/Chicago')::date + 3`,
@@ -531,6 +532,8 @@ export async function sendInvoiceReminders({ dryRun = false } = {}) {
     const stage = reminderStage(inv.due_s, today)
     if (!stage) continue
     if (inv.invoice_reminders_off || !inv.contact_email) { out.skipped++; continue }
+    // Stopped renewing: no reminders for a period after the one they paid for.
+    if (inv.renewal_stopped_at && (inv.pay_ahead || !inv.paid_through || inv.due_s >= inv.paid_through)) { out.skipped++; continue }
     const { rows: done } = await query('SELECT 1 FROM invoice_reminders WHERE invoice_id = $1 AND stage = $2', [inv.id, stage])
     if (done[0]) continue
     out.due++
@@ -1038,6 +1041,63 @@ router.put('/admin/:entityType/:entityId/pay-together', limiter, requireDb, requ
 })
 
 // A school or organization's own invoice list (self-view).
+// "Stop renewing" (Dec 22, 2026): a school's main account or an organization
+// says it won't renew, as easily as it signed up. Nothing is charged
+// automatically anyway; this tells our team (who then stops sending invoices
+// and closes it with Cancel plan in Payment history), stops reminders for
+// later periods, and can be undone. Not for free clubs or schools an
+// organization pays for.
+async function renewalAccount(auth) {
+  const entityType = auth.role === 'org' ? 'organization' : 'school'
+  const column = entityType === 'organization' ? 'organization_id' : 'school_id'
+  const { rows: u } = await query(`SELECT ${column} AS id FROM users WHERE id = $1`, [auth.sub])
+  if (!u[0]?.id) return null
+  const extra = entityType === 'school' ? ', plan, organization_id' : ''
+  const { rows } = await query(
+    `SELECT id, name, account_code, payment_status, renewal_stopped_at, to_char(payment_due_date, 'YYYY-MM-DD') AS paid_through${extra} FROM ${ENTITY_TABLES[entityType]} WHERE id = $1`,
+    [u[0].id],
+  )
+  if (!rows[0]) return null
+  const row = rows[0]
+  const applies = entityType === 'organization' || (row.plan !== 'club' && !row.organization_id)
+  return { entityType, row, applies }
+}
+
+router.get('/renewal', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+  try {
+    const acct = await renewalAccount(req.auth)
+    if (!acct) return res.json({ applies: false })
+    return res.json({ applies: acct.applies, stoppedAt: acct.row.renewal_stopped_at, paidThrough: acct.row.paid_through })
+  } catch (error) {
+    console.error('renewal read failed:', error)
+    return res.status(500).json({ error: 'Could not load your plan.' })
+  }
+})
+
+router.post('/renewal', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+  const stop = req.body?.stop === true
+  try {
+    const acct = await renewalAccount(req.auth)
+    if (!acct || !acct.applies) return res.status(400).json({ error: 'Your plan doesn’t renew, so there’s nothing to stop.' })
+    const table = ENTITY_TABLES[acct.entityType]
+    const { rows } = await query(
+      `UPDATE ${table} SET renewal_stopped_at = ${stop ? 'COALESCE(renewal_stopped_at, now())' : 'NULL'} WHERE id = $1 RETURNING renewal_stopped_at`,
+      [acct.row.id],
+    )
+    const kind = acct.entityType === 'organization' ? 'organization' : 'school'
+    emailMainAdmin(
+      stop ? `${acct.row.name} stopped renewing` : `${acct.row.name} will keep its plan`,
+      `<p>The ${kind} <strong>${escapeHtml(acct.row.name)}</strong> (${escapeHtml(acct.row.account_code || '')}) ${stop
+        ? `pressed <strong>Stop renewing</strong>. Paid through: ${escapeHtml(acct.row.paid_through || 'not set')}. Don’t send invoices for later periods; when it ends, close it with Cancel plan in Payment history.`
+        : 'pressed <strong>Keep my plan</strong>, so it renews as usual.'}</p>`,
+    ).catch(() => {})
+    return res.json({ stoppedAt: rows[0]?.renewal_stopped_at || null, paidThrough: acct.row.paid_through })
+  } catch (error) {
+    console.error('renewal change failed:', error)
+    return res.status(500).json({ error: 'Could not change your plan.' })
+  }
+})
+
 router.get('/mine', limiter, requireDb, requireAuth('school', 'school_staff', 'org'), async (req, res) => {
   try {
     const entityType = req.auth.role === 'org' ? 'organization' : 'school'

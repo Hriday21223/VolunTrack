@@ -5196,4 +5196,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "VolunTrack 无法更改你学校的记录。",
   "Not used yet": "尚未使用",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "为一名学生生成代码。学生在 VolunTrack 应用的“有学校代码？”中输入，或在注册后的学校步骤中输入，其账户即加入你的学校。代码不会过期，只有第一个使用它的学生可以再次使用（例如在新手机上）。你可以随时取消，使其失效。",
+  "Could not change your plan.": "无法更改你的方案。",
+  "Your plan won’t renew": "你的方案不会续订",
+  "Stop renewing": "停止续订",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "你的方案在 {date} 前仍然有效。之后你不会再收到新发票，学生的时数也会保留。",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "你的方案在已付费期结束前仍然有效。之后你不会再收到新发票，学生的时数也会保留。",
+  "Keep my plan": "保留我的方案",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "不想续订？我们从不自动扣款。在这里告诉我们，已付费期结束后你就不会再收到发票。在此之前你可以随时改变主意。",
+  "Friend of the founder": "创始人的朋友",
 }

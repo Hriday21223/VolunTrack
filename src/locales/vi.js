@@ -5196,4 +5196,12 @@ export default {
   "VolunTrack can’t change your school’s records.": "VolunTrack không thể thay đổi hồ sơ của trường bạn.",
   "Not used yet": "Chưa dùng",
   "Make a code for one student. They type it in the VolunTrack app under “Have a school code?”, or at the school step after signing up, and their account joins your school. A code doesn’t run out, and only the first student to use it can use it again (for example on a new phone). Cancel it any time to stop it working.": "Tạo mã cho một học sinh. Em nhập mã trong ứng dụng VolunTrack ở mục “Có mã trường?”, hoặc ở bước chọn trường sau khi đăng ký, và tài khoản sẽ tham gia trường của bạn. Mã không hết hạn, và chỉ học sinh đầu tiên dùng mã mới có thể dùng lại (ví dụ trên điện thoại mới). Bạn có thể hủy mã bất cứ lúc nào để mã ngừng hoạt động.",
+  "Could not change your plan.": "Không thay đổi được gói của bạn.",
+  "Your plan won’t renew": "Gói của bạn sẽ không gia hạn",
+  "Stop renewing": "Ngừng gia hạn",
+  "Your plan stays on until {date}. You won’t get new invoices after that, and your students keep their hours.": "Gói của bạn vẫn hoạt động đến {date}. Sau đó bạn sẽ không nhận hóa đơn mới, và học sinh vẫn giữ giờ của mình.",
+  "Your plan stays on until the end of the period you’ve paid for. You won’t get new invoices after that, and your students keep their hours.": "Gói của bạn vẫn hoạt động đến hết kỳ bạn đã thanh toán. Sau đó bạn sẽ không nhận hóa đơn mới, và học sinh vẫn giữ giờ của mình.",
+  "Keep my plan": "Giữ gói của tôi",
+  "Don’t want to renew? Nothing is ever charged automatically. Tell us here and you won’t get invoices after the period you’ve paid for. You can change your mind any time before then.": "Không muốn gia hạn? Không có khoản nào bị trừ tự động. Hãy báo ở đây và bạn sẽ không nhận hóa đơn sau kỳ đã thanh toán. Bạn có thể đổi ý bất cứ lúc nào trước đó.",
+  "Friend of the founder": "Bạn của nhà sáng lập",
 }
