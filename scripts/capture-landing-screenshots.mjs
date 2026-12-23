@@ -1,7 +1,13 @@
 // Regenerates the dashboard screenshots in the landing-page gallery
 // (public/screenshots/). Needs `npm run dev` running.
 //
-//   node scripts/capture-landing-screenshots.mjs [baseUrl] [--api http://localhost:10001] [--only name,name]
+//   node scripts/capture-landing-screenshots.mjs [baseUrl] [--api http://localhost:10001] [--only name,name] [--app]
+//
+// --app (needs --api) takes the phone shots (-phone.webp) as the phone app
+// looks, with its top bar and tab bar (#1766): the page is made to believe it
+// runs in the iOS app (Capacitor reads window.webkit's bridge), and signs in
+// through the app's own sign-in page, since the app drops a session it didn't
+// keep. The desktop shots are left alone.
 //
 // --only retakes just the named shots (file names without the extension),
 // e.g. --only student-opportunities, so one new screen doesn't redo them all.
@@ -23,6 +29,7 @@ const api = apiFlag >= 0 ? String(args[apiFlag + 1] || '').replace(/\/$/, '') : 
 const onlyFlag = args.indexOf('--only')
 const only = onlyFlag >= 0 ? new Set(String(args[onlyFlag + 1] || '').split(',').filter(Boolean)) : null
 const wanted = (name) => !only || only.has(name)
+const appMode = args.includes('--app')
 const base = args.find((a, i) => !a.startsWith('--') && i !== apiFlag + 1 && i !== onlyFlag + 1) || 'http://localhost:5173'
 if (api && !['localhost', '127.0.0.1'].includes(new URL(api).hostname)) {
   console.error('--api must point at a local test backend, never production.')
@@ -135,9 +142,88 @@ async function forwardApi(page) {
   })
 }
 
+// The phone app's screens for the landing page, one demo session each.
+// Same file names as the website's phone shots, which they replace.
+const APP_SHOTS = [
+  { name: 'dashboard', session: 'student', path: '/' },
+  { name: 'student-log', session: 'student', path: '/log' },
+  { name: 'student-calendar', session: 'student', path: '/calendar' },
+  { name: 'student-achievements', session: 'student', path: '/achievements' },
+  { name: 'student-reports', session: 'student', path: '/reports' },
+  { name: 'student-opportunities', session: 'student', path: '/opportunities', geo: { latitude: 30.2745, longitude: -97.7369 } },
+  { name: 'parent', session: 'parent', path: '/parent' },
+  { name: 'volunteer', session: 'volunteer', path: '/my-tasks' },
+  { name: 'volunteer-post', session: 'volunteer', path: '/my-tasks', prepare: clickButton('Post a task') },
+  {
+    name: 'volunteer-signups', session: 'volunteer', path: '/my-tasks',
+    // Open the first task, then show its sign-ups at the top of the screen.
+    prepare: async (page) => {
+      await page.evaluate(() => document.querySelector('main .cursor-pointer')?.click())
+      await settle()
+      await page.evaluate(() => {
+        const heading = [...document.querySelectorAll('main *')].find((el) => el.children.length === 0 && /volunteers signed up/i.test(el.textContent))
+        heading?.scrollIntoView({ block: 'start' })
+        window.scrollBy(0, -70) // clear of the app's top bar
+      })
+    },
+  },
+]
+// seed-landing-demo.mjs gives every demo account this password.
+const DEMO_PASSWORD = 'Demo-Landing-2026!'
+
 const settle = () => new Promise((r) => setTimeout(r, 2500))
 const browser = await puppeteer.launch({ headless: true })
 try {
+  if (appMode) {
+    if (!api) throw new Error('--app needs --api (the demo backend).')
+    const sessions = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8'))
+    const shots = APP_SHOTS.filter((s) => wanted(s.name))
+    for (const who of [...new Set(shots.map((s) => s.session))]) {
+      const page = await browser.newPage()
+      await page.setViewport({ width: 390, height: 760, deviceScaleFactor: 2 })
+      await forwardApi(page)
+      const geo = shots.find((s) => s.session === who && s.geo)?.geo
+      if (geo) {
+        await browser.defaultBrowserContext().overridePermissions(base, ['geolocation'])
+        await page.setGeolocation({ ...geo, accuracy: 50 })
+      }
+      await page.evaluateOnNewDocument(() => {
+        // Capacitor treats a page with this bridge as the iOS app.
+        window.webkit = { messageHandlers: { bridge: { postMessage() {} } } }
+        localStorage.setItem('voluntrack:theme', JSON.stringify('dark'))
+        for (const tour of ['student', 'parent', 'volunteer', 'organizer']) localStorage.setItem(`voluntrack:tour-seen:${tour}`, 'true')
+        localStorage.setItem('voluntrack:review-dismissed', 'true')
+        localStorage.setItem('voluntrack:app-permissions-asked', '1')
+      })
+      await page.goto(`${base}/login`, { waitUntil: 'networkidle0' })
+      await page.waitForSelector('#email')
+      await settle()
+      // The sign-in form fills itself in once the app has started; type after that.
+      await new Promise((r) => setTimeout(r, 3000))
+      await page.click('#email')
+      await page.type('#email', sessions[who].user.email, { delay: 20 })
+      await page.click('#credential')
+      await page.type('#credential', DEMO_PASSWORD, { delay: 20 })
+      await page.keyboard.press('Enter')
+      await page.waitForFunction(() => location.pathname !== '/login', { timeout: 20000 }).catch(async (error) => {
+        await page.screenshot({ path: path.join(outDir, `../../node_modules/.cache/app-signin-failed.png`) })
+        throw error
+      })
+      await settle()
+      for (const shot of shots.filter((s) => s.session === who)) {
+        // Move inside the app: a reload would drop the unkept session.
+        await page.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')) }, shot.path)
+        await settle()
+        await page.evaluate(() => window.scrollTo(0, 0))
+        if (shot.prepare) { await shot.prepare(page); await settle() }
+        const file = `${shot.name}-phone.webp`
+        await page.screenshot({ path: path.join(outDir, file), type: 'webp', quality: 82 })
+        console.log(`wrote public/screenshots/${file}`)
+      }
+      await page.close()
+    }
+    process.exitCode = 0
+  } else {
   for (const screen of STUDENT_SCREENS.filter((s) => wanted(s.name))) for (const { suffix, width, height, scale } of STUDENT_SIZES) {
     const file = `${screen.name}${suffix}.webp`
     const page = await browser.newPage()
@@ -182,7 +268,7 @@ try {
         localStorage.clear()
         localStorage.setItem('voluntrack:auth_token', token)
         localStorage.setItem('voluntrack:user::session', JSON.stringify(user))
-        for (const tour of ['student', 'school', 'org', 'parent', 'volunteer']) localStorage.setItem(`voluntrack:tour-seen:${tour}`, 'true')
+        for (const tour of ['student', 'school', 'org', 'parent', 'volunteer', 'organizer']) localStorage.setItem(`voluntrack:tour-seen:${tour}`, 'true')
         localStorage.setItem('voluntrack:review-dismissed', 'true')
       }, session.token, session.user)
       await page.goto(`${base}${role.path}`, { waitUntil: 'networkidle0' })
@@ -202,6 +288,7 @@ try {
       await page.close()
       console.log(`wrote public/screenshots/${file}`)
     }
+  }
   }
 } finally {
   await browser.close()
