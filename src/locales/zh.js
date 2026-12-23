@@ -5283,4 +5283,12 @@ export default {
   "This page is live: it was up to date on {date}.": "此页面实时更新：截至 {date} 为最新。",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "每条记录由谁确认（学校、负责人或活动组织者，从不显示姓名）",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "大学看到的是已验证的记录：只有已确认的时长，以及每条由谁确认。",
+  "Posting events is for club leaders": "发布活动仅限社团负责人",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "发布活动仅限社团负责人和 Task Maker。请让你的学校或社团指导老师把你设为社团负责人。",
+  "You can still find events and sign up on Opportunities.": "你仍然可以在“机会”中查找活动并报名。",
+  "Could not save the club leader.": "无法保存社团负责人。",
+  "Club leaders": "社团负责人",
+  "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "社团负责人可以在“我的任务”中发布志愿活动。其他学生可以查找活动并报名，但不能发布。",
+  "No club leaders yet.": "还没有社团负责人。",
+  "Make club leader": "设为社团负责人",
 }

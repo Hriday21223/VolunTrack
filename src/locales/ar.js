@@ -5282,4 +5282,12 @@ export default {
   "This page is live: it was up to date on {date}.": "هذه الصفحة مباشرة: كانت محدّثة في {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "من أكّد كل إدخال (المدرسة أو المشرف أو المنظّم، دون أسمائهم أبدًا)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "ترى الجامعات سجلًا موثّقًا: الساعات المؤكدة فقط ومن أكّد كلًّا منها.",
+  "Posting events is for club leaders": "نشر الفعاليات مخصص لقادة الأندية",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "نشر الفعاليات مخصص لقادة الأندية وTask Makers. اطلب من مدرستك أو مشرف ناديك أن يجعلك قائد نادٍ.",
+  "You can still find events and sign up on Opportunities.": "لا يزال بإمكانك العثور على الفعاليات والتسجيل فيها من صفحة الفرص.",
+  "Could not save the club leader.": "تعذّر حفظ قائد النادي.",
+  "Club leaders": "قادة الأندية",
+  "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "يمكن لقادة الأندية نشر فعاليات تطوعية من مهامي. يمكن للطلاب الآخرين العثور على الفعاليات والتسجيل فيها، لكن دون نشرها.",
+  "No club leaders yet.": "لا يوجد قادة أندية بعد.",
+  "Make club leader": "اجعله قائد نادٍ",
 }

@@ -5282,4 +5282,12 @@ export default {
   "This page is live: it was up to date on {date}.": "このページは常に最新です：{date}時点の内容です。",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "各記録を誰が確認したか（学校・監督者・主催者。名前は表示しません）",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "大学には確認済みの記録が表示されます：確認された時間と、それぞれを誰が確認したかだけです。",
+  "Posting events is for club leaders": "イベントの投稿はクラブリーダー向けです",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "イベントの投稿はクラブリーダーと Task Maker 向けです。学校またはクラブの顧問に、クラブリーダーにしてもらうよう頼んでください。",
+  "You can still find events and sign up on Opportunities.": "「機会」でイベントを探して申し込むことは引き続きできます。",
+  "Could not save the club leader.": "クラブリーダーを保存できませんでした。",
+  "Club leaders": "クラブリーダー",
+  "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "クラブリーダーは「マイタスク」からボランティアイベントを投稿できます。ほかの生徒はイベントを探して申し込めますが、投稿はできません。",
+  "No club leaders yet.": "まだクラブリーダーはいません。",
+  "Make club leader": "クラブリーダーにする",
 }

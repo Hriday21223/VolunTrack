@@ -6,6 +6,7 @@
 
 export const ERRORS_MORE = {
   "hi": {
+    "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "इवेंट पोस्ट करना क्लब लीडर और Task Maker के लिए है। अपने स्कूल या क्लब सलाहकार से कहें कि वे आपको क्लब लीडर बनाएँ।",
     "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "वह अर्ली-एक्सेस कोड किसी दूसरे प्रकार के खाते के लिए है। जाँचें कि आपने सही खाता प्रकार चुना है, या सही कोड माँगें।",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "लॉन्च तक VolunTrack केवल आमंत्रण से है। अपना अर्ली-एक्सेस कोड डालें।",
     "That early-access code isn’t right, or it has been used up.": "वह अर्ली-एक्सेस कोड सही नहीं है, या उसका इस्तेमाल पूरा हो चुका है।",
@@ -109,6 +110,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "बहुत ज़्यादा गलत कोड। अपने माता-पिता से नया माँगें।"
   },
   "ar": {
+    "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "نشر الفعاليات مخصص لقادة الأندية وTask Makers. اطلب من مدرستك أو مشرف ناديك أن يجعلك قائد نادٍ.",
     "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "رمز الوصول المبكر هذا مخصص لنوع آخر من الحسابات. تأكد من اختيار نوع الحساب الصحيح، أو اطلب الرمز الصحيح.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack متاح بالدعوة فقط حتى الإطلاق. أدخل رمز الوصول المبكر.",
     "That early-access code isn’t right, or it has been used up.": "رمز الوصول المبكر هذا غير صحيح، أو تم استخدامه بالكامل.",
@@ -212,6 +214,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "رموز خاطئة كثيرة جدًا. اطلب من ولي أمرك رمزًا جديدًا."
   },
   "pt": {
+    "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "Publicar eventos é para líderes de clube e Task Makers. Peça à sua escola ou ao orientador do seu clube para fazer de você líder de clube.",
     "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Esse código de acesso antecipado é para outro tipo de conta. Confira se você escolheu o tipo de conta certo ou peça o código certo.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "O VolunTrack é só para convidados até o lançamento. Digite seu código de acesso antecipado.",
     "That early-access code isn’t right, or it has been used up.": "Esse código de acesso antecipado não está certo ou já foi esgotado.",
@@ -315,6 +318,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Muitos códigos errados. Peça um novo ao seu responsável."
   },
   "fr": {
+    "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "La publication d’événements est réservée aux responsables de club et aux Task Makers. Demande à ton école ou au conseiller de ton club de te nommer responsable de club.",
     "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Ce code d’accès anticipé est pour un autre type de compte. Vérifiez le type de compte choisi, ou demandez le bon code.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack est sur invitation jusqu’au lancement. Saisissez votre code d’accès anticipé.",
     "That early-access code isn’t right, or it has been used up.": "Ce code d’accès anticipé n’est pas bon, ou il a déjà été utilisé jusqu’au bout.",
@@ -418,6 +422,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Trop de codes erronés. Demandes-en un nouveau à ton parent."
   },
   "bn": {
+    "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "ইভেন্ট পোস্ট করা ক্লাব লিডার ও Task Maker-দের জন্য। তোমার স্কুল বা ক্লাবের উপদেষ্টাকে বলো তোমাকে ক্লাব লিডার করতে।",
     "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "সেই আর্লি-অ্যাক্সেস কোডটি অন্য ধরনের অ্যাকাউন্টের জন্য। ঠিক অ্যাকাউন্টের ধরন বেছেছেন কিনা দেখুন, অথবা সঠিক কোডটি চান।",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "লঞ্চ পর্যন্ত VolunTrack শুধু আমন্ত্রণে চলছে। আপনার আর্লি-অ্যাক্সেস কোড লিখুন।",
     "That early-access code isn’t right, or it has been used up.": "সেই আর্লি-অ্যাক্সেস কোডটি সঠিক নয়, অথবা এটি ব্যবহার শেষ হয়ে গেছে।",
@@ -521,6 +526,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "অনেক বেশি ভুল কোড। আপনার অভিভাবকের কাছে নতুন একটি চান।"
   },
   "ru": {
+    "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "Публиковать мероприятия могут лидеры клубов и Task Makers. Попроси свою школу или руководителя клуба сделать тебя лидером клуба.",
     "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Этот код раннего доступа для другого типа аккаунта. Проверьте, что выбран нужный тип аккаунта, или попросите правильный код.",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "До запуска VolunTrack доступен только по приглашению. Введите код раннего доступа.",
     "That early-access code isn’t right, or it has been used up.": "Этот код раннего доступа неверен или уже израсходован.",
@@ -624,6 +630,7 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Слишком много неверных кодов. Попроси у родителя новый."
   },
   "ja": {
+    "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "イベントの投稿はクラブリーダーと Task Maker 向けです。学校またはクラブの顧問に、クラブリーダーにしてもらうよう頼んでください。",
     "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "その先行アクセスコードは別の種類のアカウント用です。アカウントの種類が正しいか確認するか、正しいコードをもらってください。",
     "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack はリリースまで招待制です。先行アクセスコードを入力してください。",
     "That early-access code isn’t right, or it has been used up.": "その先行アクセスコードは正しくないか、使用上限に達しています。",

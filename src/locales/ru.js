@@ -5282,4 +5282,12 @@ export default {
   "This page is live: it was up to date on {date}.": "Эта страница обновляется сама: данные на {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "Кто подтвердил каждую запись (школа, руководитель или организатор, без имён)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "Колледжи видят подтверждённую запись: только подтверждённые часы и кто подтвердил каждую.",
+  "Posting events is for club leaders": "Публиковать мероприятия могут лидеры клубов",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "Публиковать мероприятия могут лидеры клубов и Task Makers. Попроси свою школу или руководителя клуба сделать тебя лидером клуба.",
+  "You can still find events and sign up on Opportunities.": "Ты по-прежнему можешь находить мероприятия и записываться на них в разделе «Возможности».",
+  "Could not save the club leader.": "Не удалось сохранить лидера клуба.",
+  "Club leaders": "Лидеры клубов",
+  "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "Лидеры клубов могут публиковать волонтёрские мероприятия в разделе «Мои задачи». Остальные ученики могут находить мероприятия и записываться, но не публиковать их.",
+  "No club leaders yet.": "Лидеров клубов пока нет.",
+  "Make club leader": "Сделать лидером клуба",
 }

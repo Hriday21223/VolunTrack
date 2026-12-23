@@ -5282,4 +5282,12 @@ export default {
   "This page is live: it was up to date on {date}.": "এই পেজটি লাইভ: {date} তারিখে এটি হালনাগাদ ছিল।",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "প্রতিটি এন্ট্রি কে নিশ্চিত করেছেন (স্কুল, সুপারভাইজার বা আয়োজক, নাম কখনো নয়)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "কলেজ একটি যাচাই করা রেকর্ড দেখে: শুধু নিশ্চিত ঘণ্টা, আর প্রতিটি কে নিশ্চিত করেছেন।",
+  "Posting events is for club leaders": "ইভেন্ট পোস্ট করা ক্লাব লিডারদের জন্য",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "ইভেন্ট পোস্ট করা ক্লাব লিডার ও Task Maker-দের জন্য। তোমার স্কুল বা ক্লাবের উপদেষ্টাকে বলো তোমাকে ক্লাব লিডার করতে।",
+  "You can still find events and sign up on Opportunities.": "তুমি এখনও সুযোগ পাতায় ইভেন্ট খুঁজে সাইন আপ করতে পারো।",
+  "Could not save the club leader.": "ক্লাব লিডার সংরক্ষণ করা যায়নি।",
+  "Club leaders": "ক্লাব লিডার",
+  "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "ক্লাব লিডাররা আমার কাজ থেকে স্বেচ্ছাসেবী ইভেন্ট পোস্ট করতে পারে। অন্য শিক্ষার্থীরা ইভেন্ট খুঁজে সাইন আপ করতে পারে, কিন্তু পোস্ট করতে পারে না।",
+  "No club leaders yet.": "এখনও কোনো ক্লাব লিডার নেই।",
+  "Make club leader": "ক্লাব লিডার করো",
 }

@@ -5283,4 +5283,12 @@ export default {
   "This page is live: it was up to date on {date}.": "Trang này luôn cập nhật: đúng đến ngày {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "Ai đã xác nhận từng mục (trường, người giám sát hoặc người tổ chức, không bao giờ có tên)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "Các trường đại học thấy hồ sơ đã xác minh: chỉ giờ đã được xác nhận và ai xác nhận từng mục.",
+  "Posting events is for club leaders": "Đăng sự kiện dành cho trưởng câu lạc bộ",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "Đăng sự kiện dành cho trưởng câu lạc bộ và Task Maker. Hãy nhờ trường hoặc cố vấn câu lạc bộ của bạn chọn bạn làm trưởng câu lạc bộ.",
+  "You can still find events and sign up on Opportunities.": "Bạn vẫn có thể tìm sự kiện và đăng ký trong Cơ hội.",
+  "Could not save the club leader.": "Không thể lưu trưởng câu lạc bộ.",
+  "Club leaders": "Trưởng câu lạc bộ",
+  "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "Trưởng câu lạc bộ có thể đăng sự kiện tình nguyện từ Nhiệm vụ của tôi. Học sinh khác có thể tìm sự kiện và đăng ký, nhưng không đăng sự kiện.",
+  "No club leaders yet.": "Chưa có trưởng câu lạc bộ nào.",
+  "Make club leader": "Chọn làm trưởng câu lạc bộ",
 }
