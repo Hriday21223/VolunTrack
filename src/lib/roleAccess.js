@@ -28,9 +28,10 @@ export const ROUTE_ROLES = {
   '/attendance': [...PERSONAL, 'org'],
   '/profile': ['student', 'volunteer', 'school', 'school_staff', 'org', 'parent'],
   '/settings': ['student', 'volunteer', 'school', 'school_staff', 'org', 'parent', 'admin'],
-  // A linked student uploads verification PDFs here (Settings → School);
-  // they only see that upload card.
-  '/school/dashboard': ['school', 'school_staff', 'student'],
+  // School staff only (#1786). A linked student uploads verification PDFs at
+  // /my-documents (Settings → School), the same page showing only that card.
+  '/school/dashboard': ['school', 'school_staff'],
+  '/my-documents': STUDENT,
   // The starter kit's printable flyer (#491).
   '/school/flyer': ['school', 'school_staff'],
   '/organization/dashboard': ['org'],

@@ -5257,4 +5257,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "Ваши часы сохраняются в аккаунте и синхронизируются между устройствами. Копия остаётся на этом устройстве, чтобы приложение работало без сети. Мы никогда не продаём ваши данные и не показываем рекламу.",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "Ваш аккаунт и семейные связи хранятся на нашем сервере. Вы видите часы ребёнка, но менять их могут только ребёнок и его школа. Мы никогда не продаём ваши данные и не показываем рекламу.",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "Ваш аккаунт хранится на нашем сервере. Мы никогда не продаём ваши данные и не показываем рекламу. Выйдите ниже, чтобы завершить сеанс на этом устройстве.",
+  "Your access": "Ваш доступ",
+  "You’re the main adviser.": "Вы главный куратор.",
+  "You’re a school helper.": "Вы помощник школы.",
+  "Main adviser and school helpers": "Главный куратор и помощники",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "Видеть учеников и их часы, подтверждать или возвращать часы, делать отчёты, писать ученикам, публиковать школьные события и управлять клубами.",
+  "Main adviser only": "Только главный куратор",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "Настройки школы (требования, вход, оформление, оплата), добавление и удаление помощников, смена кода школы, передача школы другому человеку, перевод учеников в следующий класс и настройки рейтинга.",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "Главный куратор может ограничить вас некоторыми клубами. Попросите его, если нужно больше.",
+  "Approval history shows who approved which hours, and opening student records is logged.": "История подтверждений показывает, кто какие часы подтвердил, а открытие записей учеников записывается в журнал.",
 }

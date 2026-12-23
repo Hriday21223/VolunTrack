@@ -63,7 +63,7 @@ export const TAB_AREA = {
   api: 'api', blueprint: 'blueprint', 'test-accounts': 'test_accounts',
 }
 // Tabs every admin gets whatever their areas, and the main admin's own.
-export const EVERY_ADMIN_TABS = ['today', 'search', 'chat', 'calendar', 'help-desk', 'pay', 'tasks']
+export const EVERY_ADMIN_TABS = ['today', 'search', 'chat', 'calendar', 'help-desk', 'pay', 'tasks', 'access']
 export const MAIN_ADMIN_TABS = ['admin-team', 'money', 'launch']
 
 // Path (after /api) → area. First match wins; more specific rules first.
@@ -111,7 +111,7 @@ const CHECKIN_PATHS = [
 ]
 // The admin pages a co-admin can open before checking in (sent to the panel
 // by /admin/team/me).
-export const CHECKIN_FREE_TABS = ['today', 'pay', 'chat']
+export const CHECKIN_FREE_TABS = ['today', 'pay', 'chat', 'access']
 export const CHECK_IN_FIRST = `Check in first. Co-admins check in on Today (or Pay) before using this part of the admin panel, so your time counts toward your pay. After ${IDLE_MINUTES} minutes away you're checked out.`
 
 export function needsCheckInPath(apiPath) {

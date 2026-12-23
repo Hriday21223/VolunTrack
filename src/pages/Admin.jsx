@@ -48,6 +48,7 @@ import { generateDraft, replyLanguage, topicIn, DRAFT_LANGUAGES } from '@/lib/in
 import PasswordInput from '@/components/PasswordInput.jsx'
 import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
+import AdminAccessPanel from '@/components/AdminAccessPanel.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
 import AdminTodayPanel from '@/components/AdminTodayPanel.jsx'
@@ -412,9 +413,11 @@ export default function Admin() {
   useAdminActive(Boolean(access))
   // Co-admins check in before using most of the panel (#1696).
   const checkInLocked = Boolean(access?.needsCheckIn && !access.checkedIn && !(access.checkInFreeTabs || []).includes(tab))
-  const can = (t) => !access || access.tabs.includes(t)
+  // Until /admin/team/me answers, only Today: nothing else is shown or loaded
+  // as if allowed (#1784).
+  const can = (t) => (access ? access.tabs.includes(t) : t === 'today')
   useEffect(() => { if (access) setAdminNav({ tabs: access.tabs }) }, [access])
-  const canArea = (a) => !access || access.permissions.includes(a)
+  const canArea = (a) => Boolean(access?.permissions.includes(a))
   useEffect(() => {
     if (access && !access.tabs.includes(tab) && access.tabs[0]) nav(`/admin/${access.tabs[0]}`, { replace: true })
   }, [access, tab, nav])
@@ -1984,7 +1987,7 @@ export default function Admin() {
   return (
     <AppLayout
       title={ADMIN_TAB_GROUPS.flatMap((g) => g.tabs).find((t) => t.id === tab)?.heading || ADMIN_TAB_GROUPS.flatMap((g) => g.tabs).find((t) => t.id === tab)?.label || 'Manage schools'}
-      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'tasks' ? 'The team’s to-do list and follow-ups' : tab === 'pay' ? 'Check-ins, hours and pay for co-admins' : tab === 'money' ? 'Money in, owed and renewals coming up' : tab === 'launch' ? 'What must work before launch day, Feb 28' : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'help-desk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'signup-codes' ? `Registration and upgrade codes · ${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Sessions for school staff' : tab === 'event-codes' ? 'One code per team member for an event' : tab === 'walk-ins' ? 'Walk-in check-ins and codes stuck on a limit' : tab === 'org-events' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'maintenance' ? 'Pause changes across the site' : tab === 'owner-ok' ? 'Which co-admin actions wait for your OK' : tab === 'office-hours' ? 'Shown on the public Contact page' : tab === 'join-offer' ? 'A discount for new schools and organizations' : tab === 'referrals' ? 'Email customers their referral code' : tab === 'payment-instructions' ? 'How schools and organizations pay you' : tab === 'email' ? 'The email provider and its keys' : tab === 'test-accounts' ? 'Try the live site as each kind of account' : tab === 'admin-team' ? 'Admins, what they can use, and what they did' : tab === 'site-health' ? 'Live checks, app errors and site insights' : tab === 'people' ? 'Find a user by name, email or account ID' : tab === 'signup-stats' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
+      subtitle={tab === 'today' ? new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : tab === 'tasks' ? 'The team’s to-do list and follow-ups' : tab === 'pay' ? 'Check-ins, hours and pay for co-admins' : tab === 'access' ? 'What you can use, next to the owner' : tab === 'money' ? 'Money in, owed and renewals coming up' : tab === 'launch' ? 'What must work before launch day, Feb 28' : tab === 'search' ? 'Find people, schools, organizations and events' : tab === 'inbox' ? `${threads.length} conversation${threads.length === 1 ? '' : 's'}` : tab === 'chat' ? 'Talk with the other admins' : tab === 'calendar' ? 'Book team, school and organization meetings without clashes' : tab === 'help-desk' ? 'Live chat with people who need help' : tab === 'feedback' ? 'Bug reports and feature requests from the Contact page' : tab === 'reviews' ? `${reviews.length} review${reviews.length === 1 ? '' : 's'} submitted` : tab === 'incidents' ? `${incidents.length} incident${incidents.length === 1 ? '' : 's'} logged` : tab === 'signup-codes' ? `Registration and upgrade codes · ${invites.length} invite${invites.length === 1 ? '' : 's'} sent` : tab === 'events' ? 'Sessions for school staff' : tab === 'event-codes' ? 'One code per team member for an event' : tab === 'walk-ins' ? 'Walk-in check-ins and codes stuck on a limit' : tab === 'org-events' ? 'Events for districts, school networks and nonprofits' : tab === 'organizations' ? `${organizations.length} organization${organizations.length === 1 ? '' : 's'}` : tab === 'maintenance' ? 'Pause changes across the site' : tab === 'owner-ok' ? 'Which co-admin actions wait for your OK' : tab === 'office-hours' ? 'Shown on the public Contact page' : tab === 'join-offer' ? 'A discount for new schools and organizations' : tab === 'referrals' ? 'Email customers their referral code' : tab === 'payment-instructions' ? 'How schools and organizations pay you' : tab === 'email' ? 'The email provider and its keys' : tab === 'test-accounts' ? 'Try the live site as each kind of account' : tab === 'admin-team' ? 'Admins, what they can use, and what they did' : tab === 'site-health' ? 'Live checks, app errors and site insights' : tab === 'people' ? 'Find a user by name, email or account ID' : tab === 'signup-stats' ? (userStats ? `${userStats.total} ${userStats.total === 1 ? 'person has' : 'people have'} registered` : 'Who has registered') : tab === 'api' ? `${apiRoutes.length} route${apiRoutes.length === 1 ? '' : 's'} live` : tab === 'reports' ? 'Volunteer tasks people reported' : tab === 'blueprint' ? 'How this app is built, end to end' : `${schools.length} school${schools.length === 1 ? '' : 's'} registered`}
       actionWide
       action={
         <AdminTabNav
@@ -2012,7 +2015,9 @@ export default function Admin() {
       {tab === 'inbox' && !loadingThreads && !checkInLocked && (
         <SpotlightTour storageKey="voluntrack:tour-seen:admin" steps={ADMIN_TOUR_STEPS} />
       )}
-      {checkInLocked ? (
+      {!access && tab !== 'today' ? (
+        <Card data-testid="admin-access-loading"><p className="text-center text-earth-400 py-8">Checking what you can use…</p></Card>
+      ) : checkInLocked ? (
         <CheckInFirst />
       ) : tab === 'reviews' ? (
         loadingReviews ? (
@@ -3362,6 +3367,8 @@ export default function Admin() {
         <AdminTasksPanel />
       ) : tab === 'pay' ? (
         <AdminPayPanel />
+      ) : tab === 'access' ? (
+        <AdminAccessPanel access={access} />
       ) : tab === 'money' ? (
         <AdminMoneyPanel />
       ) : tab === 'launch' ? (
