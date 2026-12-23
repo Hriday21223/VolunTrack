@@ -5283,4 +5283,12 @@ export default {
   "This page is live: it was up to date on {date}.": "Esta página está en vivo: estaba al día el {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "Quién confirmó cada registro (escuela, supervisor u organizador, nunca sus nombres)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "Las universidades ven un registro verificado: solo horas confirmadas y quién confirmó cada una.",
+  "Posting events is for club leaders": "Publicar eventos es para líderes de club",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "Publicar eventos es para líderes de club y Task Makers. Pide a tu escuela o al asesor de tu club que te haga líder de club.",
+  "You can still find events and sign up on Opportunities.": "Aún puedes buscar eventos e inscribirte en Oportunidades.",
+  "Could not save the club leader.": "No se pudo guardar el líder de club.",
+  "Club leaders": "Líderes de club",
+  "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "Los líderes de club pueden publicar eventos de voluntariado desde Mis tareas. Los demás estudiantes pueden buscar eventos e inscribirse, pero no publicarlos.",
+  "No club leaders yet.": "Aún no hay líderes de club.",
+  "Make club leader": "Hacer líder de club",
 }

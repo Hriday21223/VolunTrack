@@ -71,6 +71,7 @@ function taskMinStay(v) {
 }
 
 import { clubScope, inScope, OUT_OF_SCOPE, readGrades } from '../clubScope.js'
+import { CLUB_LEADER_ONLY_MESSAGE, readClubLeaderChoice, studentMayPostTasks } from '../../src/lib/clubLeader.js'
 import { readRanges } from '../nameRange.js'
 import { normalizePolicy } from '../requirements.js'
 import { legalVersionFor } from '../legal.js'
@@ -697,7 +698,7 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
     const { rows } = await query(
       `SELECT id, name, email, grade, created_at, (parental_consent_status = 'pending') AS consent_pending,
               (inactive_at IS NOT NULL) AS inactive, username, (auth_provider = 'sso') AS sso,
-              (avatar IS NOT NULL) AS has_avatar FROM users
+              (avatar IS NOT NULL) AS has_avatar, (club_leader_at IS NOT NULL) AS club_leader FROM users
        WHERE school_id = $1 AND role = 'student'
        ORDER BY created_at DESC`,
       [userRows[0].school_id],
@@ -783,6 +784,31 @@ router.put('/students/:id/username', limiter, requireDb, requireAuth('school', '
   } catch (error) {
     console.error('student username failed:', error.message)
     return res.status(500).json({ error: 'Could not save the username.' })
+  }
+})
+
+// PUT /students/:id/club-leader { leader } (#1801): the school's admin or a
+// co-admin (within their club scope) lets one of their students post events
+// from My Tasks, or stops. Audited; the student's own events are untouched.
+router.put('/students/:id/club-leader', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  const choice = readClubLeaderChoice(req.body)
+  if (!choice.ok) return res.status(400).json({ error: choice.error })
+  try {
+    const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+    const { rows: [st] } = await query(
+      "SELECT id FROM users WHERE id = $1 AND role = 'student' AND school_id = $2",
+      [String(req.params.id), me?.school_id || null],
+    )
+    if (!st || !inScope(await clubScope(req.auth.sub), st.id)) return res.status(404).json({ error: 'Student not found.' })
+    await query(
+      'UPDATE users SET club_leader_at = CASE WHEN $2 THEN COALESCE(club_leader_at, now()) ELSE NULL END WHERE id = $1',
+      [st.id, choice.leader],
+    )
+    recordAudit(req, { action: AUDIT.CLUB_LEADER_CHANGED, subjectUserId: st.id, schoolId: me.school_id, meta: { leader: choice.leader } })
+    return res.json({ ok: true, clubLeader: choice.leader })
+  } catch (error) {
+    console.error('club leader failed:', error)
+    return res.status(500).json({ error: 'Could not save the club leader.' })
   }
 })
 
@@ -3508,7 +3534,9 @@ router.post('/public-tasks', limiter, requireDb, requireAuth(), async (req, res)
 
   try {
     const { rows } = await query(
-      `SELECT u.name, u.email, u.role, u.school_id, u.posting_suspended_at, o.id AS org_id, o.name AS org_name
+      `SELECT u.name, u.email, u.role, u.school_id, u.posting_suspended_at, o.id AS org_id, o.name AS org_name,
+              (u.club_leader_at IS NOT NULL) AS club_leader,
+              (u.role = 'student' AND EXISTS (SELECT 1 FROM public_tasks pt WHERE pt.created_by = u.id)) AS posted_before
          FROM users u LEFT JOIN organizations o ON o.id = u.organization_id AND u.role = 'org'
         WHERE u.id = $1`,
       [req.auth.sub],
@@ -3517,6 +3545,11 @@ router.post('/public-tasks', limiter, requireDb, requireAuth(), async (req, res)
     // Suspended by the admin after a report (server/routes/reports.js).
     if (rows[0].posting_suspended_at) {
       return res.status(403).json({ error: "Your account can't post volunteer tasks right now. Contact us if you think this is a mistake." })
+    }
+    // Club leaders (#1801): a student needs their adviser's OK to post, unless
+    // they already ran events before the rule came in.
+    if (!studentMayPostTasks({ role: rows[0].role, clubLeader: rows[0].club_leader, postedBefore: rows[0].posted_before })) {
+      return res.status(403).json({ error: CLUB_LEADER_ONLY_MESSAGE, clubLeaderOnly: true })
     }
     // An organization posts for its schools (#565), under its own name.
     const orgId = rows[0].org_id || null
