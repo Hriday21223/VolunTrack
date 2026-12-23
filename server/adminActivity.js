@@ -19,7 +19,7 @@ const TAB_NAMES = {
   events: 'Events', 'org-events': 'Org events', 'event-codes': 'Event codes', 'walk-ins': 'Walk-ins',
   incidents: 'Incidents', 'site-health': 'Site health', reports: 'Reports', settings: 'Settings', users: 'Users',
   'admin-team': 'Admin team', 'owner-ok': 'Owner’s OK', maintenance: 'Maintenance', email: 'Email', 'office-hours': 'Office hours', 'test-accounts': 'Test accounts',
-  api: 'API', blueprint: 'Blueprint', launch: 'Launch checklist', today: 'Today', tasks: 'Tasks', pay: 'Pay', search: 'Search', calendar: 'Calendar',
+  api: 'API', blueprint: 'Blueprint', launch: 'Launch checklist', today: 'Today', tasks: 'Tasks', pay: 'Pay', search: 'Search', calendar: 'Calendar', access: 'Your access',
 }
 
 const LABELS = [

@@ -5258,4 +5258,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "Giờ của bạn được lưu vào tài khoản và đồng bộ trên các thiết bị. Một bản sao ở lại trên thiết bị này để ứng dụng chạy được khi ngoại tuyến. Chúng tôi không bao giờ bán dữ liệu của bạn hay hiện quảng cáo.",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "Tài khoản và liên kết gia đình của bạn được lưu trên máy chủ của chúng tôi. Bạn xem được giờ của con, nhưng chỉ con bạn và trường của con mới thay đổi được. Chúng tôi không bao giờ bán dữ liệu của bạn hay hiện quảng cáo.",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "Tài khoản của bạn được lưu trên máy chủ của chúng tôi. Chúng tôi không bao giờ bán dữ liệu của bạn hay hiện quảng cáo. Đăng xuất bên dưới để kết thúc phiên trên thiết bị này.",
+  "Your access": "Quyền truy cập của bạn",
+  "You’re the main adviser.": "Bạn là cố vấn chính.",
+  "You’re a school helper.": "Bạn là người hỗ trợ của trường.",
+  "Main adviser and school helpers": "Cố vấn chính và người hỗ trợ",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "Xem học sinh và giờ của họ, duyệt hoặc trả lại giờ, lập báo cáo, nhắn tin cho học sinh, đăng sự kiện của trường và quản lý câu lạc bộ.",
+  "Main adviser only": "Chỉ cố vấn chính",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "Thiết lập trường (yêu cầu, đăng nhập, thương hiệu, thanh toán), thêm hoặc xóa người hỗ trợ, đổi mã trường, chuyển giao trường cho người khác, lên lớp cho học sinh và cài đặt bảng xếp hạng.",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "Cố vấn chính có thể giới hạn bạn ở một số câu lạc bộ. Hãy hỏi họ nếu bạn cần thêm.",
+  "Approval history shows who approved which hours, and opening student records is logged.": "Lịch sử duyệt cho thấy ai đã duyệt giờ nào, và việc mở hồ sơ học sinh đều được ghi lại.",
 }

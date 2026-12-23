@@ -3,7 +3,7 @@ import {
   Wallet, ListChecks, Banknote,
   Sun, Search, MessageSquare, MessagesSquare, CalendarClock, LifeBuoy, School, Building2, Users, UserPlus,
   Calendar, Star, Bug, Flag, Wrench, AlertTriangle, Terminal, Compass,
-  FlaskConical, Rocket, BarChart3, Tag, Gift, CreditCard, Ticket, DoorOpen, Activity, ShieldCheck, BadgeCheck, Construction, Mail, Clock,
+  FlaskConical, Rocket, BarChart3, Tag, Gift, CreditCard, Ticket, DoorOpen, Activity, ShieldCheck, BadgeCheck, Construction, Mail, Clock, KeyRound,
 } from 'lucide-react'
 
 // The admin tabs in six groups (Dec 8; Billing split from Customers Dec 23). On a computer the groups are side-menu
@@ -46,6 +46,8 @@ export const ADMIN_TAB_GROUPS = [
     { id: 'reports', label: 'Reports', icon: Flag },
   ] },
   { id: 'system', label: 'System', icon: Wrench, tabs: [
+    // Every admin (#1788): what they can use, next to the owner.
+    { id: 'access', label: 'Your access', icon: KeyRound },
     { id: 'launch', label: 'Launch checklist', icon: Rocket },
     { id: 'incidents', label: 'Incidents', icon: AlertTriangle, tour: 'admin-incidents' },
     { id: 'site-health', label: 'Site health', icon: Activity },

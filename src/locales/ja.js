@@ -5257,4 +5257,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "時間はアカウントに保存され、デバイス間で同期されます。オフラインでも使えるよう、このデバイスにもコピーが残ります。データを販売したり広告を表示したりすることはありません。",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "アカウントと家族のつながりは当社のサーバーに保存されます。お子さんの時間は見られますが、変更できるのはお子さんと学校だけです。データを販売したり広告を表示したりすることはありません。",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "アカウントは当社のサーバーに保存されます。データを販売したり広告を表示したりすることはありません。このデバイスでのセッションを終えるには、下からサインアウトしてください。",
+  "Your access": "あなたの権限",
+  "You’re the main adviser.": "あなたはメインのアドバイザーです。",
+  "You’re a school helper.": "あなたは学校のヘルパーです。",
+  "Main adviser and school helpers": "メインのアドバイザーとヘルパー",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "生徒と時間の確認、時間の承認・差し戻し、レポート作成、生徒へのメッセージ、学校イベントの投稿、クラブの管理。",
+  "Main adviser only": "メインのアドバイザーのみ",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "学校の設定（要件、サインイン、ブランド、請求）、ヘルパーの追加・削除、学校コードの変更、学校の引き継ぎ、生徒の進級、ランキングの設定。",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "メインのアドバイザーはあなたを一部のクラブに限定できます。もっと必要なら相談してください。",
+  "Approval history shows who approved which hours, and opening student records is logged.": "承認履歴で誰がどの時間を承認したか分かり、生徒の記録を開くと記録されます。",
 }

@@ -5257,4 +5257,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "Vos heures sont enregistrées dans votre compte et synchronisées sur vos appareils. Une copie reste sur cet appareil pour que l’app fonctionne hors ligne. Nous ne vendons jamais vos données et n’affichons aucune publicité.",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "Votre compte et vos liens familiaux sont conservés sur notre serveur. Vous voyez les heures de votre enfant, mais seuls votre enfant et son école peuvent les modifier. Nous ne vendons jamais vos données et n’affichons aucune publicité.",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "Votre compte est conservé sur notre serveur. Nous ne vendons jamais vos données et n’affichons aucune publicité. Déconnectez-vous ci-dessous pour fermer votre session sur cet appareil.",
+  "Your access": "Votre accès",
+  "You’re the main adviser.": "Vous êtes le conseiller principal.",
+  "You’re a school helper.": "Vous êtes assistant de l’école.",
+  "Main adviser and school helpers": "Conseiller principal et assistants",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "Voir les élèves et leurs heures, approuver ou renvoyer des heures, faire des rapports, écrire aux élèves, publier des événements de l’école et gérer les clubs.",
+  "Main adviser only": "Conseiller principal uniquement",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "Configuration de l’école (exigences, connexion, image, facturation), ajout ou retrait d’assistants, changement du code de l’école, transfert de l’école à quelqu’un d’autre, passage des élèves au niveau supérieur et réglages du classement.",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "Votre conseiller principal peut vous limiter à certains clubs. Demandez-lui si vous avez besoin de plus.",
+  "Approval history shows who approved which hours, and opening student records is logged.": "L’historique des approbations montre qui a approuvé quelles heures, et l’ouverture des dossiers des élèves est enregistrée.",
 }

@@ -5258,4 +5258,13 @@ export default {
   "Your hours are saved to your account and synced across your devices. A copy stays on this device so the app works offline. We never sell your data or show ads.": "Tus horas se guardan en tu cuenta y se sincronizan entre tus dispositivos. Una copia queda en este dispositivo para que la app funcione sin conexión. Nunca vendemos tus datos ni mostramos anuncios.",
   "Your account and your family links are kept on our server. You can see your child’s hours, but only your child and their school can change them. We never sell your data or show ads.": "Tu cuenta y tus vínculos familiares se guardan en nuestro servidor. Puedes ver las horas de tu hijo, pero solo tu hijo y su escuela pueden cambiarlas. Nunca vendemos tus datos ni mostramos anuncios.",
   "Your account is kept on our server. We never sell your data or show ads. Sign out below to end your session on this device.": "Tu cuenta se guarda en nuestro servidor. Nunca vendemos tus datos ni mostramos anuncios. Cierra sesión abajo para terminar tu sesión en este dispositivo.",
+  "Your access": "Tu acceso",
+  "You’re the main adviser.": "Eres el asesor principal.",
+  "You’re a school helper.": "Eres ayudante de la escuela.",
+  "Main adviser and school helpers": "Asesor principal y ayudantes",
+  "See students and their hours, approve or send back hours, run reports, message students, post school events and manage clubs.": "Ver a los estudiantes y sus horas, aprobar o devolver horas, crear informes, escribir a los estudiantes, publicar eventos de la escuela y administrar clubes.",
+  "Main adviser only": "Solo el asesor principal",
+  "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "Configuración de la escuela (requisitos, inicio de sesión, imagen, facturación), añadir o quitar ayudantes, cambiar el código de la escuela, pasar la escuela a otra persona, subir de grado a los estudiantes y los ajustes de la clasificación.",
+  "Your main adviser can limit you to some clubs. Ask them if you need more.": "Tu asesor principal puede limitarte a algunos clubes. Pídele más acceso si lo necesitas.",
+  "Approval history shows who approved which hours, and opening student records is logged.": "El historial de aprobaciones muestra quién aprobó qué horas, y se registra cada vez que se abren los registros de un estudiante.",
 }

@@ -17,7 +17,7 @@ test('co-admins must be checked in for admin pages, not Today, Pay or chat (#169
   for (const p of ['/admin/pay/checkin', '/admin/pay/me', '/admin/chat/unread', '/admin/today', '/admin/team/me', '/admin/desk/mine', '/help-desk/admin/attention', '/help-desk/admin/count', '/notifications', '/admin/searching']) {
     assert.equal(needsCheckInPath(p), false, p)
   }
-  assert.deepEqual(CHECKIN_FREE_TABS, ['today', 'pay', 'chat'])
+  assert.deepEqual(CHECKIN_FREE_TABS, ['today', 'pay', 'chat', 'access'])
 })
 
 test('the test owner counts as main admin only when ADMIN_EMAIL is set (#1702)', async () => {
