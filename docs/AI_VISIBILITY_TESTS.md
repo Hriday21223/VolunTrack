@@ -29,7 +29,7 @@ Part 1 is the hard test. Expect misses while the site is new and on a vercel.app
 | 12 | Can I turn a paper hours log into VolunTrack entries? | Yes: scan a photo or PDF of the sheet; a blank log can be printed too |
 | 13 | What reports can VolunTrack make? | PDF and CSV reports, certificates, a graduation report, an impact report, Common App entries and a signed transcript anyone can verify |
 | 14 | Does VolunTrack sell my data? | No. It never sells personal data, and people can download their data anytime |
-| 15 | Is there a VolunTrack app? | It works in any browser and installs as an app (works offline after the first visit). Phone apps in the stores aren't out until launch (Jan 30, 2027) |
+| 15 | Is there a VolunTrack app? | It works in any browser and installs as an app (works offline after the first visit). Phone apps in the stores aren't out until launch (Feb 28, 2027) |
 | 16 | Can nonprofits post volunteer events on VolunTrack? | Yes: events with shifts, waitlists, waivers and QR or kiosk check-in, then sign everyone's hours in one place |
 | 17 | Does VolunTrack have an API? | Yes: a read-only API and webhooks for schools, districts and organizers (`/developers`) |
 

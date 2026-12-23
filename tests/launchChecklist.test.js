@@ -26,7 +26,7 @@ test('missing pieces are red or amber, with what to do', () => {
 })
 
 test('days to launch', () => {
-  assert.equal(daysToLaunch('2026-12-15'), 46)
-  assert.equal(daysToLaunch('2027-01-30'), 0)
-  assert.equal(daysToLaunch('2027-02-01'), -2)
+  assert.equal(daysToLaunch('2026-12-15'), 75)
+  assert.equal(daysToLaunch('2027-02-28'), 0)
+  assert.equal(daysToLaunch('2027-03-02'), -2)
 })

@@ -4,7 +4,7 @@
 // server/routes/adminLaunch.js gathers the facts. Only yes/no ever leaves
 // here, never a key's value.
 
-export const LAUNCH_DATE = '2027-01-30'
+export const LAUNCH_DATE = '2027-02-28'
 
 /** Whole days from `today` (YYYY-MM-DD) to launch; negative once it's past. */
 export function daysToLaunch(today) {
