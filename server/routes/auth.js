@@ -12,7 +12,7 @@ import { uid, generateToken, generateNumericCode } from '../ids.js'
 import { issueSignupCode, useSignupCode, SIGNUP_CODE_TTL_MINUTES, SIGNUP_CODE_MAX_ATTEMPTS, SIGNUP_CODE_RESEND_SECONDS } from '../signupCodes.js'
 import { signupPlatform } from '../platform.js'
 import { escapeHtml } from '../html.js'
-import { noteSignIn, sessionClaims, listDevices, signOutDevice, spendSignOutLink, signOutLinkUser } from '../signInAlerts.js'
+import { noteSignIn, sessionClaims, listDevices, signOutDevice, spendSignOutLink, signOutLinkUser, hasSignedInApp } from '../signInAlerts.js'
 import { hashPassword, verifyPassword, signToken, signTempToken, verifyTempToken, requireAuth,
          signEnrollmentToken, requireAuthOrEnrollment, mfaRequiredForRole, endSessions, refusePaused, signParentHelpToken } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../validate.js'
@@ -416,7 +416,7 @@ async function resendParentConsent(row) {
 // `methods` lists what it can answer with; `requiresTotp` stays true for any
 // second factor so a client from before passkeys still stops at a 2FA step
 // rather than treating the response as a failed sign-in.
-async function secondFactorChallenge(row) {
+async function secondFactorChallenge(row, { signIn = false } = {}) {
   const methods = []
   if (row.totp_enabled) methods.push('totp')
   // The passkey challenge comes along (#1471), saving the page a round trip
@@ -436,7 +436,15 @@ async function secondFactorChallenge(row) {
   // authenticator or passkey their role requires.
   if (row.email_otp_enabled && emailOtpAllowed(row)) methods.push('email')
   if (methods.length === 0) return null
-  const challenge = { requiresTotp: true, methods, tempToken: signTempToken(publicUser(row)) }
+  // Approving on the phone app (Dec 22, 2026, routes/phoneApproval.js): only
+  // at a real sign-in, for accounts that already have a second step and may
+  // use an easy one, and only when one of its phone apps is signed in.
+  if (signIn && emailOtpAllowed(row)) {
+    try {
+      if (await hasSignedInApp(row.id)) methods.push('phone')
+    } catch (e) { console.error('phone approval check failed:', e.message) }
+  }
+  const challenge = { requiresTotp: true, methods, tempToken: signTempToken(publicUser(row), signIn ? { signIn: true } : null) }
   if (passkeyOptions) challenge.passkeyOptions = passkeyOptions
   return challenge
 }
@@ -446,7 +454,7 @@ async function secondFactorChallenge(row) {
 // an authenticator or passkey (whoever reads the inbox can also reset the
 // password), but it still stops a stolen or guessed password on its own.
 // Same limits as the other emailed codes: 10 minutes, 5 tries, one a minute.
-function emailOtpAllowed(row) {
+export function emailOtpAllowed(row) {
   return !isChildEmail(row.email) && !mfaRequiredForRole(row.role) && row.auth_provider !== 'sso' && Boolean(row.password_hash)
 }
 
@@ -997,7 +1005,7 @@ router.post('/login', authLimiter, requireDb, turnstileUnlessMonitor({ parallel:
     }
 
     const user = publicUser(row)
-    const secondFactor = await secondFactorChallenge(row)
+    const secondFactor = await secondFactorChallenge(row, { signIn: true })
     if (secondFactor) return res.json(secondFactor)
 
     // Privileged roles must have TOTP. SSO accounts are exempt: they hold no

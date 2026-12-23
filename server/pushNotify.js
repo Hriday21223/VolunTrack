@@ -24,6 +24,9 @@ export const PUSH_GROUPS = {
   messages: ['school_message', 'event_message', 'account_handover'],
   // VolunTrack's own tips and help getting started (#1694, server/appNudges.js).
   tips: ['tip', 'welcome_step', 'come_back'],
+  // "Is this you signing in?" (phone sign-in approval): always pushed, it
+  // can't be turned off, or the phone would never ask.
+  security: ['signin_request'],
   team: ['admin_chat', 'admin_ok_request', 'admin_ok_answer', 'admin_assigned', 'admin_help_waiting', 'admin_time_off', 'admin_meeting', 'admin_pay', 'admin_task', 'admin_mention', 'admin_help_shift', 'admin_inbox', 'admin_report'],
 }
 export const PUSH_GROUP_NAMES = Object.keys(PUSH_GROUPS)
@@ -48,7 +51,7 @@ export async function pushNotification(userId, { kind, title, body, link }) {
     const { native, web } = pushAvailable()
     if (!native && !web) return
     const { rows: prefRows } = await query('SELECT push_prefs FROM users WHERE id = $1', [userId])
-    if (!prefRows[0] || !cleanPrefs(prefRows[0].push_prefs)[group]) return
+    if (!prefRows[0] || (group !== 'security' && !cleanPrefs(prefRows[0].push_prefs)[group])) return
     const message = { title, body, link: link || '/' }
 
     if (native) {

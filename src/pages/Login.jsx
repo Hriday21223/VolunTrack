@@ -18,6 +18,7 @@ import { passkeyErrorMessage, isPasskeyCancel, refusedUnfocused, waitForFocus } 
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import CodeBoxes from '@/components/CodeBoxes.jsx'
+import PhoneApprovalStep from '@/components/PhoneApprovalStep.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
 
@@ -36,7 +37,7 @@ export default function Login() {
     path: '/login',
   })
 
-  const { login, verifyTotp, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, loginWithPin, user, ssoDiscover, ssoStart, setupTotp, verifyTotpSetup } = useAuth()
+  const { login, verifyTotp, verifyPhoneApproval, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, loginWithPin, user, ssoDiscover, ssoStart, setupTotp, verifyTotpSetup } = useAuth()
   const isAdmin = user?.role === 'admin'
   const nav = useNavigate()
   const loc = useLocation()
@@ -81,6 +82,8 @@ export default function Login() {
   const [emailSentAt, setEmailSentAt] = useState(0)
   const [emailCode, setEmailCode] = useState('')
   const [passkeyMode, setPasskeyMode] = useState(false)
+  // Approving on the phone app (Dec 22, 2026): the number screen.
+  const [phoneMode, setPhoneMode] = useState(false)
 
   // Apps only: "Keep me signed in", offered when the phone has a lock
   // (biometrics or passcode) to put in front of the kept session.
@@ -250,6 +253,7 @@ export default function Login() {
           // Email is the first screen only when it's the account's one method.
           const emailOnly = result.methods.length === 1 && result.methods[0] === 'email'
           setEmailMode(emailOnly)
+          setPhoneMode(false)
           setEmailSent(false)
           setEmailCode('')
           setTotpPending(true)
@@ -317,6 +321,47 @@ export default function Login() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const choosePhone = () => {
+    setPasskeyMode(false)
+    setBackupMode(false)
+    setEmailMode(false)
+    setErr('')
+    setPhoneMode(true)
+  }
+
+  const leavePhone = () => {
+    setPhoneMode(false)
+    setErr('')
+    if (methods.includes('passkey')) setPasskeyMode(true)
+    else if (!methods.includes('totp') && methods.includes('email')) {
+      setEmailMode(true)
+      if (!emailSent) requestEmailCode()
+    }
+  }
+
+  const onPhoneApproved = async (id) => {
+    setErr('')
+    try {
+      await verifyPhoneApproval(tempToken, id)
+      setToast(true)
+      setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
+    } catch (e) {
+      setPhoneMode(false)
+      setErr(e.message)
+    }
+  }
+
+  // "No, it's not me" on the phone: back to the password step.
+  const onPhoneDenied = () => {
+    setTimeout(() => {
+      setPhoneMode(false)
+      setTotpPending(false)
+      setTempToken('')
+      setPassword('')
+      setErr(tr('Your phone said this wasn’t you, so this sign-in was turned down.'))
+    }, 2500)
   }
 
   const requestEmailCode = async (token = tempToken) => {
@@ -399,6 +444,12 @@ export default function Login() {
       setBusy(false)
     }
   }
+
+  const phoneButton = methods.includes('phone') ? (
+    <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={choosePhone}>
+      {tr('Approve on my phone instead')}
+    </button>
+  ) : null
 
   const errBox = err ? (
     <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-100 animate-shake">
@@ -544,7 +595,15 @@ export default function Login() {
                   </button>
                 </form>
               ) : totpPending ? (
-                emailMode ? (
+                phoneMode ? (
+                  <div className="space-y-5">
+                    <PhoneApprovalStep tempToken={tempToken} onApproved={onPhoneApproved} onDenied={onPhoneDenied} />
+                    {errBox}
+                    <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={leavePhone}>
+                      {tr('Use another way instead')}
+                    </button>
+                  </div>
+                ) : emailMode ? (
                   <form onSubmit={onEmailCodeSubmit} className="space-y-5">
                     <div className="text-center mb-2">
                       <Mail className="w-10 h-10 text-sky-400 mx-auto mb-2" />
@@ -571,6 +630,7 @@ export default function Login() {
                         {tr('Use your passkey instead')}
                       </button>
                     )}
+                    {phoneButton}
                   </form>
                 ) : passkeyMode ? (
                   <div className="space-y-5">
@@ -592,6 +652,7 @@ export default function Login() {
                         {tr('Email me a code instead')}
                       </button>
                     )}
+                    {phoneButton}
                     <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={() => { setPasskeyMode(false); setBackupMode(true); setErr('') }}>
                       {tr('Lost your device? Use a backup code')}
                     </button>
@@ -656,6 +717,7 @@ export default function Login() {
                         {tr('Email me a code instead')}
                       </button>
                     )}
+                    {phoneButton}
                   </form>
                 )
               ) : (

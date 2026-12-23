@@ -23,6 +23,7 @@ import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AppPermissionsPrompt from '@/components/AppPermissionsPrompt.jsx'
+import SigninApprovalPrompt from '@/components/SigninApprovalPrompt.jsx'
 import WebsiteOnlyNotice, { WebsiteOnlyPage } from '@/components/WebsiteOnlyNotice.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import HelpAssistant from '@/components/HelpAssistant.jsx'
@@ -291,6 +292,7 @@ function Shell() {
       <LegalUpdateGate />
       <AppPermissionsPrompt />
       <WebsiteOnlyNotice />
+      <SigninApprovalPrompt />
       <AwayLock />
       <TestAccountBanner />
       <ReminderToasts />

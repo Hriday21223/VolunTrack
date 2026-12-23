@@ -1,6 +1,12 @@
 // Vietnamese and Simplified Chinese for server error messages (#637), used by
 // server/errorStrings.js. English text is the key, exactly as the route writes it.
 export const ERRORS_VI = {
+  "Your phone app isn’t signed in. Use another way to sign in.": "Ứng dụng trên điện thoại của bạn chưa đăng nhập. Hãy dùng cách đăng nhập khác.",
+  "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "Quá nhiều yêu cầu gửi đến điện thoại của bạn. Hãy đợi vài phút hoặc dùng cách đăng nhập khác.",
+  "Your phone hasn’t approved this sign-in.": "Điện thoại của bạn chưa phê duyệt lần đăng nhập này.",
+  "That sign-in request has ended.": "Yêu cầu đăng nhập đó đã kết thúc.",
+  "Tap one of the numbers.": "Hãy chạm vào một trong các số.",
+  "Could not reach your phone.": "Không thể kết nối với điện thoại của bạn.",
   "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack đang bảo trì. Vui lòng thử lại sau.",
   "That upgrade code is not right, has expired or was already used.": "Mã nâng cấp không đúng, đã hết hạn hoặc đã được dùng.",
   "Your school is already on a school plan.": "Trường của bạn đã dùng gói trường.",
@@ -426,6 +432,12 @@ export const ERRORS_VI = {
 }
 
 export const ERRORS_ZH = {
+  "Your phone app isn’t signed in. Use another way to sign in.": "你的手机应用未登录。请使用其他方式登录。",
+  "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "发送到你手机的请求太多。请等几分钟或使用其他方式登录。",
+  "Your phone hasn’t approved this sign-in.": "你的手机尚未批准本次登录。",
+  "That sign-in request has ended.": "该登录请求已结束。",
+  "Tap one of the numbers.": "请点按其中一个数字。",
+  "Could not reach your phone.": "无法联系到你的手机。",
   "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack 正在维护中，请稍后再试。",
   "That upgrade code is not right, has expired or was already used.": "该升级码不正确、已过期或已被使用。",
   "Your school is already on a school plan.": "你的学校已经是学校方案。",

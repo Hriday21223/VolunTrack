@@ -18,6 +18,8 @@ export const NOTIFICATION_RETENTION_DAYS = 90
 // Kinds are a closed set so the client can label them (and translate the
 // label). Add deliberately, with a label in NotificationBell.jsx.
 export const NOTIFICATION_KINDS = new Set([
+  // Phone sign-in approval (Dec 22, 2026): "Is this you signing in?"
+  'signin_request',
   'signup_approved',
   'signup_rejected',
   'waitlist_spot',

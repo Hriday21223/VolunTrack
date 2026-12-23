@@ -9,6 +9,7 @@ import { sendEmail, emailFooterHtml, hasEmail, emailHealthSnapshot, refreshEmail
 import { escapeHtml } from '../html.js'
 import { hasIssueFiling, createIncidentIssue, closeIncidentIssue, parseIncidentMarker, parseFeedbackMarker } from '../github.js'
 import authRouter from './auth.js'
+import phoneApprovalRouter from './phoneApproval.js'
 import schoolRouter from './school.js'
 import embedRouter from './embed.js'
 import walletRouter from './wallet.js'
@@ -307,6 +308,7 @@ router.get('/health', pollLimiter, async (_req, res) => {
 // prefix — kept in sync with server.js by hand since Express doesn't expose
 // a mount's literal prefix string at runtime, only a compiled regexp.
 const MOUNTED_ROUTERS = [
+  ['auth', '/api/auth/phone-approval', phoneApprovalRouter],
   ['auth', '/api/auth', authRouter],
   ['admin', '/api/admin/test-accounts', testAccountsRouter],
   ['admin', '/api/test-return', testReturnRouter],

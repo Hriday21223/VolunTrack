@@ -61,7 +61,7 @@ function withLanguage(init) {
 // sign-in and sign-up requests so the server can tell a device it has seen
 // before from a new one. Those are JSON POSTs, already preflighted, so the
 // extra header costs no extra request. Never sent anywhere else.
-const SIGN_IN_PATH = /\/(auth\/(login|register|sync-login|sync-pin-auth|totp\/challenge|totp\/backup-recovery|email-otp\/challenge|sso\/exchange|passkey\/challenge\/verify)|school\/register(\/club)?|organization\/register)$/
+const SIGN_IN_PATH = /\/(auth\/(login|register|sync-login|sync-pin-auth|totp\/challenge|totp\/backup-recovery|email-otp\/challenge|sso\/exchange|passkey\/challenge\/verify|phone-approval\/[A-Za-z0-9_-]+\/complete)|school\/register(\/club)?|organization\/register)$/
 function deviceId() {
   try {
     let id = localStorage.getItem('voluntrack:device-id')
