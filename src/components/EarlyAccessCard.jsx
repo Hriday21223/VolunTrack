@@ -10,7 +10,7 @@ const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const TYPES = [
   { id: 'student', label: 'Students', page: 'student' },
   { id: 'parent', label: 'Parents', page: 'parent' },
-  { id: 'volunteer', label: 'Event hosts', page: 'organizer' },
+  { id: 'volunteer', label: 'Task Makers', page: 'organizer' },
 ]
 const typeOf = (role) => TYPES.find((t) => t.id === role)
 
@@ -68,7 +68,7 @@ export default function EarlyAccessCard() {
         <Ticket className="w-4 h-4 text-brand-600" aria-hidden="true" /> Invite-only early access
       </h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        While it’s on, new students, event hosts and parents need an early-access code to make an account (Google and Apple sign-up too). Each code works for one kind of account only: a student code can’t make a parent account. Schools, clubs and organizations sign up as before, and everyone who already has an account keeps using it. Turn it off on launch day.
+        While it’s on, new students, Task Makers and parents need an early-access code to make an account (Google and Apple sign-up too). Each code works for one kind of account only: a student code can’t make a parent account. Schools, clubs and organizations sign up as before, and everyone who already has an account keeps using it. Turn it off on launch day.
       </p>
       {!state ? (
         <p className="text-sm text-earth-400">{error || 'Loading…'}</p>
