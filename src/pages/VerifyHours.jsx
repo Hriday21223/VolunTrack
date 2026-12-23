@@ -76,6 +76,8 @@ function pickCombo(openers, closers, name) {
 export default function VerifyHours() {
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') || ''
+  // The receipt email's link (#1780): withdraw an approval.
+  const withdrawToken = searchParams.get('withdraw') || ''
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   const [busy, setBusy] = useState(false)
   const [respondError, setRespondError] = useState('')
@@ -90,6 +92,12 @@ export default function VerifyHours() {
   // A note for the student (#1530), sent with the approval.
   const [note, setNote] = useState('')
   const [handoff, setHandoff] = useState(false)
+  // Sign-off checks (#1780).
+  const [signerName, setSignerName] = useState('')
+  const [attest, setAttest] = useState(false)
+  const [code, setCode] = useState('')
+  const [codeSentTo, setCodeSentTo] = useState('')
+  const [reason, setReason] = useState('')
 
   // While the QR is showing, watch for the phone's decision so this page
   // follows along instead of inviting a second, refused, submission.
@@ -110,6 +118,7 @@ export default function VerifyHours() {
   }, [handoff, pending, token])
 
   useEffect(() => {
+    if (withdrawToken) return
     if (!token) {
       setState({ loading: false, data: null, error: 'Missing verification token.' })
       return
@@ -121,7 +130,22 @@ export default function VerifyHours() {
         setState({ loading: false, data, error: '' })
       }
     })
-  }, [token])
+  }, [token, withdrawToken])
+
+  const sendCode = async () => {
+    setBusy(true)
+    setRespondError('')
+    try {
+      const response = await fetch(`${apiUrl}/verify-hours/${encodeURIComponent(token)}/send-code`, { method: 'POST' })
+      const body = await response.json().catch(() => ({}))
+      if (response.ok) setCodeSentTo(body.sentTo || 'your email')
+      else setRespondError(body.error || 'We couldn’t send the code. Try again in a minute.')
+    } catch {
+      setRespondError('We couldn’t send the code. Try again in a minute.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const respond = async (action, sig) => {
     setBusy(true)
@@ -130,11 +154,17 @@ export default function VerifyHours() {
       const response = await fetch(`${apiUrl}/verify-hours/${encodeURIComponent(token)}/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ signature: sig || null, ...(action === 'approve' && vouched.length ? { skills: vouched } : {}), ...(action === 'approve' && note.trim() ? { note: note.trim() } : {}) }),
+        body: JSON.stringify({
+          signature: sig || null,
+          ...(action === 'approve' && vouched.length ? { skills: vouched } : {}),
+          ...(action === 'approve' && note.trim() ? { note: note.trim() } : {}),
+          ...(action === 'approve' ? { signerName: signerName.trim(), attest, ...(code ? { code } : {}) } : {}),
+          ...(action === 'reject' && reason.trim() ? { reason: reason.trim() } : {}),
+        }),
       })
       const body = await response.json().catch(() => ({}))
       if (response.ok && body.status) {
-        setState((s) => ({ ...s, data: { ...s.data, status: body.status, supervisorSignature: sig || s.data.supervisorSignature, endorsedSkills: action === 'approve' ? vouched : s.data.endorsedSkills, note: action === 'approve' && note.trim() ? note.trim() : s.data.note } }))
+        setState((s) => ({ ...s, data: { ...s.data, status: body.status, supervisorSignature: sig || s.data.supervisorSignature, endorsedSkills: action === 'approve' ? vouched : s.data.endorsedSkills, note: action === 'approve' && note.trim() ? note.trim() : s.data.note, declineReason: action === 'reject' && reason.trim() ? reason.trim() : s.data.declineReason } }))
       } else {
         setRespondError(body.error || 'Something went wrong — please try again.')
       }
@@ -154,7 +184,9 @@ export default function VerifyHours() {
         </Link>
 
         <Card padded={false} className="p-7">
-          {state.loading ? (
+          {withdrawToken ? (
+            <WithdrawCard token={withdrawToken} />
+          ) : state.loading ? (
             <div className="text-center text-sm text-earth-500 dark:text-earth-400">Loading…</div>
           ) : state.error ? (
             <div className="text-center">
@@ -181,6 +213,7 @@ export default function VerifyHours() {
               canHandoff={!isTouchDevice && !fromHandoff}
               onHandoff={setHandoff}
               onReject={() => respond('reject', null)}
+              checks={{ signerName, setSignerName, attest, setAttest, code, setCode, codeSentTo, sendCode, reason, setReason }}
               onNotMe={() => { if (window.confirm('Tell us this isn’t you? We’ll stop emailing you about these hours and ask the student to check the address.')) respond('not-me', null) }}
               onConfirmApproval={() => respond('approve', signature)}
             />
@@ -225,7 +258,10 @@ function PhoneHandoff({ token, onClose }) {
   )
 }
 
-function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVouch, note, onNote, onStartApproval, onCancelApproval, onReject, onNotMe, onConfirmApproval, token, handoff, canHandoff, onHandoff }) {
+function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVouch, note, onNote, onStartApproval, onCancelApproval, onReject, onNotMe, onConfirmApproval, token, handoff, canHandoff, onHandoff, checks }) {
+  const [rejecting, setRejecting] = useState(false)
+  const needCode = Boolean(data.needsEmailCode)
+  const canConfirm = Boolean(signature) && checks.signerName.trim().length >= 2 && checks.attest && (!needCode || checks.code.replace(/\D/g, '').length === 6)
   const thanksNote = useMemo(
     () => pickCombo(SUPERVISOR_THANKS_OPENERS, SUPERVISOR_THANKS_CLOSERS, data.studentName),
     [data.studentName],
@@ -312,6 +348,18 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVou
       </div>
     )
   }
+  if (data.status === 'withdrawn') {
+    return (
+      <div className="text-center">
+        <XCircle className="w-12 h-12 text-earth-400 mx-auto mb-3" />
+        <h1 className="text-xl font-bold">Approval withdrawn</h1>
+        <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">
+          The approval of {data.hours} hour(s) {data.studentName} logged for &quot;{data.activity}&quot; was withdrawn, so they no longer count.
+        </p>
+        <CloseTabNote />
+      </div>
+    )
+  }
   if (data.status === 'rejected') {
     return (
       <div className="text-center">
@@ -320,6 +368,7 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVou
         <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">
           You rejected {data.hours} hour(s) logged by {data.studentName} for "{data.activity}".
         </p>
+        {data.declineReason && <p className="text-sm mt-3 italic">&ldquo;{data.declineReason}&rdquo;</p>}
         <CloseTabNote />
       </div>
     )
@@ -371,8 +420,33 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVou
             </>
           )}
           <div className="hint mb-4">Sign to confirm this work was completed as described — this is what makes the approval count.</div>
+          <div className="mb-4">
+            <label className="label" htmlFor="signer-name">Your full name</label>
+            <input id="signer-name" className="input" autoComplete="name" maxLength={120} value={checks.signerName} onChange={(e) => checks.setSignerName(e.target.value)} placeholder="Jordan Ortiz" />
+          </div>
+          <label className="flex items-start gap-2 text-sm mb-4">
+            <input type="checkbox" className="mt-1" checked={checks.attest} onChange={(e) => checks.setAttest(e.target.checked)} />
+            <span>{data.attestText || 'I supervised this work and confirm it happened as described.'} <span className="text-earth-500 dark:text-earth-400">The student’s school can see who signed.</span></span>
+          </label>
+          {needCode && (
+            <div className="rounded-2xl border border-earth-100 dark:border-[#1f2e25] p-4 mb-4">
+              <p className="text-sm font-medium">Confirm it’s you</p>
+              <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
+                {data.studentName} sent you this link, so we email a code to {data.codeGoesTo || 'the supervisor’s address'} to make sure the right person signs.
+              </p>
+              {checks.codeSentTo ? (
+                <>
+                  <label className="label mt-3" htmlFor="signoff-code">Code we sent to {checks.codeSentTo}</label>
+                  <input id="signoff-code" className="input font-mono tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={checks.code} onChange={(e) => checks.setCode(e.target.value.replace(/[^\d ]/g, ''))} placeholder="123456" />
+                  <button type="button" onClick={checks.sendCode} disabled={busy} className="text-xs text-brand-600 dark:text-brand-400 mt-2 underline">Send a new code</button>
+                </>
+              ) : (
+                <button type="button" onClick={checks.sendCode} disabled={busy} className="btn-secondary btn-sm mt-3">Email me a code</button>
+              )}
+            </div>
+          )}
           <div className="flex gap-3">
-            <button onClick={onConfirmApproval} disabled={busy || !signature} className="btn-primary flex-1 justify-center">
+            <button onClick={onConfirmApproval} disabled={busy || !canConfirm} className="btn-primary flex-1 justify-center">
               Confirm approval
             </button>
             <button onClick={onCancelApproval} disabled={busy} className="btn-ghost flex-1 justify-center border border-earth-200 dark:border-[#1f2e25]">
@@ -380,17 +454,26 @@ function VerifyCard({ data, busy, error, mode, signature, onSign, vouched, onVou
             </button>
           </div>
         </div>
+      ) : rejecting ? (
+        <div>
+          <label className="label" htmlFor="decline-reason">Why? (optional, {data.studentName} will see it)</label>
+          <textarea id="decline-reason" className="input min-h-[4rem] resize-y mb-3" maxLength={300} value={checks.reason} onChange={(e) => checks.setReason(e.target.value)} placeholder="I only saw you for 2 of these hours." />
+          <div className="flex gap-3">
+            <button onClick={onReject} disabled={busy} className="btn-primary flex-1 justify-center">Reject these hours</button>
+            <button onClick={() => setRejecting(false)} disabled={busy} className="btn-ghost flex-1 justify-center border border-earth-200 dark:border-[#1f2e25]">Back</button>
+          </div>
+        </div>
       ) : (
         <div className="flex gap-3">
           <button onClick={onStartApproval} disabled={busy} className="btn-primary flex-1 justify-center">
             Approve
           </button>
-          <button onClick={onReject} disabled={busy} className="btn-ghost flex-1 justify-center border border-earth-200 dark:border-[#1f2e25]">
+          <button onClick={() => setRejecting(true)} disabled={busy} className="btn-ghost flex-1 justify-center border border-earth-200 dark:border-[#1f2e25]">
             Reject
           </button>
         </div>
       )}
-      {mode !== 'signing' && (
+      {mode !== 'signing' && !rejecting && (
         <p className="text-center mt-3">
           <button type="button" onClick={onNotMe} disabled={busy} className="text-sm text-earth-500 dark:text-earth-400 underline hover:text-earth-700 dark:hover:text-earth-200">
             This isn’t me, or I didn’t supervise this
@@ -448,5 +531,85 @@ function SkillVouch({ data, value, onChange }) {
         </button>
       )}
     </fieldset>
+  )
+}
+
+// Withdraw an approval from the receipt email's link (#1780).
+function WithdrawCard({ token }) {
+  const [info, setInfo] = useState(null)
+  const [error, setError] = useState('')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    fetch(`${apiUrl}/verify-hours/withdraw/${encodeURIComponent(token)}`)
+      .then(async (r) => { const b = await r.json().catch(() => ({})); if (r.ok) setInfo(b); else setError(b.error || 'This link isn’t valid.') })
+      .catch(() => setError('Could not load this approval. Try again in a minute.'))
+  }, [token])
+  const withdraw = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const r = await fetch(`${apiUrl}/verify-hours/withdraw/${encodeURIComponent(token)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: reason.trim() || null }),
+      })
+      const b = await r.json().catch(() => ({}))
+      if (r.ok) setDone(true)
+      else setError(b.error || 'Could not withdraw the approval.')
+    } catch {
+      setError('Could not withdraw the approval.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!info && !error) return <div className="text-center text-sm text-earth-500 dark:text-earth-400">Loading…</div>
+  if (!info) {
+    return (
+      <div className="text-center">
+        <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto mb-3" />
+        <p className="text-sm text-earth-500 dark:text-earth-400">{error}</p>
+      </div>
+    )
+  }
+  if (done || info.status === 'withdrawn') {
+    return (
+      <div className="text-center">
+        <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
+        <h1 className="text-xl font-bold">Approval withdrawn</h1>
+        <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">
+          The {info.hours} hour(s) {info.studentName} logged for &quot;{info.activity}&quot; no longer count, and we’ve told {info.studentName}.
+        </p>
+        <CloseTabNote />
+      </div>
+    )
+  }
+  return (
+    <div>
+      <div className="flex items-center gap-3 mb-4">
+        <ShieldCheck className="w-6 h-6 text-brand-500 shrink-0" />
+        <h1 className="text-xl font-bold">Withdraw your approval?</h1>
+      </div>
+      <div className="rounded-2xl border border-earth-100 dark:border-[#1f2e25] p-4 mb-4 text-sm">
+        <span className="font-semibold">{info.studentName}</span>: <span className="font-semibold">{info.hours}</span> hour(s) for &quot;{info.activity}&quot;
+        {info.approvedAt && <span className="text-earth-500 dark:text-earth-400">, approved {new Date(info.approvedAt).toLocaleDateString()}</span>}
+      </div>
+      {info.canWithdraw ? (
+        <>
+          <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
+            Use this if you didn’t sign it, or the hours weren’t right. They’ll stop counting and the student will be told.
+          </p>
+          <label className="label" htmlFor="withdraw-reason">Why? (optional, the student will see it)</label>
+          <textarea id="withdraw-reason" className="input min-h-[4rem] resize-y mb-3" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="I didn’t sign this." />
+          {error && <div role="alert" className="text-sm text-red-600 dark:text-red-300 mb-3">{error}</div>}
+          <button onClick={withdraw} disabled={busy} className="btn-primary w-full justify-center">{busy ? 'Withdrawing…' : 'Withdraw my approval'}</button>
+        </>
+      ) : (
+        <p className="text-sm text-earth-500 dark:text-earth-400">
+          {info.tooLate
+            ? `Approvals can be withdrawn for ${info.withdrawDays} days. To change this one, contact ${info.studentName}’s school.`
+            : 'This approval can’t be withdrawn any more: the hours were already changed.'}
+        </p>
+      )}
+    </div>
   )
 }
