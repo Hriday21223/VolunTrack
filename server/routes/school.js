@@ -9866,7 +9866,7 @@ router.get('/reports/hours', limiter, requireDb, requireAuth('school', 'school_s
       `SELECT u.id  AS student_id, u.name AS student_name, u.email AS student_email,
               u.grade, u.school_id, sc.name AS school_name,
               l.id   AS log_id, to_char(l.date, 'YYYY-MM-DD') AS date, l.activity, l.category, l.hours,
-              l.verification_status, l.org_name, l.supervisor_name, l.location, l.notes,
+              l.verification_status, l.org_name, l.supervisor_name, l.location, l.notes, l.signoff_flags,
               ${SIGNED_HOW_SQL} AS signed_how
          FROM users u
          JOIN schools sc ON sc.id = u.school_id
@@ -9937,6 +9937,8 @@ router.get('/reports/hours', limiter, requireDb, requireAuth('school', 'school_s
         hours,
         verificationStatus: r.verification_status,
         signedHow: r.signed_how,
+        // Sign-off checks (#1780): what a school may want to look at.
+        signoffFlags: r.signoff_flags || [],
         orgName: r.org_name || '',
         supervisorName: r.supervisor_name || '',
         location: r.location || '',

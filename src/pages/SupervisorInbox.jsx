@@ -16,6 +16,8 @@ export default function SupervisorInbox() {
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   const [rejected, setRejected] = useState(() => new Set())
   const [signature, setSignature] = useState('')
+  const [signerName, setSignerName] = useState('')
+  const [attest, setAttest] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(null)
@@ -33,13 +35,15 @@ export default function SupervisorInbox() {
 
   const submit = async () => {
     if (approve.length > 0 && !signature) { setError('Sign in the box first.'); return }
+    if (approve.length > 0 && signerName.trim().length < 2) { setError('Type your full name.'); return }
+    if (approve.length > 0 && !attest) { setError('Tick the box to confirm you supervised this work.'); return }
     setBusy(true)
     setError('')
     try {
       const res = await fetch(`${apiUrl}/supervisor-inbox/${encodeURIComponent(token)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ signature, approve, reject: [...rejected] }),
+        body: JSON.stringify({ signature, signerName: signerName.trim(), attest, approve, reject: [...rejected] }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(body.error || 'Could not save your decisions.')
@@ -99,6 +103,13 @@ export default function SupervisorInbox() {
                 <div>
                   <p className="text-sm font-medium mb-1">Your signature (covers the {approve.length} you approve)</p>
                   <SignaturePad value={signature} onChange={setSignature} />
+                  <label className="label mt-3" htmlFor="inbox-signer-name">Your full name</label>
+                  <input id="inbox-signer-name" className="input" autoComplete="name" maxLength={120} value={signerName} onChange={(e) => setSignerName(e.target.value)} placeholder="Jordan Ortiz" />
+                  <label className="flex items-start gap-2 text-sm mt-3">
+                    <input type="checkbox" className="mt-1" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
+                    <span>I supervised this work and confirm it happened as described. <span className="text-earth-500 dark:text-earth-400">The students’ schools can see who signed.</span></span>
+                  </label>
+                  <p className="hint mt-2">We’ll email you a receipt with a link to withdraw an approval for 30 days.</p>
                 </div>
               )}
               {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
