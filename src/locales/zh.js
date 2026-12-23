@@ -5226,4 +5226,9 @@ export default {
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack 在正式上线前仅限受邀使用。你的学校社团或朋友可以给你一个邀请码。",
   "Or pick one:": "或选择一个：",
   "Pick this picture": "选择这张图片",
+  "Invite-only until launch: you’ll need an early-access code to sign up.": "上线前仅限受邀：注册需要提前体验码。",
+  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "还没有体验码？在我们任意一条 Instagram 帖子下评论 EARLY，我们会私信发给你，或者向你的学校社团索取。",
+  "Open our Instagram": "打开我们的 Instagram",
+  "Starting a club or school? You don’t need a code.": "要创建社团或学校？不需要体验码。",
+  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "没有体验码？在我们的 Instagram 上评论 EARLY，我们会私信发给你。",
 }

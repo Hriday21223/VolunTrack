@@ -5225,4 +5225,9 @@ export default {
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "VolunTrack はリリースまで招待制です。学校のクラブや友だちからコードをもらえます。",
   "Or pick one:": "または、ひとつ選ぶ：",
   "Pick this picture": "この画像を選ぶ",
+  "Invite-only until launch: you’ll need an early-access code to sign up.": "リリースまでは招待制です。登録には早期アクセスコードが必要です。",
+  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "まだコードがない場合は、Instagram のどの投稿にでも EARLY とコメントしてください。DM でコードをお送りします。学校のクラブに聞くこともできます。",
+  "Open our Instagram": "Instagram を開く",
+  "Starting a club or school? You don’t need a code.": "クラブや学校を始める方は、コードは不要です。",
+  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "コードがない場合は、Instagram に EARLY とコメントしてください。DM でコードをお送りします。",
 }

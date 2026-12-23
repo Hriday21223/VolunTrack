@@ -5225,4 +5225,9 @@ export default {
   "VolunTrack is invite-only until launch. Your school club or a friend can give you a code.": "লঞ্চ পর্যন্ত VolunTrack শুধু আমন্ত্রণে চলছে। আপনার স্কুল ক্লাব বা কোনো বন্ধু আপনাকে একটি কোড দিতে পারে।",
   "Or pick one:": "অথবা একটি বেছে নিন:",
   "Pick this picture": "এই ছবিটি বেছে নিন",
+  "Invite-only until launch: you’ll need an early-access code to sign up.": "লঞ্চ পর্যন্ত শুধু আমন্ত্রণে: সাইন আপ করতে আর্লি-অ্যাক্সেস কোড লাগবে।",
+  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "এখনও কোড নেই? আমাদের যেকোনো Instagram পোস্টে EARLY কমেন্ট করুন, আমরা DM-এ কোড পাঠাব, অথবা আপনার স্কুল ক্লাবকে জিজ্ঞেস করুন।",
+  "Open our Instagram": "আমাদের Instagram খুলুন",
+  "Starting a club or school? You don’t need a code.": "ক্লাব বা স্কুল শুরু করছেন? কোড লাগবে না।",
+  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "কোড নেই? আমাদের Instagram-এ EARLY কমেন্ট করুন, আমরা DM-এ কোড পাঠাব।",
 }
