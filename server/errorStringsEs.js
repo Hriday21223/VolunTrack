@@ -2,6 +2,12 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "Your phone app isn’t signed in. Use another way to sign in.": "Tu app del teléfono no tiene la sesión iniciada. Usa otra forma de iniciar sesión.",
+  "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "Demasiadas solicitudes a tu teléfono. Espera unos minutos o usa otra forma de iniciar sesión.",
+  "Your phone hasn’t approved this sign-in.": "Tu teléfono no ha aprobado este inicio de sesión.",
+  "That sign-in request has ended.": "Esa solicitud de inicio de sesión ya terminó.",
+  "Tap one of the numbers.": "Toca uno de los números.",
+  "Could not reach your phone.": "No se pudo contactar con tu teléfono.",
   "Say whether to list the club.": "Indica si quieres que aparezca el club.",
   "Your club isn't a founding club.": "Tu club no es un club fundador.",
   "Could not load the founding clubs.": "No se pudieron cargar los clubes fundadores.",

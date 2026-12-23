@@ -2775,6 +2775,25 @@ export async function initSchema() {
     // "Your devices" (Settings): when one device was signed out on its own.
     await query('ALTER TABLE known_devices ADD COLUMN IF NOT EXISTS signed_out_at TIMESTAMPTZ')
   } catch (error) { console.error('sign-in alert tables failed:', error.message) }
+  // Phone sign-in approval (Dec 22, 2026, server/routes/phoneApproval.js):
+  // which devices are the phone app, and the requests a signed-in phone app
+  // answers by tapping the number the computer shows.
+  try {
+    await query('ALTER TABLE known_devices ADD COLUMN IF NOT EXISTS is_app BOOLEAN NOT NULL DEFAULT false')
+    await query(`CREATE TABLE IF NOT EXISTS signin_approvals (
+      id          TEXT PRIMARY KEY,
+      user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      temp_hash   TEXT NOT NULL,
+      number      SMALLINT NOT NULL,
+      choices     SMALLINT[] NOT NULL,
+      device_label TEXT NOT NULL,
+      status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','denied','used','cancelled')),
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      expires_at  TIMESTAMPTZ NOT NULL,
+      decided_at  TIMESTAMPTZ
+    )`)
+    await query('CREATE INDEX IF NOT EXISTS idx_signin_approvals_user ON signin_approvals (user_id, created_at DESC)')
+  } catch (error) { console.error('phone approval tables failed:', error.message) }
   // Away-lock unlock PIN (#871): bcrypt hash, never the digits.
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS unlock_pin_hash TEXT') } catch {}
   // The admin's 6-digit PIN for signing in as a live test account (#890).

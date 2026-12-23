@@ -54,6 +54,7 @@ const KIND_LABELS = {
   child_checked_in: tr('Checked in'),
   child_checked_out: tr('Checked out'),
   parent_account_help: tr('Account help'),
+  signin_request: tr('Sign-in request'),
   club_assignment: tr('New club assignment'),
   sign_reminder: tr('Sign the hours'),
   log_hours_nudge: tr('Log your hours'),

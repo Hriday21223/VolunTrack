@@ -6,6 +6,12 @@
 
 export const ERRORS_MORE = {
   "hi": {
+    "Your phone app isn’t signed in. Use another way to sign in.": "आपके फ़ोन ऐप में साइन इन नहीं है। साइन इन करने का कोई दूसरा तरीका इस्तेमाल करें।",
+    "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "आपके फ़ोन पर बहुत सारे अनुरोध भेजे गए। कुछ मिनट रुकें या साइन इन का कोई दूसरा तरीका इस्तेमाल करें।",
+    "Your phone hasn’t approved this sign-in.": "आपके फ़ोन ने इस साइन-इन को स्वीकृत नहीं किया है।",
+    "That sign-in request has ended.": "वह साइन-इन अनुरोध समाप्त हो गया है।",
+    "Tap one of the numbers.": "किसी एक नंबर पर टैप करें।",
+    "Could not reach your phone.": "आपके फ़ोन तक नहीं पहुँच सके।",
     "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "तस्वीर, PDF, स्प्रेडशीट (Numbers, Excel या CSV), Word या टेक्स्ट फ़ाइल भेजें।",
     "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack अभी रखरखाव के लिए बंद है। कृपया बाद में फिर से कोशिश करें।",
     "That upgrade code is not right, has expired or was already used.": "वह अपग्रेड कोड सही नहीं है, उसकी समय-सीमा खत्म हो गई है या वह पहले ही इस्तेमाल हो चुका है।",
@@ -100,6 +106,12 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "बहुत ज़्यादा गलत कोड। अपने माता-पिता से नया माँगें।"
   },
   "ar": {
+    "Your phone app isn’t signed in. Use another way to sign in.": "تطبيق هاتفك غير مسجّل الدخول. استخدم طريقة أخرى لتسجيل الدخول.",
+    "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "طلبات كثيرة جدًا إلى هاتفك. انتظر بضع دقائق أو استخدم طريقة أخرى لتسجيل الدخول.",
+    "Your phone hasn’t approved this sign-in.": "لم يوافق هاتفك على تسجيل الدخول هذا.",
+    "That sign-in request has ended.": "انتهى طلب تسجيل الدخول هذا.",
+    "Tap one of the numbers.": "اضغط على أحد الأرقام.",
+    "Could not reach your phone.": "تعذّر الوصول إلى هاتفك.",
     "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "أرسل صورة أو ملف PDF أو جدول بيانات (Numbers أو Excel أو CSV) أو ملف Word أو ملفًا نصيًا.",
     "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack متوقف للصيانة الآن. يرجى المحاولة مرة أخرى لاحقًا.",
     "That upgrade code is not right, has expired or was already used.": "رمز الترقية هذا غير صحيح أو منتهي الصلاحية أو استُخدم من قبل.",
@@ -194,6 +206,12 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "رموز خاطئة كثيرة جدًا. اطلب من ولي أمرك رمزًا جديدًا."
   },
   "pt": {
+    "Your phone app isn’t signed in. Use another way to sign in.": "A app do seu telemóvel não tem sessão iniciada. Use outra forma de entrar.",
+    "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "Demasiados pedidos para o seu telemóvel. Aguarde alguns minutos ou use outra forma de entrar.",
+    "Your phone hasn’t approved this sign-in.": "O seu telemóvel não aprovou esta entrada.",
+    "That sign-in request has ended.": "Esse pedido de entrada terminou.",
+    "Tap one of the numbers.": "Toque num dos números.",
+    "Could not reach your phone.": "Não foi possível contactar o seu telemóvel.",
     "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "Envie uma imagem, PDF, planilha (Numbers, Excel ou CSV), arquivo do Word ou de texto.",
     "VolunTrack is down for maintenance right now. Please try again later.": "O VolunTrack está em manutenção agora. Tente novamente mais tarde.",
     "That upgrade code is not right, has expired or was already used.": "Esse código de upgrade não está certo, expirou ou já foi usado.",
@@ -288,6 +306,12 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Muitos códigos errados. Peça um novo ao seu responsável."
   },
   "fr": {
+    "Your phone app isn’t signed in. Use another way to sign in.": "L’application de votre téléphone n’est pas connectée. Utilisez un autre moyen de connexion.",
+    "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "Trop de demandes envoyées à votre téléphone. Attendez quelques minutes ou utilisez un autre moyen de connexion.",
+    "Your phone hasn’t approved this sign-in.": "Votre téléphone n’a pas approuvé cette connexion.",
+    "That sign-in request has ended.": "Cette demande de connexion a pris fin.",
+    "Tap one of the numbers.": "Touchez l’un des nombres.",
+    "Could not reach your phone.": "Impossible de joindre votre téléphone.",
     "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "Envoyez une image, un PDF, un tableur (Numbers, Excel ou CSV), un fichier Word ou texte.",
     "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack est en maintenance pour le moment. Réessaie plus tard.",
     "That upgrade code is not right, has expired or was already used.": "Ce code de mise à niveau n’est pas bon, a expiré ou a déjà été utilisé.",
@@ -382,6 +406,12 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Trop de codes erronés. Demandes-en un nouveau à ton parent."
   },
   "bn": {
+    "Your phone app isn’t signed in. Use another way to sign in.": "আপনার ফোনের অ্যাপে সাইন ইন করা নেই। সাইন ইন করতে অন্য উপায় ব্যবহার করুন।",
+    "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "আপনার ফোনে অনেক বেশি অনুরোধ গেছে। কয়েক মিনিট অপেক্ষা করুন বা সাইন ইন করতে অন্য উপায় ব্যবহার করুন।",
+    "Your phone hasn’t approved this sign-in.": "আপনার ফোন এই সাইন-ইন অনুমোদন করেনি।",
+    "That sign-in request has ended.": "সেই সাইন-ইন অনুরোধ শেষ হয়ে গেছে।",
+    "Tap one of the numbers.": "নম্বরগুলোর একটিতে ট্যাপ করুন।",
+    "Could not reach your phone.": "আপনার ফোনে পৌঁছানো যায়নি।",
     "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "ছবি, PDF, স্প্রেডশিট (Numbers, Excel বা CSV), Word বা টেক্সট ফাইল জমা দিন।",
     "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack এখন রক্ষণাবেক্ষণের জন্য বন্ধ আছে। পরে আবার চেষ্টা করুন।",
     "That upgrade code is not right, has expired or was already used.": "এই আপগ্রেড কোডটি ঠিক নয়, মেয়াদ শেষ হয়েছে বা আগেই ব্যবহার হয়েছে।",
@@ -476,6 +506,12 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "অনেক বেশি ভুল কোড। আপনার অভিভাবকের কাছে নতুন একটি চান।"
   },
   "ru": {
+    "Your phone app isn’t signed in. Use another way to sign in.": "В приложении на телефоне вы не вошли. Войдите другим способом.",
+    "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "Слишком много запросов на ваш телефон. Подождите несколько минут или войдите другим способом.",
+    "Your phone hasn’t approved this sign-in.": "Ваш телефон не подтвердил этот вход.",
+    "That sign-in request has ended.": "Этот запрос на вход завершён.",
+    "Tap one of the numbers.": "Нажмите одно из чисел.",
+    "Could not reach your phone.": "Не удалось связаться с вашим телефоном.",
     "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "Отправьте изображение, PDF, таблицу (Numbers, Excel или CSV), файл Word или текстовый файл.",
     "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack сейчас на техническом обслуживании. Попробуйте позже.",
     "That upgrade code is not right, has expired or was already used.": "Этот код перехода неверный, истёк или уже использован.",
@@ -570,6 +606,12 @@ export const ERRORS_MORE = {
     "Too many wrong codes. Ask your parent for a new one.": "Слишком много неверных кодов. Попроси у родителя новый."
   },
   "ja": {
+    "Your phone app isn’t signed in. Use another way to sign in.": "スマートフォンのアプリにサインインしていません。別の方法でサインインしてください。",
+    "Too many requests to your phone. Wait a few minutes or use another way to sign in.": "スマートフォンへのリクエストが多すぎます。数分待つか、別の方法でサインインしてください。",
+    "Your phone hasn’t approved this sign-in.": "スマートフォンでこのサインインが承認されていません。",
+    "That sign-in request has ended.": "そのサインインのリクエストは終了しました。",
+    "Tap one of the numbers.": "いずれかの数字をタップしてください。",
+    "Could not reach your phone.": "スマートフォンに接続できませんでした。",
     "Submit a picture, PDF, spreadsheet (Numbers, Excel or CSV), Word or text file.": "画像、PDF、スプレッドシート（Numbers、Excel、CSV）、Word またはテキストファイルを提出してください。",
     "VolunTrack is down for maintenance right now. Please try again later.": "VolunTrack は現在メンテナンス中です。しばらくしてからもう一度お試しください。",
     "That upgrade code is not right, has expired or was already used.": "そのアップグレードコードは正しくないか、期限切れか、すでに使われています。",

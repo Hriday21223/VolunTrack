@@ -9,6 +9,7 @@ import crypto from 'node:crypto'
 import { query } from './db.js'
 import { endSessions, forgetSessionState } from './auth.js'
 import { sendNewSignInEmail } from './email.js'
+import { signupPlatform } from './platform.js'
 
 const SIGNOUT_LINK_DAYS = 7
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex')
@@ -57,10 +58,10 @@ export async function noteSignIn(req, user, { alert = true } = {}) {
     const label = deviceLabel(req.get?.('user-agent'))
     const key = deviceKey(req, user.id, label)
     const { rows } = await query(
-      `INSERT INTO known_devices (user_id, device_key, label) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, device_key) DO UPDATE SET last_seen = now(), label = EXCLUDED.label, signed_out_at = NULL
+      `INSERT INTO known_devices (user_id, device_key, label, is_app) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (user_id, device_key) DO UPDATE SET last_seen = now(), label = EXCLUDED.label, signed_out_at = NULL, is_app = EXCLUDED.is_app
        RETURNING (xmax = 0) AS inserted`,
-      [user.id, key, label],
+      [user.id, key, label, signupPlatform(req) !== 'web'],
     )
     if (!alert || !rows[0]?.inserted) return
     const { rows: others } = await query('SELECT 1 FROM known_devices WHERE user_id = $1 AND device_key <> $2 LIMIT 1', [user.id, key])
@@ -138,4 +139,19 @@ export async function signOutDevice(userId, id, currentKey) {
   )
   forgetSessionState(userId)
   return 'ok'
+}
+
+// Phone sign-in approval (Dec 22, 2026): an account can approve a sign-in on
+// its phone app only when one is signed in: an app device, not signed out,
+// seen in the last APP_SEEN_DAYS (the app checks in while open).
+export const APP_SEEN_DAYS = 60
+export async function hasSignedInApp(userId) {
+  const { rows } = await query(
+    `SELECT 1 FROM known_devices
+      WHERE user_id = $1 AND is_app AND signed_out_at IS NULL
+        AND last_seen > now() - interval '${APP_SEEN_DAYS} days'
+      LIMIT 1`,
+    [userId],
+  )
+  return rows.length > 0
 }

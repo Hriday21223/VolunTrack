@@ -184,6 +184,27 @@ export function AuthProvider({ children }) {
     return data.user
   }, [])
 
+  // Phone sign-in approval (Dec 22, 2026): once the phone app approved
+  // request `id`, trade it for the session, the same way as a code.
+  const verifyPhoneApproval = useCallback(async (tempToken, id) => {
+    const apiUrl = import.meta.env.VITE_API_URL || '/api'
+    const response = await fetch(`${apiUrl}/auth/phone-approval/${encodeURIComponent(id)}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tempToken }),
+    })
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}))
+      throw new Error(err.error || 'Could not sign you in.')
+    }
+    const data = await response.json()
+    localStorage.setItem('voluntrack:auth_token', data.token)
+    await syncPullLogs(data.user.id)
+    write(SESSION_KEY, data.user)
+    setUser(data.user)
+    return data.user
+  }, [])
+
   // Two-step sign-in by emailed code (#470): ask for a code, then check it.
   const sendEmailCode = useCallback(async (tempToken) => {
     const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -719,7 +740,7 @@ export function AuthProvider({ children }) {
   }, [user])
 
   return (
-    <AuthContext.Provider value={{ user, checking, login, reauth, verifyTotp, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, setupTotp, verifyTotpSetup, disableTotp, adoptSession, leaveDeviceAccountKeepingHours, loginWithPin, loginWithSyncPin, sendSignupCode, register, logout, deleteAccount, updateProfile, requestPinReset, completePinReset, requestPasswordReset, completePasswordReset, setSyncPin, refreshUser, ssoDiscover, ssoStart, ssoExchange }}>
+    <AuthContext.Provider value={{ user, checking, login, reauth, verifyTotp, verifyPhoneApproval, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, setupTotp, verifyTotpSetup, disableTotp, adoptSession, leaveDeviceAccountKeepingHours, loginWithPin, loginWithSyncPin, sendSignupCode, register, logout, deleteAccount, updateProfile, requestPinReset, completePinReset, requestPasswordReset, completePasswordReset, setSyncPin, refreshUser, ssoDiscover, ssoStart, ssoExchange }}>
       {children}
     </AuthContext.Provider>
   )
