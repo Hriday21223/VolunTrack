@@ -5231,4 +5231,6 @@ export default {
   "Open our Instagram": "Mở Instagram của chúng tôi",
   "Starting a club or school? You don’t need a code.": "Bạn lập câu lạc bộ hoặc trường học? Không cần mã.",
   "No code? Comment EARLY on our Instagram and we’ll DM you one.": "Chưa có mã? Bình luận EARLY trên Instagram của chúng tôi và chúng tôi sẽ nhắn tin gửi bạn một mã.",
+  "Club adviser? See who’s short on hours before the deadline.": "Bạn là cố vấn câu lạc bộ? Xem ai còn thiếu giờ trước hạn chót.",
+  "Free for clubs up to 50 students": "Miễn phí cho câu lạc bộ tối đa 50 học sinh",
 }

@@ -5230,4 +5230,6 @@ export default {
   "Open our Instagram": "আমাদের Instagram খুলুন",
   "Starting a club or school? You don’t need a code.": "ক্লাব বা স্কুল শুরু করছেন? কোড লাগবে না।",
   "No code? Comment EARLY on our Instagram and we’ll DM you one.": "কোড নেই? আমাদের Instagram-এ EARLY কমেন্ট করুন, আমরা DM-এ কোড পাঠাব।",
+  "Club adviser? See who’s short on hours before the deadline.": "ক্লাব উপদেষ্টা? সময়সীমার আগে দেখুন কার ঘণ্টা কম আছে।",
+  "Free for clubs up to 50 students": "৫০ জন শিক্ষার্থী পর্যন্ত ক্লাবের জন্য বিনামূল্যে",
 }

@@ -5231,4 +5231,6 @@ export default {
   "Open our Instagram": "Abrir nuestro Instagram",
   "Starting a club or school? You don’t need a code.": "¿Vas a crear un club o una escuela? No necesitas código.",
   "No code? Comment EARLY on our Instagram and we’ll DM you one.": "¿Sin código? Comenta EARLY en nuestro Instagram y te enviaremos uno por mensaje.",
+  "Club adviser? See who’s short on hours before the deadline.": "¿Asesor de club? Vea quién está corto de horas antes de la fecha límite.",
+  "Free for clubs up to 50 students": "Gratis para clubes de hasta 50 estudiantes",
 }

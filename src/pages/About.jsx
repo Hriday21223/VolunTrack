@@ -278,6 +278,9 @@ export default function About() {
             <Link to="/status" className="btn-ghost">{tr('Status')}</Link>
             <Link to="/login" className="btn-ghost">{tr('Sign in')}</Link>
             <Link to="/register" className="btn-primary">{tr('Get started')}</Link>
+            {/* The page is translated (#988); the picker lives in the top bar so
+                it doesn't push the hero's proof down (#1764). */}
+            <LanguagePicker compact />
           </div>
 
           <button
@@ -297,6 +300,7 @@ export default function About() {
               <Link to="/status" className="btn-ghost w-full justify-start" onClick={() => setNavOpen(false)}>{tr('Status')}</Link>
               <Link to="/login" className="btn-ghost w-full justify-start" onClick={() => setNavOpen(false)}>{tr('Sign in')}</Link>
               <Link to="/register" className="btn-primary w-full justify-center" onClick={() => setNavOpen(false)}>{tr('Get started')}</Link>
+              <LanguagePicker compact className="px-3 py-2" />
             </div>
           )}
         </header>
@@ -336,14 +340,17 @@ export default function About() {
             <p className="mt-4 text-sm">
               <Link to="/demo" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Not sure yet? Try the demo, no account needed')}</Link>
             </p>
+            {/* Advisers are the ones who pay; give them a line of their own (#1764). */}
+            <p className="mt-3 text-sm text-earth-300">
+              {tr('Club adviser? See who’s short on hours before the deadline.')}{' '}
+              <Link to="/for-schools" className="text-brand-300 hover:text-brand-200 underline underline-offset-4">{tr('Free for clubs up to 50 students')}</Link>
+            </p>
             <EarlyAccessNote className="mt-5" />
             <div className="mt-8 flex flex-wrap items-center justify-center gap-5 text-sm text-earth-400">
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('No credit card')}</span>
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('Private by design')}</span>
               <span className="flex items-center gap-1.5"><CheckCircle className="w-4 h-4 text-brand-400" /> {tr('Export anytime')}</span>
             </div>
-            {/* The page is translated (#988); let visitors switch here too. */}
-            <div className="mt-6 flex justify-center"><LanguagePicker compact /></div>
             <PhonePreview role={audience} />
           </section>
 
