@@ -5230,4 +5230,6 @@ export default {
   "Open our Instagram": "Abrir nosso Instagram",
   "Starting a club or school? You don’t need a code.": "Vai criar um clube ou escola? Não precisa de código.",
   "No code? Comment EARLY on our Instagram and we’ll DM you one.": "Sem código? Comente EARLY no nosso Instagram e enviaremos um por mensagem.",
+  "Club adviser? See who’s short on hours before the deadline.": "Orientador de clube? Veja quem está com horas a menos antes do prazo.",
+  "Free for clubs up to 50 students": "Grátis para clubes de até 50 alunos",
 }

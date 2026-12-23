@@ -5231,4 +5231,6 @@ export default {
   "Open our Instagram": "打开我们的 Instagram",
   "Starting a club or school? You don’t need a code.": "要创建社团或学校？不需要体验码。",
   "No code? Comment EARLY on our Instagram and we’ll DM you one.": "没有体验码？在我们的 Instagram 上评论 EARLY，我们会私信发给你。",
+  "Club adviser? See who’s short on hours before the deadline.": "社团指导老师？在截止日期前看到谁的时数还不够。",
+  "Free for clubs up to 50 students": "最多 50 名学生的社团免费",
 }
