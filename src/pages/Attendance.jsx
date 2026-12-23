@@ -110,9 +110,9 @@ function PhoneCheckin({ s, onChanged }) {
       {step === 'pin' ? (
         <>
           {shown ? (
-            <p className="text-xs text-earth-400 mt-0.5">{tr('Today’s check-in code from the organizer is filled in. Tap Check in when you’re there.')}</p>
+            <p className="text-xs text-earth-400 mt-0.5">{tr('Today’s check-in code from the Task Maker is filled in. Tap Check in when you’re there.')}</p>
           ) : (
-            <p className="text-xs text-earth-400 mt-0.5">{tr('Can’t scan the QR code? Type the check-in code the organizer gives you.')}</p>
+            <p className="text-xs text-earth-400 mt-0.5">{tr('Can’t scan the QR code? Type the check-in code the Task Maker gives you.')}</p>
           )}
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <input
@@ -126,7 +126,7 @@ function PhoneCheckin({ s, onChanged }) {
         </>
       ) : (
         <>
-          <p className="text-xs text-earth-400 mt-0.5">{tr('Now look at the organizer’s screen: type the 4-digit code under your name. It changes in 2 minutes.')}</p>
+          <p className="text-xs text-earth-400 mt-0.5">{tr('Now look at the Task Maker’s screen: type the 4-digit code under your name. It changes in 2 minutes.')}</p>
           <div className="flex flex-wrap items-center gap-2 mt-2">
             <input
               inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="\d{4}" autoFocus
@@ -163,7 +163,7 @@ function PhoneCheckout({ s, onChanged }) {
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(body.error || tr('Could not check you out.'))
       const text = body.leftEarly
-        ? tr('You stayed {stayed} of the {minimum} minutes this event asks for, so the organizer will review your hours.', { stayed: body.leftEarly.stayed, minimum: body.leftEarly.minimum })
+        ? tr('You stayed {stayed} of the {minimum} minutes this event asks for, so the Task Maker will review your hours.', { stayed: body.leftEarly.stayed, minimum: body.leftEarly.minimum })
         : tr(body.hours === 1 ? '1 hour sent to the organizer to sign.' : '{n} hours sent to the organizer to sign.', { n: body.hours })
       setPin('')
       endShiftTimer({ title: s.title, hours: body.hours, leftEarly: body.leftEarly })
@@ -177,7 +177,7 @@ function PhoneCheckout({ s, onChanged }) {
   return (
     <form onSubmit={submit} className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
       <p className="text-sm font-medium flex items-center gap-1"><LogOut className="w-4 h-4" aria-hidden="true" />{' '}{tr('Leaving? Check out')}</p>
-      <p className="text-xs text-earth-400 mt-0.5">{tr('Checked in at {time}. Type the check-out code the organizer gives you.', { time: format(new Date(s.checked_in_at), 'h:mm a') })}</p>
+      <p className="text-xs text-earth-400 mt-0.5">{tr('Checked in at {time}. Type the check-out code the Task Maker gives you.', { time: format(new Date(s.checked_in_at), 'h:mm a') })}</p>
       <div className="flex flex-wrap items-center gap-2 mt-2">
         <input
           inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="\d{6}"
@@ -245,11 +245,11 @@ function SignupRow({ s, onChanged, canRate }) {
           {showBadge && <VolunteerBadge taskId={s.id} onClose={() => setShowBadge(false)} />}
           {!cancelled && !isPast && s.signup_status === 'parent_pending' && (
             <>
-              <p className="text-xs text-amber-400 mt-2">{tr('The organizer sees your sign-up once a parent approves it. No parent linked yet? Ask them to make a VolunTrack parent account and enter the link code from Settings → Family.')}</p>
+              <p className="text-xs text-amber-400 mt-2">{tr('The Task Maker sees your sign-up once a parent approves it. No parent linked yet? Ask them to make a VolunTrack parent account and enter the link code from Settings → Family.')}</p>
               <button type="button" className="btn-ghost text-xs mt-1" onClick={() => setPinOpen(true)}>{tr('Use a PIN from my parent')}</button>
             </>
           )}
-          {pinOpen && <ParentPinEntry taskId={s.id} sent={false} onClose={() => setPinOpen(false)} onDone={() => { setPinOpen(false); onChanged?.(tr('Your parent said yes. Now the organizer will confirm your sign-up.')) }} />}
+          {pinOpen && <ParentPinEntry taskId={s.id} sent={false} onClose={() => setPinOpen(false)} onDone={() => { setPinOpen(false); onChanged?.(tr('Your parent said yes. Now the Task Maker will confirm your sign-up.')) }} />}
           {!cancelled && !isPast && s.signup_status === 'parent_declined' && (
             <p className="text-xs text-red-400 mt-2">{tr('Your parent said no to this one. Talk with them, then you can ask again from Opportunities.')}</p>
           )}
@@ -293,7 +293,7 @@ function SignupRow({ s, onChanged, canRate }) {
         <div className="mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20">
           <p className="text-xs font-medium text-rose-300 flex items-center gap-1">
             <Heart className="w-3.5 h-3.5" aria-hidden="true" />{' '}
-            {tr('A thank-you from {name}', { name: s.creator_name || tr('the organizer') })}
+            {tr('A thank-you from {name}', { name: s.creator_name || tr('the Task Maker') })}
             {s.thanks.sent_at && <span className="text-earth-500 font-normal"> · {fmtDate(s.thanks.sent_at)}</span>}
           </p>
           <p className="mt-1 text-sm text-earth-700 dark:text-earth-200 whitespace-pre-wrap break-words">{s.thanks.message}</p>

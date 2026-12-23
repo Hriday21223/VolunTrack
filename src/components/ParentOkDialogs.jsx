@@ -25,7 +25,7 @@ function Shell({ title, onClose, children }) {
 export function ParentOkChoice({ onPick, onClose }) {
   return (
     <Shell title={tr('Your parent needs to OK this')} onClose={onClose}>
-      <p className="mt-2 text-sm text-earth-300">{tr('Because you are under 13, a parent or guardian says yes before the organizer sees your sign-up. How should they say yes?')}</p>
+      <p className="mt-2 text-sm text-earth-300">{tr('Because you are under 13, a parent or guardian says yes before the Task Maker sees your sign-up. How should they say yes?')}</p>
       <div className="mt-5 space-y-3">
         <button type="button" onClick={() => onPick('email')} className="w-full text-left rounded-xl border border-white/10 p-4 hover:bg-white/5">
           <span className="flex items-center gap-2 font-semibold"><Mail className="w-4 h-4 text-brand-400" aria-hidden="true" />{tr('Email my parent to approve')}</span>

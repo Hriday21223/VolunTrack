@@ -35,6 +35,8 @@ const SYNONYMS = {
   offline: ['internet', 'offline'], internet: ['internet', 'offline'], wifi: ['internet'],
   co: ['more', 'one', 'person', 'manage'], attendance: ['attendance', 'present', 'check'],
   info: ['data', 'private'], information: ['data', 'private'], secure: ['private', 'secure'],
+  // The role is called Task Maker everywhere now (#1772); people still type the old words.
+  organiz: ['task', 'mak'], organis: ['task', 'mak'], host: ['task', 'mak'], // stemmed, as tokens() gives them
 }
 
 // Who an answer is written for, from the words in its question (#1123).

@@ -165,7 +165,7 @@ export default function PortfolioCard() {
               </label>
             ))}
             <p className="text-xs text-earth-500 dark:text-earth-400">
-              {tr('Only hours an organizer or supervisor approved are shown. Never where you volunteered, who supervised you, your notes, proof or signatures.')}
+              {tr('Only hours a Task Maker or supervisor approved are shown. Never where you volunteered, who supervised you, your notes, proof or signatures.')}
             </p>
           </fieldset>
 

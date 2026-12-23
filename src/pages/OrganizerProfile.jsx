@@ -74,7 +74,7 @@ export default function OrganizerProfile() {
   }
 
   return (
-    <AppLayout title={org?.name || tr('Organizer')} subtitle={tr('Organizer profile')}>
+    <AppLayout title={org?.name || tr('Task Maker')} subtitle={tr('Task Maker profile')}>
       <div className="max-w-3xl mx-auto space-y-4">
         <Link to="/opportunities" className="inline-flex items-center gap-1 text-sm text-earth-500 hover:text-brand-400">
           <ArrowLeft className="w-4 h-4" /> {tr('Back to Opportunities')}
@@ -85,7 +85,7 @@ export default function OrganizerProfile() {
           <Card><p className="text-sm text-earth-500">{tr("This organizer's page isn't available.")}</p></Card>
         )}
         {state === 'error' && (
-          <Card><p role="alert" className="text-sm text-red-500">{tr('Could not load this organizer.')}</p></Card>
+          <Card><p role="alert" className="text-sm text-red-500">{tr('Could not load this Task Maker.')}</p></Card>
         )}
 
         {state === 'ok' && org && (

@@ -50,8 +50,8 @@ const ROLES = [
     label: tr('Volunteer'),
     screens: [
       screen('tasks', tr('My Tasks'), 'volunteer',
-        tr('Organizers post volunteer tasks and see who has signed up.'),
-        tr('The task organizer view: three upcoming volunteer tasks with dates, locations, and how many students have signed up.')),
+        tr('Task Makers post volunteer tasks and see who has signed up.'),
+        tr('The Task Maker view: three upcoming volunteer tasks with dates, locations, and how many students have signed up.')),
       screen('post', tr('Post a task'), 'volunteer-post',
         tr('Posting an opportunity is one short form, no paperwork.'),
         tr('The Post a volunteer opportunity form: title, description, location, important info, phone, date, time and volunteers needed.')),

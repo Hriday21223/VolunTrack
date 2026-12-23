@@ -19,7 +19,7 @@ const EVENTS = {
 const BY = {
   school: tr('school staff'),
   supervisor: tr('supervisor'),
-  organizer: tr('event organizer'),
+  organizer: tr('Task Maker'),
   student: tr('student'),
 }
 

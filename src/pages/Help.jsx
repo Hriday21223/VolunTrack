@@ -170,7 +170,7 @@ function StudentHandbook() {
         <div className="mt-3 space-y-2">
           <Step icon={FileSignature} label={tr('Your signature')} description={tr('Sign in the box before you save.')} />
           <Step icon={UserCheck} label={tr('Supervisor next to you?')} description={tr('Yes — hand them your device to sign. No — after saving you get a ready-made email with the signing link to send them (or let VolunTrack send it).')} />
-          <Step icon={Hand} label={tr('Opportunities task')} description={tr('Pick the task, and the organizer signs it off on their My Tasks page. Nothing to send.')} />
+          <Step icon={Hand} label={tr('Opportunities task')} description={tr('Pick the task, and the Task Maker signs it off on their My Tasks page. Nothing to send.')} />
           <Step icon={FileText} label={tr('School form')} description={tr('A Google Form opens right on the page — fill it in and tick the box. Any other form: download, sign, and upload a photo or scan.')} />
         </div>
       </Section>
@@ -188,43 +188,43 @@ function StudentHandbook() {
       </Section>
 
       <Section title={tr('Location at events')}>
-        <p>{tr('After you check in to an event, Attendance shows Share my location until I check out. If you turn it on, the organizer and your parents can see where you are, so nobody gets lost. It stops when you check out, and your location is never saved. Keep VolunTrack open and your phone on Wi-Fi or data. If you\'re under 13, a parent has to allow it first from their account.')}</p>
+        <p>{tr('After you check in to an event, Attendance shows Share my location until I check out. If you turn it on, the Task Maker and your parents can see where you are, so nobody gets lost. It stops when you check out, and your location is never saved. Keep VolunTrack open and your phone on Wi-Fi or data. If you\'re under 13, a parent has to allow it first from their account.')}</p>
       </Section>
       <Section title={tr('Event messages')}>
-        <p>{tr('Once you\'re approved for an event, press Event messages on Attendance to open its group chat with the organizer and the other volunteers. Everyone in the event sees what you write, and your linked parents can read it too. Other volunteers see your first name and last initial. Never share your phone number or address there. Mute an event if you don\'t want notices, and use Report on any message that worries you.')}</p>
+        <p>{tr('Once you\'re approved for an event, press Event messages on Attendance to open its group chat with the Task Maker and the other volunteers. Everyone in the event sees what you write, and your linked parents can read it too. Other volunteers see your first name and last initial. Never share your phone number or address there. Mute an event if you don\'t want notices, and use Report on any message that worries you.')}</p>
       </Section>
 
       <Section title={tr('Finding Volunteer Tasks')}>
         <p>{tr('Open')}{' '}<Link to="/opportunities" className="text-brand-400 hover:underline">{tr('Opportunities')}</Link>{' '}{tr('to browse open tasks, nearest first if you allow location. Ways to narrow it down:')}</p>
         <ul className="list-disc pl-5 space-y-1 mt-2">
-          <li><strong>{tr('Search')}</strong>{' '}{tr('by any word in the title, description, place, organizer or category.')}</li>
+          <li><strong>{tr('Search')}</strong>{' '}{tr('by any word in the title, description, place, Task Maker or category.')}</li>
           <li><strong>{tr('Filters')}</strong>{' '}{tr('for radius, category, date,')}{' '}<em>{tr('Online only')}</em> and <em>{tr('Wheelchair accessible')}</em>.</li>
           <li><strong>{tr('For you')}</strong>{' '}{tr('— pick the causes you care about and matching tasks show in a row at the top.')}</li>
           <li><strong>{tr('Saved')}</strong>{' '}{tr('— tap Save on a task to decide later; we remind you in the bell if it\'s coming up or filling up.')}</li>
-          <li><strong>{tr('Follow')}</strong>{' '}{tr('an organizer to get an email when they post a new task, and tap their name to see their profile, rating and upcoming tasks.')}</li>
+          <li><strong>{tr('Follow')}</strong>{' '}{tr('a Task Maker to get an email when they post a new task, and tap their name to see their profile, rating and upcoming tasks.')}</li>
           <li><strong>{tr('Share')}</strong>{' '}{tr('a task with a friend, or use')}{' '}<strong>{tr('Invite friends')}</strong>{' '}{tr('once you\'ve signed up.')}</li>
         </ul>
         <p className="mt-2">{tr('Task cards can also show a cover photo, a minimum age (such as 16+), whether it\'s online, wheelchair access, and — for outdoor tasks this week — the weather forecast.')}</p>
       </Section>
 
       <Section title={tr('Signing Up')}>
-        <p>{tr('Tap')}{' '}<strong>{tr('Sign up')}</strong>{tr('. The organizer approves you, and then you see their phone number and, if they added them, the meeting point and day-of contact. If the task is full you can join the waitlist and move up automatically when a spot opens. A few things to know:')}</p>
+        <p>{tr('Tap')}{' '}<strong>{tr('Sign up')}</strong>{tr('. The Task Maker approves you, and then you see their phone number and, if they added them, the meeting point and day-of contact. If the task is full you can join the waitlist and move up automatically when a spot opens. A few things to know:')}</p>
         <ul className="list-disc pl-5 space-y-1 mt-2">
           <li>{tr('If a task has a minimum age, you confirm you\'re old enough when you sign up.')}</li>
-          <li>{tr('If the organizer allows guests, you can bring up to 3. Each takes a spot, and guests\' hours aren\'t recorded in VolunTrack.')}</li>
+          <li>{tr('If the Task Maker allows guests, you can bring up to 3. Each takes a spot, and guests\' hours aren\'t recorded in VolunTrack.')}</li>
           <li>{tr('Not sure about something? Ask under')}{' '}<strong>{tr('Questions')}</strong>{' '}{tr('on the task. Your name isn\'t shown to other students.')}</li>
-          <li>{tr('If you\'re under 13, a parent or guardian OKs each task before the organizer sees your sign-up.')}</li>
+          <li>{tr('If you\'re under 13, a parent or guardian OKs each task before the Task Maker sees your sign-up.')}</li>
         </ul>
         <p className="mt-2">{tr('You can also post your own tasks from the')}{' '}<Link to="/my-tasks" className="text-brand-400 hover:underline">{tr('My Tasks')}</Link> page.</p>
       </Section>
 
       <Section title={tr('On the Day and After')}>
-        <p>{tr('On the day, scan the organizer\'s QR code to check in, and scan again when you leave to check out — your hours are logged and signed off for you. If something comes up, open')}{' '}<Link to="/attendance" className="text-brand-400 hover:underline">{tr('Attendance')}</Link>{' '}{tr('and tap')}{' '}<strong>{tr('Running late')}</strong> or <strong>{tr('Can\'t make it')}</strong>{tr('; the organizer is told straight away and your spot goes to the next person waiting.')}</p>
-        <p className="mt-2">{tr('Afterwards you can rate the task (only the organizer sees your comment, never with your name), and any thank-you note the organizer sends shows on that task in Attendance.')}</p>
+        <p>{tr('On the day, scan the Task Maker\'s QR code to check in, and scan again when you leave to check out — your hours are logged and signed off for you. If something comes up, open')}{' '}<Link to="/attendance" className="text-brand-400 hover:underline">{tr('Attendance')}</Link>{' '}{tr('and tap')}{' '}<strong>{tr('Running late')}</strong> or <strong>{tr('Can\'t make it')}</strong>{tr('; the Task Maker is told straight away and your spot goes to the next person waiting.')}</p>
+        <p className="mt-2">{tr('Afterwards you can rate the task (only the Task Maker sees your comment, never with your name), and any thank-you note the Task Maker sends shows on that task in Attendance.')}</p>
       </Section>
 
       <Section title={tr('Notifications')}>
-        <p>{tr('The bell at the top of the app lists updates for you — sign-ups approved, waitlist spots, new tasks from organizers you follow, decisions on your hours, saved-task reminders, answers to your questions and thank-you notes. Tap one to open it. They\'re kept for 90 days.')}</p>
+        <p>{tr('The bell at the top of the app lists updates for you — sign-ups approved, waitlist spots, new tasks from Task Makers you follow, decisions on your hours, saved-task reminders, answers to your questions and thank-you notes. Tap one to open it. They\'re kept for 90 days.')}</p>
       </Section>
 
       <Section title={tr('School Announcements')}>
@@ -289,7 +289,7 @@ function ParentHandbook() {
       <Section title={tr('The Family Dashboard')}>
         <p>{tr('Each linked child gets a card showing their total hours and a table of every session: date, activity, verification status, and hours. Use the verification badges to see which hours a supervisor has confirmed.')}</p>
         <p className="mt-2">{tr('Under the totals,')}{' '}<strong>{tr('Upcoming tasks')}</strong>{' '}{tr('lists the volunteer tasks your child signed up for on Opportunities — date, time, title, where and who is organizing — with a status:')}{' '}<em>{tr('Approved')}</em>, <em>{tr('Waiting for approval')}</em>, <em>{tr('Waitlist #2')}</em>{' '}{tr('(their place in line), or')}{' '}<em>{tr('Checked in')}</em>{' '}{tr('on the day. A few recent ones show underneath. Cancelled tasks and turned-down sign-ups don\'t appear.')}</p>
-        <p className="mt-2"><strong>{tr('Waiting for your OK')}</strong>{' '}{tr('appears at the top when a child under 13 signs up for a task: the organizer doesn\'t see the sign-up until you tap')}{' '}<em>{tr('Approve')}</em>. <em>{tr('Decline')}</em>{' '}{tr('keeps it from the organizer, and your child can ask again later. You also get a notification and an email for each one. Until you answer, their card shows the task as')}{' '}<em>{tr('Waiting for your OK')}</em>.</p>
+        <p className="mt-2"><strong>{tr('Waiting for your OK')}</strong>{' '}{tr('appears at the top when a child under 13 signs up for a task: the Task Maker doesn\'t see the sign-up until you tap')}{' '}<em>{tr('Approve')}</em>. <em>{tr('Decline')}</em>{' '}{tr('keeps it from the Task Maker, and your child can ask again later. You also get a notification and an email for each one. Until you answer, their card shows the task as')}{' '}<em>{tr('Waiting for your OK')}</em>.</p>
         <p className="mt-2">{tr('If the dashboard can\'t load, that\'s almost always a temporary connection issue — use \"Try again\" rather than assuming something is wrong with the link.')}</p>
       </Section>
 
@@ -297,7 +297,7 @@ function ParentHandbook() {
         <p>{tr('If your child is checked in to an event and chose to share their location, their card on the Family page shows where they are on a map. You only see it while they\'re checked in, and it\'s never saved. For a child under 13, press Allow location sharing at events on their card first; you can stop allowing it any time.')}</p>
       </Section>
       <Section title={tr('Event messages')}>
-        <p>{tr('When your child is approved for an event, its card has Event messages: the group chat between the organizer and the volunteers. You can read everything in it, but not write. There are no private chats between organizers and volunteers.')}</p>
+        <p>{tr('When your child is approved for an event, its card has Event messages: the group chat between the Task Maker and the volunteers. You can read everything in it, but not write. There are no private chats between Task Makers and volunteers.')}</p>
       </Section>
 
       <Section title={tr('Weekly Summary and Notifications')}>
@@ -354,7 +354,7 @@ function VolunteerHandbook() {
       </Section>
 
       <Section title={tr('Managing Signups')}>
-        <p>{tr('The')}{' '}<strong>{tr('My Tasks')}</strong>{' '}{tr('page is your organizer hub. Each task shows who signed up:')}</p>
+        <p>{tr('The')}{' '}<strong>{tr('My Tasks')}</strong>{' '}{tr('page is your Task Maker hub. Each task shows who signed up:')}</p>
         <div className="mt-3 space-y-2">
           <Step icon={CheckCircle} label={tr('Approve')} description={tr('Accepts the volunteer and reveals your phone number to them.')} />
           <Step icon={XCircle} label={tr('Reject')} description={tr('Declines the volunteer. They\'ll see the status.')} />
@@ -388,8 +388,8 @@ function VolunteerHandbook() {
         <p>{tr('Mark attendance and sign off hours (see above). Once the day is over you can send one')}{' '}<strong>{tr('thank-you note')}</strong>{' '}{tr('to everyone who came. Volunteers can rate the task; you see the stars and comments, never their names. The')}{' '}<strong>{tr('Stats')}</strong>{' '}{tr('tab on My Tasks shows sign-ups, attendance and hours over time, with an impact report for any date range.')}</p>
       </Section>
 
-      <Section title={tr('Your Organizer Profile')}>
-        <p>{tr('In Settings, add a short About, your website and the causes you work on. Students see them on your organizer page, with your upcoming tasks and, once three or more people have rated, your average rating. Your email is never shown there.')}</p>
+      <Section title={tr('Your Task Maker Profile')}>
+        <p>{tr('In Settings, add a short About, your website and the causes you work on. Students see them on your Task Maker page, with your upcoming tasks and, once three or more people have rated, your average rating. Your email is never shown there.')}</p>
       </Section>
 
       <Section title={tr('Contact Details Privacy')}>
@@ -443,7 +443,7 @@ function SchoolHandbook() {
           <Step icon={Trophy} label={tr('Service-hour requirement')} description={tr('The total each student works toward, with per-grade overrides and a deadline.')} />
           <Step icon={FileSignature} label={tr('Signatures')} description={tr('No signature, a signature from the supervisor, the student, or both — or your own form. Paste a Google Form link and students fill it in without leaving VolunTrack; any other link is a form they download, sign, and upload.')} />
         </div>
-        <p className="mt-3">{tr('Your hours CSV includes a')}{' '}<strong>{tr('Signed how')}</strong>{' '}{tr('column — signed in person, by a link the student sent, by a link VolunTrack emailed, or by a task organizer — so you can weigh each sign-off.')}</p>
+        <p className="mt-3">{tr('Your hours CSV includes a')}{' '}<strong>{tr('Signed how')}</strong>{' '}{tr('column — signed in person, by a link the student sent, by a link VolunTrack emailed, or by a Task Maker — so you can weigh each sign-off.')}</p>
       </Section>
 
       <Section title={tr('Announcements')}>
@@ -456,7 +456,7 @@ function SchoolHandbook() {
       </Section>
 
       <Section title={tr('Posting Volunteer Tasks')}>
-        <p>{tr('The Volunteer tab lets your school post public volunteer tasks, the same way individual organizers do. Students browsing opportunities will see them sorted by distance.')}</p>
+        <p>{tr('The Volunteer tab lets your school post public volunteer tasks, the same way individual Task Makers do. Students browsing opportunities will see them sorted by distance.')}</p>
       </Section>
 
       <Section title={tr('Payment & Billing')}>

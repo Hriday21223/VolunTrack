@@ -95,7 +95,7 @@ function Body({ d }) {
           <p className="mt-2 text-slate-300">{tr('{n} sessions of volunteering', { n: d.sessions })}</p>
           {d.approvedHours > 0 && (
             <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-emerald-300">
-              <BadgeCheck className="w-4 h-4 shrink-0" /> {tr('{hours} approved by a supervisor or organizer', { hours: hoursText(d.approvedHours) })}
+              <BadgeCheck className="w-4 h-4 shrink-0" /> {tr('{hours} approved by a supervisor or Task Maker', { hours: hoursText(d.approvedHours) })}
             </p>
           )}
         </div>

@@ -245,15 +245,15 @@ export default function Kiosk({ device = false }) {
       <div className="max-w-sm mx-auto text-center pt-16">
         <Lock className="w-10 h-10 mx-auto text-white/60 mb-4" aria-hidden="true" />
         <h1 className="text-2xl font-bold mb-2">{tr('Check-in kiosk')}</h1>
-        <p className="text-white/70">{stopped ? tr('This kiosk was closed by the organizer. Scan a new code to open it again.') : tr('Open the kiosk by scanning the organizer’s QR code.')}</p>
+        <p className="text-white/70">{stopped ? tr('This kiosk was closed by the Task Maker. Scan a new code to open it again.') : tr('Open the kiosk by scanning the Task Maker’s QR code.')}</p>
       </div>,
     )
   }
 
   // On another device, the things only the organizer may do show a message.
   const tapPerson = (p) => {
-    if (p.locked) return device ? setNotice(tr('Ask the organizer to unlock your name.')) : setOrganizer({ action: 'unlock', person: p })
-    if (!p.hasPin) return device ? setNotice(tr('Ask the organizer to check you out.')) : setOrganizer({ action: 'checkout', person: p })
+    if (p.locked) return device ? setNotice(tr('Ask the Task Maker to unlock your name.')) : setOrganizer({ action: 'unlock', person: p })
+    if (!p.hasPin) return device ? setNotice(tr('Ask the Task Maker to check you out.')) : setOrganizer({ action: 'checkout', person: p })
     return setWho(p)
   }
 
@@ -275,7 +275,7 @@ export default function Kiosk({ device = false }) {
           <h1 className="text-2xl sm:text-3xl font-bold">{data?.title || tr('Loading…')}</h1>
           {data?.totalHours > 0 && <p className="text-emerald-300 mt-1">{tr('Total so far: {n} hours', { n: roundHours(data.totalHours) })}</p>}
         </div>
-        {!device && <button type="button" className="text-sm text-white/60 underline" onClick={() => setOrganizer({ action: 'exit' })}>{tr('Organizer: exit kiosk')}</button>}
+        {!device && <button type="button" className="text-sm text-white/60 underline" onClick={() => setOrganizer({ action: 'exit' })}>{tr('Task Maker: exit kiosk')}</button>}
       </div>
       <KioskLockBar />
       {error && <p role="alert" className="text-red-300 mb-4">{error}</p>}
@@ -348,13 +348,13 @@ export default function Kiosk({ device = false }) {
                   </button>
                   {device ? (
                     <div className="rounded-xl bg-white/10 p-4">
-                      <p className="font-semibold">{tr('Here, with the organizer')}</p>
-                      <p className="text-sm text-white/70">{tr('No phone? Ask the organizer: they can check you in on their device.')}</p>
+                      <p className="font-semibold">{tr('Here, with the Task Maker')}</p>
+                      <p className="text-sm text-white/70">{tr('No phone? Ask the Task Maker: they can check you in on their device.')}</p>
                     </div>
                   ) : (
                     <button type="button" className="w-full rounded-xl bg-white/10 p-4 text-left hover:bg-white/15" onClick={() => setOrganizer({ action: 'walkin' })}>
-                      <p className="font-semibold">{tr('Here, with the organizer')}</p>
-                      <p className="text-sm text-white/70">{tr('No phone? The organizer types your VolunTrack email and checks you in.')}</p>
+                      <p className="font-semibold">{tr('Here, with the Task Maker')}</p>
+                      <p className="text-sm text-white/70">{tr('No phone? The Task Maker types your VolunTrack email and checks you in.')}</p>
                     </button>
                   )}
                 </div>
@@ -374,12 +374,12 @@ export default function Kiosk({ device = false }) {
                   <ResendCodeButton sentAt={quickSent} hint={false} busy={walkInBusy} className="underline disabled:no-underline disabled:opacity-70" onClick={() => quickCheckIn(null, { resend: true })} />
                   <button type="button" className="underline" onClick={() => { setQuickSent(0); setQuickError('') }}>{tr('Wrong email? Change it')}</button>
                 </div>
-                <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the organizer.')}</p>
+                <p className="text-xs text-white/50 mt-3 text-center">{tr('Not there? Check your spam folder. No email on you? Ask the Task Maker.')}</p>
               </form>
             ) : walkIn === 'quick' ? (
               <form onSubmit={quickCheckIn} className="text-left">
                 <p className="text-xl font-semibold mb-1 text-center">{tr('Check in without an account')}</p>
-                <p className="text-sm text-white/70 mb-4 text-center">{tr('After the event, the organizer approves your hours and we email you a signed certificate.')}</p>
+                <p className="text-sm text-white/70 mb-4 text-center">{tr('After the event, the Task Maker approves your hours and we email you a signed certificate.')}</p>
                 <input type="text" required autoFocus maxLength={80} className="w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder={tr('Your full name')}
                   aria-label={tr('Your full name')} value={quickName} onChange={(e) => setQuickName(e.target.value)} autoComplete="off" />
                 <input type="email" required className="mt-3 w-full rounded-xl bg-white/10 px-4 py-3 text-lg text-white placeholder:text-white/40" placeholder="name@example.com"
@@ -388,7 +388,7 @@ export default function Kiosk({ device = false }) {
                   <input type="checkbox" className="w-5 h-5" checked={quickAdult} onChange={(e) => setQuickAdult(e.target.checked)} />
                   {tr('I’m 13 or older')}
                 </label>
-                <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the organizer: they’ll put you on the paper sign-in sheet.')}</p>
+                <p className="text-xs text-white/50 mt-1">{tr('Under 13? Ask the Task Maker: they’ll put you on the paper sign-in sheet.')}</p>
                 {quickError && <p role="alert" className="mt-3 text-red-300">{quickError}</p>}
                 <button type="submit" className="mt-4 w-full rounded-xl bg-emerald-600 py-3 text-lg font-semibold disabled:opacity-60" disabled={walkInBusy || quickName.trim().length < 2 || !walkInEmail.includes('@') || !quickAdult}>
                   {walkInBusy ? tr('Sending…') : tr('Email me a code')}
@@ -423,8 +423,8 @@ export default function Kiosk({ device = false }) {
                     <p className="text-xl font-semibold mt-3">
                       {result.state === 'checked_in' ? (result.tooSoon ? tr('You checked in at {time}. You can check out 10 minutes after checking in, from {later}.', { time: clock(result.checkedInAt), later: clock(new Date(new Date(result.checkedInAt).getTime() + 10 * 60000).toISOString()) }) : tr('Welcome, {name}! You’re checked in.', { name: who.name }))
                         : result.state === 'checked_out' ? (result.leftEarly
-                          ? tr('Thanks, {name}! You stayed {stayed} of {minimum} minutes, so the organizer will review your hours.', { name: who.name, stayed: result.leftEarly.stayed, minimum: result.leftEarly.minimum })
-                          : tr('Thanks, {name}! {n} hours sent to the organizer to sign.', { name: who.name, n: result.hours }))
+                          ? tr('Thanks, {name}! You stayed {stayed} of {minimum} minutes, so the Task Maker will review your hours.', { name: who.name, stayed: result.leftEarly.stayed, minimum: result.leftEarly.minimum })
+                          : tr('Thanks, {name}! {n} hours sent to the Task Maker to sign.', { name: who.name, n: result.hours }))
                           : tr('You’re all done for today.')}
                     </p>
                     {result.state === 'checked_in' && <CheckinJob jobs={result.jobs} />}
@@ -446,7 +446,7 @@ export default function Kiosk({ device = false }) {
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-[#14241b] rounded-2xl p-6 w-full max-w-sm text-center">
             <p className="text-lg font-semibold mb-1">{organizer.action === 'exit' ? tr('Exit kiosk') : organizer.action === 'walkin' ? tr('Add a walk-in') : organizer.action === 'checkout' ? tr('Check out {name}', { name: organizer.person.name }) : tr('Unlock {name}', { name: organizer.person.name })}</p>
-            <p className="text-sm text-white/60 mb-4">{tr('Organizer: enter your 4-digit kiosk code.')}</p>
+            <p className="text-sm text-white/60 mb-4">{tr('Task Maker: enter your 4-digit kiosk code.')}</p>
             <Keypad length={4} value={orgCode} onChange={setOrgCode} onDone={organizerDone} />
             <button type="button" className="mt-5 text-white/60 underline" onClick={() => { setOrganizer(null); setOrgCode('') }}>{tr('Cancel')}</button>
           </div>

@@ -102,10 +102,10 @@ export default function RateTask({ task, onSaved, onError }) {
             onChange={(e) => setComment(e.target.value.slice(0, COMMENT_MAX))}
             maxLength={COMMENT_MAX}
             rows={2}
-            placeholder={tr('Anything the organizer should know? (optional)')}
+            placeholder={tr('Anything the Task Maker should know? (optional)')}
             className="input w-full text-sm min-h-[64px] resize-y"
           />
-          <p className="text-xs text-earth-500">{tr('Only the organizer sees your comment, and not your name.')}</p>
+          <p className="text-xs text-earth-500">{tr('Only the Task Maker sees your comment, and not your name.')}</p>
         </>
       )}
       <div className="flex items-center gap-2">

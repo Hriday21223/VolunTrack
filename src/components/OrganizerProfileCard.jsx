@@ -41,17 +41,17 @@ export default function OrganizerProfileCard() {
       setSaved(p); setAbout(p.about); setWebsite(p.website); setCauses(p.causes)
       setMsg(tr('Saved.'))
     } catch (err) {
-      setError(err.message || tr('Could not save your organizer profile.'))
+      setError(err.message || tr('Could not save your Task Maker profile.'))
     } finally { setBusy(false) }
   }
 
   return (
     <Card>
       <h3 className="font-display font-semibold mb-1 flex items-center gap-2">
-        <Megaphone className="w-4 h-4 text-brand-600" /> {tr('Organizer profile')}
+        <Megaphone className="w-4 h-4 text-brand-600" /> {tr('Task Maker profile')}
       </h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        {tr('If you post volunteer tasks, signed-in students can open your organizer page from them. It shows your name, what you write here, your upcoming tasks, your rating and the total volunteer hours given at your tasks — never your email.')}
+        {tr('If you post volunteer tasks, signed-in students can open your Task Maker page from them. It shows your name, what you write here, your upcoming tasks, your rating and the total volunteer hours given at your tasks — never your email.')}
       </p>
       <form onSubmit={save} className="space-y-3">
         <div>
