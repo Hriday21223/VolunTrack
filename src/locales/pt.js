@@ -5226,8 +5226,10 @@ export default {
   "Or pick one:": "Ou escolha uma:",
   "Pick this picture": "Escolher esta imagem",
   "Invite-only until launch: you’ll need an early-access code to sign up.": "Somente por convite até o lançamento: você precisa de um código de acesso antecipado para se cadastrar.",
-  "No code yet? Comment EARLY on any of our Instagram posts and we’ll DM you one, or ask your school club.": "Ainda não tem código? Comente EARLY em qualquer post nosso no Instagram e enviaremos um por mensagem, ou peça ao clube da sua escola.",
+  "No code yet? Every one of our Instagram posts says a word to comment. Comment it on any post and we’ll DM you a code, or ask your school club.": "Ainda não tem código? Cada um dos nossos posts no Instagram diz uma palavra para comentar. Comente-a em qualquer post e enviaremos um código por DM, ou peça ao clube da sua escola.",
   "Open our Instagram": "Abrir nosso Instagram",
   "Starting a club or school? You don’t need a code.": "Vai criar um clube ou escola? Não precisa de código.",
-  "No code? Comment EARLY on our Instagram and we’ll DM you one.": "Sem código? Comente EARLY no nosso Instagram e enviaremos um por mensagem.",
+  "No code? Comment the word from any of our Instagram posts and we’ll DM you one.": "Sem código? Comente a palavra de qualquer um dos nossos posts no Instagram e enviaremos um por DM.",
+  "Club adviser? See who’s short on hours before the deadline.": "Orientador de clube? Veja quem está com horas a menos antes do prazo.",
+  "Free for clubs up to 50 students": "Grátis para clubes de até 50 alunos",
 }
