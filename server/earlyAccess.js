@@ -11,6 +11,10 @@ const KEY = 'early_access'
 const CACHE_MS = 30_000
 export const CODE_RE = /^[A-Z0-9-]{4,24}$/
 export const MAX_USES = 5000
+// Each code is for one kind of account (owner's wish, Dec 22, 2026): a
+// student code can't make a parent account. NULL (codes made before this)
+// works for any of them.
+export const CODE_ROLES = ['student', 'parent', 'volunteer']
 
 let state = { on: false }
 let loadedAt = 0
@@ -44,33 +48,44 @@ export async function saveEarlyAccess(on, adminId) {
 
 export const CODE_NEEDED = 'VolunTrack is invite-only until launch. Enter your early-access code.'
 export const CODE_WRONG = 'That early-access code isn’t right, or it has been used up.'
+export const CODE_OTHER_TYPE = 'That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.'
+
+// Wrong code, used up, or for another kind of account?
+async function whyRefused(c) {
+  const { rows } = await query(
+    'SELECT 1 FROM early_access_codes WHERE code = $1 AND ended_at IS NULL AND uses < max_uses', [c],
+  )
+  return { status: 403, error: rows[0] ? CODE_OTHER_TYPE : CODE_WRONG, earlyAccess: true }
+}
 
 // Is this code usable right now? (Checked at send-code, so a wrong code is
 // caught before an email goes out; nothing is spent.)
-export async function earlyAccessProblem(code) {
+export async function earlyAccessProblem(code, role) {
   if (!(await readEarlyAccess()).on) return null
   const c = cleanCode(code)
   if (!c) return { status: 403, error: CODE_NEEDED, earlyAccess: true }
   const { rows } = await query(
-    'SELECT 1 FROM early_access_codes WHERE code = $1 AND ended_at IS NULL AND uses < max_uses',
-    [c],
+    `SELECT 1 FROM early_access_codes WHERE code = $1 AND ended_at IS NULL AND uses < max_uses
+        AND (for_role IS NULL OR for_role = $2)`,
+    [c, String(role || '')],
   )
-  return rows[0] ? null : { status: 403, error: CODE_WRONG, earlyAccess: true }
+  return rows[0] ? null : whyRefused(c)
 }
 
 // Spends one use in a single conditional UPDATE, so two sign-ups can't take
 // the last one. Returns the code's id (to give back if the sign-up then
 // fails), null when the switch is off, or a problem.
-export async function spendEarlyAccess(code) {
+export async function spendEarlyAccess(code, role) {
   if (!(await readEarlyAccess()).on) return { id: null }
   const c = cleanCode(code)
   if (!c) return { problem: { status: 403, error: CODE_NEEDED, earlyAccess: true } }
   const { rows } = await query(
     `UPDATE early_access_codes SET uses = uses + 1
-      WHERE code = $1 AND ended_at IS NULL AND uses < max_uses RETURNING id`,
-    [c],
+      WHERE code = $1 AND ended_at IS NULL AND uses < max_uses
+        AND (for_role IS NULL OR for_role = $2) RETURNING id`,
+    [c, String(role || '')],
   )
-  return rows[0] ? { id: rows[0].id } : { problem: { status: 403, error: CODE_WRONG, earlyAccess: true } }
+  return rows[0] ? { id: rows[0].id } : { problem: await whyRefused(c) }
 }
 
 export async function giveBackEarlyAccess(id) {

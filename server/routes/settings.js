@@ -9,7 +9,7 @@ import { emailStatus, emailHealthSnapshot, refreshEmailHealth, sendEmail } from 
 import { EMAIL_KEY_FIELDS, saveEmailOverrides } from '../emailSettings.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { readMaintenance, saveMaintenance, DEFAULT_MESSAGE } from '../maintenance.js'
-import { readEarlyAccess, saveEarlyAccess, cleanCode, CODE_RE, MAX_USES } from '../earlyAccess.js'
+import { readEarlyAccess, saveEarlyAccess, cleanCode, CODE_RE, MAX_USES, CODE_ROLES } from '../earlyAccess.js'
 import { uid } from '../ids.js'
 import crypto from 'node:crypto'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
@@ -67,12 +67,12 @@ router.get('/early-access', statusLimiter, async (_req, res) => {
 async function earlyAccessAdminView() {
   const e = await readEarlyAccess()
   const { rows } = await query(
-    `SELECT id, code, label, max_uses, uses, created_at, ended_at FROM early_access_codes
+    `SELECT id, code, label, for_role, max_uses, uses, created_at, ended_at FROM early_access_codes
       ORDER BY ended_at IS NOT NULL, created_at DESC LIMIT 200`,
   )
   return {
     on: e.on,
-    codes: rows.map((r) => ({ id: r.id, code: r.code, label: r.label, maxUses: r.max_uses, uses: r.uses, createdAt: r.created_at, endedAt: r.ended_at })),
+    codes: rows.map((r) => ({ id: r.id, code: r.code, label: r.label, forRole: r.for_role, maxUses: r.max_uses, uses: r.uses, createdAt: r.created_at, endedAt: r.ended_at })),
   }
 }
 
@@ -103,10 +103,12 @@ router.post('/early-access/admin/codes', limiter, requireDb, requireAuth('admin'
   const maxUses = Number(req.body?.maxUses)
   if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_USES) return res.status(400).json({ error: `Pick how many people can use it (1 to ${MAX_USES}).` })
   const label = String(req.body?.label || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null
+  const forRole = String(req.body?.forRole || '')
+  if (!CODE_ROLES.includes(forRole)) return res.status(400).json({ error: 'Pick which kind of account the code is for.' })
   try {
     await query(
-      'INSERT INTO early_access_codes (id, code, label, max_uses, created_by) VALUES ($1, $2, $3, $4, $5)',
-      [uid('eac'), code, label, maxUses, req.auth.sub],
+      'INSERT INTO early_access_codes (id, code, label, for_role, max_uses, created_by) VALUES ($1, $2, $3, $4, $5, $6)',
+      [uid('eac'), code, label, forRole, maxUses, req.auth.sub],
     )
     return res.status(201).json(await earlyAccessAdminView())
   } catch (error) {

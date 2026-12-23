@@ -6,6 +6,14 @@ import { siteUrl } from '@/lib/appRoles.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
+// Each code is for one kind of account; its link opens that sign-up page.
+const TYPES = [
+  { id: 'student', label: 'Students', page: 'student' },
+  { id: 'parent', label: 'Parents', page: 'parent' },
+  { id: 'volunteer', label: 'Event hosts', page: 'organizer' },
+]
+const typeOf = (role) => TYPES.find((t) => t.id === role)
+
 async function call(path, init = {}) {
   const res = await fetch(`${apiUrl}/settings/early-access/admin${path}`, {
     ...init,
@@ -26,6 +34,7 @@ export default function EarlyAccessCard() {
   const [code, setCode] = useState('')
   const [label, setLabel] = useState('')
   const [maxUses, setMaxUses] = useState('50')
+  const [forRole, setForRole] = useState('student')
   const [copied, setCopied] = useState('')
 
   useEffect(() => { call('').then(setState).catch((e) => setError(e.message)) }, [])
@@ -37,14 +46,15 @@ export default function EarlyAccessCard() {
   const make = (e) => {
     e.preventDefault()
     run(async () => {
-      const d = await call('/codes', { method: 'POST', body: JSON.stringify({ code, label, maxUses: Number(maxUses) }) })
+      const d = await call('/codes', { method: 'POST', body: JSON.stringify({ code, label, forRole, maxUses: Number(maxUses) }) })
       setCode(''); setLabel('')
       return d
     })
   }
-  const copyLink = async (c) => {
+  const copyLink = async (c, role) => {
+    const page = typeOf(role)?.page
     try {
-      await navigator.clipboard.writeText(`${siteUrl()}/register?early=${encodeURIComponent(c)}`)
+      await navigator.clipboard.writeText(`${siteUrl()}/register${page ? `/${page}` : ''}?early=${encodeURIComponent(c)}`)
       setCopied(c); setTimeout(() => setCopied(''), 1500)
     } catch { setError('Could not copy.') }
   }
@@ -58,7 +68,7 @@ export default function EarlyAccessCard() {
         <Ticket className="w-4 h-4 text-brand-600" aria-hidden="true" /> Invite-only early access
       </h3>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-3">
-        While it’s on, new students, event hosts and parents need an early-access code to make an account (Google and Apple sign-up too). Schools, clubs and organizations sign up as before, and everyone who already has an account keeps using it. Turn it off on launch day.
+        While it’s on, new students, event hosts and parents need an early-access code to make an account (Google and Apple sign-up too). Each code works for one kind of account only: a student code can’t make a parent account. Schools, clubs and organizations sign up as before, and everyone who already has an account keeps using it. Turn it off on launch day.
       </p>
       {!state ? (
         <p className="text-sm text-earth-400">{error || 'Loading…'}</p>
@@ -75,7 +85,12 @@ export default function EarlyAccessCard() {
             {state.on && open.length === 0 && <p className="text-xs text-red-600 dark:text-red-300" role="alert">No codes yet: nobody new can sign up. Make one below.</p>}
           </div>
 
-          <form onSubmit={make} className="grid gap-2 sm:grid-cols-[1fr_1fr_7rem_auto] items-end">
+          <form onSubmit={make} className="grid gap-2 sm:grid-cols-[9rem_1fr_1fr_6rem_auto] items-end">
+            <label className="text-xs font-medium text-earth-600 dark:text-earth-300">Account type
+              <select className="input w-full text-sm mt-1" value={forRole} onChange={(e) => setForRole(e.target.value)}>
+                {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+            </label>
             <label className="text-xs font-medium text-earth-600 dark:text-earth-300">Code (empty = random)
               <input className="input w-full text-sm mt-1 uppercase" value={code} onChange={(e) => setCode(e.target.value)} placeholder="DHS-NHS" maxLength={24} />
             </label>
@@ -95,12 +110,13 @@ export default function EarlyAccessCard() {
                 {state.codes.map((c) => (
                   <li key={c.id} className={`py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${c.endedAt ? 'opacity-60' : ''}`}>
                     <span className="font-mono font-semibold">{c.code}</span>
+                    <span className="text-xs rounded-full px-2 py-0.5 bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">{typeOf(c.forRole)?.label || 'Any account'}</span>
                     {c.label && <span className="text-earth-500 dark:text-earth-400">{c.label}</span>}
                     <span className="text-earth-600 dark:text-earth-300">{c.uses} of {c.maxUses} used</span>
                     <span className="text-xs text-earth-400">{c.endedAt ? `Ended ${fmtDateTime(c.endedAt)}` : `Made ${fmtDateTime(c.createdAt)}`}</span>
                     {!c.endedAt && (
                       <span className="ml-auto flex gap-2">
-                        <button type="button" className="btn-ghost btn-sm" onClick={() => copyLink(c.code)} data-no-success>
+                        <button type="button" className="btn-ghost btn-sm" onClick={() => copyLink(c.code, c.forRole)} data-no-success>
                           <Copy className="w-3.5 h-3.5" aria-hidden="true" /> {copied === c.code ? 'Copied' : 'Copy sign-up link'}
                         </button>
                         <button type="button" className="btn-ghost btn-sm text-red-600 dark:text-red-300" disabled={busy} onClick={() => run(() => call(`/codes/${encodeURIComponent(c.id)}/end`, { method: 'POST' }))}>End</button>

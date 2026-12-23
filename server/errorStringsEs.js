@@ -2,6 +2,7 @@
 // The English text is the key, exactly as the route writes it. Informal tú,
 // matching the app. Messages not listed fall back to a pattern sentence.
 export const ERRORS_ES = {
+  "That early-access code is for a different kind of account. Check you picked the right account type, or ask for the right code.": "Ese código de acceso anticipado es para otro tipo de cuenta. Revisa que elegiste el tipo de cuenta correcto o pide el código correcto.",
   "VolunTrack is invite-only until launch. Enter your early-access code.": "VolunTrack es solo por invitación hasta el lanzamiento. Escribe tu código de acceso anticipado.",
   "That early-access code isn’t right, or it has been used up.": "Ese código de acceso anticipado no es correcto o ya se agotó.",
   "Your phone app isn’t signed in. Use another way to sign in.": "Tu app del teléfono no tiene la sesión iniciada. Usa otra forma de iniciar sesión.",

@@ -2787,6 +2787,7 @@ export async function initSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       ended_at   TIMESTAMPTZ
     )`)
+    await query('ALTER TABLE early_access_codes ADD COLUMN IF NOT EXISTS for_role TEXT')
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS early_access_code_id TEXT')
   } catch (error) { console.error('early access table failed:', error.message) }
   // Phone sign-in approval (Dec 22, 2026, server/routes/phoneApproval.js):
