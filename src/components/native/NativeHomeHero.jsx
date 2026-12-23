@@ -8,7 +8,7 @@ import { tr } from '@/lib/i18n.js'
 // the hours in the middle, three small numbers beside it, and a row of round
 // shortcuts, like a phone's own fitness or banking apps. The website keeps its
 // own summary cards.
-export default function NativeHomeHero({ total, sessions, thisMonth, ringValue, ringTarget, ringLabel, streak, badges }) {
+export default function NativeHomeHero({ total, approved = 0, sessions, thisMonth, ringValue, ringTarget, ringLabel, streak, badges }) {
   const hasGoal = ringTarget > 0
   const pct = hasGoal ? Math.min(1, ringValue / ringTarget) : 0
   const R = 52
@@ -56,7 +56,7 @@ export default function NativeHomeHero({ total, sessions, thisMonth, ringValue, 
             <Mini icon={Award} label={tr('Badges')} value={`${badges.earned}/${badges.total}`} />
           </div>
         </div>
-        <p className="mt-3 text-xs text-earth-400">{tr('{n} sessions logged', { n: sessions })}</p>
+        <p className="mt-3 text-xs text-earth-400">{tr('{n} sessions logged', { n: sessions })}{' · '}{tr('{approved} approved, {waiting} not approved yet', { approved: fmtHours(approved), waiting: fmtHours(Math.max(0, total - approved)) })}</p>
       </div>
 
       <nav className="native-actions -mx-4 mt-3 flex gap-4 overflow-x-auto px-5 pb-1" aria-label={tr('Shortcuts')}>

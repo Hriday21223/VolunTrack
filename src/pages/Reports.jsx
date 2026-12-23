@@ -61,6 +61,9 @@ export default function Reports() {
   }, [logs, category, from, to])
 
   const total = countedLogs(filtered).reduce((s, l) => s + (Number(l.hours) || 0), 0)
+  const approvedTotal = filtered
+    .filter((l) => (l.verificationStatus || l.verification_status) === 'approved')
+    .reduce((s, l) => s + (Number(l.hours) || 0), 0)
   // Sends the clean school copy, the same one the preview showed.
   const submitToSchool = async () => {
     setSubmitting(true)
@@ -216,8 +219,8 @@ export default function Reports() {
 
         <div className="lg:col-span-2 space-y-5">
           <div className="grid sm:grid-cols-3 gap-4">
-            <Stat label={tr('Total hours')} value={fmtHours(total)} />
-            <Stat label={tr('Sessions')}    value={filtered.length} />
+            <Stat label={tr('Total hours')} value={fmtHours(total)} note={tr('{approved} approved, {waiting} not approved yet', { approved: fmtHours(approvedTotal), waiting: fmtHours(Math.max(0, total - approvedTotal)) })} />
+            <Stat label={tr('Sessions')}    value={countedLogs(filtered).length} />
             <Stat label={tr('Categories')}  value={byCategory.length} />
           </div>
 
@@ -351,11 +354,12 @@ function TranscriptCard({ notify }) {
   )
 }
 
-function Stat({ label, value }) {
+function Stat({ label, value, note }) {
   return (
     <Card>
       <div className="text-xs text-earth-500 dark:text-earth-400">{label}</div>
       <div className="text-2xl font-bold mt-1">{value}</div>
+      {note && <div className="text-xs text-earth-500 dark:text-earth-400 mt-1">{note}</div>}
     </Card>
   )
 }
