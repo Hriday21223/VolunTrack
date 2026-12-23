@@ -5266,4 +5266,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "स्कूल सेटअप (आवश्यकताएँ, साइन-इन, ब्रांडिंग, बिलिंग), स्कूल सहायक जोड़ना या हटाना, स्कूल कोड बदलना, स्कूल किसी और को सौंपना, छात्रों को अगली कक्षा में ले जाना और लीडरबोर्ड सेटिंग्स।",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "आपके मुख्य सलाहकार आपको कुछ क्लबों तक सीमित कर सकते हैं। ज़्यादा चाहिए तो उनसे पूछें।",
   "Approval history shows who approved which hours, and opening student records is logged.": "अनुमोदन इतिहास दिखाता है कि किसने कौन-से घंटे स्वीकृत किए, और छात्र रिकॉर्ड खोलना दर्ज होता है।",
+  "Log it again today": "आज फिर से दर्ज करें",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "एक टैप से आज के लिए वही गतिविधि दर्ज हो जाती है, उसी समय, जगह और सुपरवाइज़र के साथ।",
+  "Log for today": "आज के लिए दर्ज करें",
 }

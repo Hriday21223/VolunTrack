@@ -35,6 +35,7 @@ import HoldButton from '@/components/HoldButton.jsx'
 import SayItCard from '@/components/SayItCard.jsx'
 import { endFromStart } from '@/lib/voiceLog.js'
 import { burstFrom } from '@/lib/motion.js'
+import { recentRepeatable, timesEndingNow } from '@/lib/logAgain.js'
 
 // Rotating appreciation notes for the student once a supervisor approves.
 // Built as opener x closer combinations (10 x 10 = 100 unique notes) rather
@@ -177,7 +178,7 @@ export default function LogHours({ editId, onCloseEdit }) {
 
   // /log?task=<id>, from the "Did you volunteer at …?" email (#474): pick that
   // task once the list loads, and fill in its title and date too.
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const taskFromLink = searchParams.get('task')
   const appliedTaskLink = useRef(false)
   useEffect(() => {
@@ -317,29 +318,16 @@ export default function LogHours({ editId, onCloseEdit }) {
   // transcript aren't repeats, and neither the paperwork (signatures, proof,
   // sign-off) nor the old date comes along.
   const [repeatedFrom, setRepeatedFrom] = useState(null)
-  const repeatable = useMemo(() => {
-    if (editId) return []
-    const seen = new Set()
-    const out = []
-    const recent = [...logs]
-      .filter((l) => !l.taskId && !l.importedTranscriptId && l.activity)
-      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''))
-    for (const l of recent) {
-      const key = `${l.activity.trim().toLowerCase()}|${(l.orgName || '').trim().toLowerCase()}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      out.push(l)
-      if (out.length === 3) break
-    }
-    return out
-  }, [logs, editId])
-  const logAgain = (l) => {
+  const repeatable = useMemo(() => (editId ? [] : recentRepeatable(logs)), [logs, editId])
+  const logAgain = (l, { fillTimes = false } = {}) => {
+    const times = fillTimes && !(l.startTime && l.endTime) ? timesEndingNow(l.hours) : null
     setForm({
       ...blank(),
       activity: l.activity,
       category: l.category || blank().category,
       startTime: l.startTime || '',
       endTime: l.endTime || '',
+      ...(times || {}),
       location: l.location || '',
       latitude: l.latitude ?? null,
       longitude: l.longitude ?? null,
@@ -353,6 +341,30 @@ export default function LogHours({ editId, onCloseEdit }) {
     setRepeatedFrom(l)
     setError('')
   }
+
+  // /log?again=<id>[&save=1], from the dashboard's Log again card (#1802):
+  // copy that entry, dated today, and with save=1 press Save for them once
+  // the copy is on the form. Anything the copy can't fill (proof, a
+  // signature) is highlighted as usual. The address is cleared first, so a
+  // refresh or Back never saves it twice.
+  const againFromLink = searchParams.get('again')
+  const saveFromLink = searchParams.get('save') === '1'
+  const formRef = useRef(null)
+  const [autoSaveFor, setAutoSaveFor] = useState(null)
+  useEffect(() => {
+    if (!againFromLink || editId) return
+    const l = logs.find((x) => x.id === againFromLink && !x.taskId && !x.importedTranscriptId)
+    if (!l) return
+    setSearchParams((p) => { const n = new URLSearchParams(p); n.delete('again'); n.delete('save'); return n }, { replace: true })
+    logAgain(l, { fillTimes: saveFromLink })
+    if (saveFromLink) setAutoSaveFor(l.activity)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [againFromLink, logs, editId])
+  useEffect(() => {
+    if (!autoSaveFor || form.activity !== autoSaveFor) return
+    setAutoSaveFor(null)
+    formRef.current?.requestSubmit()
+  }, [autoSaveFor, form.activity])
 
   // What still has to be filled in before Save works, in the order it's on
   // the page. Only empty fields: wrong values keep their own messages below.
@@ -574,7 +586,7 @@ export default function LogHours({ editId, onCloseEdit }) {
       subtitle={tr('Capture the who, what, when, and where of your service.')}
     >
       <UnsentBanner />
-      <form onSubmit={onSubmit} noValidate className="grid lg:grid-cols-3 gap-5">
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="grid lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {!editId && (
             <ScanPaperLog

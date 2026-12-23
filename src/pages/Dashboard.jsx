@@ -10,6 +10,7 @@ import ProgressRing from '@/components/ProgressRing.jsx'
 import ProgressBar from '@/components/ProgressBar.jsx'
 import SchoolVsSchoolCard from '@/components/SchoolVsSchoolCard.jsx'
 import RegularShiftsCard from '@/components/RegularShiftsCard.jsx'
+import LogAgainCard from '@/components/LogAgainCard.jsx'
 import { useMyRequirements, awardFor, requirementShortfall, currentTerm } from '@/lib/requirements.js'
 import { goalPace, paceSummary, paceStanding } from '@/lib/pace.js'
 import { weekStreak } from '@/lib/streak.js'
@@ -710,6 +711,8 @@ export default function Dashboard() {
           )}
         </>
       )}
+
+      {dashTab === 'home' && user?.role === 'student' && <LogAgainCard logs={logs} />}
 
       {dashTab === 'home' && user?.role === 'student' && <VolunteerWithReminder />}
 

@@ -5267,4 +5267,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "学校设置（要求、登录、品牌、账单），添加或移除学校助手，更改学校代码，把学校交给他人，学生升年级，以及排行榜设置。",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "主要指导老师可以把你限制在部分社团。如需更多权限，请询问他们。",
   "Approval history shows who approved which hours, and opening student records is logged.": "审批记录显示谁批准了哪些时长，打开学生记录也会被记录。",
+  "Log it again today": "今天再记录一次",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "轻点一下即可为今天记录同样的活动，时间、地点和负责人都相同。",
+  "Log for today": "记录今天",
 }

@@ -5266,4 +5266,7 @@ export default {
   "School setup (requirements, sign-in, branding, billing), adding or removing school helpers, changing the school code, handing the school to someone else, moving students up a grade and leaderboard settings.": "Настройки школы (требования, вход, оформление, оплата), добавление и удаление помощников, смена кода школы, передача школы другому человеку, перевод учеников в следующий класс и настройки рейтинга.",
   "Your main adviser can limit you to some clubs. Ask them if you need more.": "Главный куратор может ограничить вас некоторыми клубами. Попросите его, если нужно больше.",
   "Approval history shows who approved which hours, and opening student records is logged.": "История подтверждений показывает, кто какие часы подтвердил, а открытие записей учеников записывается в журнал.",
+  "Log it again today": "Записать снова сегодня",
+  "One tap logs the same activity for today, with the same times, place and supervisor.": "Одно нажатие записывает то же занятие на сегодня — с тем же временем, местом и руководителем.",
+  "Log for today": "Записать на сегодня",
 }
