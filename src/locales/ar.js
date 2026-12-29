@@ -5282,4 +5282,11 @@ export default {
   "This page is live: it was up to date on {date}.": "هذه الصفحة مباشرة: كانت محدّثة في {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "من أكّد كل إدخال (المدرسة أو المشرف أو المنظّم، دون أسمائهم أبدًا)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "ترى الجامعات سجلًا موثّقًا: الساعات المؤكدة فقط ومن أكّد كلًّا منها.",
+  "How paying works": "كيف يتم الدفع",
+  "We email each invoice, and it shows here too.": "نرسل كل فاتورة بالبريد الإلكتروني، وتظهر هنا أيضًا.",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "ادفع بتحويل بنكي إلى البيانات الموجودة تحت «طريقة الدفع». اكتب المرجع على الدفعة حتى نتمكن من مطابقتها.",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "ثم اضغط «لقد دفعت هذه» تحت الفاتورة واكتب رقم التأكيد من البنك.",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "يراجع فريقنا البنك ويضع علامة «مدفوعة» على الفاتورة. تبقى «غير مدفوعة بعد» حتى نجد الدفعة، وقد يستغرق ذلك بضعة أيام عمل. إذا لم نتمكن من مطابقتها، فسنراسلك ويمكنك إرسال الرقم مرة أخرى.",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "أو اضغط «ادفع بالبطاقة» للدفع عبر Stripe. الدفع بالبطاقة يجعل الفاتورة «مدفوعة» تلقائيًا خلال دقيقة.",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "الحساب الرئيسي للمدرسة فقط يمكنه الضغط على «لقد دفعت هذه» أو الدفع بالبطاقة.",
 }

@@ -5282,4 +5282,11 @@ export default {
   "This page is live: it was up to date on {date}.": "このページは常に最新です：{date}時点の内容です。",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "各記録を誰が確認したか（学校・監督者・主催者。名前は表示しません）",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "大学には確認済みの記録が表示されます：確認された時間と、それぞれを誰が確認したかだけです。",
+  "How paying works": "お支払いの流れ",
+  "We email each invoice, and it shows here too.": "請求書はメールでお送りし、ここにも表示されます。",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "「お支払い方法」の口座へ銀行振込でお支払いください。照合できるよう、振込に参照番号を入れてください。",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "その後、請求書の下の「この請求書は支払い済みです」を押し、銀行の確認番号を入力してください。",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "チームが入金を確認し、請求書を支払い済みにします。入金が確認できるまでは「未払い」のままで、数営業日かかることがあります。照合できない場合はメールでお知らせしますので、番号をもう一度送ってください。",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "または「カードで支払う」を押して Stripe でお支払いいただけます。カード払いは1分以内に自動で支払い済みになります。",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "「この請求書は支払い済みです」を押したりカードで支払ったりできるのは、学校のメインアカウントだけです。",
 }

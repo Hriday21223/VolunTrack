@@ -283,15 +283,48 @@ function NavBadge({ n }) {
 // The open group's tabs; on a phone also a row of groups above them (on a
 // computer the groups are in the side menu, Sidebar.jsx).
 // Shown instead of a tab to a co-admin who hasn't checked in (#1696): the
-// server refuses that tab's requests until they do. Today, Pay and Team chat
-// stay open.
-function CheckInFirst() {
+// server refuses that tab's requests until they do (adminPermissionGuard), so
+// this screen only explains why and what opens afterwards (#1800). Today, Pay,
+// Team chat and Your access stay open.
+const ADMIN_TAB_LABELS = Object.fromEntries(ADMIN_TAB_GROUPS.flatMap((g) => g.tabs.map((t) => [t.id, t.label])))
+function CheckInFirst({ tab, access }) {
+  const page = ADMIN_TAB_LABELS[tab] || 'this page'
+  const free = (access?.checkInFreeTabs || []).map((t) => ADMIN_TAB_LABELS[t]).filter(Boolean)
+  const after = (access?.tabs || []).filter((t) => !(access?.checkInFreeTabs || []).includes(t)).map((t) => ADMIN_TAB_LABELS[t]).filter(Boolean)
   return (
     <Card data-testid="check-in-first">
-      <h2 className="font-display font-semibold text-lg mb-1">Check in to use this page</h2>
+      <h2 className="font-display font-semibold text-lg mb-1">Check in to use {page}</h2>
       <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
-        Co-admins check in before working in the admin panel, so the time you work is the time you’re paid for. We’ll email you a 6-digit code. Until then you can use Today, Pay and Team chat. After 20 minutes with no activity you’re checked out and need to check in again.
+        Co-admins check in before working in the admin panel. It can’t be skipped: until you check in, the server turns down this page’s requests.
       </p>
+      <div className="grid sm:grid-cols-2 gap-3 mb-4 text-sm" data-testid="check-in-why">
+        <div className="rounded-xl bg-earth-500/5 p-3">
+          <p className="font-medium mb-1">Why we ask</p>
+          <ul className="list-disc pl-5 space-y-1 text-earth-500 dark:text-earth-400">
+            <li><strong>Paid time.</strong> The time you’re checked in is the time you’re paid for. It adds up on your Pay tab.</li>
+            <li><strong>A clear record.</strong> Every change you make happens during a shift, so the owner’s activity log shows who did what and when. That protects you as much as the customers.</li>
+          </ul>
+        </div>
+        <div className="rounded-xl bg-earth-500/5 p-3">
+          <p className="font-medium mb-1">How it works</p>
+          <ol className="list-decimal pl-5 space-y-1 text-earth-500 dark:text-earth-400">
+            <li>Press <strong>Check in</strong>. We email you a 6-digit code (it lasts 10 minutes).</li>
+            <li>Type the code. This page opens by itself.</li>
+            <li>You stay checked in while you’re working. After 20 minutes with no activity you’re checked out, and you check in again with a new code. Check out on the desk row when you’re done.</li>
+          </ol>
+        </div>
+      </div>
+      {after.length > 0 && (
+        <p className="text-sm mb-2" data-testid="check-in-after">
+          <span className="font-medium">After you check in you can use:</span>{' '}
+          <span className="text-earth-500 dark:text-earth-400">{after.join(', ')}.</span>
+        </p>
+      )}
+      {free.length > 0 && (
+        <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
+          Open without checking in: {free.join(', ')}.
+        </p>
+      )}
       <AdminCheckIn big />
     </Card>
   )
@@ -2018,7 +2051,7 @@ export default function Admin() {
       {!access && tab !== 'today' ? (
         <Card data-testid="admin-access-loading"><p className="text-center text-earth-400 py-8">Checking what you can use…</p></Card>
       ) : checkInLocked ? (
-        <CheckInFirst />
+        <CheckInFirst tab={tab} access={access} />
       ) : tab === 'reviews' ? (
         loadingReviews ? (
           <Card><p className="text-center text-earth-400 py-8">Loading reviews…</p></Card>

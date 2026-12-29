@@ -5282,4 +5282,11 @@ export default {
   "This page is live: it was up to date on {date}.": "यह पेज लाइव है: {date} को यह अप-टू-डेट था।",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "हर प्रविष्टि की पुष्टि किसने की (स्कूल, सुपरवाइज़र या आयोजक, नाम कभी नहीं)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "कॉलेज एक सत्यापित रिकॉर्ड देखते हैं: केवल पुष्ट घंटे, और हर एक की पुष्टि किसने की।",
+  "How paying works": "भुगतान कैसे होता है",
+  "We email each invoice, and it shows here too.": "हम हर इनवॉइस ईमेल करते हैं, और यह यहाँ भी दिखता है।",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "“भुगतान कैसे करें” में दिए विवरण पर बैंक ट्रांसफ़र से भुगतान करें। भुगतान पर संदर्भ लिखें ताकि हम उसे मिला सकें।",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "फिर इनवॉइस के नीचे “मैंने इसका भुगतान कर दिया है” दबाएँ और बैंक का पुष्टि नंबर लिखें।",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "हमारी टीम बैंक जाँचती है और इनवॉइस को भुगतान हो गया मार्क करती है। जब तक हमें भुगतान नहीं मिलता, यह “अभी भुगतान नहीं हुआ” रहता है, जिसमें कुछ कार्यदिवस लग सकते हैं। अगर हम उसे नहीं मिला पाए, तो हम आपको ईमेल करेंगे और आप नंबर फिर से भेज सकते हैं।",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "या Stripe से भुगतान करने के लिए “कार्ड से भुगतान करें” दबाएँ। कार्ड भुगतान एक मिनट के अंदर इनवॉइस को अपने आप भुगतान हो गया कर देता है।",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "केवल स्कूल का मुख्य खाता “मैंने इसका भुगतान कर दिया है” दबा सकता है या कार्ड से भुगतान कर सकता है।",
 }

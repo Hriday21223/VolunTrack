@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Wallet, TrendingUp, AlertCircle, CalendarClock, Undo2 } from 'lucide-react'
+import { Wallet, TrendingUp, AlertCircle, CalendarClock, Undo2, Info } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import { useCardPayments } from '@/lib/cardPayments.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const money = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -14,6 +15,30 @@ function Stat({ icon: Icon, label, value, note, tone = '' }) {
       <p className="text-xs text-earth-400 flex items-center gap-1.5"><Icon className="w-3.5 h-3.5" /> {label}</p>
       <p className={`text-2xl font-semibold mt-1 ${tone}`}>{value}</p>
       {note && <p className="text-xs text-earth-400 mt-0.5">{note}</p>}
+    </Card>
+  )
+}
+
+// How customers pay, from our side (#1800). The customer's Billing page
+// (HowPaymentWorks.jsx) tells the same story; keep the two in step. Text only.
+function HowCustomersPay() {
+  const card = useCardPayments()
+  return (
+    <Card data-testid="money-how-customers-pay">
+      <h3 className="font-semibold mb-1 flex items-center gap-2"><Info className="w-4 h-4 text-brand-500" /> How customers pay</h3>
+      <p className="text-xs text-earth-400 mb-3">Payments are manual: nothing is charged automatically, and an invoice turns Paid only when someone marks it (or a card payment comes in). Customers see the same steps on their Billing page.</p>
+      <ol className="list-decimal pl-5 space-y-1.5 text-sm">
+        <li>You send an invoice from the customer’s card on <Link to="/admin/schools" className="underline">Schools</Link> or <Link to="/admin/organizations" className="underline">Organizations</Link>. It’s emailed and shows on their Billing page (a school’s main account under Setup → Billing; an organization on its dashboard).</li>
+        <li>They pay by bank transfer to the details in <Link to="/admin/payment-instructions" className="underline">Payment instructions</Link>, with their account ID as the reference.</li>
+        <li>They press <em>I’ve paid this</em> and type the bank’s confirmation number. You’re emailed, their card shows <em>Says paid</em> and Today lists it under <em>Payments to confirm</em>. Nothing is paid yet. See them: <Link to="/admin/schools?claims=1" className="underline">schools</Link>, <Link to="/admin/organizations?claims=1" className="underline">organizations</Link>.</li>
+        <li>You check the bank (<em>Match a bank statement</em> on Schools helps), then open their Payment history: <em>Yes, it’s paid</em> (or <em>Mark paid</em>), <em>Pending at the bank</em> while it clears, or <em>Not matched</em>, which emails them so they can send the number again.</li>
+      </ol>
+      <p className="text-sm mt-3" data-testid="money-card-status">
+        {card
+          ? <>Card payments are <strong>on</strong>: customers also see <em>Pay by card</em> (Stripe), and a card payment marks its invoice paid by itself.</>
+          : <>Card payments are <strong>off</strong> (no Stripe keys set), so customers see bank transfer only.</>}
+      </p>
+      <p className="text-xs text-earth-400 mt-1">The numbers above count only invoices marked paid. A claim that hasn’t been confirmed is still in <em>Owed now</em>.</p>
     </Card>
   )
 }
@@ -49,6 +74,8 @@ export default function AdminMoneyPanel() {
         <Stat icon={CalendarClock} label="Renewals, next 3 months" value={money(renewals.total)}
           note={`${renewals.list.length} account${renewals.list.length === 1 ? '' : 's'}${renewals.noPrice ? ` · ${renewals.noPrice} with no price set` : ''}`} />
       </div>
+
+      <HowCustomersPay />
 
       {data.refundsToSend?.n > 0 && (
         <Card className="p-3 border border-red-500/30">

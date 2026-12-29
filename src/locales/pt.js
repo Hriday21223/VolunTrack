@@ -5282,4 +5282,11 @@ export default {
   "This page is live: it was up to date on {date}.": "Esta página é ao vivo: estava atualizada em {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "Quem confirmou cada registro (escola, supervisor ou organizador, nunca os nomes)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "As faculdades veem um registro verificado: só horas confirmadas e quem confirmou cada uma.",
+  "How paying works": "Como funciona o pagamento",
+  "We email each invoice, and it shows here too.": "Enviamos cada fatura por e-mail, e ela também aparece aqui.",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "Pague por transferência bancária para os dados em Como pagar. Coloque a referência no pagamento para podermos identificá-lo.",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "Depois toque em “Já paguei esta” abaixo da fatura e digite o número de confirmação do banco.",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "Nossa equipe confere o banco e marca a fatura como Paga. Até encontrarmos o pagamento, ela fica como Ainda não pago, o que pode levar alguns dias úteis. Se não conseguirmos identificá-lo, enviaremos um e-mail e você poderá mandar o número de novo.",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "Ou toque em Pagar com cartão para pagar pela Stripe. Um pagamento com cartão marca a fatura como Paga sozinho em até um minuto.",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "Só a conta principal da escola pode tocar em “Já paguei esta” ou pagar com cartão.",
 }

@@ -5283,4 +5283,11 @@ export default {
   "This page is live: it was up to date on {date}.": "Trang này luôn cập nhật: đúng đến ngày {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "Ai đã xác nhận từng mục (trường, người giám sát hoặc người tổ chức, không bao giờ có tên)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "Các trường đại học thấy hồ sơ đã xác minh: chỉ giờ đã được xác nhận và ai xác nhận từng mục.",
+  "How paying works": "Cách thanh toán",
+  "We email each invoice, and it shows here too.": "Chúng tôi gửi từng hóa đơn qua email, và hóa đơn cũng hiện ở đây.",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "Thanh toán bằng chuyển khoản ngân hàng theo thông tin trong mục Cách thanh toán. Ghi mã tham chiếu trên khoản thanh toán để chúng tôi đối chiếu.",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "Sau đó bấm “Tôi đã thanh toán hóa đơn này” dưới hóa đơn và nhập mã xác nhận của ngân hàng.",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "Đội ngũ của chúng tôi kiểm tra ngân hàng và đánh dấu hóa đơn là Đã thanh toán. Cho đến khi tìm thấy khoản thanh toán, hóa đơn vẫn là Chưa thanh toán, có thể mất vài ngày làm việc. Nếu không đối chiếu được, chúng tôi sẽ email cho bạn và bạn có thể gửi lại mã.",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "Hoặc bấm Thanh toán bằng thẻ để trả qua Stripe. Thanh toán bằng thẻ tự đánh dấu hóa đơn là Đã thanh toán trong vòng một phút.",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "Chỉ tài khoản chính của trường mới có thể bấm “Tôi đã thanh toán hóa đơn này” hoặc thanh toán bằng thẻ.",
 }

@@ -5282,4 +5282,11 @@ export default {
   "This page is live: it was up to date on {date}.": "Эта страница обновляется сама: данные на {date}.",
   "Who confirmed each entry (school, supervisor or event organizer, never their names)": "Кто подтвердил каждую запись (школа, руководитель или организатор, без имён)",
   "Colleges see a verified record: only confirmed hours, and who confirmed each one.": "Колледжи видят подтверждённую запись: только подтверждённые часы и кто подтвердил каждую.",
+  "How paying works": "Как проходит оплата",
+  "We email each invoice, and it shows here too.": "Мы отправляем каждый счёт по почте, и он также появляется здесь.",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "Оплатите банковским переводом по реквизитам из раздела «Как оплатить». Укажите в платеже номер для ссылки, чтобы мы могли его найти.",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "Затем нажмите «Я оплатил этот счёт» под счётом и введите номер подтверждения из банка.",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "Наша команда проверяет банк и отмечает счёт как оплаченный. Пока мы не найдём платёж, счёт остаётся «Ещё не оплачен», это может занять несколько рабочих дней. Если мы не сможем его найти, мы напишем вам, и вы сможете отправить номер ещё раз.",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "Или нажмите «Оплатить картой», чтобы оплатить через Stripe. Оплата картой сама отмечает счёт как оплаченный в течение минуты.",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "Только главный аккаунт школы может нажать «Я оплатил этот счёт» или оплатить картой.",
 }
