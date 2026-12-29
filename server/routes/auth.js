@@ -209,6 +209,8 @@ export function publicUser(row) {
     // Whether an away-lock unlock PIN is set (#871); never the PIN itself.
     hasUnlockPin: Boolean(row.unlock_pin_hash),
     accountTypeChanged: Boolean(row.account_type_changed_at),
+    // A student their adviser lets post events (#1801).
+    clubLeader: row.role === 'student' && Boolean(row.club_leader_at),
     // Google, Apple and school sign-in accounts have none.
     hasPassword: Boolean(row.password_hash),
     legalVersion: row.email && process.env.MONITOR_EMAIL && row.email.toLowerCase() === process.env.MONITOR_EMAIL.toLowerCase() ? legalVersionFor(row.role) : (row.legal_version ?? null),
