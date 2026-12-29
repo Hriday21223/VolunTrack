@@ -12,6 +12,7 @@ export const AUDIT_LABELS = {
   'student.note_added': 'Added a note about a student',
   'student.note_deleted': 'Deleted a note about a student',
   'student.reactivated': 'Made a student’s account active again',
+  'student.club_leader_changed': 'Made a student a club leader, or stopped',
   'parent.account_help': 'Parent reset their child’s password or unlock PIN',
   'parent.child_created': 'Parent made an account for their child (no email)',
   'staff.added': 'Added school staff',

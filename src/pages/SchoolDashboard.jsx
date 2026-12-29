@@ -33,6 +33,7 @@ import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HoursReportPanel from '@/components/HoursReportPanel.jsx'
 import ClubsPanel from '@/components/ClubsPanel.jsx'
+import ClubLeadersCard from '@/components/ClubLeadersCard.jsx'
 import { askParentComing } from '@/lib/parentComing.js'
 import YearEndPacketCard from '@/components/YearEndPacketCard.jsx'
 import ImpactMapCard from '@/components/ImpactMapCard.jsx'
@@ -1142,6 +1143,7 @@ export default function SchoolDashboard() {
             {subTab === 'history' && <ApprovalHistoryPanel students={students} />}
 
             {subTab === 'clubs' && <ClubsPanel students={students} />}
+            {subTab === 'clubs' && <ClubLeadersCard className="mt-4" />}
 
             {subTab === 'progress' && (
               <StudentProgressPanel onSetRequirement={user?.role === 'school' ? () => { setTab('setup'); setSetupTab('requirements') } : null} />
