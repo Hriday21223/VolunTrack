@@ -35,6 +35,7 @@ import InstallAppCard from '@/components/InstallAppCard.jsx'
 import LeaderboardCard from '@/components/LeaderboardCard.jsx'
 import ChallengeCard from '@/components/ChallengeCard.jsx'
 import ResendSupervisorLink from '@/components/ResendSupervisorLink.jsx'
+import { SupervisorEmailStatus } from '@/components/SupervisorStatus.jsx'
 import { StudentWeeklyGoal } from '@/components/WeeklyFamilyGoal.jsx'
 import MySpotlightCard from '@/components/MySpotlightCard.jsx'
 import ServiceDaysCard from '@/components/ServiceDaysCard.jsx'
@@ -456,7 +457,7 @@ export default function Dashboard() {
       action={isNativeApp ? null : (
         <div className="flex flex-wrap gap-2">
           {user?.role === 'student' && (
-            <button onClick={() => setDashTab(dashTab === 'volunteer' ? 'home' : 'volunteer')} aria-label={tr('Volunteer')} aria-pressed={dashTab === 'volunteer'} className={`btn-sm ${dashTab === 'volunteer' ? 'btn-primary' : 'btn-ghost'}`}>
+            <button onClick={() => setDashTab(dashTab === 'volunteer' ? 'home' : 'volunteer')} aria-label={tr('Volunteer: see events that need volunteers')} title={tr('See events that need volunteers. Tap again to go back.')} aria-pressed={dashTab === 'volunteer'} className={`btn-sm ${dashTab === 'volunteer' ? 'btn-primary' : 'btn-ghost'}`}>
               <Hand className="w-3.5 h-3.5 sm:mr-1" /> <span className="hidden sm:inline">{tr('Volunteer')}</span>
             </button>
           )}
@@ -503,6 +504,8 @@ export default function Dashboard() {
       {dashTab === 'volunteer' && user?.role === 'student' ? (
         <div className="max-w-2xl mx-auto space-y-4">
           <h2 className="text-xl font-bold">{tr('Needed volunteers')}</h2>
+          {/* What the Volunteer button is (#1795), in plain words. */}
+          <p className="text-sm text-earth-500 dark:text-earth-400 -mt-2">{tr('Events that need volunteers right now. Sign up for one, then log your hours after. Press Volunteer again to go back to your hours.')}</p>
 
           {publicTasks.length === 0 ? (
             <Card><p className="text-center text-earth-500 py-8">{tr('No volunteer opportunities available right now.')}</p></Card>
@@ -1170,7 +1173,9 @@ export default function Dashboard() {
                   {/* On a phone the badges get their own line under the text, so they never sit on top of it. */}
                   <div className="basis-full sm:basis-auto pl-12 sm:pl-0 flex flex-wrap items-center gap-2 sm:shrink-0">
                     <VerificationBadge status={l.verificationStatus} bySchool={l.reviewedBySchool} note={l.reviewNote} unsent={Boolean(l.syncPending && !l.serverId)} />
-                    {(l.linkExpired || l.wrongPerson) && <ResendSupervisorLink log={l} />}
+                    {/* A bounced or spam-flagged supervisor email (#1795) needs fixing too. */}
+                    {['bounced', 'spam', 'not_sent'].includes(l.supervisorEmailState) && !l.linkExpired && !l.wrongPerson && <SupervisorEmailStatus log={l} className="basis-full" />}
+                    {(l.linkExpired || l.wrongPerson || ['bounced', 'spam', 'not_sent'].includes(l.supervisorEmailState)) && <ResendSupervisorLink log={l} />}
                     {l.category && (
                       <span className={`chip ${categoryColor(l.category)}`}>{tr(l.category)}</span>
                     )}

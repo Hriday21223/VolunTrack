@@ -17,7 +17,9 @@ import { earliestLogDate } from '@/lib/pastHours.js'
 import { useMyRequirements, formFieldRequirements, validateLogAgainstPolicy, describePolicy, signatureNeeds, isLockedDate, lockedMessage, placeApproved, isOwnEmail, OWN_EMAIL_AS_SUPERVISOR, isParentEmail, PARENT_EMAIL_AS_SUPERVISOR } from '@/lib/requirements.js'
 import { useLinkedParentEmails } from '@/lib/parentEmails.js'
 import { listShifts } from '@/lib/shifts.js'
-import { hoursBetween, fmtHours, fmtDate, fmtDateLong } from '@/utils/date.js'
+import { hoursBetween, fmtHours, fmtDate, fmtDateLong, fmtDateTime } from '@/utils/date.js'
+import { readDraft, saveDraft, clearDraft, draftWorthKeeping } from '@/lib/logDraft.js'
+import { SupervisorEmailStatus, SupervisorPreview } from '@/components/SupervisorStatus.jsx'
 import { notifySupervisor, createVerificationLink, smsAvailable } from '@/lib/supervisorNotify.js'
 import { hasAccount } from '@/lib/shifts.js'
 import ScanPaperLog from '@/components/ScanPaperLog.jsx'
@@ -120,7 +122,7 @@ const blank = () => ({
 })
 
 export default function LogHours({ editId, onCloseEdit }) {
-  const { logs, addLog, editLog, removeLog } = useData()
+  const { logs, addLog, editLog, removeLog, checkPendingVerifications } = useData()
   const { user } = useAuth()
   const parentEmails = useLinkedParentEmails(user)
   const [form, setForm] = useState(blank())
@@ -269,6 +271,29 @@ export default function LogHours({ editId, onCloseEdit }) {
       if (log) setForm({ ...blank(), ...log })
     }
   }, [editId, logs])
+  // Opening an entry still waiting on its supervisor asks the server again,
+  // so the email's delivered / bounced status (#1795) is fresh.
+  useEffect(() => {
+    if (editId) checkPendingVerifications?.()
+  }, [editId, checkPendingVerifications])
+  const editingLog = editId ? logs.find((l) => l.id === editId) : null
+
+  // An unfinished new entry is kept on this device as it's typed (#1795).
+  // One left from before is offered at the top: Restore it or Discard. Not
+  // when a link already fills the form (Log again, a shift, a task).
+  const [draftOffer, setDraftOffer] = useState(() => (editId || ['again', 'shift', 'task'].some((k) => searchParams.get(k)) ? null : readDraft()))
+  useEffect(() => {
+    // Wait for the student's answer before saving over the offered draft.
+    if (editId || draftOffer) return undefined
+    const t = setTimeout(() => saveDraft(form), 600)
+    return () => clearTimeout(t)
+  }, [form, editId, draftOffer])
+  const restoreDraft = () => {
+    setForm({ ...blank(), ...draftOffer.form })
+    setDraftOffer(null)
+    setError('')
+  }
+  const discardDraft = () => { clearDraft(); setDraftOffer(null) }
 
   // A school can narrow the category list after an entry was drafted — or the
   // policy can arrive a moment after the form's default. Snap to something
@@ -511,6 +536,7 @@ export default function LogHours({ editId, onCloseEdit }) {
         onCloseEdit?.()
       } else {
         const created = addLog(payload)
+        clearDraft()
         setForm(blank())
         setRepeatedFrom(null)
         setSavedOffline(typeof navigator !== 'undefined' && navigator.onLine === false)
@@ -587,6 +613,19 @@ export default function LogHours({ editId, onCloseEdit }) {
       subtitle={tr('Capture the who, what, when, and where of your service.')}
     >
       <UnsentBanner />
+      {draftOffer && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
+          <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <p className="flex-1 min-w-[12rem]">
+            <span className="font-semibold">{tr('You have an unfinished entry.')}</span>{' '}
+            {tr('“{activity}”, saved on this device on {when}.', { activity: draftOffer.form.activity?.trim() || draftOffer.form.orgName?.trim() || tr('No activity yet'), when: fmtDateTime(draftOffer.savedAt) })}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className="btn-primary btn-sm" onClick={restoreDraft}>{tr('Restore it')}</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={discardDraft}>{tr('Discard')}</button>
+          </div>
+        </div>
+      )}
       <form ref={formRef} onSubmit={onSubmit} noValidate className="grid lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           {!editId && (
@@ -818,13 +857,17 @@ export default function LogHours({ editId, onCloseEdit }) {
               {form.supervisorEmail?.trim() ? (
                 <div className="sm:col-span-2">
                   <VerificationBadge status={form.verificationStatus} bySchool={form.reviewedBySchool} note={form.reviewNote} />
-                  {editId && <ResendSupervisorLink log={logs.find((x) => x.id === editId)} className="mt-2" onSent={(p) => setForm((f) => ({ ...f, supervisorEmail: p.supervisorEmail, supervisorName: p.supervisorName, verificationStatus: 'pending', verificationToken: p.verificationToken }))} />}
+                  <SupervisorEmailStatus log={editingLog} className="mt-2" />
+                  {editId && <ResendSupervisorLink log={editingLog} className="mt-2" onSent={(p) => setForm((f) => ({ ...f, supervisorEmail: p.supervisorEmail, supervisorName: p.supervisorName, verificationStatus: 'pending', verificationToken: p.verificationToken }))} />}
                   {(!form.verificationStatus || form.verificationStatus === 'none') && (
                     <p className="text-xs text-earth-400 mt-1">
                       {organizerOnFile
                         ? tr('{organizer} reviews and signs this on their My Tasks page in VolunTrack — no email is sent.', { organizer: linkedTask.creator_name || tr('The Task Maker') })
                         : tr("Your supervisor will get an email with a link to review these hours. If they approve, they'll sign right there to confirm it — if they reject, no signature is needed. This usually takes a day or two.")}
                     </p>
+                  )}
+                  {!organizerOnFile && !signoffRoute && (!form.verificationStatus || form.verificationStatus === 'none' || form.verificationStatus === 'pending') && (
+                    <SupervisorPreview className="mt-3" studentName={user?.name || ''} supervisorName={form.supervisorName} hours={hours || form.hours} activity={form.activity} />
                   )}
                   {form.verificationStatus === 'approved' && (
                     <>
@@ -1085,6 +1128,9 @@ export default function LogHours({ editId, onCloseEdit }) {
             <button type="submit" disabled={saving || editingLocked} className="btn-primary w-full disabled:opacity-60">
               <Save className="w-4 h-4" /> {saving ? tr('Saving…') : editId ? tr('Save changes') : tr('Save hours')}
             </button>
+            {!editId && !draftOffer && draftWorthKeeping(form) && (
+              <p className="text-xs text-earth-400 mt-2 text-center">{tr('Kept on this device as you type, so you can finish it later. It isn’t sent until you press Save.')}</p>
+            )}
             {editId && !editingLocked && (
               <HoldButton
                 className="btn-ghost w-full mt-2 text-red-600"

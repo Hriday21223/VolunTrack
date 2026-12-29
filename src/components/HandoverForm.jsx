@@ -51,8 +51,8 @@ export default function HandoverForm({ path, needsPassword = true, preset = null
       {preset ? (
         <p className="text-sm">
           {place
-            ? tr('Make {name} ({email}) the main admin of {place}? They’ll get an email to accept. You’ll stay on as a co-admin.', { name: preset.name, email: preset.email, place })
-            : tr('Make {name} ({email}) the main admin? They’ll get an email to accept. You’ll stay on as a co-admin.', { name: preset.name, email: preset.email })}
+            ? tr('Make {name} ({email}) the main admin of {place}? They’ll get an email to accept. You’ll stay on as a school helper.', { name: preset.name, email: preset.email, place })
+            : tr('Make {name} ({email}) the main admin? They’ll get an email to accept. You’ll stay on as a school helper.', { name: preset.name, email: preset.email })}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

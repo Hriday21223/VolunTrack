@@ -4,9 +4,9 @@ const ROLE_LABELS = {
   student: 'Student',
   volunteer: 'Volunteer',
   school: 'School Admin',
-  school_staff: 'School Co-Admin',
+  school_staff: 'School Helper',
   parent: 'Parent',
-  org: 'Organization Admin',
+  org: 'District Admin',
   admin: 'Team',
 }
 export const roleLabel = (role) => ROLE_LABELS[role] || 'Volunteer'

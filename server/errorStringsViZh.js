@@ -25,7 +25,7 @@ export const ERRORS_VI = {
   "Please reload the page to see the latest Terms and Privacy Policy.": "Vui lòng tải lại trang để xem Điều khoản và Chính sách quyền riêng tư mới nhất.",
   "Could not save that. Please try again.": "Không thể lưu. Vui lòng thử lại.",
   "This student isn’t in one of your clubs.": "Học sinh này không thuộc câu lạc bộ nào của bạn.",
-  "Co-admin not found.": "Không tìm thấy đồng quản trị.",
+  "School helper not found.": "Không tìm thấy người hỗ trợ của trường.",
   "Could not load when you are free.": "Không thể tải thời gian bạn rảnh.",
   "Could not save when you are free.": "Không thể lưu thời gian bạn rảnh.",
   "Could not make a sign-off link.": "Không thể tạo liên kết xác nhận.",
@@ -95,7 +95,7 @@ export const ERRORS_VI = {
   "Choose at least one student.": "Chọn ít nhất một học sinh.",
   "Choose from 1 to 5 stars.": "Chọn từ 1 đến 5 sao.",
   "Choose someone to block.": "Chọn người để chặn.",
-  "Co-admin not found.": "Không tìm thấy đồng quản trị viên.",
+  "School helper not found.": "Không tìm thấy người hỗ trợ của trường.",
   "Confirm that you saw this student volunteer.": "Xác nhận rằng bạn đã thấy học sinh này tình nguyện.",
   "Could not cancel the sign-up.": "Không hủy được đăng ký.",
   "Could not check you in.": "Không điểm danh được.",
@@ -432,6 +432,7 @@ export const ERRORS_VI = {
   "Only this month’s pick can be undone.": "Chỉ có thể hoàn tác lựa chọn của tháng này.",
   "Pick a weekly goal between 0.5 and 40 hours.": "Hãy chọn mục tiêu hằng tuần từ 0,5 đến 40 giờ.",
   "Could not save the weekly goal.": "Không lưu được mục tiêu hằng tuần.",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "Đăng sự kiện dành cho trưởng câu lạc bộ và Task Maker. Hãy nhờ trường hoặc cố vấn câu lạc bộ của bạn chọn bạn làm trưởng câu lạc bộ.",
 }
 
 export const ERRORS_ZH = {
@@ -459,7 +460,7 @@ export const ERRORS_ZH = {
   "Please reload the page to see the latest Terms and Privacy Policy.": "请刷新页面以查看最新的条款和隐私政策。",
   "Could not save that. Please try again.": "无法保存，请重试。",
   "This student isn’t in one of your clubs.": "该学生不在你的任何社团中。",
-  "Co-admin not found.": "未找到协同管理员。",
+  "School helper not found.": "未找到学校助手。",
   "Could not load when you are free.": "无法加载你的空闲时间。",
   "Could not save when you are free.": "无法保存你的空闲时间。",
   "Could not make a sign-off link.": "无法生成确认链接。",
@@ -529,7 +530,7 @@ export const ERRORS_ZH = {
   "Choose at least one student.": "请至少选择一名学生。",
   "Choose from 1 to 5 stars.": "请选择 1 到 5 星。",
   "Choose someone to block.": "请选择要屏蔽的人。",
-  "Co-admin not found.": "未找到协管员。",
+  "School helper not found.": "未找到学校助手。",
   "Confirm that you saw this student volunteer.": "请确认你看到了这名学生做志愿服务。",
   "Could not cancel the sign-up.": "无法取消报名。",
   "Could not check you in.": "签到失败。",
@@ -866,4 +867,5 @@ export const ERRORS_ZH = {
   "Only this month’s pick can be undone.": "只能撤销本月的选择。",
   "Pick a weekly goal between 0.5 and 40 hours.": "请选择 0.5 到 40 小时之间的每周目标。",
   "Could not save the weekly goal.": "无法保存每周目标。",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "发布活动仅限社团负责人和 Task Maker。请让你的学校或社团指导老师把你设为社团负责人。",
 }

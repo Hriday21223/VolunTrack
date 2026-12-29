@@ -20,7 +20,7 @@ const SECTIONS = [
     icon: School,
     title: 'Your students’ records stay under your control',
     points: [
-      'Only your school’s admins and the co-admins you add see your students’ hours (and, if your school belongs to an organization such as your district, that organization). You can limit a co-admin, such as a counselor, to some students by last name or grade.',
+      'Only your school’s admins and the school helpers you add see your students’ hours (and, if your school belongs to an organization such as your district, that organization). You can limit a school helper, such as a counselor, to some students by last name or grade.',
       'A student’s linked parent sees that student’s hours and can’t change them. Nobody else sees a student’s record unless the student shares it.',
       'When a student moves schools, the record goes to the new school only after it accepts the transfer, and your school stops seeing it.',
       'We use student data only to run VolunTrack for you: tracking hours, reports and verification. We never sell it, never show ads, and never send students marketing for anyone else.',

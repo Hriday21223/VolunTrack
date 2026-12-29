@@ -35,6 +35,7 @@ import PaperAttendance from '@/components/PaperAttendance.jsx'
 import InvitePastVolunteers from '@/components/InvitePastVolunteers.jsx'
 import ActionMenu from '@/components/ActionMenu.jsx'
 import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
+import { studentMayPostTasks } from '@/lib/clubLeader.js'
 import Skeleton from '@/components/Skeleton.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The device's own date, as YYYY-MM-DD: a task is "past" once its day is.
@@ -644,15 +645,23 @@ export default function MyTasks() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // Club leaders (#1801): a student posts events only once their adviser made
+  // them a club leader, or if they already ran one. Their events keep working.
+  const postingBlocked = !loading && !studentMayPostTasks({
+    role: user?.role,
+    clubLeader: user?.clubLeader,
+    postedBefore: tasks.some((t) => !t.is_cohost),
+  })
+
   return (
     <AppLayout
       title={tr('My Tasks')}
       subtitle="Needed Volunteers"
-      action={
+      action={postingBlocked ? null : (
         <button onClick={togglePostForm} className="btn-primary">
           <Plus className="w-4 h-4" /> {showPostTask ? 'Cancel' : 'Post a task'}
         </button>
-      }
+      )}
     >
       {user?.role === 'volunteer' && <SpotlightTour storageKey="voluntrack:tour-seen:organizer" steps={ORGANIZER_TOUR_STEPS} />}
       <div className="max-w-3xl mx-auto space-y-4">
@@ -672,7 +681,15 @@ export default function MyTasks() {
 
         {view === 'stats' && <OrganizerStats />}
 
-        {view === 'tasks' && showPostTask && (
+        {view === 'tasks' && postingBlocked && (
+          <Card>
+            <h3 className="font-semibold mb-1">{tr('Posting events is for club leaders')}</h3>
+            <p className="text-sm text-earth-500 dark:text-earth-400">{tr('Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.')}</p>
+            <p className="text-sm text-earth-500 dark:text-earth-400 mt-2">{tr('You can still find events and sign up on Opportunities.')}</p>
+          </Card>
+        )}
+
+        {view === 'tasks' && showPostTask && !postingBlocked && (
           <Card>
             <h3 className="font-semibold mb-3">{tr('Post a volunteer opportunity')}</h3>
             {postAgainFrom && (
@@ -843,7 +860,7 @@ export default function MyTasks() {
           <Card>
             <div className="text-center py-8">
               <p className="text-earth-500">{tr("You haven't posted any tasks yet.")}</p>
-              {!showPostTask && (
+              {!showPostTask && !postingBlocked && (
                 <button type="button" className="btn-primary mt-4" onClick={() => { setShowPostTask(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{tr('Post your first task')}</button>
               )}
             </div>

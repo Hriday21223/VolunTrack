@@ -287,8 +287,15 @@ export function DataProvider({ children }) {
   // restarted, so a once-only check left the entry showing as waiting.
   const checkPendingVerifications = useCallback(() => {
     const pending = listLogs().filter((l) => l.verificationStatus === 'pending' && l.verificationToken)
-    pending.forEach(async (l) => {
+    pending.forEach(async (entry) => {
+      let l = entry
       const result = await getVerificationStatus(l.verificationToken)
+      // Whether VolunTrack's email reached the supervisor (#1795), kept on
+      // this device only (updateLog, not editLog: nothing is sent back).
+      if (result && result.emailState !== undefined && (result.emailState !== l.supervisorEmailState || (result.sentTo || '') !== (l.supervisorSentTo || ''))) {
+        const log = updateLog(l.id, { supervisorEmailState: result.emailState || null, supervisorSentTo: result.sentTo || '' })
+        if (log) { setLogs((prev) => prev.map((x) => (x.id === l.id ? log : x))); l = log }
+      }
       // The link expired unanswered (#1508): flag it so the entry offers a new one (#1512).
       // Or the person emailed said it isn't them (#1514).
       if (result?.status === 'wrong_person' && !l.wrongPerson) {
@@ -441,7 +448,7 @@ export function DataProvider({ children }) {
     <DataContext.Provider
       value={{
         logs, goals, earned, earnBadge, pendingBadges, dismissBadges, invite, friendsInvited, loadInvite,
-        addLog, editLog, removeLog, refreshLogs, sendPendingNow,
+        addLog, editLog, removeLog, refreshLogs, sendPendingNow, checkPendingVerifications,
         saveGoal, removeGoal,
         showReview, reviewSubmitted, submitReview, dismissReview, totalHours,
       }}
