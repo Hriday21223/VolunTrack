@@ -16,8 +16,8 @@ const TABS = [
   { id: 'parent', label: tr('Parent'), icon: Users },
   { id: 'volunteer', label: tr('Volunteer'), icon: Hand },
   { id: 'school', label: tr('School'), icon: School },
-  { id: 'school_staff', label: tr('Co-Admin'), icon: UserCheck },
-  { id: 'organization', label: tr('Organization'), icon: Building2 },
+  { id: 'school_staff', label: tr('School helper'), icon: UserCheck },
+  { id: 'organization', label: tr('District'), icon: Building2 },
   // Only the VolunTrack admin can use the admin panel, so only they see its
   // handbook; for everyone else it was a page they can never act on.
   { id: 'admin', label: tr('Admin'), icon: ShieldCheck, adminOnly: true },
@@ -405,11 +405,11 @@ function SchoolHandbook() {
   return (
     <div>
       <HandbookIntro title={tr('School Handbook')}>
-        {tr('Manage your school dashboard, review student submissions, verify hours, send announcements, add co-admins, and track billing.')}
+        {tr('Manage your school dashboard, review student submissions, verify hours, send announcements, add school helpers, and track billing.')}
       </HandbookIntro>
 
       <Section title={tr('School Dashboard Overview')}>
-        <p>{tr('The school dashboard has tabs for')}{' '}<strong>{tr('Students')}</strong>, <strong>{tr('Reports')}</strong>, <strong>{tr('Volunteer')}</strong>, <strong>{tr('School setup')}</strong>{tr(', and an announcements (chat) button. Your payment status and any admin notices show at the top. Co-admins share this dashboard but don\'t see School setup — see the')}{' '}<strong>{tr('Co-Admin')}</strong> handbook.</p>
+        <p>{tr('The school dashboard has tabs for')}{' '}<strong>{tr('Students')}</strong>, <strong>{tr('Reports')}</strong>, <strong>{tr('Volunteer')}</strong>, <strong>{tr('School setup')}</strong>{tr(', and an announcements (chat) button. Your payment status and any admin notices show at the top. School helpers share this dashboard but don\'t see School setup — see the')}{' '}<strong>{tr('School helper')}</strong> handbook.</p>
       </Section>
 
       <Section title={tr('Getting Your School Set Up')}>
@@ -450,9 +450,9 @@ function SchoolHandbook() {
         <p>{tr('The speech-bubble button in the dashboard\'s tab row opens the announcement composer, which sends to all your students. Type a message and click Send — it appears instantly on every student\'s dashboard. Previously sent announcements are listed below the composer.')}</p>
       </Section>
 
-      <Section title={tr('Co-admins (Staff)')}>
-        <p>{tr('The primary school account can add up to')}{' '}<strong>10</strong>{' '}{tr('co-admins from')}{' '}<strong>{tr('School setup → Co-admins')}</strong>{tr('. You enter their name, email, and a temporary password — there\'s no invite email, so pass the password on yourself and have them change it in Settings after their first sign-in.')}</p>
-        <p className="mt-2">{tr('Co-admins share your dashboard — reviewing reports, managing students, and sending announcements — but School setup stays yours alone, so they can\'t add or remove co-admins, rotate the school code, configure sign-in, or touch billing. Remove one at any time from the same tab; their access ends immediately. Full details are in the')}{' '}<strong>{tr('Co-Admin')}</strong> handbook.</p>
+      <Section title={tr('School helpers (staff)')}>
+        <p>{tr('The primary school account can add up to')}{' '}<strong>10</strong>{' '}{tr('school helpers from')}{' '}<strong>{tr('School setup → School helpers')}</strong>{tr('. You enter their name, email, and a temporary password — there\'s no invite email, so pass the password on yourself and have them change it in Settings after their first sign-in.')}</p>
+        <p className="mt-2">{tr('School helpers share your dashboard — reviewing reports, managing students, and sending announcements — but School setup stays yours alone, so they can\'t add or remove school helpers, rotate the school code, configure sign-in, or touch billing. Remove one at any time from the same tab; their access ends immediately. Full details are in the')}{' '}<strong>{tr('School helper')}</strong> handbook.</p>
       </Section>
 
       <Section title={tr('Posting Volunteer Tasks')}>
@@ -475,19 +475,19 @@ function SchoolHandbook() {
   )
 }
 
-// ── School Co-Admin Handbook ─────────────────────────────────────────
+// ── School Helper Handbook ─────────────────────────────────────────
 
 function SchoolStaffHandbook() {
   return (
     <div>
-      <HandbookIntro title={tr('School Co-Admin Handbook')}>
-        {tr('A co-admin helps run a school\'s dashboard day to day — reviewing reports, managing students, and sending announcements. You share the school admin\'s dashboard, minus the setup and billing controls.')}
+      <HandbookIntro title={tr('School Helper Handbook')}>
+        {tr('A school helper helps run a school\'s dashboard day to day — reviewing reports, managing students, and sending announcements. You share the school admin\'s dashboard, minus the setup and billing controls.')}
       </HandbookIntro>
 
       <Section title={tr('Getting Your Account')}>
-        <p>{tr('You can\'t sign yourself up as a co-admin. Your school\'s primary admin creates the account for you from')}{' '}<strong>{tr('School setup → Co-admins')}</strong>{tr(', entering your name, email, and a temporary password.')}</p>
-        <p className="mt-2">{tr('Sign in on the normal login page with that email and password, then change the password from')}{' '}<Link to="/settings" className="text-brand-400 hover:underline">{tr('Settings')}</Link>{' '}{tr('right away. A school can have up to')}{' '}<strong>10</strong> co-admins.</p>
-        <p className="mt-2">{tr('If your school signs in through its own Google or Microsoft account (SSO), the admin can set the connection\'s default role to co-admin, and matching staff get a co-admin account automatically on first sign-in.')}</p>
+        <p>{tr('You can\'t sign yourself up as a school helper. Your school\'s primary admin creates the account for you from')}{' '}<strong>{tr('School setup → School helpers')}</strong>{tr(', entering your name, email, and a temporary password.')}</p>
+        <p className="mt-2">{tr('Sign in on the normal login page with that email and password, then change the password from')}{' '}<Link to="/settings" className="text-brand-400 hover:underline">{tr('Settings')}</Link>{' '}{tr('right away. A school can have up to')}{' '}<strong>10</strong> school helpers.</p>
+        <p className="mt-2">{tr('If your school signs in through its own Google or Microsoft account (SSO), the admin can set the connection\'s default role to school helper, and matching staff get a school helper account automatically on first sign-in.')}</p>
       </Section>
 
       <Section title={tr('What You Can Do')}>
@@ -501,9 +501,9 @@ function SchoolStaffHandbook() {
       </Section>
 
       <Section title={tr('What Only the Primary Admin Can Do')}>
-        <p>{tr('The')}{' '}<strong>{tr('School setup')}</strong>{' '}{tr('tab doesn\'t appear for co-admins. It holds the things that change the school account itself:')}</p>
+        <p>{tr('The')}{' '}<strong>{tr('School setup')}</strong>{' '}{tr('tab doesn\'t appear for school helpers. It holds the things that change the school account itself:')}</p>
         <div className="mt-3 space-y-2">
-          <Step icon={ShieldCheck} label={tr('Add or remove co-admins')} description={tr('Including you — a co-admin can\'t add or remove another.')} />
+          <Step icon={ShieldCheck} label={tr('Add or remove school helpers')} description={tr('Including you — a school helper can\'t add or remove another.')} />
           <Step icon={Lock} label={tr('Sign-in (SSO) and custom domain')} description={tr('Connecting the school\'s identity provider and claiming a domain.')} />
           <Step icon={CreditCard} label={tr('Billing')} description={tr('Viewing billing details and submitting the bank confirmation number for a payment.')} />
           <Step icon={School} label={tr('Changing the school code')} description={tr('Rotating the join code students use, so a code already handed out can\'t be invalidated from under the admin.')} />
@@ -511,12 +511,12 @@ function SchoolStaffHandbook() {
       </Section>
 
       <Section title={tr('If the School Account Is Unpaid')}>
-        <p>{tr('When a school\'s payment hasn\'t been verified, the whole dashboard is locked for co-admins too — you\'ll see the payment screen instead of your tabs. Only the primary admin can enter the bank confirmation number, so ask them to complete it; access unlocks for everyone once the VolunTrack admin verifies the payment.')}</p>
+        <p>{tr('When a school\'s payment hasn\'t been verified, the whole dashboard is locked for school helpers too — you\'ll see the payment screen instead of your tabs. Only the primary admin can enter the bank confirmation number, so ask them to complete it; access unlocks for everyone once the VolunTrack admin verifies the payment.')}</p>
       </Section>
 
       <Section title={tr('Your Account & Security')}>
-        <p>{tr('Co-admin accounts use the same')}{' '}<Link to="/settings" className="text-brand-400 hover:underline">{tr('Settings')}</Link>{' '}{tr('as any other account: change your password, and enable two-factor authentication or add a passkey. Because you can read every student\'s records, 2FA is worth turning on.')}</p>
-        <p className="mt-2">{tr('If you leave the role, the primary admin removes you from School setup → Co-admins and your access ends immediately.')}</p>
+        <p>{tr('School helper accounts use the same')}{' '}<Link to="/settings" className="text-brand-400 hover:underline">{tr('Settings')}</Link>{' '}{tr('as any other account: change your password, and enable two-factor authentication or add a passkey. Because you can read every student\'s records, 2FA is worth turning on.')}</p>
+        <p className="mt-2">{tr('If you leave the role, the primary admin removes you from School setup → School helpers and your access ends immediately.')}</p>
       </Section>
     </div>
   )
@@ -527,8 +527,8 @@ function SchoolStaffHandbook() {
 function OrganizationHandbook() {
   return (
     <div>
-      <HandbookIntro title={tr('Organization Handbook')}>
-        {tr('An organization account sits above several schools, like a district. It adds schools and pays for them, sets rules they share, sends them notices and sees their hours together. Each school still reviews its own students on its own dashboard.')}
+      <HandbookIntro title={tr('District Handbook')}>
+        {tr('A district account sits above several schools: a district or any group of schools. It adds schools and pays for them, sets rules they share, sends them notices and sees their hours together. Each school still reviews its own students on its own dashboard. Nonprofits that host events sign up as Volunteer Task Makers instead.')}
       </HandbookIntro>
 
       <Section title={tr('Getting Started')}>
@@ -755,7 +755,7 @@ const HELP_JSON_LD = [
 export default function Help() {
   useSeo({
     title: 'Help & Handbooks',
-    description: 'Guides, FAQs, and handbooks for students, parents, volunteers, schools, co-admins and organizations using VolunTrack.',
+    description: 'Guides, FAQs, and handbooks for students, parents, volunteers, schools, school helpers and districts using VolunTrack.',
     path: '/help',
     jsonLd: HELP_JSON_LD,
   })

@@ -93,7 +93,7 @@ const CATEGORIES = [
 const AUDIENCES = [
   {
     icon: GraduationCap, title: tr('Students'),
-    body: tr('Track required service hours for NHS, honor societies, scholarships, and college applications. Download a signed report when it’s due.'),
+    body: tr('For middle and high school: track required service hours for NHS, NJHS, honor societies, scholarships, and college applications. Download a signed report when it’s due.'),
     perks: [tr('Goal-based hour tracking'), tr('Signed supervisor approval'), tr('PDF & CSV exports')],
   },
   {
@@ -104,7 +104,7 @@ const AUDIENCES = [
   {
     icon: Building, title: tr('Schools & districts'),
     body: tr('Adopt VolunTrack across your entire school or district. Set your own rules (required fields, hour goals, and whether entries must be signed or carry your own form), and every student logs the same way.'),
-    perks: [tr('Your own requirements'), tr('Signatures & school forms'), tr('Admin & co-admin dashboards')],
+    perks: [tr('Your own requirements'), tr('Signatures & school forms'), tr('Admin & school helper dashboards')],
   },
   {
     icon: Globe, title: tr('Nonprofits & community groups'),
@@ -118,7 +118,7 @@ const FAQS = [
   { q: tr('Can I export my hours for school requirements?'), a: tr('Yes. From the Reports page you can download a formatted PDF, export a CSV for spreadsheets, or print a certificate of service. Every entry carries its date, hours, activity, category, supervisor, and verification status. If you\'re linked to a school, you can also submit a report to them directly and track whether it\'s approved.') },
   { q: tr('How does supervisor verification work?'), a: tr('Your supervisor approves the entry with a signature, or rejects it. If they\'re next to you, they can sign right on your phone. If not, add their email: VolunTrack can email them a one-time review link, or give you a ready-made email to send yourself. They don’t need an account, and on a laptop they can scan a QR code to sign on their phone. For tasks from the Opportunities page, the Task Maker signs it off from their own VolunTrack account. The entry then shows as Pending, Approved, or Rejected, and your school can see how each one was signed.') },
   { q: tr('Is my data private?'), a: tr('Yes. Your hours are stored in a secure database, protected by your password and, if you turn them on, two-factor authentication or a passkey. They\'re visible only to you, the school you join, parents you invite, and the Task Makers of events you sign up for. A signature drawn on your own phone stays on it; a signature from an emailed link or a Task Maker is kept with the entry so your school can check it. We never sell your data or show ads.') },
-  { q: tr('Can schools and organizations use VolunTrack?'), a: tr('Yes. One club or class with up to 50 students can start free right away from the school sign-up page. For a whole school, contact us for a quote and we\'ll send a one-time registration code to set up its account. The school then shares a join code so students link their hours to the school for review and approval, with dashboards for reports, students, and announcements. A school sets its own requirements: which fields an entry needs, extra questions, the hour goal, and whether each entry must be signed (by the supervisor, the student, or both) or come with the school\'s own form, including a Google Form students fill in without leaving VolunTrack. Up to 10 co-admins can share a school\'s dashboard. Organization accounts (for managing multiple schools) are set up the same way, with an invite or a one-time code from us, on custom pricing.') },
+  { q: tr('Can schools and organizations use VolunTrack?'), a: tr('Yes. One club or class with up to 50 students can start free right away from the school sign-up page. For a whole school, contact us for a quote and we\'ll send a one-time registration code to set up its account. The school then shares a join code so students link their hours to the school for review and approval, with dashboards for reports, students, and announcements. A school sets its own requirements: which fields an entry needs, extra questions, the hour goal, and whether each entry must be signed (by the supervisor, the student, or both) or come with the school\'s own form, including a Google Form students fill in without leaving VolunTrack. Up to 10 school helpers can share a school\'s dashboard. Organization accounts (for managing multiple schools) are set up the same way, with an invite or a one-time code from us, on custom pricing.') },
   { q: tr('Can a parent follow my hours?'), a: tr('Only if you invite them. In Settings, generate a family link code and share it with your parent, who enters it in their own account. Each code works once, and you can see and remove linked parents at any time. They get a read-only view of hours you log from the moment they link. Earlier entries stay private, and they can\'t edit or delete anything. They can also get an optional weekly progress email they can unsubscribe from at any time.') },
   { q: tr('Where can I find volunteer opportunities?'), a: tr('Anyone can browse open opportunities on our Volunteer opportunities page, no account needed, and if you\'re 13 or older you can sign up for many of them with just your name and email. With a free account, the Opportunities page sorts them by distance and signs you up in one tap. Once the Task Maker approves you, they sign off your hours from their own account, so there\'s nothing to email.') },
   { q: tr('What if I forget to log a session?'), a: tr('You can log past sessions anytime. Just set the date when you add the entry. The Reminders page also lets you schedule recurring nudges so sessions don\'t pile up unrecorded.') },
@@ -384,6 +384,32 @@ export default function About() {
                   <div className="text-sm leading-6 text-slate-300 text-center max-w-xs mx-auto">{body}</div>
                 </div>
               ))}
+            </div>
+          </section>
+
+          {/* Which account to make by age (#1793): middle schoolers under 13
+              go through a parent, as Register and parentConsent.js require. */}
+          <section data-animate data-testid="age-paths" className="mt-16">
+            <div className="text-center">
+              <p className="text-sm uppercase tracking-[0.35em] text-brand-600">{tr('Middle and high school')}</p>
+              <h2 className="mt-3 text-3xl font-bold text-earth-950 dark:text-white">{tr('Which account do you need?')}</h2>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 max-w-3xl mx-auto">
+              <Card className="border border-white/10 bg-slate-900/70 text-white">
+                <div className="w-11 h-11 rounded-3xl bg-brand-100 grid place-items-center text-brand-700 mb-4"><GraduationCap className="w-5 h-5" aria-hidden="true" /></div>
+                <div className="font-semibold mb-2 text-white">{tr('13 or older: your own student account')}</div>
+                <p className="text-sm leading-6 text-slate-300">{tr('Sign up with your email, confirm it with a 6-digit code and start logging. Invite a parent later if you want them to follow along.')}</p>
+                <Link to="/register/student" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-brand-200">{tr('Student Sign Up')} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+              </Card>
+              <Card className="border border-white/10 bg-slate-900/70 text-white">
+                <div className="w-11 h-11 rounded-3xl bg-sky-100 grid place-items-center text-sky-700 mb-4"><Users className="w-5 h-5" aria-hidden="true" /></div>
+                <div className="font-semibold mb-2 text-white">{tr('Under 13: a parent is part of it')}</div>
+                <p className="text-sm leading-6 text-slate-300">{tr('Sign up as a student with a parent or guardian’s email, and the account opens once they approve it. Or a parent makes the account from their own family dashboard, so no student email is needed.')}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5">
+                  <Link to="/register/student" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-brand-200">{tr('Student Sign Up')} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+                  <Link to="/register/parent" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-brand-200">{tr('Parent Sign Up')} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+                </div>
+              </Card>
             </div>
           </section>
 

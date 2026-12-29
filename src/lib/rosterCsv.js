@@ -63,19 +63,29 @@ function tidyName(name) {
 export function readRoster(text) {
   const rows = parseCsv(text)
   const headerAt = rows.findIndex((r, i) => i < 5 && findColumns(r))
-  if (headerAt < 0) return { students: emailsIn(text).map((email) => ({ email, name: '', grade: '' })), columns: null }
+  if (headerAt < 0) {
+    const all = (String(text || '').match(EMAIL_RE) || []).map((e) => e.toLowerCase())
+    const duplicates = [...new Set(all.filter((e, i) => all.indexOf(e) !== i))]
+    return { students: emailsIn(text).map((email) => ({ email, name: '', grade: '' })), columns: null, skipped: [], duplicates }
+  }
   const cols = findColumns(rows[headerAt])
   const seen = new Map()
-  for (const r of rows.slice(headerAt + 1)) {
-    const email = String(r[cols.email] || '').toLowerCase()
-    if (!ONE_EMAIL.test(email)) continue
-    const at = (i) => (i >= 0 ? String(r[i] || '').trim() : '')
+  // For the guided import (#1797): rows left out and addresses listed twice.
+  const skipped = []
+  const duplicates = new Set()
+  rows.slice(headerAt + 1).forEach((r, i) => {
+    const email = String(r[cols.email] || '').trim().toLowerCase()
+    if (!ONE_EMAIL.test(email)) { skipped.push({ row: headerAt + i + 2, value: String(r[cols.email] || '').slice(0, 80) }); return }
+    if (seen.has(email)) duplicates.add(email)
+    const at = (j) => (j >= 0 ? String(r[j] || '').trim() : '')
     const name = at(cols.name) ? tidyName(at(cols.name)) : [at(cols.first), at(cols.last)].filter(Boolean).join(' ')
     seen.set(email, { email, name: name.slice(0, 100), grade: at(cols.grade).slice(0, 30) })
-  }
+  })
   return {
     students: [...seen.values()],
     columns: { name: cols.name >= 0 || cols.first >= 0 || cols.last >= 0, grade: cols.grade >= 0 },
+    skipped,
+    duplicates: [...duplicates],
   }
 }
 

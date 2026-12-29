@@ -144,7 +144,7 @@ export default function DashboardGallery({ onRoleChange }) {
               aria-selected={i === roleIndex}
               tabIndex={i === roleIndex ? 0 : -1}
               onClick={() => selectRole(i)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+              className={`shrink-0 inline-flex min-h-11 items-center rounded-full px-4 py-1.5 text-sm font-medium transition sm:min-h-0 ${
                 i === roleIndex ? 'bg-brand-600 text-white' : 'text-earth-300 hover:text-white'
               }`}
             >

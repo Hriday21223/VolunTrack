@@ -75,6 +75,8 @@ export const AUDIT = {
   ACCOUNT_MERGE_UNDONE: 'account.merge_undone',
   // A school made one of its students' inactive accounts active again (#1170).
   STUDENT_REACTIVATED: 'student.reactivated',
+  // A school or club adviser made a student a club leader, or stopped (#1801).
+  CLUB_LEADER_CHANGED: 'student.club_leader_changed',
   // An admin downloaded every account, or every invoice, as a CSV (#1160).
   USERS_EXPORTED: 'admin.users_exported',
   INVOICES_EXPORTED: 'admin.invoices_exported',

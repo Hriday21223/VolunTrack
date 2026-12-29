@@ -6,11 +6,10 @@ import { PVSA_GROUPS } from '@/lib/freeTools.js'
 import { hoursForGoal } from '@/lib/goalProgress.js'
 import { fmtHours, todayLocal } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
+import { readPvsaGroup as readGroup, savePvsaGroup } from '@/lib/pvsaGroup.js'
 
 // Awards you're close to (#1534). The PVSA age group is kept on this device
 // only; 'none' hides PVSA.
-const GROUP_KEY = 'voluntrack:pvsa-group'
-const readGroup = () => { try { return localStorage.getItem(GROUP_KEY) || '' } catch { return '' } }
 
 const GROUP_LABELS = {
   kids: () => tr('Ages 5–10'),
@@ -33,7 +32,7 @@ export default function CloseAwardsCard({ counted, goals, award, shortfall }) {
   const [group, setGroup] = useState(readGroup)
   const pick = (value) => {
     setGroup(value)
-    try { localStorage.setItem(GROUP_KEY, value) } catch { /* private mode */ }
+    savePvsaGroup(value)
   }
 
   const items = useMemo(() => {
@@ -81,7 +80,7 @@ export default function CloseAwardsCard({ counted, goals, award, shortfall }) {
 
       {!group ? (
         <div className="mt-4">
-          <p className="text-sm text-earth-500 dark:text-earth-400 mb-2">{tr('Pick your age to add the PVSA. It stays on this device.')}</p>
+          <p className="text-sm text-earth-500 dark:text-earth-400 mb-2">{tr('Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.')}</p>
           <div className="flex flex-wrap gap-2">
             {PVSA_GROUPS.map((g) => (
               <button key={g.id} type="button" className="btn-sm btn-ghost" onClick={() => pick(g.id)}>{GROUP_LABELS[g.id]()}</button>
