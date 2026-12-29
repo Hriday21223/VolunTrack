@@ -49,6 +49,7 @@ import PdfPreview from '@/components/PdfPreview.jsx'
 import SubmittedDocument from '@/components/SubmittedDocument.jsx'
 import { submitDocumentToSchool } from '@/lib/schoolDocument.js'
 import PaymentDetails from '@/components/PaymentDetails.jsx'
+import HowPaymentWorks from '@/components/HowPaymentWorks.jsx'
 import { schoolLock } from '@/lib/schoolLock.js'
 import CouponCard from '@/components/CouponCard.jsx'
 import PayAheadCard, { PayAheadLine } from '@/components/PayAheadCard.jsx'
@@ -906,6 +907,12 @@ export default function SchoolDashboard() {
         {billingTab && <CouponCard onRedeemed={() => { refreshUser?.(); loadData() }} />}
         {billingTab && user?.role === 'school' && <PayAheadCard onCreated={reloadInvoices} />}
         {billingTab && user?.role === 'school' && <RenewalCard className="mt-4" />}
+        {/* How paying works (#1800): bank transfer, "I've paid this", we mark it Paid; card only when on. Not for a free club with nothing to pay. */}
+        {billingTab && (!isClub || invoices.length > 0) && (
+          <Card>
+            <HowPaymentWorks canPay={user?.role === 'school'} />
+          </Card>
+        )}
         {/* How to pay only when something is owed (#952): a free club never pays. */}
         {billingTab && accountCode && (
           invoices.some((inv) => inv.status !== 'paid' && inv.status !== 'void')
