@@ -12,6 +12,7 @@ import { useMyRequirements } from '@/lib/requirements.js'
 import { countedLogs } from '@/lib/achievements.js'
 import { tr } from '@/lib/i18n.js'
 import { makeAvatar } from '@/lib/compressImage.js'
+import { usePullRefresh } from '@/lib/pullRefresh.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // Loaded on its own so its icons don't grow the main bundle past the 2 MB precache limit.
@@ -27,6 +28,8 @@ const ROLE_LABEL = {
 
 export default function Profile() {
   const { user, updateProfile, refreshUser } = useAuth()
+  // Pull to refresh in the apps (#1822) reloads the account.
+  const pulls = usePullRefresh(() => (localStorage.getItem('voluntrack:auth_token') ? refreshUser() : null))
   const { logs } = useData()
   const fileRef = useRef(null)
   const [form, setForm] = useState({
@@ -71,7 +74,7 @@ export default function Profile() {
       .then((data) => { if (!cancelled && data?.accountCode) setAccountCode(data.accountCode) })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [isBilledAccount])
+  }, [isBilledAccount, pulls])
 
   const copyAccountCode = async () => {
     try {

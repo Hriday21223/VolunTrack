@@ -41,7 +41,7 @@ export function hapticTap() {
 const SHEET_SELECTOR = '.fixed.inset-0[class*="bg-black/"]'
 
 function topSheet() {
-  const all = document.querySelectorAll(SHEET_SELECTOR)
+  const all = document.querySelectorAll(`${SHEET_SELECTOR}:not(.sheet-exit):not(.is-closing)`)
   return all.length ? all[all.length - 1] : null
 }
 
@@ -49,7 +49,9 @@ function topSheet() {
 // background, else its own Close / Cancel button, else Escape. Dialogs that
 // mustn't close (like the Terms notice) have none of these, so nothing
 // happens. Resolves to whether it went away.
-const gone = (el) => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(!el.isConnected))))
+// A sheet that animates its own exit (data-presence) counts as gone once it
+// is closing.
+const gone = (el) => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(!el.isConnected || el.classList.contains('is-closing')))))
 async function tryClose(overlay) {
   overlay.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   if (await gone(overlay)) return true
@@ -112,6 +114,37 @@ function installSheetSwipe() {
   })
 }
 
+// Sheets close in about 150 ms (#1822). Every dialog closes by React taking
+// it off the page, which would make it vanish at once; so when a sheet goes,
+// a copy of it is put back for its exit animation (inert, hidden from screen
+// readers, not clickable) and removed when that ends. A sheet that animates
+// its own exit (usePresence) carries data-presence and is left alone.
+const EXIT_MS = 150
+function installSheetExit() {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const observer = new MutationObserver((records) => {
+    if (reduced?.matches) return
+    for (const rec of records) {
+      for (const node of rec.removedNodes) {
+        if (node.nodeType !== 1) continue
+        const sheets = node.matches(SHEET_SELECTOR) ? [node] : [...node.querySelectorAll(SHEET_SELECTOR)]
+        for (const sheet of sheets) {
+          if (sheet.hasAttribute('data-presence') || sheet.classList.contains('sheet-exit')) continue
+          const ghost = sheet.cloneNode(true)
+          ghost.classList.add('sheet-exit')
+          ghost.setAttribute('aria-hidden', 'true')
+          ghost.setAttribute('inert', '')
+          ghost.removeAttribute('id')
+          ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
+          document.body.appendChild(ghost)
+          setTimeout(() => ghost.remove(), EXIT_MS + 30)
+        }
+      }
+    }
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+}
+
 // iPhone: a swipe that starts at the left edge goes back a page, as in other
 // apps. Android has its own Back gesture, so this is iOS only.
 function installEdgeSwipe() {
@@ -143,6 +176,7 @@ function installTapHaptics() {
 export function startNativeUi() {
   if (!isNativeApp || typeof document === 'undefined') return
   installSheetSwipe()
+  installSheetExit()
   installTapHaptics()
   if (Capacitor.getPlatform() === 'ios') installEdgeSwipe()
 }

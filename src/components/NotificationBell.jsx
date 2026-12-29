@@ -8,6 +8,7 @@ import { tr, language } from '@/lib/i18n.js'
 import { buzz, freshNotifications } from '@/lib/buzz.js'
 import { readingMs, groupSame } from '@/lib/toastTiming.js'
 import { useToastTimer } from '@/lib/useToastTimer.js'
+import { usePresence } from '@/hooks/usePresence.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const POLL_MS = 60 * 1000
@@ -124,6 +125,8 @@ export default function NotificationBell({ className }) {
     return undefined
   }, [unread])
   const [open, setOpen] = useState(false)
+  // The panel opens in about 250 ms and closes in about 150 ms (#1822).
+  const { mounted: panelShown, closing: panelClosing } = usePresence(open)
   const [loaded, setLoaded] = useState(false)
   const [hasToken, setHasToken] = useState(() => Boolean(getToken()))
   // Where the panel sits, relative to the bell. The bell isn't always at the
@@ -280,12 +283,13 @@ export default function NotificationBell({ className }) {
         )}
       </button>
 
-      {open && (
+      {panelShown && (
         <div
           role="dialog"
           aria-label={tr('Notifications')}
+          aria-hidden={panelClosing || undefined}
           style={{ left: panel.left, width: panel.width }}
-          className="absolute top-full mt-2 z-50 rounded-2xl border border-earth-800 bg-[#0b1a22] shadow-2xl text-earth-100 overflow-hidden"
+          className={`menu-pop ${panelClosing ? 'is-closing' : ''} absolute top-full mt-2 z-50 rounded-2xl border border-earth-800 bg-[#0b1a22] shadow-2xl text-earth-100 overflow-hidden`}
         >
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-earth-800">
             <span className="font-semibold text-sm">{tr('Notifications')}</span>

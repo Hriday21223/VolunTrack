@@ -37,6 +37,7 @@ import ActionMenu from '@/components/ActionMenu.jsx'
 import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
 import { studentMayPostTasks } from '@/lib/clubLeader.js'
 import Skeleton from '@/components/Skeleton.jsx'
+import { usePullRefresh } from '@/lib/pullRefresh.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The device's own date, as YYYY-MM-DD: a task is "past" once its day is.
 const localToday = () => {
@@ -391,6 +392,7 @@ export default function MyTasks() {
   }, [setSignEventId])
 
   useEffect(() => { loadTasks(); loadStudents() }, [loadTasks, loadStudents])
+  usePullRefresh(() => Promise.all([loadTasks(), loadStudents()]))
   useEffect(() => (loading ? undefined : scrollToWhenReady(expanded && `task-${expanded}`)), [loading]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when the list first shows
 
   // The log whose Approve was clicked: approving is a sign-off, so it waits

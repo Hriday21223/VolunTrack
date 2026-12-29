@@ -30,6 +30,8 @@ import { todayLocal } from '@/utils/date.js'
 import { siteUrl } from '@/lib/appRoles.js'
 import { isNativeApp } from '@/lib/platform.js'
 import DisabledHint from '@/components/DisabledHint.jsx'
+import ChoiceButtons from '@/components/ChoiceButtons.jsx'
+import { fitsChoiceButtons } from '@/lib/choiceButtons.js'
 const AGE_GATE_KEY = 'voluntrack:age_gate'
 const AGE_GATE_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -663,7 +665,18 @@ export default function Register({ who } = {}) {
                     {codeSchool.status === 'missing' && <p className="text-xs text-red-500 mt-1">{tr('No school uses that code. Check it with your teacher, or leave it empty and add it later.')}</p>}
                   </div>
                   <div className="animate-fade-in-up" style={{ animationDelay: '750ms' }}>
-                    <label className="label" htmlFor="register-grade">{codeGrades.length ? tr('Grade') : tr('Grade (optional)')}</label>
+                    <label className="label" htmlFor={fitsChoiceButtons(codeGrades) ? undefined : 'register-grade'} id="register-grade-label">{codeGrades.length ? tr('Grade') : tr('Grade (optional)')}</label>
+                    {/* A school with five grades or fewer: one tap each (#1822). */}
+                    {fitsChoiceButtons(codeGrades) ? (
+                      <ChoiceButtons
+                        id="register-grade"
+                        labelledBy="register-grade-label"
+                        options={codeGrades.map((g) => ({ value: g, label: gradeOptionLabel(g) }))}
+                        value={form.grade}
+                        onChange={(grade) => setForm((f) => ({ ...f, grade }))}
+                        required
+                      />
+                    ) : (
                     <div className="relative">
                       <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-earth-400" />
                       <select id="register-grade" className="input pl-9 min-h-11" value={form.grade} onChange={onChange('grade')} required={codeGrades.length > 0}>
@@ -673,6 +686,7 @@ export default function Register({ who } = {}) {
                         ))}
                       </select>
                     </div>
+                    )}
                   </div>
                   <div className="animate-fade-in-up" style={{ animationDelay: '800ms' }}>
                     <Field icon={Hash} label={tr('Student ID number (optional)')} value={form.studentIdNumber} onChange={onChange('studentIdNumber')} placeholder={tr('For school verification forms')} />

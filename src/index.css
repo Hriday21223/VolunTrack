@@ -154,6 +154,24 @@ html[data-font='easy'] :is(body, .font-sans, .font-display) {
   .label { @apply text-sm font-medium text-earth-700 dark:text-earth-200 mb-1.5 block; }
   .hint  { @apply text-xs text-earth-500 dark:text-earth-400 mt-1; }
 
+  /* Choice buttons (#1822, src/components/ChoiceButtons.jsx): a short list
+     of options as a row of buttons; a radio group underneath. */
+  .choice-buttons { @apply flex flex-wrap gap-2; }
+  .choice-button {
+    @apply relative inline-flex min-h-[2.75rem] flex-1 basis-[7rem] cursor-pointer select-none items-center justify-center
+           rounded-xl border border-earth-200 bg-white px-3 py-2 text-center text-sm font-medium text-earth-800
+           transition-colors duration-150
+           dark:border-[#243529] dark:bg-[#0f1a14] dark:text-earth-100;
+  }
+  .choice-buttons-sm .choice-button { @apply min-h-[2.25rem] basis-auto px-3 py-1 text-xs; }
+  .choice-button:hover { @apply border-brand-500/60; }
+  .choice-button:has(:checked) {
+    @apply border-brand-500 bg-brand-500/15 text-brand-800 shadow-[inset_0_0_0_1px_theme(colors.brand.500)]
+           dark:bg-brand-500/20 dark:text-brand-100;
+  }
+  .choice-button:has(:focus-visible) { @apply ring-2 ring-brand-500 ring-offset-2 ring-offset-earth-50 dark:ring-offset-[#0f1813]; }
+  .choice-button[data-disabled] { @apply cursor-not-allowed opacity-50; }
+
   .chip { @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium; }
   .chip-brand { @apply chip bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200; }
   .chip-earth { @apply chip bg-earth-100 text-earth-800 dark:bg-[#243529] dark:text-earth-200; }
@@ -325,8 +343,19 @@ html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > * {
   border-radius: 1.25rem 1.25rem 0 0;
   padding-top: 1.5rem;
   padding-bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
-  animation: native-sheet-up 280ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: native-sheet-up var(--open-ms) ease-out;
 }
+/* The dimmed layer fades in with it, and both leave in about 150 ms: the
+   copy src/lib/nativeUi.js puts back when the dialog closes. */
+html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] { animation: backdrop-in var(--open-ms) ease-out; }
+html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/']:is(.sheet-exit, .is-closing) {
+  animation: backdrop-out var(--close-ms) ease-out forwards;
+  pointer-events: none;
+}
+html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/']:is(.sheet-exit, .is-closing) > * {
+  animation: native-sheet-down var(--close-ms) ease-out forwards;
+}
+@keyframes native-sheet-down { to { transform: translateY(100%); } }
 html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > *::before {
   content: '';
   position: absolute;
@@ -420,7 +449,9 @@ html.native-app .help-fab.native-hide { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html.native-app .native-ring-fill { animation: none; }
+  html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'],
   html.native-app [class~="fixed"][class~="inset-0"][class*='bg-black/'] > * { animation: none; }
+  html.native-app .sheet-exit { display: none; }
   html.native-app :is(.btn, .btn-sm, [role='tab'], .native-back, a.card, button.card):active { transform: none; }
 }
 
@@ -863,3 +894,58 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
   .btn[aria-busy='true']::before, .btn-sm[aria-busy='true']::before { animation-duration: 1.6s; }
   .btn[data-state='success'], .btn-sm[data-state='success'] { animation: none; }
 }
+
+/* ---------------------------------------------------------------------
+   Menus, dropdown panels and sheets (#1822): open in about 250 ms and close
+   in about 150 ms, easing out. Opening is an animation on mount; closing is
+   .is-closing while usePresence (src/hooks/usePresence.js) keeps the element
+   for its exit. Still with reduced motion.
+   --------------------------------------------------------------------- */
+:root { --open-ms: 250ms; --close-ms: 150ms; }
+.menu-pop { transform-origin: top; animation: menu-in var(--open-ms) ease-out both; }
+.menu-pop.is-closing { animation: menu-out var(--close-ms) ease-out both; pointer-events: none; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-0.25rem) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-0.25rem) scale(0.97); } }
+.sheet-backdrop { animation: backdrop-in var(--open-ms) ease-out both; }
+.sheet-backdrop.is-closing { animation: backdrop-out var(--close-ms) ease-out both; pointer-events: none; }
+.sheet-up { animation: sheet-in var(--open-ms) ease-out both; }
+.is-closing .sheet-up { animation: sheet-out var(--close-ms) ease-out both; }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+/* Side drawers slide in at the opening speed and out at the closing one. */
+.drawer-motion { transition: transform var(--close-ms) ease-out, opacity var(--close-ms) ease-out; }
+.drawer-motion.is-open { transition-duration: var(--open-ms); }
+@media (prefers-reduced-motion: reduce) {
+  .menu-pop, .menu-pop.is-closing, .sheet-backdrop, .sheet-backdrop.is-closing, .sheet-up, .is-closing .sheet-up { animation: none; }
+  .drawer-motion, .drawer-motion.is-open { transition: none; }
+}
+
+/* ---------------------------------------------------------------------
+   Phone spacing (#1822). One scale, 8 / 16 / 24 px (0.5 / 1 / 1.5 rem, so
+   it grows with the text-size setting); buttons at least 48 px tall with
+   at least 8 px between them; every padded card the same 16 px inside.
+   Phones only (under Tailwind's sm breakpoint); the website on a computer
+   keeps its layout.
+   --------------------------------------------------------------------- */
+:root { --space-1: 0.5rem; --space-2: 1rem; --space-3: 1.5rem; }
+@media (max-width: 639.98px) {
+  :is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-sm, .choice-button) { min-height: 3rem; }
+  .choice-buttons-sm .choice-button { min-height: 3rem; }
+  /* A row of buttons set closer than 8 px gets 8 px. */
+  :is([class~='gap-0.5'], [class~='gap-1'], [class~='gap-1.5'], [class~='gap-x-1'], [class~='gap-x-1.5']):has(> :is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-sm) + :is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-sm)) {
+    column-gap: var(--space-1);
+    row-gap: var(--space-1);
+  }
+  /* Equal padding in every card: Card.jsx's default p-5 and the p-3 … p-8
+     that cards pass or plain .card boxes carry all become 16 px. Cards set
+     tighter on purpose (p-0, p-2) or with only py/px are left as they are. */
+  .card:is([class~='p-3'], [class~='p-4'], [class~='p-5'], [class~='p-6'], [class~='p-7'], [class~='p-8']) { padding: var(--space-2); }
+  /* Space between a form label and its box, and below a hint. */
+  .label { margin-bottom: var(--space-1); }
+}
+
+/* High contrast: a picked choice button is told apart by more than colour. */
+html[data-contrast='high'] .choice-button { border-color: var(--hc-border); }
+html[data-contrast='high'] .choice-button:has(:checked) { border-width: 3px; border-color: var(--hc-focus); text-decoration: underline; text-underline-offset: 3px; }
