@@ -17,6 +17,7 @@ import { goalHoursFor, isYoungGrade } from '../requirements.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { WAITLIST_POSITION_SQL, decideParentOk } from './school.js'
 import { notify } from '../notifications.js'
+import { cleanParentAlerts, readParentAlertsPatch } from '../parentAlertPrefs.js'
 import { cleanPhone, saveEmergencyContact, deleteEmergencyContact, emergencyContactsFor } from '../emergencyContacts.js'
 import bcrypt from '../bcrypt.js'
 import { latestUsDate, checkSignupAge, turns13On } from '../ageRules.js'
@@ -776,28 +777,44 @@ router.post('/task-approvals/:signupId/decline', limiter, requireDb, requireAuth
 // the link cannot do at all.
 router.get('/digest-preference', limiter, requireDb, requireAuth('parent'), async (req, res) => {
   try {
-    const { rows } = await query('SELECT weekly_digest_opt_out, attendance_alerts_opt_out FROM users WHERE id = $1', [req.auth.sub])
+    const { rows } = await query('SELECT weekly_digest_opt_out, attendance_alerts_opt_out, parent_alert_prefs FROM users WHERE id = $1', [req.auth.sub])
     if (rows.length === 0) return res.status(404).json({ error: 'Account not found.' })
-    return res.json({ enabled: !rows[0].weekly_digest_opt_out, attendanceAlerts: !rows[0].attendance_alerts_opt_out, emailConfigured: hasEmail() })
+    return res.json(preferenceShape(rows[0]))
   } catch (error) {
     console.error('digest preference read failed:', error)
     return res.status(500).json({ error: 'Could not read your email preference.' })
   }
 })
 
+// What the dashboard's notification choices show (#1794): the weekly email,
+// check-in notices, and each child alert (approved, sent back, deadline).
+function preferenceShape(row) {
+  return {
+    enabled: !row.weekly_digest_opt_out,
+    attendanceAlerts: !row.attendance_alerts_opt_out,
+    alerts: cleanParentAlerts(row.parent_alert_prefs),
+    emailConfigured: hasEmail(),
+  }
+}
+
 router.patch('/digest-preference', limiter, requireDb, requireAuth('parent'), async (req, res) => {
-  // { enabled } is the weekly email; { attendanceAlerts } the check-in notices (#691).
-  const { enabled, attendanceAlerts } = req.body || {}
-  if ((enabled !== undefined && typeof enabled !== 'boolean') || (attendanceAlerts !== undefined && typeof attendanceAlerts !== 'boolean') || (enabled === undefined && attendanceAlerts === undefined)) {
+  // { enabled } is the weekly email; { attendanceAlerts } the check-in notices (#691);
+  // { alerts: { approved, rejected, deadline } } the child alerts (#1794).
+  const { enabled, attendanceAlerts, alerts } = req.body || {}
+  const alertsPatch = alerts === undefined ? null : readParentAlertsPatch(alerts)
+  if ((enabled !== undefined && typeof enabled !== 'boolean') || (attendanceAlerts !== undefined && typeof attendanceAlerts !== 'boolean')
+    || (alerts !== undefined && !alertsPatch)
+    || (enabled === undefined && attendanceAlerts === undefined && alerts === undefined)) {
     return res.status(400).json({ error: 'enabled must be true or false.' })
   }
   try {
     const { rows } = await query(
-      `UPDATE users SET weekly_digest_opt_out = COALESCE($1, weekly_digest_opt_out), attendance_alerts_opt_out = COALESCE($2, attendance_alerts_opt_out)
-        WHERE id = $3 RETURNING weekly_digest_opt_out, attendance_alerts_opt_out`,
-      [enabled === undefined ? null : !enabled, attendanceAlerts === undefined ? null : !attendanceAlerts, req.auth.sub],
+      `UPDATE users SET weekly_digest_opt_out = COALESCE($1, weekly_digest_opt_out), attendance_alerts_opt_out = COALESCE($2, attendance_alerts_opt_out),
+              parent_alert_prefs = parent_alert_prefs || COALESCE($4::jsonb, '{}'::jsonb)
+        WHERE id = $3 RETURNING weekly_digest_opt_out, attendance_alerts_opt_out, parent_alert_prefs`,
+      [enabled === undefined ? null : !enabled, attendanceAlerts === undefined ? null : !attendanceAlerts, req.auth.sub, alertsPatch ? JSON.stringify(alertsPatch) : null],
     )
-    return res.json({ enabled: !rows[0].weekly_digest_opt_out, attendanceAlerts: !rows[0].attendance_alerts_opt_out, emailConfigured: hasEmail() })
+    return res.json(preferenceShape(rows[0]))
   } catch (error) {
     console.error('digest preference update failed:', error)
     return res.status(500).json({ error: 'Could not save your email preference.' })

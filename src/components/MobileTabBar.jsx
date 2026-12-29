@@ -81,6 +81,8 @@ const MORE_ITEMS = {
     { to: '/status',       label: 'System Status', icon: Activity },
   ],
   parent: [
+    { to: '/parent/calendar', label: 'Calendar', icon: Calendar },
+    { to: '/parent/reports', label: 'Reports',  icon: FileText },
     { to: '/help',         label: 'Help',     icon: HelpCircle },
     { to: '/whats-new',    label: "What's new", icon: Sparkles },
     { to: '/review',       label: 'Review us',  icon: Star },
@@ -142,7 +144,9 @@ export default function MobileTabBar() {
       }
       return true
     }
-    return to === '/' ? pathname === '/' : pathname.startsWith(to)
+    // /parent is the family home; its calendar and reports have their own tabs (#1794).
+    if (to === '/' || to === '/parent') return pathname === to
+    return pathname.startsWith(to)
   }
 
   const moreActive = moreItems.some((item) => isActive(item.to))
