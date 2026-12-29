@@ -36,6 +36,10 @@ export const ROUTE_ROLES = {
   '/school/flyer': ['school', 'school_staff'],
   '/organization/dashboard': ['org'],
   '/parent': ['parent'],
+  // The family calendar and reports (#1794), read-only. A parent opening
+  // /calendar or /reports is sent to these (App.jsx).
+  '/parent/calendar': ['parent'],
+  '/parent/reports': ['parent'],
   // Event group messages (#1625): organizers, volunteers and their parents.
   '/event-chat': ['student', 'volunteer', 'org', 'parent'],
 }

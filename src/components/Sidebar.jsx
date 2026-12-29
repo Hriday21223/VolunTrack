@@ -105,6 +105,8 @@ const ROLE_ITEMS = {
   ],
   parent: [
     { to: '/parent',       label: 'Dashboard',  icon: Home },
+    { to: '/parent/calendar', label: 'Calendar', icon: Calendar },
+    { to: '/parent/reports', label: 'Reports',  icon: FileText },
     { to: '/profile',      label: 'Profile',    icon: User },
     { to: '/settings',     label: 'Settings',   icon: Settings },
     { to: '/help',         label: 'Help',       icon: HelpCircle },
@@ -199,7 +201,7 @@ export default function Sidebar() {
           <NavLink
             to={to}
             data-tour={tour || `nav${to.replace(/\//g, '-')}`}
-            end={to === '/'}
+            end={to === '/' || to === '/parent'}
             className={({ isActive }) =>
               cn(
                 'relative z-[1] flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition',
