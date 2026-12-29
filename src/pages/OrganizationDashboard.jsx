@@ -5,7 +5,8 @@ import { useSlideDirection } from '@/hooks/useMotion.js'
 import TabLink from '@/components/TabLink.jsx'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import GrowIn from '@/components/GrowIn.jsx'
-import { Building2, UserPlus, School, Users, Receipt, Download, Eye, ClipboardList, UserCog, Megaphone, Handshake } from 'lucide-react'
+import { Building2, UserPlus, School, Users, Receipt, Download, Eye, ClipboardList, UserCog, Megaphone, Handshake, CalendarDays, ClipboardCheck, CheckCircle2, Hourglass } from 'lucide-react'
+import { OrgPlanCard, OrgCalendar, OrgRoster, OrgProfileCard, OrgTeamPermissions } from '@/components/OrgDistrictTools.jsx'
 import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
@@ -49,10 +50,15 @@ const TAB_TITLES = {
   partners: tr('Partner organizations'),
   announcements: tr('Announcements'),
   invites: tr('Pending invites'),
+  calendar: tr('District calendar'),
+  roster: tr('Sign-ups and check-ins'),
+  billing: tr('Billing'),
+  profile: tr('District profile'),
 }
 
 const ORG_TOUR_STEPS = [
-  { selector: '[data-tour="org-schools-tab"]', title: tr('Your schools'), description: tr('Every school you’ve added, with their student counts. Your invoices are here too: open one to see it before you pay, or download it.') },
+  { selector: '[data-tour="org-schools-tab"]', title: tr('Your schools'), description: tr('Every school you’ve added, with their students and how many hours are approved or still waiting.') },
+  { selector: '[data-tour="org-billing-tab"]', title: tr('Billing'), description: tr('Your plan, price and invoices: open one to see it before you pay, or download it.') },
   { selector: '[data-tour="org-add-school"]', title: tr('Add a school'), description: tr('Add a school and they get an email invite to set their own password and school code.') },
   { selector: '[data-tour="org-invites-tab"]', title: tr('Invites'), description: tr('Track invites you’ve sent — pending, set up, or expired.') },
   { selector: '[data-tour="org-partners-tab"]', title: tr('Partners'), description: tr('Your partner nonprofits: send them a link to confirm students\' hours, see the hours each one received, and put your events on your website.') },
@@ -221,6 +227,7 @@ export default function OrganizationDashboard() {
 
   const billing = (
     <>
+        <OrgPlanCard className="mb-4" />
         {/* Tucked away until a new organization has schools or an invoice: a coupon is rare. */}
         {(locked || schools.length > 0 || invoices.length > 0) && <CouponCard className="mb-4" onRedeemed={loadInvoices} compact />}
         <PayAheadCard className="mb-4" onCreated={loadInvoices} />
@@ -359,6 +366,10 @@ export default function OrganizationDashboard() {
           : tab === 'requirements' ? tr('Defaults for every school you own')
           : tab === 'announcements' ? tr('Notices for every school you own')
           : tab === 'partners' ? tr('Nonprofits shared with every school you own')
+          : tab === 'calendar' ? tr('Events across every school you own')
+          : tab === 'roster' ? tr('Your students’ sign-ups across every school')
+          : tab === 'billing' ? tr('Your plan, price and invoices')
+          : tab === 'profile' ? tr('Your details and who can do what')
           : tr('Export hours across your schools')
       }
       action={
@@ -382,6 +393,18 @@ export default function OrganizationDashboard() {
           <TabLink data-tour="org-invites-tab" to={orgPathFor('invites')} onSelect={() => { setTab('invites') }} className={`btn-sm relative z-[1] ${tab === 'invites' ? 'is-active text-white' : 'btn-ghost'}`}>
             <UserPlus className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invites')}
           </TabLink>
+          <TabLink to={orgPathFor('calendar')} onSelect={() => { setTab('calendar') }} className={`btn-sm relative z-[1] ${tab === 'calendar' ? 'is-active text-white' : 'btn-ghost'}`}>
+            <CalendarDays className="w-3.5 h-3.5 mr-1" />{' '}{tr('Calendar')}
+          </TabLink>
+          <TabLink to={orgPathFor('roster')} onSelect={() => { setTab('roster') }} className={`btn-sm relative z-[1] ${tab === 'roster' ? 'is-active text-white' : 'btn-ghost'}`}>
+            <ClipboardCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('Sign-ups')}
+          </TabLink>
+          <TabLink data-tour="org-billing-tab" to={orgPathFor('billing')} onSelect={() => { setTab('billing') }} className={`btn-sm relative z-[1] ${tab === 'billing' ? 'is-active text-white' : 'btn-ghost'}`}>
+            <Receipt className="w-3.5 h-3.5 mr-1" />{' '}{tr('Billing')}
+          </TabLink>
+          <TabLink to={orgPathFor('profile')} onSelect={() => { setTab('profile') }} className={`btn-sm relative z-[1] ${tab === 'profile' ? 'is-active text-white' : 'btn-ghost'}`}>
+            <Building2 className="w-3.5 h-3.5 mr-1" />{' '}{tr('Profile')}
+          </TabLink>
         </div>
       }
     >
@@ -392,6 +415,10 @@ export default function OrganizationDashboard() {
       {tab === 'requirements' && <div className="mt-6"><OwnStorageCard /></div>}
       {tab === 'announcements' && <OrgAnnouncementsCard />}
       {tab === 'partners' && <><EmbedWidgetCard /><OrgPartners /></>}
+      {tab === 'calendar' && <OrgCalendar />}
+      {tab === 'roster' && <OrgRoster schools={schools} />}
+      {tab === 'billing' && billing}
+      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div></>}
 
       {tab === 'hours' && (
         <Card>
@@ -411,7 +438,14 @@ export default function OrganizationDashboard() {
         <SpotlightTour storageKey="voluntrack:tour-seen:org" steps={ORG_TOUR_STEPS} />
       )}
       {tab === 'schools' && <ReferralCard className="mb-4" />}
-      {tab === 'schools' && billing}
+      {tab === 'schools' && invoices.some((inv) => inv.status === 'sent') && (
+        <Card className="mb-4" data-testid="org-invoice-due">
+          <p className="text-sm flex flex-wrap items-center gap-2">
+            <Receipt className="w-4 h-4 text-amber-600" />{' '}{tr('You have an invoice to pay.')}
+            <button type="button" className="btn-sm btn-ghost text-brand-600" onClick={() => setTab('billing')}>{tr('Open Billing')}</button>
+          </p>
+        </Card>
+      )}
       {/* This used to be a plain schools/else ternary, so every tab added
           since — Hours, and now Requirements — rendered the invites list
           underneath it. Name the tab it belongs to instead. */}
@@ -454,6 +488,13 @@ export default function OrganizationDashboard() {
                         {Number(s.student_count) === 1 ? tr('1 student') : tr('{n} students', { n: Number(s.student_count) || 0 })}{' · '}
                         {tr('Added {date}', { date: new Date(s.created_at).toLocaleDateString() })}
                       </span>
+                      {/* Approved vs waiting hours this school year (#1799). */}
+                      <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" title={tr('Hours a school or supervisor approved this school year')}>
+                        <CheckCircle2 className="w-3 h-3 inline mr-1" />{tr('{n} h approved', { n: Math.round(Number(s.approved_hours) * 10) / 10 || 0 })}
+                      </span>
+                      <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400" title={tr('Hours still waiting for the school to approve')}>
+                        <Hourglass className="w-3 h-3 inline mr-1" />{tr('{n} h pending', { n: Math.round(Number(s.pending_hours) * 10) / 10 || 0 })}
+                      </span>
                       {/* A free club never pays, so it shows its plan, not a payment state. */}
                       {s.plan === 'club' ? (
                         <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-brand-500/15 text-brand-700 dark:text-brand-300">{tr('Free club')}</span>
@@ -467,7 +508,7 @@ export default function OrganizationDashboard() {
                           ? 'bg-red-500/10 text-red-400'
                           : 'bg-amber-500/10 text-amber-400'
                       }`}>
-                        {s.payment_status === 'paid' ? tr('Paid') : s.payment_status === 'pending' ? tr('Pending review') : s.payment_status === 'rejected' ? tr('Rejected') : tr('Unpaid')}
+                        {tr('Payment:')}{' '}{s.payment_status === 'paid' ? tr('Paid') : s.payment_status === 'pending' ? tr('Pending review') : s.payment_status === 'rejected' ? tr('Rejected') : tr('Unpaid')}
                       </span>
                       )}
                     </div>
