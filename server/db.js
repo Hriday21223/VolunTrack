@@ -1050,6 +1050,11 @@ export async function initSchema() {
   // price_amount is per school when set (#964): the invoice is it times the
   // organization's schools.
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS price_per_school BOOLEAN NOT NULL DEFAULT false`) } catch {}
+  // The organization's own profile (#1799, Profile tab): about, website,
+  // phone and address, edited by the org account.
+  for (const col of ['profile_about TEXT', 'profile_website TEXT', 'profile_phone TEXT', 'profile_address TEXT']) {
+    try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS ${col}`) } catch {}
+  }
   try { await query(`ALTER TABLE organizations DROP CONSTRAINT IF EXISTS organizations_price_period_check`) } catch {}
   try { await query(`ALTER TABLE organizations ADD CONSTRAINT organizations_price_period_check CHECK (price_period IS NULL OR price_period IN ('monthly','yearly','one_time'))`) } catch {}
 

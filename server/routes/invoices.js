@@ -25,6 +25,7 @@ import { refundPlan, readCancelOn, lineText, REFUND_LINK_DAYS, REFUND_NOTE_MAX }
 import { paidInvoicesPdf, refundStatementPdf } from '../refundPdf.js'
 import crypto from 'crypto'
 import { moneyByMonth, owed, expectedRenewals } from '../moneySummary.js'
+import { orgPlanSummary } from '../orgDistrict.js'
 
 const router = express.Router()
 
@@ -1095,6 +1096,26 @@ router.post('/renewal', limiter, requireDb, requireAuth('school', 'org'), async 
   } catch (error) {
     console.error('renewal change failed:', error)
     return res.status(500).json({ error: 'Could not change your plan.' })
+  }
+})
+
+// GET /api/invoices/plan (#1799): an organization's plan for its Billing tab:
+// price (each school's when it's per school), schools, total per period,
+// status and renewal date. Billing, so open while the organization is locked.
+router.get('/plan', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT o.price_amount, o.price_period, o.price_per_school, o.payment_status, o.trial_ends_at, o.renewal_stopped_at,
+              to_char(o.payment_due_date, 'YYYY-MM-DD') AS payment_due_date,
+              (SELECT COUNT(*)::int FROM schools s WHERE s.organization_id = o.id) AS school_count
+         FROM users u JOIN organizations o ON o.id = u.organization_id WHERE u.id = $1`,
+      [req.auth.sub],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Organization not found.' })
+    return res.json({ plan: orgPlanSummary(rows[0]) })
+  } catch (error) {
+    console.error('organization plan read failed:', error)
+    return res.status(500).json({ error: 'Could not load your plan.' })
   }
 })
 
