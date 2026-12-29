@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { RESEND_WAIT_MS, formatWait } from '@/lib/resendWait'
 import SocialSignIn from '@/components/SocialSignIn.jsx'
 import { useState, useEffect, useId } from 'react'
-import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe, Building2, AtSign, Ticket } from 'lucide-react'
+import { Mail, Lock, User as UserIcon, ArrowRight, School, GraduationCap, Hash, Hand, Check, Users, Cake, Globe, Building2, AtSign, Ticket, KeyRound, Bell, Unlink } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
@@ -516,6 +516,17 @@ export default function Register({ who } = {}) {
                   </Link>
                 ))}
               </div>
+              {/* Which student path fits by age (#1793): 13+ makes their own
+                  account; under 13 needs a parent's emailed OK, or a parent
+                  makes the account from their family dashboard. */}
+              <div data-testid="age-paths" className="mt-3 rounded-2xl border border-earth-200 dark:border-white/10 px-3.5 py-3 text-xs text-earth-600 dark:text-earth-300 animate-fade-in-up" style={{ animationDelay: '480ms' }}>
+                <p className="font-semibold text-sm text-earth-800 dark:text-earth-100">{tr('Middle or high school student?')}</p>
+                <ul className="mt-1.5 space-y-1.5">
+                  <li><span className="font-medium text-earth-800 dark:text-earth-100">{tr('13 or older:')}</span>{' '}{tr('choose “I’m a Student” and make your own account.')}</li>
+                  <li><span className="font-medium text-earth-800 dark:text-earth-100">{tr('Under 13:')}</span>{' '}{tr('choose “I’m a Student” and enter a parent or guardian’s email. Your account opens once they approve it. No email of your own? A parent can make your account from their family dashboard.')}</li>
+                </ul>
+                <Link to={`/register/parent${location.search}`} className="mt-1 inline-flex min-h-11 items-center font-medium text-brand-700 dark:text-brand-300 hover:underline">{tr('Make a parent account')}</Link>
+              </div>
               {/* Schools, clubs and districts sign up on their own pages. */}
               <p className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-earth-400 animate-fade-in-up" style={{ animationDelay: '500ms' }}>{tr('For schools and districts')}</p>
               <div className="grid sm:grid-cols-2 gap-2">
@@ -555,9 +566,10 @@ export default function Register({ who } = {}) {
                 <div className="flex-1 min-w-0">
                   <h1 className="text-2xl font-bold">{rolePage.title()}</h1>
                   <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">{currentRole.description}</p>
-                  <Link to={`/register${location.search}`} className="text-sm text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Not you? Change account type')}</Link>
+                  <Link to={`/register${location.search}`} className="inline-flex min-h-11 items-center text-sm text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Not you? Change account type')}</Link>
                 </div>
               </div>
+              {role === 'parent' && <ParentAccountFacts />}
             {socialTicket ? (
               <p className="text-sm rounded-lg bg-brand-500/10 text-brand-800 dark:text-brand-200 px-3 py-2 mb-3">{tr('Almost done. Fill in the rest. You won’t need a password: sign in with the same button next time.')}</p>
             ) : (
@@ -568,7 +580,7 @@ export default function Register({ who } = {}) {
                 <label htmlFor="register-language" className="label">{tr('Preferred language')}</label>
                 <div className="relative">
                   <Globe className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-earth-400 pointer-events-none" aria-hidden="true" />
-                  <select id="register-language" className="input pl-9" value={appLanguage} onChange={onPickLanguage}>
+                  <select id="register-language" className="input pl-9 min-h-11" value={appLanguage} onChange={onPickLanguage}>
                     {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
                   </select>
                 </div>
@@ -607,6 +619,9 @@ export default function Register({ who } = {}) {
                 <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">
                   {tr("Only used to check our age rules — we don't keep it.")}
                 </p>
+                {role === 'student' && !under13 && (
+                  <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{tr('Under 13? We’ll ask for a parent or guardian’s email so they can approve your account.')}</p>
+                )}
               </div>
 
               {role === 'student' && grownUp && (
@@ -615,8 +630,8 @@ export default function Register({ who } = {}) {
                 <div data-testid="grown-up-hint" role="note" className="animate-fade-in-up rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
                   <p className="text-earth-700 dark:text-earth-200">{tr('Are you a parent or a teacher? Student accounts are for the person doing the volunteering.')}</p>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
-                    <Link to="/register/parent" className="font-medium text-brand-700 dark:text-brand-300 hover:underline">{tr('Make a parent account')}</Link>
-                    <Link to="/school/register" className="font-medium text-brand-700 dark:text-brand-300 hover:underline">{tr('Set up a club or school')}</Link>
+                    <Link to="/register/parent" className="inline-flex min-h-11 items-center font-medium text-brand-700 dark:text-brand-300 hover:underline">{tr('Make a parent account')}</Link>
+                    <Link to="/school/register" className="inline-flex min-h-11 items-center font-medium text-brand-700 dark:text-brand-300 hover:underline">{tr('Set up a club or school')}</Link>
                   </div>
                 </div>
               )}
@@ -651,7 +666,7 @@ export default function Register({ who } = {}) {
                     <label className="label" htmlFor="register-grade">{codeGrades.length ? tr('Grade') : tr('Grade (optional)')}</label>
                     <div className="relative">
                       <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-earth-400" />
-                      <select id="register-grade" className="input pl-9" value={form.grade} onChange={onChange('grade')} required={codeGrades.length > 0}>
+                      <select id="register-grade" className="input pl-9 min-h-11" value={form.grade} onChange={onChange('grade')} required={codeGrades.length > 0}>
                         <option value="">{tr('Select your grade')}</option>
                         {(codeGrades.length ? codeGrades : SCHOOL_GRADES).map((g) => (
                           <option key={g} value={g}>{gradeOptionLabel(g)}</option>
@@ -662,10 +677,10 @@ export default function Register({ who } = {}) {
                   <div className="animate-fade-in-up" style={{ animationDelay: '800ms' }}>
                     <Field icon={Hash} label={tr('Student ID number (optional)')} value={form.studentIdNumber} onChange={onChange('studentIdNumber')} placeholder={tr('For school verification forms')} />
                   </div>
-                  <label className="flex items-start gap-2.5 text-sm text-earth-600 dark:text-earth-300 animate-fade-in-up" style={{ animationDelay: '800ms' }}>
+                  <label className="flex min-h-11 items-start gap-3 py-1 text-sm text-earth-600 dark:text-earth-300 cursor-pointer animate-fade-in-up" style={{ animationDelay: '800ms' }}>
                     <input
                       type="checkbox"
-                      className="mt-0.5 w-4 h-4 rounded border-earth-300 dark:border-earth-700 text-brand-600 focus:ring-brand-500"
+                      className="mt-0.5 w-5 h-5 shrink-0 rounded border-earth-300 dark:border-earth-700 text-brand-600 focus:ring-brand-500"
                       checked={joinChallenge}
                       onChange={(e) => setJoinChallenge(e.target.checked)}
                     />
@@ -676,10 +691,10 @@ export default function Register({ who } = {}) {
 
               <LegalSummary role={role} />
 
-              <label className="flex items-start gap-2.5 text-sm text-earth-600 dark:text-earth-300 animate-fade-in-up" style={{ animationDelay: '800ms' }}>
+              <label className="flex min-h-11 items-start gap-3 py-1 text-sm text-earth-600 dark:text-earth-300 cursor-pointer animate-fade-in-up" style={{ animationDelay: '800ms' }}>
                 <input
                   type="checkbox"
-                  className="mt-0.5 w-4 h-4 rounded border-earth-300 dark:border-earth-700 text-brand-600 focus:ring-brand-500"
+                  className="mt-0.5 w-5 h-5 shrink-0 rounded border-earth-300 dark:border-earth-700 text-brand-600 focus:ring-brand-500"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
                 />
@@ -695,28 +710,32 @@ export default function Register({ who } = {}) {
 
               <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="register" className="animate-fade-in-up" />
 
-              <button type="submit" className="btn-primary w-full animate-fade-in-up" style={{ animationDelay: '800ms' }} disabled={busy || !agreed || (turnstileEnabled && !captchaToken)}>
-                {busy ? tr('Sending code…') : <>{tr('Create account')}{' '}<ArrowRight className="w-4 h-4" /></>}
-              </button>
-              <DisabledHint when={!busy && !agreed} className="text-center">{tr('Tick the box above to agree, then you can create your account.')}</DisabledHint>
-              <DisabledHint when={!busy && agreed && turnstileEnabled && !captchaToken} className="text-center">{tr('Finish the quick check above first.')}</DisabledHint>
+              {/* On a phone the long form keeps its button in reach (#1793):
+                  it sticks to the bottom of the screen until the form ends. */}
+              <div data-testid="register-submit-bar" className="sticky bottom-0 z-10 -mx-5 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] space-y-2 border-t border-earth-100 bg-white/95 backdrop-blur dark:border-[#1f2e25] dark:bg-[#14201a]/95 sm:static sm:mx-0 sm:p-0 sm:border-0 sm:bg-transparent sm:backdrop-blur-none sm:dark:bg-transparent">
+                <button type="submit" className="btn-primary w-full min-h-11" disabled={busy || !agreed || (turnstileEnabled && !captchaToken)}>
+                  {busy ? tr('Sending code…') : <>{tr('Create account')}{' '}<ArrowRight className="w-4 h-4" /></>}
+                </button>
+                <DisabledHint when={!busy && !agreed} className="text-center">{tr('Tick the box above to agree, then you can create your account.')}</DisabledHint>
+                <DisabledHint when={!busy && agreed && turnstileEnabled && !captchaToken} className="text-center">{tr('Finish the quick check above first.')}</DisabledHint>
+              </div>
             </form>
             </>
           )}
 
           <div className="text-center text-sm text-earth-500 dark:text-earth-400 mt-6">
             {tr('Already have an account?')}{' '}
-            <Link to="/login" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Sign in')}</Link>
+            <Link to="/login" className="inline-flex min-h-11 items-center text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Sign in')}</Link>
           </div>
 
           <div className="text-center text-sm text-earth-500 dark:text-earth-400 mt-2">
             {tr('Not ready yet?')}{' '}
-            <Link to="/demo" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Try the demo first')}</Link>
+            <Link to="/demo" className="inline-flex min-h-11 items-center text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Try the demo first')}</Link>
           </div>
 
           <div className="text-center text-sm text-earth-500 dark:text-earth-400 mt-2">
             {isMobile ? tr('Syncing from laptop?') : tr('Syncing from mobile?')}{' '}
-            <Link to="/sync-login" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Use sync PIN')}</Link>
+            <Link to="/sync-login" className="inline-flex min-h-11 items-center text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Use sync PIN')}</Link>
           </div>
           <div className="mt-6 flex justify-center">
             <LanguagePicker compact />
@@ -739,9 +758,41 @@ function Field({ icon: Icon, label, type = 'text', id, ...rest }) {
       <div className="relative">
         <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-earth-400 z-10" aria-hidden="true" />
         {type === 'password'
-          ? <PasswordInput id={inputId} className="input pl-9" {...rest} />
-          : <input id={inputId} type={type} className="input pl-9" {...rest} />}
+          ? <PasswordInput id={inputId} className="input pl-9 min-h-11" {...rest} />
+          : <input id={inputId} type={type} className="input pl-9 min-h-11" {...rest} />}
       </div>
     </div>
+  )
+}
+
+// What a parent account does (#1793), on /register/parent before the form.
+// Each line is something the app does today: the child's one-time link code
+// (Settings → Family), several children per parent, accounts a parent makes
+// for a child with no email, the Monday email, check-in notices and the
+// under-13 task OK, and both ways out of a family link.
+const PARENT_FACTS = [
+  { icon: KeyRound, title: () => tr('Ask your child for an invite'), body: () => tr('Your child makes a one-time link code in Settings → Family and gives it to you. You enter it after you sign up.') },
+  { icon: Users, title: () => tr('Several children, one account'), body: () => tr('Link each child with their own code. A child with no email? Make an account for them from your family dashboard.') },
+  { icon: Bell, title: () => tr('Notifications'), body: () => tr('A progress email every Monday, a notice when your child checks in or out of an event, and a request when a child under 13 signs up for a task. You can turn the email and the check-in notices off.') },
+  { icon: Unlink, title: () => tr('Leaving the family link'), body: () => tr('Unlink a child any time in Settings → Family. Your child can remove you with a one-time code you make on your family dashboard. If you are the only parent linked to a child under 13, the link stays until they turn 13.') },
+]
+
+function ParentAccountFacts() {
+  return (
+    <section data-testid="parent-facts" aria-labelledby="parent-facts-title" className="mb-5 rounded-2xl border border-sky-500/25 bg-sky-500/5 p-3.5 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+      <h2 id="parent-facts-title" className="font-semibold text-sm text-earth-800 dark:text-earth-100">{tr('What a parent account does')}</h2>
+      <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">{tr('It’s read only, so the record stays theirs. You see the hours they log from the day you link, unless they share earlier ones.')}</p>
+      <ul className="mt-3 space-y-3">
+        {PARENT_FACTS.map((f) => (
+          <li key={f.title()} className="flex items-start gap-2.5">
+            <span className="w-7 h-7 rounded-lg grid place-items-center shrink-0 bg-sky-500/15 text-sky-600 dark:text-sky-300"><f.icon className="w-4 h-4" aria-hidden="true" /></span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-earth-800 dark:text-earth-100">{f.title()}</p>
+              <p className="text-xs text-earth-600 dark:text-earth-300 mt-0.5">{f.body()}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
