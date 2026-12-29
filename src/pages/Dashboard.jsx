@@ -35,6 +35,7 @@ import InstallAppCard from '@/components/InstallAppCard.jsx'
 import LeaderboardCard from '@/components/LeaderboardCard.jsx'
 import ChallengeCard from '@/components/ChallengeCard.jsx'
 import ResendSupervisorLink from '@/components/ResendSupervisorLink.jsx'
+import { SupervisorEmailStatus } from '@/components/SupervisorStatus.jsx'
 import { StudentWeeklyGoal } from '@/components/WeeklyFamilyGoal.jsx'
 import MySpotlightCard from '@/components/MySpotlightCard.jsx'
 import ServiceDaysCard from '@/components/ServiceDaysCard.jsx'
@@ -1170,7 +1171,9 @@ export default function Dashboard() {
                   {/* On a phone the badges get their own line under the text, so they never sit on top of it. */}
                   <div className="basis-full sm:basis-auto pl-12 sm:pl-0 flex flex-wrap items-center gap-2 sm:shrink-0">
                     <VerificationBadge status={l.verificationStatus} bySchool={l.reviewedBySchool} note={l.reviewNote} unsent={Boolean(l.syncPending && !l.serverId)} />
-                    {(l.linkExpired || l.wrongPerson) && <ResendSupervisorLink log={l} />}
+                    {/* A bounced or spam-flagged supervisor email (#1795) needs fixing too. */}
+                    {['bounced', 'spam', 'not_sent'].includes(l.supervisorEmailState) && !l.linkExpired && !l.wrongPerson && <SupervisorEmailStatus log={l} className="basis-full" />}
+                    {(l.linkExpired || l.wrongPerson || ['bounced', 'spam', 'not_sent'].includes(l.supervisorEmailState)) && <ResendSupervisorLink log={l} />}
                     {l.category && (
                       <span className={`chip ${categoryColor(l.category)}`}>{tr(l.category)}</span>
                     )}
