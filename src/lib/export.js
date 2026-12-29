@@ -566,7 +566,7 @@ export function schoolSummaryCSV(students) {
  * leads with the totals and keeps approved and pending in separate columns
  * rather than presenting one blended number.
  */
-export async function schoolHoursPDF({ title, range, students, totals, returnBlob, watermark = true }) {
+export async function schoolHoursPDF({ title, range, students, totals, returnBlob, watermark = true, sample = false }) {
   const doc = new jsPDF({ unit: 'pt', orientation: 'landscape' })
   const logo = await getLogoDataUrl()
   if (logo) {
@@ -585,6 +585,12 @@ export async function schoolHoursPDF({ title, range, students, totals, returnBlo
     `${totals.students} ${totals.students === 1 ? 'student' : 'students'}  ·  ${totals.logs} ${totals.logs === 1 ? 'entry' : 'entries'}  ·  ${fmtHours(totals.approvedHours)} approved  ·  ${fmtHours(totals.pendingHours)} not yet approved (not final)${totals.rejectedHours ? `  ·  ${fmtHours(totals.rejectedHours)} rejected (not counted)` : ''}`,
     logo ? 84 : 40, 78,
   )
+  // The sample on /for-schools (#1792): made-up students, said on the page.
+  if (sample) {
+    doc.setTextColor(185, 28, 28)
+    doc.setFontSize(11)
+    doc.text('SAMPLE REPORT - made-up students and hours, not real data', doc.internal.pageSize.getWidth() - 40, 48, { align: 'right' })
+  }
   doc.setTextColor(0)
 
   autoTable(doc, {
@@ -610,7 +616,7 @@ export async function schoolHoursPDF({ title, range, students, totals, returnBlo
     footStyles: { fillColor: [240, 240, 240], textColor: 20, fontStyle: 'bold' },
   })
 
-  const filename = `voluntrack-hours-${range.from}-to-${range.to}.pdf`
+  const filename = sample ? 'voluntrack-sample-hours-report.pdf' : `voluntrack-hours-${range.from}-to-${range.to}.pdf`
   if (watermark) watermarkAllPages(doc)
   if (returnBlob) return doc.output('blob')
   doc.save(filename)

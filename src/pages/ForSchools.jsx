@@ -1,9 +1,9 @@
 import { FEATURES, STEPS } from '@/lib/schoolFeatures.js'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, CheckCircle2, QrCode, ClipboardCheck, FileSpreadsheet, GraduationCap, Users,
-  ShieldCheck, Languages, Target, Mail, Printer, Layers, Zap, FileText, X,
+  ShieldCheck, Languages, Target, Mail, Printer, Layers, Zap, FileText, X, Download,
 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import Footer from '@/components/Footer.jsx'
@@ -48,6 +48,34 @@ const FAQS = [
   { q: 'What happens to student data?', a: 'Students’ hours belong to them and to your school. We never sell or trade personal data, and we share it only with the school or parent a student connects to. Read the privacy policy for the details schools and districts ask about.' },
   { q: 'How long does setup take?', a: 'About five minutes: create the account, set your requirement, and send the join link.' },
 ]
+
+// "Download a sample report" (#1792): the same PDF an adviser downloads from
+// Reports, filled with made-up students. The PDF code loads only on the tap.
+function SampleReportButton() {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const download = async () => {
+    setBusy(true)
+    setFailed(false)
+    try {
+      const [{ schoolHoursPDF }, { sampleReport }] = await Promise.all([import('@/lib/export.js'), import('@/lib/sampleReport.js')])
+      await schoolHoursPDF({ ...sampleReport(), sample: true })
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-6 text-center">
+      <button type="button" className="btn-secondary" onClick={download} disabled={busy}>
+        <Download className="w-4 h-4" aria-hidden="true" /> {busy ? 'Making the PDF…' : 'Download a sample report (PDF)'}
+      </button>
+      <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">The hours summary an adviser downloads from Reports, filled with made-up students. No real student data.</p>
+      {failed && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">Couldn’t make the sample PDF. Try again in a moment.</p>}
+    </div>
+  )
+}
 
 export default function ForSchools() {
   useSeo({
@@ -123,6 +151,7 @@ export default function ForSchools() {
               </ul>
             </Card>
           </div>
+          <SampleReportButton />
         </section>
 
         <section className="mt-16" aria-labelledby="setup">

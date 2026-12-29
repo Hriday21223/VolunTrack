@@ -443,6 +443,7 @@ export default function Opportunities() {
                 ? tr('Showing tasks within {distance} of you, and online ones', { distance: radiusLabel(nearbyRadius, MILES) })
                 : tr('Showing every task, online ones too. Turn on location to see what’s near you.')}
             </p>
+            <p className="text-xs text-earth-500 mt-1">{tr('There’s no fixed area: events come from Task Makers, schools and organizations on VolunTrack wherever they run them, so what you see depends on who hosts near you.')}</p>
           </div>
           {userLoc && <div className="flex items-center gap-2">
             <label htmlFor="nearby-radius" className="text-xs text-earth-400">{tr('Radius:')}</label>
@@ -711,7 +712,7 @@ export default function Opportunities() {
                       </a>
                     )}
                     <span className="flex items-center gap-1"><CalIcon className="w-3 h-3" /> {fmtDate(t.date)}{t.time ? ` · ${fmtClock(t.time)}` : ''}</span>
-                    <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {filled}/{total}{' '}{tr('slots')}</span>
+                    <span className="flex items-center gap-1" title={tr('Spots are places for volunteers. When every spot is taken, you can join the waitlist.')}><Users className="w-3 h-3" /> {full ? tr('All {total} spots taken', { total }) : tr('{filled} of {total} spots taken', { filled, total })}</span>
                   </div>
                   <p className="text-xs text-earth-600 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>{tr('Posted by')}{' '}{t.organizer_id ? <Link to={organizerPath(t.organizer_id)} onClick={(e) => e.stopPropagation()} className="hover:text-brand-400 hover:underline">{t.creator_name}</Link> : t.creator_name}</span>
@@ -825,7 +826,10 @@ export default function Opportunities() {
                     <span className="text-[0.6875rem] text-earth-500 text-right max-w-[11rem]">{tr('If you choose, the Task Maker can see where you are only while you’re checked in.')}</span>
                   )}
                   {full && !t.my_signup_status && (
-                    <span className="text-xs text-earth-500">{tr('Full')}{Number(t.waitlist_count) > 0 ? ` · ${tr('{n} waiting', { n: t.waitlist_count })}` : ''}</span>
+                    <>
+                      <span className="text-xs text-earth-500">{tr('Full')}{Number(t.waitlist_count) > 0 ? ` · ${tr('{n} waiting', { n: t.waitlist_count })}` : ''}</span>
+                      {!hasShifts && <span className="text-[0.6875rem] text-earth-500 text-right max-w-[11rem]">{tr('Join the waitlist and we’ll email you if a spot opens.')}</span>}
+                    </>
                   )}
                   {['pending', 'approved', 'waitlisted', 'parent_pending'].includes(t.my_signup_status) && (
                     <CancelSignup
