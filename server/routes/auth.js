@@ -26,7 +26,7 @@ import { sendWelcomeEmail, sendParentConsentEmail, sendSignupCodeEmail, sendAcco
 import { emailAccountId } from '../accountIdEmail.js'
 import { hasPasskeys } from '../passkeys.js'
 import { checkSignupAge, turns13On, MIN_AGE } from '../ageRules.js'
-import { loginEmailFrom, isChildEmail, usernameOf, cleanUsername, USERNAME_ROLES, LOGIN_USERNAME_ROLES } from '../childAccounts.js'
+import { loginEmailFrom, isChildEmail, usernameOf, cleanUsername, usernameToCheck, USERNAME_ROLES, LOGIN_USERNAME_ROLES } from '../childAccounts.js'
 import { usernameTaken } from '../usernames.js'
 import { APP_LANGUAGES, requestAppLang, requestLang } from '../emailStrings.js'
 import { useSocialTicket, linkSocialLogin, randomPassword } from './authSocial.js'
@@ -1156,6 +1156,33 @@ router.put('/me/language', requireDb, requireAuth(), async (req, res) => {
   } catch (error) {
     console.error('language update failed:', error)
     return res.status(500).json({ error: 'Could not save your language.' })
+  }
+})
+
+// POST /api/auth/username-available { username } -> { available } (#1824).
+// Sign-up and a parent making a child's account ask while the name is typed
+// (debounced on the device). Usernames only, never email addresses (an
+// address with an @ is refused unread), the same format rule and lookup as
+// sign-up (usernameTaken: users.username and child-account names, stored
+// lower-case), and nothing but a yes or no. A small per-address limit keeps
+// it from being used to list names; the check at sign-up stays the one that
+// counts.
+const usernameCheckLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many checks. Please try again later.' },
+})
+router.post('/username-available', usernameCheckLimiter, requireDb, async (req, res) => {
+  const raw = req.body?.username
+  const name = typeof raw === 'string' ? usernameToCheck(raw) : null
+  if (!name) return res.json({ available: false })
+  try {
+    return res.json({ available: !(await usernameTaken(name)) })
+  } catch (error) {
+    console.error('username check failed:', error.message)
+    return res.status(500).json({ error: 'Could not check that username.' })
   }
 })
 
