@@ -61,8 +61,8 @@ function handoverInviteHtml({ name, email, place, kind, from, hasAccount, link }
 // Sent to the new main admin once they accept: where to sign in, with what.
 function handoverWelcomeHtml({ name, email, place, kind, hadAccount }) {
   const next = kind === 'school'
-    ? 'Your school’s students, hours and settings are all under <strong>School dashboard</strong>. The previous main admin is now a co-admin; you can remove them under School setup → Co-admins.'
-    : 'Your schools, invites and requirements are on the <strong>Organization</strong> dashboard.'
+    ? 'Your school’s students, hours and settings are all under <strong>School dashboard</strong>. The previous main admin is now a school helper; you can remove them under School setup → School helpers.'
+    : 'Your schools, invites and requirements are on the <strong>District</strong> dashboard.'
   return `<p>Hi ${escapeHtml(name)},</p>
     <p>You’re now the main admin of <strong>${escapeHtml(place)}</strong> on VolunTrack.</p>
     <p><strong>Your login</strong><br>
@@ -111,7 +111,7 @@ export async function createHandoverInvite(req, { kind, targetId, name, email })
     }
     if (!isCoAdminHere) {
       throw new HandoverError(409, kind === 'school'
-        ? 'That email already has a VolunTrack account. Add them as a co-admin first, or use a different email.'
+        ? 'That email already has a VolunTrack account. Add them as a school helper first, or use a different email.'
         : 'That email already has a VolunTrack account. Use a different email.')
     }
   }
@@ -263,7 +263,7 @@ export async function acceptHandover(req, token, { password } = {}) {
       html: `<p>Hi ${escapeHtml(u.name || 'there')},</p>
         <p>${escapeHtml(invite.name)} (${escapeHtml(invite.email)}) is now the main admin of <strong>${escapeHtml(place)}</strong> on VolunTrack.</p>
         <p>${isSchool
-          ? 'Your account stays on as a co-admin, so you can still sign in and help with the changeover until the new admin removes it.'
+          ? 'Your account stays on as a school helper, so you can still sign in and help with the changeover until the new admin removes it.'
           : 'Your account is no longer linked to the organization.'} You’ve been signed out on every device.</p>
         <p>If this wasn’t expected, reply to this email.</p>${emailFooterHtml()}`,
     }).catch((error) => console.error('handover notice email failed:', error))

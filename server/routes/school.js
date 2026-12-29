@@ -73,6 +73,9 @@ function taskMinStay(v) {
 
 import { clubScope, inScope, OUT_OF_SCOPE, readGrades } from '../clubScope.js'
 import { CLUB_LEADER_ONLY_MESSAGE, readClubLeaderChoice, studentMayPostTasks } from '../../src/lib/clubLeader.js'
+import { planSummary } from '../billingPlan.js'
+import { monthRange, buildCalendar } from '../adviserCalendar.js'
+import { classifyRoster, ROSTER_CHECK_MAX } from '../rosterCheck.js'
 import { readRanges } from '../nameRange.js'
 import { normalizePolicy } from '../requirements.js'
 import { legalVersionFor } from '../legal.js'
@@ -2403,6 +2406,138 @@ router.post('/invite-class', limiter, classInviteLimiter, requireDb, requireAuth
   }
 })
 
+// POST /api/school/invite-class/check { students: [{ email, name }] } (#1797).
+// The guided import's check step: what Invite a whole class would do with
+// each address, without sending or saving anything. Reads the school's own
+// roster (names of students already here), so it is audited.
+router.post('/invite-class/check', limiter, classInviteLimiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  const list = Array.isArray(req.body?.students) ? req.body.students : []
+  if (list.length === 0) return res.status(400).json({ error: 'Add at least one email address.' })
+  if (list.length > ROSTER_CHECK_MAX) return res.status(400).json({ error: `Up to ${ROSTER_CHECK_MAX} addresses at a time.` })
+  const students = list
+    .filter((p) => p && typeof p === 'object')
+    .map((p) => ({ email: String(p.email || '').trim().toLowerCase().slice(0, 254), name: typeof p.name === 'string' ? p.name.slice(0, 100) : '' }))
+    .filter((p) => p.email && validator.isEmail(p.email))
+  try {
+    const schoolId = await staffSchoolId(req)
+    if (!schoolId) return res.status(404).json({ error: 'School not found.' })
+    const emails = students.map((s) => s.email)
+    const { rows: accounts } = await query(
+      `SELECT id, email, name, role, school_id FROM users
+        WHERE email_key(email) IN (SELECT email_key(e) FROM unnest($1::text[]) AS e)`,
+      [emails],
+    )
+    // A co-admin limited to some students doesn't see the names of the others.
+    const scope = await clubScope(req.auth.sub)
+    const visible = accounts.map((a) => (a.school_id === schoolId && !inScope(scope, a.id) ? { ...a, name: null } : a))
+    const { rows: recent } = await query(
+      `SELECT email FROM school_email_invites WHERE school_id = $1 AND sent_at > now() - interval '7 days' AND email = ANY($2)`,
+      [schoolId, emails],
+    )
+    const result = classifyRoster(students, visible, schoolId, recent.map((r) => r.email))
+    recordAudit(req, { action: AUDIT.STUDENT_LIST_READ, schoolId, objectType: 'roster_check', meta: { checked: students.length, here: result.counts.here } })
+    return res.json({ ...result, invalid: list.length - students.length })
+  } catch (error) {
+    console.error('roster check failed:', error)
+    return res.status(500).json({ error: 'Could not check the list.' })
+  }
+})
+
+// GET /api/school/billing/plan (#1797): Setup → Billing's plan card. The
+// school's main account only, like the rest of Billing. Counts students, no
+// one's details, so nothing is audited.
+router.get('/billing/plan', limiter, requireDb, requireAuth('school'), async (req, res) => {
+  try {
+    const schoolId = await staffSchoolId(req)
+    if (!schoolId) return res.status(404).json({ error: 'School not found.' })
+    const { rows } = await query(
+      `SELECT s.plan, s.price_amount, s.price_period, s.payment_status, s.renewal_stopped_at, s.organization_id, o.name AS organization_name,
+              to_char(s.payment_due_date, 'YYYY-MM-DD') AS payment_due_date, to_char(s.trial_ends_at, 'YYYY-MM-DD') AS trial_ends_at
+         FROM schools s LEFT JOIN organizations o ON o.id = s.organization_id WHERE s.id = $1`,
+      [schoolId],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'School not found.' })
+    const [count, inv] = await Promise.all([
+      clubStudentCount(schoolId),
+      query(
+        `SELECT invoice_number, amount, to_char(due_date, 'YYYY-MM-DD') AS due_date FROM invoices
+          WHERE entity_type = 'school' AND entity_id = $1 AND status = 'sent'
+          ORDER BY due_date NULLS LAST, created_at LIMIT 1`,
+        [schoolId],
+      ),
+    ])
+    return res.json({ plan: planSummary(rows[0], count, inv.rows[0] || null) })
+  } catch (error) {
+    console.error('billing plan failed:', error)
+    return res.status(500).json({ error: 'Could not load your plan.' })
+  }
+})
+
+// GET /api/school/calendar?month=YYYY-MM (#1797): the adviser calendar.
+// Events the school posted (with how many of its students signed up), club
+// assignments due, requirement deadlines and, for the main account, billing
+// dates. Signup counts come from students' records, so it is audited; a
+// co-admin limited to some students counts only theirs and sees only the
+// assignments of clubs they advise.
+router.get('/calendar', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  const range = monthRange(req.query.month)
+  if (!range) return res.status(400).json({ error: 'Pick a month (YYYY-MM).' })
+  try {
+    const schoolId = await staffSchoolId(req)
+    if (!schoolId) return res.status(404).json({ error: 'School not found.' })
+    const scope = await clubScope(req.auth.sub)
+    const [policy, tasks, signups, assignments] = await Promise.all([
+      policyForSchool(schoolId),
+      query(
+        `SELECT t.id, t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.cancelled_at
+           FROM public_tasks t JOIN users u ON u.id = t.created_by
+          WHERE u.school_id = $1 AND u.role IN ('school', 'school_staff') AND t.date BETWEEN $2 AND $3
+          ORDER BY t.date LIMIT 300`,
+        [schoolId, range.from, range.to],
+      ),
+      query(
+        `SELECT s.task_id, s.user_id FROM public_task_signups s
+           JOIN public_tasks t ON t.id = s.task_id JOIN users c ON c.id = t.created_by JOIN users u ON u.id = s.user_id
+          WHERE c.school_id = $1 AND c.role IN ('school', 'school_staff') AND t.date BETWEEN $2 AND $3
+            AND u.school_id = $1 AND s.status <> 'rejected'`,
+        [schoolId, range.from, range.to],
+      ),
+      query(
+        `SELECT a.id, a.title, c.name AS club, to_char(a.due_date, 'YYYY-MM-DD') AS due_date
+           FROM club_assignments a JOIN school_clubs c ON c.id = a.club_id
+          WHERE c.school_id = $1 AND a.due_date BETWEEN $2 AND $3
+            AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM club_advisers ca WHERE ca.club_id = c.id AND ca.user_id = $4))
+          ORDER BY a.due_date LIMIT 300`,
+        [schoolId, range.from, range.to, scope ? req.auth.sub : null],
+      ),
+    ])
+    const perTask = new Map()
+    for (const s of signups.rows) if (inScope(scope, s.user_id)) perTask.set(s.task_id, (perTask.get(s.task_id) || 0) + 1)
+    const events = tasks.rows.map((t) => ({ id: t.id, title: t.title, date: t.date, time: t.time, cancelled: Boolean(t.cancelled_at), signups: perTask.get(t.id) || 0 }))
+    let billing = null
+    if (req.auth.role === 'school') {
+      const { rows } = await query(
+        `SELECT plan, organization_id, price_period, to_char(payment_due_date, 'YYYY-MM-DD') AS payment_due_date, to_char(trial_ends_at, 'YYYY-MM-DD') AS trial_ends_at
+           FROM schools WHERE id = $1`,
+        [schoolId],
+      )
+      const plan = planSummary(rows[0], 0)
+      const { rows: invoices } = await query(
+        `SELECT invoice_number AS number, to_char(due_date, 'YYYY-MM-DD') AS due_date FROM invoices
+          WHERE entity_type = 'school' AND entity_id = $1 AND status = 'sent' AND due_date BETWEEN $2 AND $3`,
+        [schoolId, range.from, range.to],
+      )
+      billing = { renewsOn: plan?.renewsOn || null, trialEndsAt: plan?.trialEndsAt || null, invoices: plan?.kind === 'school' ? invoices : [] }
+    }
+    const items = buildCalendar({ range, policy: policy?.policy || null, events, assignments: assignments.rows, billing })
+    recordAudit(req, { action: AUDIT.STUDENT_LIST_READ, schoolId, objectType: 'adviser_calendar', meta: { month: range.month, events: events.length } })
+    return res.json({ month: range.month, items })
+  } catch (error) {
+    console.error('adviser calendar failed:', error)
+    return res.status(500).json({ error: 'Could not load the calendar.' })
+  }
+})
+
 /**
  * Invites students to the adviser's school, the way Invite a whole class does
  * (#532): an account without a school gets an in-app invite, a new address an
@@ -2612,7 +2747,7 @@ router.put('/staff/:id/club-scope', limiter, requireDb, requireAuth('school'), r
         RETURNING club_scoped, scope_ranges, scope_grades`,
       [req.params.id, me[0]?.school_id, body.clubScoped ?? null, setCaseload, caseload?.ranges ? JSON.stringify(caseload.ranges) : null, caseload?.grades || null],
     )
-    if (!rows.length) return res.status(404).json({ error: 'Co-admin not found.' })
+    if (!rows.length) return res.status(404).json({ error: 'School helper not found.' })
     recordAudit(req, { action: AUDIT.STAFF_SCOPE_CHANGED, schoolId: me[0]?.school_id, objectType: 'user', objectId: req.params.id, meta: { clubScoped: rows[0].club_scoped, ranges: rows[0].scope_ranges, grades: rows[0].scope_grades } })
     return res.json({ ok: true, clubScoped: rows[0].club_scoped, ranges: rows[0].scope_ranges || [], grades: rows[0].scope_grades || [] })
   } catch (error) {
@@ -2683,7 +2818,7 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
       return res.status(409).json({ error: `A free club can have ${CLUB_MAX_CO_ADMINS} co-adviser. Upgrade to a school plan to add more.` })
     }
     if (Number(countRows[0].count) >= MAX_CO_ADMINS) {
-      return res.status(409).json({ error: `You've reached the limit of ${MAX_CO_ADMINS} co-admins.` })
+      return res.status(409).json({ error: `You've reached the limit of ${MAX_CO_ADMINS} school helpers.` })
     }
 
     const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
@@ -2708,7 +2843,7 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
     return res.status(201).json({ ok: true })
   } catch (error) {
     console.error('add school staff failed:', error)
-    return res.status(500).json({ error: 'Could not add co-admin.' })
+    return res.status(500).json({ error: 'Could not add school helper.' })
   }
 })
 
@@ -2727,7 +2862,7 @@ router.post('/handover', limiter, requireDb, requireAuth('school'), async (req, 
         `SELECT name, email FROM users WHERE id = $1 AND school_id = $2 AND role = 'school_staff'`,
         [String(req.body.staffId), schoolId],
       )
-      if (!rows[0]) return res.status(404).json({ error: 'Co-admin not found.' })
+      if (!rows[0]) return res.status(404).json({ error: 'School helper not found.' })
       ;({ name, email } = rows[0])
     }
     return res.json(await createHandoverInvite(req, { kind: 'school', targetId: schoolId, name, email }))
@@ -2869,7 +3004,7 @@ router.delete('/staff/:id', limiter, requireDb, requireAuth('school'), requirePa
       `DELETE FROM users WHERE id = $1 AND school_id = $2 AND role = 'school_staff'`,
       [req.params.id, userRows[0].school_id],
     )
-    if (rowCount === 0) return res.status(404).json({ error: 'Co-admin not found.' })
+    if (rowCount === 0) return res.status(404).json({ error: 'School helper not found.' })
     recordAudit(req, {
       action: AUDIT.STAFF_REMOVED,
       schoolId: userRows[0].school_id,
@@ -2879,7 +3014,7 @@ router.delete('/staff/:id', limiter, requireDb, requireAuth('school'), requirePa
     return res.json({ ok: true })
   } catch (error) {
     console.error('remove school staff failed:', error)
-    return res.status(500).json({ error: 'Could not remove co-admin.' })
+    return res.status(500).json({ error: 'Could not remove school helper.' })
   }
 })
 
