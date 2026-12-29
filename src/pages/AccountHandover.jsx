@@ -73,7 +73,7 @@ export default function AccountHandover() {
                 <h1 className="font-display font-bold text-xl">Take over {d.place}</h1>
                 <p className="text-sm text-earth-500 dark:text-earth-400 mt-1">
                   Hi {d.name}, you’ve been invited to become the main admin of this {what}’s VolunTrack account.
-                  {what === 'school' ? ' The current main admin stays on as a co-admin until you remove them.' : ' The current main account will be removed from the organization.'}
+                  {what === 'school' ? ' The current main admin stays on as a school helper until you remove them.' : ' The current main account will be removed from the organization.'}
                 </p>
               </div>
               <div>

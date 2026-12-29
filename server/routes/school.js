@@ -2585,7 +2585,7 @@ router.put('/staff/:id/club-scope', limiter, requireDb, requireAuth('school'), r
         RETURNING club_scoped, scope_ranges, scope_grades`,
       [req.params.id, me[0]?.school_id, body.clubScoped ?? null, setCaseload, caseload?.ranges ? JSON.stringify(caseload.ranges) : null, caseload?.grades || null],
     )
-    if (!rows.length) return res.status(404).json({ error: 'Co-admin not found.' })
+    if (!rows.length) return res.status(404).json({ error: 'School helper not found.' })
     recordAudit(req, { action: AUDIT.STAFF_SCOPE_CHANGED, schoolId: me[0]?.school_id, objectType: 'user', objectId: req.params.id, meta: { clubScoped: rows[0].club_scoped, ranges: rows[0].scope_ranges, grades: rows[0].scope_grades } })
     return res.json({ ok: true, clubScoped: rows[0].club_scoped, ranges: rows[0].scope_ranges || [], grades: rows[0].scope_grades || [] })
   } catch (error) {
@@ -2656,7 +2656,7 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
       return res.status(409).json({ error: `A free club can have ${CLUB_MAX_CO_ADMINS} co-adviser. Upgrade to a school plan to add more.` })
     }
     if (Number(countRows[0].count) >= MAX_CO_ADMINS) {
-      return res.status(409).json({ error: `You've reached the limit of ${MAX_CO_ADMINS} co-admins.` })
+      return res.status(409).json({ error: `You've reached the limit of ${MAX_CO_ADMINS} school helpers.` })
     }
 
     const existingUser = await query('SELECT 1 FROM users WHERE email = $1', [email])
@@ -2681,7 +2681,7 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
     return res.status(201).json({ ok: true })
   } catch (error) {
     console.error('add school staff failed:', error)
-    return res.status(500).json({ error: 'Could not add co-admin.' })
+    return res.status(500).json({ error: 'Could not add school helper.' })
   }
 })
 
@@ -2700,7 +2700,7 @@ router.post('/handover', limiter, requireDb, requireAuth('school'), async (req, 
         `SELECT name, email FROM users WHERE id = $1 AND school_id = $2 AND role = 'school_staff'`,
         [String(req.body.staffId), schoolId],
       )
-      if (!rows[0]) return res.status(404).json({ error: 'Co-admin not found.' })
+      if (!rows[0]) return res.status(404).json({ error: 'School helper not found.' })
       ;({ name, email } = rows[0])
     }
     return res.json(await createHandoverInvite(req, { kind: 'school', targetId: schoolId, name, email }))
@@ -2842,7 +2842,7 @@ router.delete('/staff/:id', limiter, requireDb, requireAuth('school'), requirePa
       `DELETE FROM users WHERE id = $1 AND school_id = $2 AND role = 'school_staff'`,
       [req.params.id, userRows[0].school_id],
     )
-    if (rowCount === 0) return res.status(404).json({ error: 'Co-admin not found.' })
+    if (rowCount === 0) return res.status(404).json({ error: 'School helper not found.' })
     recordAudit(req, {
       action: AUDIT.STAFF_REMOVED,
       schoolId: userRows[0].school_id,
@@ -2852,7 +2852,7 @@ router.delete('/staff/:id', limiter, requireDb, requireAuth('school'), requirePa
     return res.json({ ok: true })
   } catch (error) {
     console.error('remove school staff failed:', error)
-    return res.status(500).json({ error: 'Could not remove co-admin.' })
+    return res.status(500).json({ error: 'Could not remove school helper.' })
   }
 })
 

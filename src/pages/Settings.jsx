@@ -320,7 +320,7 @@ export default function Settings() {
     profile: isStudent ? tr('Goals & Data') : tr('Your profile'),
     security: tr('Account & Security'),
     school: tr('School'),
-    organization: tr('Organization'),
+    organization: tr('District'),
     family: tr('Family'),
     notifications: tr('Reminders & Notifications'),
     about: tr('About & Account'),
@@ -1714,7 +1714,7 @@ export default function Settings() {
         )}
 
         {user?.role === 'org' && (
-          <CollapsibleSection id="organization" icon={Building2} label={tr('Organization')} defaultOpen={true}>
+          <CollapsibleSection id="organization" icon={Building2} label={tr('District')} defaultOpen={true}>
             <Card>
               <div className="flex items-center gap-2 mb-3">
                 <Building2 className="w-4 h-4 text-brand-600" />
@@ -1736,7 +1736,7 @@ export default function Settings() {
                 {tr('Open organization dashboard')}
               </Link>
               <p className="text-xs text-earth-500 dark:text-earth-400 mt-3">
-                {tr('Organizations add schools by email invite from the dashboard — there is no organization-wide join code.')}
+                {tr('Districts add schools by email invite from the dashboard — there is no district-wide join code.')}
               </p>
             </Card>
           </CollapsibleSection>

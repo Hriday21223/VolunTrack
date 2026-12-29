@@ -7,7 +7,7 @@ import { LEGAL_AUDIENCES, legalAudienceFor } from '@/lib/legal.js'
 // parent|organizer|school|org, or ?for=all for the full text; with neither,
 // the signed-in account's own kind, else everyone. One legal text: each
 // version only hides what doesn't apply, never says anything different.
-export const AUDIENCE_LABEL = { all: 'Everyone', student: 'Students', parent: 'Parents', organizer: 'Volunteer Task Makers', school: 'Schools', org: 'Organizations' }
+export const AUDIENCE_LABEL = { all: 'Everyone', student: 'Students', parent: 'Parents', organizer: 'Volunteer Task Makers', school: 'Schools', org: 'Districts' }
 
 // Short codes for marking sections: S student, P parent, V organizer
 // (Volunteer Task Maker), C school, O organization.

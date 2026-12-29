@@ -102,8 +102,8 @@ const ORG_CARDS = [
   },
   {
     to: '/organization/register',
-    label: tr('District or group'),
-    description: tr('Districts and groups of schools, in one place.'),
+    label: tr('District or multi-school'),
+    description: tr('For districts and groups of schools. Nonprofits that host events should sign up as a Volunteer Task Maker.'),
     tags: [tr('Many schools'), tr('Shared rules')],
     icon: Building2,
     tint: 'bg-rose-500/15 text-rose-600 dark:text-rose-300',
@@ -517,7 +517,7 @@ export default function Register({ who } = {}) {
                 ))}
               </div>
               {/* Schools, clubs and districts sign up on their own pages. */}
-              <p className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-earth-400 animate-fade-in-up" style={{ animationDelay: '500ms' }}>{tr('For schools and organizations')}</p>
+              <p className="mt-5 mb-2 text-xs font-semibold uppercase tracking-wide text-earth-400 animate-fade-in-up" style={{ animationDelay: '500ms' }}>{tr('For schools and districts')}</p>
               <div className="grid sm:grid-cols-2 gap-2">
                 {ORG_CARDS.map((c, i) => {
                   // In the app these accounts sign up and work on the website (#1633).
@@ -543,7 +543,7 @@ export default function Register({ who } = {}) {
                   )
                 })}
               </div>
-              {isNativeApp && <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('School and organization accounts work on the website. These open it in your browser.')}</p>}
+              {isNativeApp && <p className="mt-2 text-xs text-earth-500 dark:text-earth-400">{tr('School and district accounts work on the website. These open it in your browser.')}</p>}
             </>
           ) : (
             <>
