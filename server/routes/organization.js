@@ -19,6 +19,8 @@ import { schoolYearRange } from './clubs.js'
 import { listRecipients, addRecipient, removeRecipient, RecipientError } from '../impactEmail.js'
 import { activeOrgChallenge, scoreboard, METRICS } from '../orgChallenge.js'
 import { schoolProgress } from './school.js'
+import { readOrgProfile, monthRange, rosterStatus } from '../orgDistrict.js'
+import { recordAudit, AUDIT } from '../audit.js'
 import { listPartners, addPartners, updatePartner, removePartner, PartnerError, MAX_PARTNERS, forgetPartnerPlaces } from '../partners.js'
 import { setStudentUsername } from '../usernames.js'
 import { createSignoffLink, partnerForToken, entriesForPartner, shortName, LINK_DAYS, partnerReport } from '../partnerSignoff.js'
@@ -566,10 +568,22 @@ router.get('/schools', limiter, requireDb, requireAuth('org'), async (req, res) 
 
     const { rows } = await query(
       `SELECT s.id, s.name, s.pin, s.contact_email, s.payment_status, s.plan, s.created_at, s.requirement_template_id,
-        (SELECT COUNT(*)::int FROM users WHERE school_id = s.id AND role = 'student') AS student_count
-       FROM schools s WHERE s.organization_id = $1
+        (SELECT COUNT(*)::int FROM users WHERE school_id = s.id AND role = 'student') AS student_count,
+        -- Approved vs waiting hours this school year (#1799), counts only.
+        COALESCE(h.approved_hours, 0)::float AS approved_hours,
+        COALESCE(h.pending_hours, 0)::float AS pending_hours,
+        COALESCE(h.pending_entries, 0)::int AS pending_entries
+       FROM schools s
+       LEFT JOIN LATERAL (
+         SELECT SUM(l.hours) FILTER (WHERE l.verification_status = 'approved') AS approved_hours,
+                SUM(l.hours) FILTER (WHERE l.verification_status = 'pending') AS pending_hours,
+                COUNT(*) FILTER (WHERE l.verification_status = 'pending') AS pending_entries
+           FROM logs l JOIN users u ON u.id = l.user_id
+          WHERE u.school_id = s.id AND u.role = 'student' AND l.date >= $2
+       ) h ON true
+       WHERE s.organization_id = $1
        ORDER BY s.created_at DESC`,
-      [userRows[0].organization_id],
+      [userRows[0].organization_id, schoolYearStart()],
     )
     return res.json({ schools: rows })
   } catch (error) {
@@ -934,6 +948,144 @@ router.get('/schools/compare', limiter, requireDb, requireAuth('org'), async (re
   } catch (error) {
     console.error('organization compare failed:', error)
     return res.status(500).json({ error: 'Could not compare schools.' })
+  }
+})
+
+// Aug 1 of the current school year, as YYYY-MM-DD.
+function schoolYearStart(now = new Date()) {
+  return `${now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1}-08-01`
+}
+
+async function orgIdOf(req) {
+  const { rows } = await query('SELECT organization_id FROM users WHERE id = $1', [req.auth.sub])
+  return rows[0]?.organization_id || null
+}
+
+// GET|PUT /api/organization/profile (#1799): the organization's name and
+// public details. The contact email and customer ID are shown, not edited
+// here (changing who we bill goes through us).
+const profileOut = (o) => ({
+  name: o.name,
+  contactEmail: o.contact_email || '',
+  accountCode: o.account_code || '',
+  about: o.profile_about || '',
+  website: o.profile_website || '',
+  phone: o.profile_phone || '',
+  address: o.profile_address || '',
+  createdAt: o.created_at,
+})
+const PROFILE_COLS = 'name, contact_email, account_code, profile_about, profile_website, profile_phone, profile_address, created_at'
+
+router.get('/profile', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  try {
+    const orgId = await orgIdOf(req)
+    if (!orgId) return res.status(404).json({ error: 'Organization not found.' })
+    const { rows } = await query(`SELECT ${PROFILE_COLS} FROM organizations WHERE id = $1`, [orgId])
+    if (!rows[0]) return res.status(404).json({ error: 'Organization not found.' })
+    return res.json({ profile: profileOut(rows[0]) })
+  } catch (error) {
+    console.error('organization profile read failed:', error)
+    return res.status(500).json({ error: 'Could not load your profile.' })
+  }
+})
+
+router.put('/profile', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  const { profile, error } = readOrgProfile(req.body || {})
+  if (error) return res.status(400).json({ error })
+  try {
+    const orgId = await orgIdOf(req)
+    if (!orgId) return res.status(404).json({ error: 'Organization not found.' })
+    const { rows } = await query(
+      `UPDATE organizations SET name = $2, profile_about = $3, profile_website = $4, profile_phone = $5, profile_address = $6
+        WHERE id = $1 RETURNING ${PROFILE_COLS}`,
+      [orgId, profile.name, profile.about, profile.website, profile.phone, profile.address],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'Organization not found.' })
+    return res.json({ profile: profileOut(rows[0]) })
+  } catch (err) {
+    console.error('organization profile save failed:', err)
+    return res.status(500).json({ error: 'Could not save your profile.' })
+  }
+})
+
+// Events across the district: the organization's own, its schools'
+// advisers', and its partners' (the same set as the embed widget).
+const DISTRICT_EVENTS_SQL = `(t.organization_id = $1
+  OR (u.school_id IN (SELECT id FROM schools WHERE organization_id = $1) AND u.role IN ('school', 'school_staff'))
+  OR lower(u.email) IN (SELECT lower(contact_email) FROM org_partners WHERE organization_id = $1 AND contact_email IS NOT NULL))`
+
+// GET /api/organization/calendar?month=YYYY-MM (#1799): every district event
+// that month, with who posted it, its school, and sign-up counts (all
+// sign-ups, and those from the district's own students). Counts only.
+router.get('/calendar', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  try {
+    const orgId = await orgIdOf(req)
+    if (!orgId) return res.status(404).json({ error: 'Organization not found.' })
+    const { rows: [{ d }] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`)
+    const range = monthRange(req.query.month, d)
+    const { rows } = await query(
+      `SELECT t.id, t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.location, t.is_online, t.slots_total, t.status,
+              t.cancelled_at IS NOT NULL AS cancelled, t.creator_name,
+              COALESCE(t.organization_id = $1, false) AS from_org,
+              sc.name AS school_name,
+              (SELECT COUNT(*)::int FROM public_task_signups su WHERE su.task_id = t.id AND su.status IN ('pending', 'approved')) AS signed_up,
+              (SELECT COUNT(*)::int FROM public_task_signups su JOIN users st ON st.id = su.user_id
+                 WHERE su.task_id = t.id AND su.status IN ('pending', 'approved')
+                   AND st.school_id IN (SELECT id FROM schools WHERE organization_id = $1)) AS our_students,
+              (SELECT COUNT(*)::int FROM public_task_signups su WHERE su.task_id = t.id AND su.checked_in_at IS NOT NULL) AS checked_in
+         FROM public_tasks t JOIN users u ON u.id = t.created_by
+         LEFT JOIN schools sc ON sc.id = u.school_id AND sc.organization_id = $1
+        WHERE t.date BETWEEN $2 AND $3 AND ${DISTRICT_EVENTS_SQL}
+        ORDER BY t.date, t.time NULLS LAST
+        LIMIT 500`,
+      [orgId, range.from, range.to],
+    )
+    return res.json({ ...range, today: d, events: rows })
+  } catch (error) {
+    console.error('organization calendar failed:', error)
+    return res.status(500).json({ error: 'Could not load the calendar.' })
+  }
+})
+
+// GET /api/organization/roster?from=&to=&school=&task= (#1799): sign-ups and
+// check-ins by the district's own students, across all its schools, for any
+// event (not only district ones). Names and school, never emails. Audited.
+router.get('/roster', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  const day = (v) => (isValidDateString(String(v || '')) ? String(v) : null)
+  try {
+    const orgId = await orgIdOf(req)
+    if (!orgId) return res.status(404).json({ error: 'Organization not found.' })
+    const { rows: [{ d }] } = await query(`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d`)
+    const from = day(req.query.from) || d
+    const to = day(req.query.to) || (await query(`SELECT to_char($1::date + 30, 'YYYY-MM-DD') AS t`, [from])).rows[0].t
+    if (to < from) return res.status(400).json({ error: 'The end date is before the start date.' })
+    const params = [orgId, from, to]
+    let extra = ''
+    if (req.query.school) { params.push(String(req.query.school)); extra += ` AND st.school_id = $${params.length}` }
+    if (req.query.task) { params.push(String(req.query.task)); extra += ` AND t.id = $${params.length}` }
+    const { rows } = await query(
+      `SELECT su.id, su.status, su.checked_in_at, su.checked_out_at, su.attendance_status,
+              t.id AS task_id, t.title, to_char(t.date, 'YYYY-MM-DD') AS date, t.time,
+              st.name AS student_name, sc.id AS school_id, sc.name AS school_name
+         FROM public_task_signups su
+         JOIN public_tasks t ON t.id = su.task_id
+         JOIN users st ON st.id = su.user_id AND st.role = 'student'
+         JOIN schools sc ON sc.id = st.school_id AND sc.organization_id = $1
+        WHERE t.date BETWEEN $2 AND $3${extra}
+        ORDER BY t.date, t.time NULLS LAST, t.title, sc.name, st.name
+        LIMIT 1000`,
+      params,
+    )
+    recordAudit(req, { action: AUDIT.STUDENT_LIST_READ, organizationId: orgId, objectType: 'org_roster', meta: { from, to, rows: rows.length } })
+    const out = rows.map((r) => ({
+      id: r.id, taskId: r.task_id, title: r.title, date: r.date, time: r.time,
+      student: r.student_name, schoolId: r.school_id, school: r.school_name,
+      state: rosterStatus(r), checkedInAt: r.checked_in_at, checkedOutAt: r.checked_out_at,
+    }))
+    return res.json({ from, to, signups: out, truncated: rows.length === 1000 })
+  } catch (error) {
+    console.error('organization roster failed:', error)
+    return res.status(500).json({ error: 'Could not load the sign-ups.' })
   }
 })
 
