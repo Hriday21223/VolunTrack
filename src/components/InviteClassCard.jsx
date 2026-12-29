@@ -3,20 +3,14 @@ import { Users, Upload } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { readRoster, mergeRoster } from '@/lib/rosterCsv.js'
 import { tr } from '@/lib/i18n.js'
+import { spreadsheetText } from '@/lib/spreadsheetText.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const PREVIEW_ROWS = 5
 
 // Excel and Numbers files (Dec 21, 2026) become CSV text on the device (the
-// first sheet), so they go through the same roster reader as a CSV.
-// SheetJS loads only when such a file is picked.
-async function rosterText(f) {
-  if (!/\.(xlsx|xls|numbers|ods)$/i.test(f.name)) return f.text()
-  const XLSX = await import('xlsx')
-  const book = XLSX.read(await f.arrayBuffer(), { type: 'array' })
-  const sheet = book.Sheets[book.SheetNames[0]]
-  return sheet ? XLSX.utils.sheet_to_csv(sheet, { blankrows: false }) : ''
-}
+// first sheet, spreadsheetText()), so they go through the same roster reader.
+const rosterText = spreadsheetText
 
 // Students tab → Invite a whole class (#532): paste a list of emails or pick
 // a CSV or Excel file. One with a header row also gives names and grades (#584): the
