@@ -12,7 +12,7 @@ import { escapeHtml } from '../html.js'
 import { friendlyWhen } from '../when.js'
 import { runWeeklyDigest, previousWeekWindow, weekWindowFromStart } from '../digest.js'
 import { checkCronKey } from '../cronAuth.js'
-import { policyForUser } from '../policy.js'
+import { policiesForUsers } from '../policy.js'
 import { goalHoursFor, isYoungGrade } from '../requirements.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { WAITLIST_POSITION_SQL, decideParentOk } from './school.js'
@@ -303,13 +303,22 @@ router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, r
     // deadline, not just a list of entries. Resolved per child because two
     // children can be at different schools — and per grade, since a school may
     // ask more of a senior than a freshman.
-    const children = await Promise.all(rows.map(async ({ weekly_goal: weeklyGoal, linked_at: linkedAt, history_shared: historyShared, ...row }) => {
+    // All children's policies, emergency contacts and link locks in a few
+    // set-based queries, not a round of queries per child (#1821).
+    const childIds = rows.map((r) => r.id)
+    const [policies, contacts, locks] = await Promise.all([
+      policiesForUsers(childIds).catch(() => new Map()),
+      emergencyContactsFor(childIds).catch(() => new Map()),
+      under13Locks(childIds, req.auth.sub).catch(() => new Map()),
+    ])
+    const children = rows.map(({ weekly_goal: weeklyGoal, linked_at: linkedAt, history_shared: historyShared, ...row }) => {
       // A parent sees only what was logged from this moment on (#298); the
       // dashboard says so, or a new link reads as "0 hours" (#901).
       const child = { ...row, username: usernameOf(row.email), weeklyGoal: weeklyGoal == null ? null : Number(weeklyGoal), linkedAt: linkedAt || null, historyShared: Boolean(historyShared) }
+      // A child whose policy can't be read still shows their hours.
+      const resolved = policies.get(child.id)
+      if (!resolved) return { ...child, requirement: null }
       try {
-        const resolved = await policyForUser(child.id)
-        if (!resolved) return { ...child, requirement: null }
         return {
           ...child,
           requirement: {
@@ -320,14 +329,11 @@ router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, r
           },
         }
       } catch {
-        // A child whose policy can't be read still shows their hours.
         return { ...child, requirement: null }
       }
-    }))
+    })
 
-    const contacts = await emergencyContactsFor(children.map((c) => c.id)).catch(() => new Map())
-    const locks = await Promise.all(children.map((c) => under13Lock(c.id, req.auth.sub).catch(() => null)))
-    return res.json({ children: children.map((c, i) => ({ ...c, emergencyContact: contacts.get(c.id) || null, lockedUntil: locks[i] })) })
+    return res.json({ children: children.map((c) => ({ ...c, emergencyContact: contacts.get(c.id) || null, lockedUntil: locks.has(c.id) ? locks.get(c.id) : null })) })
   } catch (error) {
     console.error('parent children fetch failed:', error)
     return res.status(500).json({ error: 'Could not fetch children.' })
@@ -578,6 +584,26 @@ async function under13Lock(childId, parentId) {
   if (!r.turns13) return 'unknown'
   return r.turns13 > latestUsDate() ? r.turns13 : null
 }
+// under13Lock for several children of one parent in one query (#1821): a Map
+// of child id → the same answer.
+async function under13Locks(childIds, parentId) {
+  const out = new Map()
+  if (!childIds.length) return out
+  const { rows } = await query(
+    `SELECT u.id, u.under_13, to_char(u.turns_13_on, 'YYYY-MM-DD') AS turns13,
+            (SELECT COUNT(*)::int FROM parent_child_links l WHERE l.child_id = u.id AND l.parent_id <> $2) AS others
+       FROM users u WHERE u.id = ANY($1::text[])`,
+    [childIds, parentId],
+  )
+  const today = latestUsDate()
+  for (const r of rows) {
+    if (r.under_13 !== true || r.others > 0) out.set(r.id, null)
+    else if (!r.turns13) out.set(r.id, 'unknown')
+    else out.set(r.id, r.turns13 > today ? r.turns13 : null)
+  }
+  return out
+}
+
 function lockedMessage(until) {
   return until === 'unknown'
     ? 'This link can’t be removed while the child is under 13. Contact us if you need help.'
