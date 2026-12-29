@@ -5291,4 +5291,11 @@ export default {
   "Club leaders can post volunteer events from My Tasks. Other students can find events and sign up, but not post them.": "社团负责人可以在“我的任务”中发布志愿活动。其他学生可以查找活动并报名，但不能发布。",
   "No club leaders yet.": "还没有社团负责人。",
   "Make club leader": "设为社团负责人",
+  "How paying works": "付款方式说明",
+  "We email each invoice, and it shows here too.": "我们会通过电子邮件发送每张发票，这里也会显示。",
+  "Pay by bank transfer to the details under How to pay. Put the reference on the payment so we can match it.": "请按“如何付款”中的信息银行转账。请在付款时填写参考号，方便我们核对。",
+  "Then press “I’ve paid this” under the invoice and type the bank’s confirmation number.": "然后在发票下方点按“我已支付这张”，并输入银行的确认号。",
+  "Our team checks the bank and marks the invoice Paid. Until we find the payment it stays Not paid yet, which can take a few business days. If we can’t match it, we’ll email you and you can send the number again.": "我们的团队会核对银行账户，并把发票标为已付款。在找到这笔付款之前，发票会一直显示“尚未付款”，可能需要几个工作日。如果无法核对，我们会发邮件给你，你可以再次发送确认号。",
+  "Or press Pay by card to pay through Stripe. A card payment turns the invoice Paid by itself within a minute.": "也可以点按“刷卡付款”，通过 Stripe 付款。银行卡付款会在一分钟内自动把发票标为已付款。",
+  "Only the main school account can press “I’ve paid this” or pay by card.": "只有学校主账户可以点按“我已支付这张”或刷卡付款。",
 }
