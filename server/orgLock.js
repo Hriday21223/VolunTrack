@@ -18,6 +18,7 @@ export const ORG_LOCKED_PREFIXES = [
   '/api/organization/',
   '/api/announcements/org',
   '/api/requirements/',
+  '/api/features/org',
   '/api/auth/sso/connections',
   '/api/audit',
   '/api/embed/',
