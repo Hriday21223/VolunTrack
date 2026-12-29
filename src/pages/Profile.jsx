@@ -21,8 +21,8 @@ const PresetAvatars = lazy(() => import('@/components/PresetAvatars.jsx'))
 // Shown under the name for accounts that don't have a school/grade of their own.
 const ROLE_LABEL = {
   school: tr('School account'),
-  school_staff: tr('School co-admin'),
-  org: tr('Organization account'),
+  school_staff: tr('School helper'),
+  org: tr('District account'),
   parent: tr('Parent account'),
 }
 
