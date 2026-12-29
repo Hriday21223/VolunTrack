@@ -46,13 +46,14 @@ export default function AppLayout({ children, title, subtitle, action, actionWid
           aria-hidden={!drawerOpen}
         >
           <div
-            className={cn('absolute inset-0 bg-black/30 transition-opacity', drawerOpen ? 'opacity-100' : 'opacity-0')}
+            className={cn('drawer-motion absolute inset-0 bg-black/30', drawerOpen ? 'is-open opacity-100' : 'opacity-0')}
             onClick={() => setDrawerOpen(false)}
           />
           <div
             className={cn(
-              'absolute left-0 top-0 bottom-0 w-72 bg-[#071117] shadow-soft transition-transform',
-              drawerOpen ? 'translate-x-0' : '-translate-x-full',
+              // Slides in in about 250 ms and out in about 150 ms (#1822).
+              'drawer-motion absolute left-0 top-0 bottom-0 w-72 bg-[#071117] shadow-soft',
+              drawerOpen ? 'is-open translate-x-0' : '-translate-x-full',
             )}
           >
             <div onClick={() => setDrawerOpen(false)}><Sidebar /></div>

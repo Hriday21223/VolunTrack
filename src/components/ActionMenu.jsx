@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
+import { usePresence } from '@/hooks/usePresence.js'
 
 // A "More" button that opens a short menu of less-used actions (#1627), so a
 // row keeps only its main buttons in view. `items` is a list of
@@ -17,6 +18,8 @@ export default function ActionMenu({ items, label, className = '', buttonClassNa
   const wrap = useRef(null)
   const itemRefs = useRef([])
   const menuId = useId()
+  // Opens in about 250 ms, closes in about 150 ms (#1822).
+  const { mounted, closing } = usePresence(open)
 
   useEffect(() => {
     if (!open) return undefined
@@ -58,11 +61,12 @@ export default function ActionMenu({ items, label, className = '', buttonClassNa
         {label || tr('More')}
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      {open && (
+      {mounted && (
         <div
           id={menuId}
           role="menu"
-          className="absolute end-0 z-40 mt-1 min-w-[13rem] max-w-[80vw] rounded-xl border border-earth-200 dark:border-white/10 bg-white dark:bg-[#132019] shadow-xl py-1"
+          className={`menu-pop ${closing ? 'is-closing' : ''} absolute end-0 z-40 mt-1 min-w-[13rem] max-w-[80vw] rounded-xl border border-earth-200 dark:border-white/10 bg-white dark:bg-[#132019] shadow-xl py-1`}
+          aria-hidden={closing || undefined}
         >
           {ordered.map((item, idx) => {
             const Icon = item.icon
