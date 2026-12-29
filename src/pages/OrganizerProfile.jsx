@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Bell, BellRing, Share2, Globe, Calendar as CalIcon, Users, Clock, Star, ArrowLeft } from 'lucide-react'
+import { Bell, BellRing, Share2, Calendar as CalIcon, Users, Clock, Star, ArrowLeft } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
 import { categoryColor } from '@/lib/categories.js'
+import OrganizerHeader from '@/components/OrganizerHeader.jsx'
 import { isNativeApp } from '@/lib/platform.js'
 import { fmtClock, fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
@@ -91,56 +92,32 @@ export default function OrganizerProfile() {
         {state === 'ok' && org && (
           <>
             <Card>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h2 className="font-display text-xl font-semibold break-words min-w-0">{org.name}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {canFollow && (
+              <OrganizerHeader
+                org={org}
+                actions={(
+                  <div className="flex flex-wrap gap-2">
+                    {canFollow && (
+                      <button
+                        type="button"
+                        onClick={toggleFollow}
+                        disabled={busy}
+                        aria-pressed={Boolean(org.iFollow)}
+                        className={`btn-sm inline-flex items-center gap-1 ${org.iFollow ? 'btn-primary' : 'btn-ghost border border-earth-200 dark:border-white/10'} disabled:opacity-50`}
+                      >
+                        {org.iFollow ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+                        {org.iFollow ? tr('Following') : tr('Follow')}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={toggleFollow}
-                      disabled={busy}
-                      aria-pressed={Boolean(org.iFollow)}
-                      className={`btn-sm inline-flex items-center gap-1 ${org.iFollow ? 'btn-primary' : 'btn-ghost border border-earth-200 dark:border-white/10'} disabled:opacity-50`}
+                      onClick={share}
+                      className="btn-sm btn-ghost border border-earth-200 dark:border-white/10 inline-flex items-center gap-1"
                     >
-                      {org.iFollow ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
-                      {org.iFollow ? tr('Following') : tr('Follow')}
+                      <Share2 className="w-4 h-4" /> {tr('Share')}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={share}
-                    className="btn-sm btn-ghost border border-earth-200 dark:border-white/10 inline-flex items-center gap-1"
-                  >
-                    <Share2 className="w-4 h-4" /> {tr('Share')}
-                  </button>
-                </div>
-              </div>
-
-              {org.about
-                ? <p className="mt-3 text-sm whitespace-pre-line break-words">{org.about}</p>
-                : <p className="mt-3 text-sm text-earth-500">{tr("This organizer hasn't written an About yet.")}</p>}
-
-              {org.website && (
-                <a
-                  href={org.website}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow ugc"
-                  className="mt-3 inline-flex items-center gap-1 text-sm text-brand-500 hover:underline break-all"
-                >
-                  <Globe className="w-4 h-4 shrink-0" /> {org.website.replace(/^https:\/\//i, '')}
-                </a>
-              )}
-
-              {org.causes.length > 0 && (
-                <div className="mt-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-earth-500 mb-1">{tr('Causes')}</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {org.causes.map((c) => (
-                      <span key={c} className={`text-xs px-2 py-0.5 rounded-full ${categoryColor(c)}`}>{tr(c)}</span>
-                    ))}
                   </div>
-                </div>
-              )}
+                )}
+              />
 
               <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-xl border border-earth-200 dark:border-white/10 p-3">

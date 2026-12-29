@@ -915,6 +915,16 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_website TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_causes TEXT[]`) } catch {}
   try { await query(`ALTER TABLE users ADD CONSTRAINT users_organizer_about_len CHECK (organizer_about IS NULL OR char_length(organizer_about) <= 500)`) } catch {}
+  // Fuller profile (#1796): a one-line mission, how volunteers should get in
+  // touch (server/organizerProfileRules.js CONTACT_PREFS) and a small logo,
+  // kept in Postgres like task cover photos. organizer_logo_id is random and
+  // changes on every replace, so it doubles as the cache key.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_mission TEXT`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_contact_prefs TEXT[]`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_logo BYTEA`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_logo_type TEXT`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_logo_id TEXT`) } catch {}
+  try { await query(`CREATE INDEX IF NOT EXISTS idx_users_organizer_logo_id ON users(organizer_logo_id) WHERE organizer_logo_id IS NOT NULL`) } catch {}
   // Co-hosts (#440): up to 3 other Task Makers who help run one task —
   // approve sign-ups, take attendance, verify hours — without being able to
   // edit, cancel or hand it on. canManageTask() in routes/school.js decides.
