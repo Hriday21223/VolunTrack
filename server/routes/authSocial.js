@@ -9,7 +9,8 @@
 //   - an identity seen before → that account;
 //   - else an account with the same, provider-verified email → linked, if it's
 //     a student, volunteer or parent account with no two-step sign-in (anything
-//     else signs in with its password, so a second factor is never skipped);
+//     else signs in with its password, so a second factor is never skipped;
+//     a school SSO account uses its school's sign-in, #1820);
 //   - else a new person → back to Register with a short-lived ticket, so they
 //     still pick an account type and give a date of birth (age rules apply).
 // The SPA gets a single-use code (the school SSO handoff, /api/auth/sso/exchange),
@@ -23,6 +24,7 @@ import { query, hasDatabase } from '../db.js'
 import { uid, generateToken } from '../ids.js'
 import { requestApiBase } from '../email.js'
 import { accountLockGate } from './auth.js'
+import { socialSignInRefusal } from '../secondStep.js'
 
 const router = express.Router()
 router.use(express.urlencoded({ extended: false, limit: '20kb' }))
@@ -32,7 +34,6 @@ const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503)
 const STATE_TTL_MS = 10 * 60 * 1000
 const TICKET_TTL_MS = 30 * 60 * 1000
 const CODE_TTL_MS = 60 * 1000
-const SOCIAL_ROLES = ['student', 'volunteer', 'parent']
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex')
 
 export function socialProviders() {
@@ -141,10 +142,8 @@ async function handleCallback(req, res) {
     if (!user) {
       user = (await query('SELECT id, email, role, auth_provider, totp_enabled, email_otp_enabled, parental_consent_status FROM users WHERE LOWER(email) = $1', [email])).rows[0] || null
       if (user) {
-        const { rows: pk } = await query('SELECT 1 FROM passkeys WHERE user_id = $1 LIMIT 1', [user.id]).catch(() => ({ rows: [] }))
-        if (!SOCIAL_ROLES.includes(user.role) || user.totp_enabled || user.email_otp_enabled || pk.length) {
-          return fail(res, 'An account with this email already exists. Sign in with your password instead.')
-        }
+        const refusal = socialSignInRefusal(user, { hasPasskey: await hasPasskey(user.id), linking: true })
+        if (refusal) return fail(res, refusal)
         await query('INSERT INTO user_social_logins (provider, subject, user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [st.provider, subject, user.id])
       }
     }
@@ -162,11 +161,10 @@ async function handleCallback(req, res) {
       return res.redirect(u.href)
     }
 
-    // Two-step sign-in or a pending parent approval still apply.
-    const { rows: pk } = await query('SELECT 1 FROM passkeys WHERE user_id = $1 LIMIT 1', [user.id]).catch(() => ({ rows: [] }))
-    if (!SOCIAL_ROLES.includes(user.role) || user.totp_enabled || user.email_otp_enabled || pk.length) {
-      return fail(res, 'This account uses two-step sign-in. Sign in with your password.')
-    }
+    // Two-step sign-in or a pending parent approval still apply (#1820): an
+    // account with a second step signs in with its password, where it's asked.
+    const refusal = socialSignInRefusal(user, { hasPasskey: await hasPasskey(user.id) })
+    if (refusal) return fail(res, refusal)
     // The same locks as password sign-in: a pending parent approval, and a
     // school that requires its own sign-in for students (#1643).
     const locked = await accountLockGate(user)
@@ -183,6 +181,12 @@ async function handleCallback(req, res) {
     return fail(res, 'Sign-in failed. Please try again.')
   }
 }
+// A failed lookup counts as having one, so a database hiccup never skips it.
+async function hasPasskey(userId) {
+  const { rows } = await query('SELECT 1 FROM passkeys WHERE user_id = $1 LIMIT 1', [userId]).catch(() => ({ rows: [{}] }))
+  return rows.length > 0
+}
+
 router.get('/callback', limiter, requireDb, handleCallback)
 router.post('/callback', limiter, requireDb, handleCallback)
 
