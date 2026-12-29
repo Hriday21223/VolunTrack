@@ -15,6 +15,7 @@ import Card from '@/components/Card.jsx'
 import SchoolAccessCard from '@/components/SchoolAccessCard.jsx'
 import UnlockPinCard from '@/components/UnlockPinCard.jsx'
 import AccountDataCard from '@/components/AccountDataCard.jsx'
+import HomeHelpCard from '@/components/HomeHelpCard.jsx'
 import AccountTypeCard from '@/components/AccountTypeCard.jsx'
 import Toast from '@/components/Toast.jsx'
 import QRCode from 'qrcode'
@@ -1603,6 +1604,7 @@ export default function Settings() {
             <p className="text-xs text-earth-400 mt-1">{tr('Pick a cause to count only hours logged in that category, like 20 hours in Environmental.')}</p>
           </Card>
           )}
+          {isStudent && <HomeHelpCard />}
           {isStudent && <PortfolioCard />}
           {isStudent && <InterestsCard />}
           {showsOrganizerProfile && <OrganizerProfileCard />}
