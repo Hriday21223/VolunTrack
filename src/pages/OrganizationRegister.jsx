@@ -141,12 +141,15 @@ export default function OrganizationRegister() {
         </Link>
 
         <Card padded={false} className="p-7">
-          <h1 className="text-2xl font-bold mb-1">{inviteToken ? tr('Finish setting up your organization') : tr('Register your organization')}</h1>
+          <h1 className="text-2xl font-bold mb-1">{inviteToken ? tr('Finish setting up your district') : tr('Register your district')}</h1>
           <p className="text-sm text-earth-500 dark:text-earth-400 mb-6">
             {inviteToken
               ? tr('You were invited by a VolunTrack admin. Just set your password.')
               : tr('Manage multiple schools under one account, using the registration code we sent you.')}
           </p>
+          {!inviteToken && (
+            <p className="text-sm text-earth-500 dark:text-earth-400 -mt-4 mb-6">{tr('For districts and groups of schools. Nonprofits that host events should sign up as a Volunteer Task Maker.')}</p>
+          )}
 
           {!inviteLoaded ? (
             <p className="text-sm text-earth-500 py-4">{tr('Loading invite…')}</p>
@@ -162,7 +165,7 @@ export default function OrganizationRegister() {
               </div>
               {err && <div role="alert" className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 px-3 py-2 rounded-lg">{err}</div>}
               <button type="submit" className="btn-primary w-full" disabled={busy || emailCode.length !== 6}>
-                {busy ? tr('Registering…') : <>{tr('Register organization')} <ArrowRight className="w-4 h-4" /></>}
+                {busy ? tr('Registering…') : <>{tr('Register district')} <ArrowRight className="w-4 h-4" /></>}
               </button>
               {resent && !err && <p className="text-sm text-brand-700 dark:text-brand-300">{tr('We sent a new code. Only the newest one works.')}</p>}
               {resendLeft === 0 && <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="organization-register" />}
@@ -177,7 +180,7 @@ export default function OrganizationRegister() {
               <RegistrationCodeField kind="organization" value={form.registrationCode} onChange={(v) => setForm((f) => ({ ...f, registrationCode: v }))} />
             )}
             <div>
-              <label className="label">{tr('Organization name')}</label>
+              <label className="label">{tr('District or group name')}</label>
               <div className="relative">
                 <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-earth-400" />
                 <input type="text" className="input pl-9 disabled:opacity-60" placeholder="Lincoln School District" value={form.name} onChange={onChange('name')} disabled={!!inviteToken} required />
@@ -228,13 +231,13 @@ export default function OrganizationRegister() {
             <Turnstile key={captchaKey} onVerify={setCaptchaToken} action="organization-register" />
 
             <button type="submit" className="btn-primary w-full" disabled={busy || !agreed || (turnstileEnabled && !captchaToken)}>
-              {busy ? (needsCode ? tr('Sending code…') : tr('Registering…')) : <>{needsCode ? tr('Email me a code') : tr('Register organization')} <ArrowRight className="w-4 h-4" /></>}
+              {busy ? (needsCode ? tr('Sending code…') : tr('Registering…')) : <>{needsCode ? tr('Email me a code') : tr('Register district')} <ArrowRight className="w-4 h-4" /></>}
             </button>
           </form>
           )}
 
           <div className="text-center text-sm text-earth-500 dark:text-earth-400 mt-6">
-            {tr('Already have an organization account?')}{' '}
+            {tr('Already have a district account?')}{' '}
             <Link to="/login" className="text-brand-700 dark:text-brand-300 font-medium hover:underline">{tr('Sign in')}</Link>
           </div>
           <div className="mt-6 flex justify-center">
@@ -243,7 +246,7 @@ export default function OrganizationRegister() {
         </Card>
       </div>
 
-      <Toast open={toast} onClose={() => setToast(false)}>{tr('Organization registered!')}</Toast>
+      <Toast open={toast} onClose={() => setToast(false)}>{tr('District registered!')}</Toast>
     </div>
   )
 }

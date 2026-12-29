@@ -108,7 +108,7 @@ export const ERRORS_ES = {
   "Choose at least one student.": "Elige al menos un estudiante.",
   "Choose from 1 to 5 stars.": "Elige de 1 a 5 estrellas.",
   "Choose someone to block.": "Elige a quién bloquear.",
-  "Co-admin not found.": "No se encontró al coadministrador.",
+  "School helper not found.": "No se encontró al ayudante escolar.",
   "Confirm that you saw this student volunteer.": "Confirma que viste a este estudiante hacer voluntariado.",
   "Could not cancel the sign-up.": "No se pudo cancelar la inscripción.",
   "Could not check you in.": "No se pudo registrar tu llegada.",
