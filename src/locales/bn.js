@@ -5714,4 +5714,12 @@ export default {
   "Open {name}": "{name} খোলো",
   "Available": "পাওয়া যাচ্ছে",
   "Already taken": "আগেই নেওয়া হয়েছে",
+  "Family reports": "পরিবারের রিপোর্ট",
+  "Flyer": "লিফলেট",
+  "My documents": "আমার নথি",
+  "Organizer": "আয়োজক",
+  "Review": "পর্যালোচনা",
+  "Setup": "সেটআপ",
+  "Sign ups": "সাইন আপ",
+  "Welcome": "স্বাগতম",
 }

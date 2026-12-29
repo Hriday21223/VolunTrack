@@ -5715,4 +5715,12 @@ export default {
   "Open {name}": "Mở {name}",
   "Available": "Có thể dùng",
   "Already taken": "Đã có người dùng",
+  "Family reports": "Báo cáo gia đình",
+  "Flyer": "Tờ rơi",
+  "My documents": "Tài liệu của tôi",
+  "Organizer": "Người tổ chức",
+  "Review": "Xem xét",
+  "Setup": "Thiết lập",
+  "Sign ups": "Đăng ký",
+  "Welcome": "Chào mừng",
 }
