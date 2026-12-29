@@ -107,7 +107,7 @@ const SCHOOL_TAB_HEADERS = {
   chat: { title: tr('Messages'), subtitle: tr('Messages from students, and announcements to all of them') },
 }
 
-const SCHOOL_ADMIN_ONLY_TOUR_STEP = { selector: '[data-tour="tab-staff"]', title: tr('School setup'), description: tr('Add co-admins and give a counselor just their own students, keep proof files in your own storage (S3, SharePoint or Google Drive), let students sign in with your school account, and see your invoices under Billing.') }
+const SCHOOL_ADMIN_ONLY_TOUR_STEP = { selector: '[data-tour="tab-staff"]', title: tr('School setup'), description: tr('Add school helpers and give a counselor just their own students, keep proof files in your own storage (S3, SharePoint or Google Drive), let students sign in with your school account, and see your invoices under Billing.') }
 
 // The last week of a free trial (#894): when it ends and what happens then.
 function TrialEndingNotice({ info }) {
@@ -324,8 +324,8 @@ export default function SchoolDashboard() {
         body: JSON.stringify(staffForm),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to add co-admin')
-      setToastMsg(tr('Co-admin added!'))
+      if (!res.ok) throw new Error(data.error || 'Failed to add school helper')
+      setToastMsg(tr('School helper added!'))
       setToast(true)
       setStaffForm({ name: '', email: '', password: '' })
       loadData()
@@ -333,7 +333,7 @@ export default function SchoolDashboard() {
   }
 
   const handleRemoveStaff = async (id) => {
-    if (!confirm(tr('Remove this co-admin? They will lose access immediately.'))) return
+    if (!confirm(tr('Remove this school helper? They will lose access immediately.'))) return
     try {
       const token = localStorage.getItem('voluntrack:auth_token')
       const res = await fetch(`${apiUrl}/school/staff/${id}`, {
@@ -341,10 +341,10 @@ export default function SchoolDashboard() {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!res.ok) throw new Error('Failed')
-      setToastMsg(tr('Co-admin removed'))
+      setToastMsg(tr('School helper removed'))
       setToast(true)
       loadData()
-    } catch { setToastMsg(tr('Failed to remove co-admin')); setToast(true) }
+    } catch { setToastMsg(tr('Failed to remove school helper')); setToast(true) }
   }
 
   const loadData = async () => {
@@ -796,7 +796,7 @@ export default function SchoolDashboard() {
           <div className="native-tab-row relative flex flex-wrap gap-2 mb-4">
             <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
             <TabLink to={tabHref({ tab: 'setup', setupTab: 'staff' })} onSelect={() => { setSetupTab('staff') }} className={`btn-sm relative z-[1] ${setupTab === 'staff' ? 'is-active text-white' : 'btn-ghost'}`}>
-              <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('Co-admins')}
+              <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('School helpers')}
             </TabLink>
             <TabLink to={tabHref({ tab: 'setup', setupTab: 'requirements' })} onSelect={() => { setSetupTab('requirements') }} className={`btn-sm relative z-[1] ${setupTab === 'requirements' ? 'is-active text-white' : 'btn-ghost'}`}>
               <ClipboardList className="w-3.5 h-3.5 mr-1" />{' '}{tr('Requirements')}
@@ -1314,29 +1314,29 @@ export default function SchoolDashboard() {
         {tab === 'setup' && setupTab === 'staff' && user?.role === 'school' && (
           <div className="space-y-4">
             <Card>
-              <h3 className="font-semibold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Add a co-admin')}</h3>
+              <h3 className="font-semibold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Add a school helper')}</h3>
               <p className="text-sm text-earth-500 mb-3">
-                {tr('Co-admins can review uploads, manage students, and send announcements — {n}/10 used.', { n: staff.length })}
+                {tr('School helpers can review uploads, manage students, and send announcements — {n}/10 used.', { n: staff.length })}
               </p>
               {staff.length >= 10 ? (
                 <p className="text-sm p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
-                  {tr('You\'ve reached the limit of 10 co-admins. Remove one below to add another.')}
+                  {tr('You\'ve reached the limit of 10 school helpers. Remove one below to add another.')}
                 </p>
               ) : (
                 <form onSubmit={handleAddStaff} className="space-y-3">
                   <input type="text" className="input" placeholder={tr('Name')} value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} required />
                   <input type="email" className="input" placeholder={tr('Email')} value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} required />
                   <PasswordInput className="input" placeholder={tr('Temporary password (min 8 chars)')} value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} minLength={8} required />
-                  <button type="submit" className="btn-primary" disabled={addingStaff}>{addingStaff ? tr('Adding…') : tr('Add co-admin')}</button>
+                  <button type="submit" className="btn-primary" disabled={addingStaff}>{addingStaff ? tr('Adding…') : tr('Add school helper')}</button>
                   {staffErr && <p className="text-sm text-red-500">{staffErr}</p>}
                 </form>
               )}
             </Card>
 
             <Card>
-              <h3 className="font-semibold mb-3 flex items-center gap-2"><Users className="w-4 h-4 text-brand-600" />{' '}{tr('Co-admins ({n})', { n: staff.length })}</h3>
+              <h3 className="font-semibold mb-3 flex items-center gap-2"><Users className="w-4 h-4 text-brand-600" />{' '}{tr('School helpers ({n})', { n: staff.length })}</h3>
               {staff.length === 0 ? (
-                <p className="text-sm text-earth-500">{tr('No co-admins added yet.')}</p>
+                <p className="text-sm text-earth-500">{tr('No school helpers added yet.')}</p>
               ) : (
                 <div className="divide-y divide-white/10">
                   {staff.map((m) => (
@@ -1387,7 +1387,7 @@ export default function SchoolDashboard() {
                           <button onClick={() => setHandoverStaffId(handoverStaffId === m.id ? null : m.id)} className="btn-ghost btn-sm">
                             {tr('Make main admin')}
                           </button>
-                          <button onClick={() => handleRemoveStaff(m.id)} className="text-red-400 hover:text-red-300 p-2" title={tr('Remove co-admin')}>
+                          <button onClick={() => handleRemoveStaff(m.id)} className="text-red-400 hover:text-red-300 p-2" title={tr('Remove school helper')}>
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
@@ -1436,7 +1436,7 @@ export default function SchoolDashboard() {
             <Card>
               <h3 className="font-semibold mb-1 flex items-center gap-2"><UserCog className="w-4 h-4 text-brand-600" />{' '}{tr('New principal?')}</h3>
               <p className="text-sm text-earth-500 mb-3">
-                {tr('Hand this school’s main account to the person taking over. They get an email to accept and set their own password. You stay on as a co-admin until they remove you, and you’ll be signed out when they accept.')}
+                {tr('Hand this school’s main account to the person taking over. They get an email to accept and set their own password. You stay on as a school helper until they remove you, and you’ll be signed out when they accept.')}
               </p>
               <HandoverForm path={HANDOVER_ENDPOINTS.school()} />
             </Card>

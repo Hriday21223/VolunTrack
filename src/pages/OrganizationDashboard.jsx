@@ -322,7 +322,7 @@ export default function OrganizationDashboard() {
   }
   if (locked) {
     return (
-      <AppLayout title={tr('Payment Required')} subtitle={tr('Your organization’s account is locked until payment is verified')}>
+      <AppLayout title={tr('Payment Required')} subtitle={tr('Your district’s account is locked until payment is verified')}>
         <div className="max-w-2xl mx-auto space-y-4">
           <AnnouncementBanner />
           <Card data-testid="org-locked">
@@ -399,7 +399,7 @@ export default function OrganizationDashboard() {
           <p className="text-sm text-slate-500 mb-4">
             {tr('Export logged hours across every school in your organization for a date range.')}
           </p>
-          <HoursReportPanel title={tr('Organization volunteer hours report')} />
+          <HoursReportPanel title={tr('District volunteer hours report')} />
         </Card>
       )}
       {tab === 'hours' && <ImpactReportCard scope="organization" className="mt-4" />}
@@ -483,7 +483,7 @@ export default function OrganizationDashboard() {
                 {handoverSchoolId === s.id && (
                   <div className="mt-3 border-t border-earth-200 dark:border-white/10 pt-3">
                     <p className="text-xs text-earth-500 mb-2">
-                      {tr('The new principal gets an email to accept and becomes the main admin of {school}. The current one stays as a co-admin and is signed out.', { school: s.name })}
+                      {tr('The new principal gets an email to accept and becomes the main admin of {school}. The current one stays as a school helper and is signed out.', { school: s.name })}
                     </p>
                     <HandoverForm path={HANDOVER_ENDPOINTS.orgSchool(s.id)} place={s.name} onCancel={() => setHandoverSchoolId(null)} />
                   </div>
@@ -546,7 +546,7 @@ export default function OrganizationDashboard() {
         <Card className="mt-4">
           {/* Folded: it's for the day the director changes, not day one. */}
           <details>
-            <summary className="cursor-pointer font-semibold flex items-center gap-2"><UserCog className="w-4 h-4 text-brand-600" />{' '}{tr('Someone new running the organization?')}</summary>
+            <summary className="cursor-pointer font-semibold flex items-center gap-2"><UserCog className="w-4 h-4 text-brand-600" />{' '}{tr('Someone new running the district?')}</summary>
             <p className="text-sm text-earth-500 mt-2 mb-3">
               {tr('Hand this organization’s account to them. They get an email to accept and set their own password. When they do, this login is removed from the organization and signed out.')}
             </p>
