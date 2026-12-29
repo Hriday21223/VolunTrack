@@ -61,6 +61,7 @@ import { askParentComing } from '@/lib/parentComing.js'
 import KidHelperCard from '@/components/KidHelperCard.jsx'
 import { isYoungStudent, KID_DEFAULT_GOAL } from '@/lib/kidMode.js'
 import UnsentBanner from '@/components/UnsentBanner.jsx'
+import { usePullRefresh } from '@/lib/pullRefresh.js'
 
 import GoalPlannerCard from '@/components/GoalPlannerCard.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -125,7 +126,10 @@ function badgeLeft({ remaining, unit }) {
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { logs, goals, earned, saveGoal } = useData()
+  const { logs, goals, earned, saveGoal, checkPendingVerifications } = useData()
+  // Pull to refresh in the apps (#1822): the fetches below run again, and
+  // waiting supervisor sign-offs are checked.
+  const pulls = usePullRefresh(() => checkPendingVerifications?.())
   // Out of the badges this account can earn (no invite badges under 13, #493).
   // Earned + the next one on each ladder (#1516): the total grows as they do.
   const badgeTotal = visibleBadges(user, deriveAchievementState(logs, goals), earned).length
@@ -253,7 +257,7 @@ export default function Dashboard() {
         if (msgRes.ok) { const d = await msgRes.json(); setSchoolMessages(d.messages || []) }
       } catch {}
     })()
-  }, [user?.schoolId])
+  }, [user?.schoolId, pulls])
 
   const loadPublicTasks = useCallback(async (lat, lng) => {
     try {
@@ -280,7 +284,7 @@ export default function Dashboard() {
     } else {
       loadPublicTasks()
     }
-  }, [user?.role, loadPublicTasks])
+  }, [user?.role, loadPublicTasks, pulls])
 
   // What the student has actually committed to. Signing up for a task and
   // setting a reminder both used to vanish from view the moment they were
@@ -297,7 +301,7 @@ export default function Dashboard() {
       .then((d) => { if (live) setSignups((d.signups || []).filter((s) => s.task_status !== 'cancelled')) })
       .catch(() => {})
     return () => { live = false }
-  }, [])
+  },[pulls])
 
   // An organizer lands on this same dashboard, which is built around their
   // own logged hours. What they actually need is the state of their events.
@@ -311,7 +315,7 @@ export default function Dashboard() {
       .then((d) => { if (live) setMyTasks(d.tasks || []) })
       .catch(() => {})
     return () => { live = false }
-  }, [])
+  },[pulls])
 
   const organizing = useMemo(() => {
     const today = format(new Date(), 'yyyy-MM-dd')

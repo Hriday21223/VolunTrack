@@ -9,6 +9,7 @@ import { tr } from '@/lib/i18n.js'
 import { canOpen } from '@/lib/roleAccess.js'
 import { inTestSession } from '@/lib/testSession.js'
 import { okToSignOut } from '@/lib/signOutGuard.js'
+import { usePresence } from '@/hooks/usePresence.js'
 
 // Labels here match Sidebar.jsx exactly (same route, same label) so the
 // nav doesn't appear to rename itself between desktop and mobile. "Log"
@@ -124,6 +125,8 @@ export default function MobileTabBar() {
   const navigate = useNavigate()
   const unseen = useWhatsNewDot()
   const [moreOpen, setMoreOpen] = useState(false)
+  // The More sheet rises in about 250 ms and drops away in about 150 ms (#1822).
+  const { mounted: sheetShown, closing: sheetClosing } = usePresence(moreOpen)
   const sheetRef = useRef(null)
   const role = user?.role || 'student'
   const baseCore = CORE_ITEMS[role] || CORE_ITEMS.student
@@ -196,12 +199,14 @@ export default function MobileTabBar() {
   function renderMoreSheet() {
     return (
         <div
-          className={cn('fixed inset-0 z-50 bg-black/50 backdrop-blur-sm', !native && 'md:hidden')}
+          className={cn('sheet-backdrop fixed inset-0 z-50 bg-black/50 backdrop-blur-sm', !native && 'md:hidden', sheetClosing && 'is-closing')}
           onClick={handleBackdropClick}
+          data-presence=""
+          aria-hidden={sheetClosing || undefined}
         >
           <div
             ref={sheetRef}
-            className="absolute bottom-0 inset-x-0 bg-white dark:bg-[#1a1a1a] rounded-t-[1.75rem] border-t border-earth-200/50 dark:border-white/10 shadow-2xl max-h-[70vh] overflow-y-auto"
+            className="sheet-up absolute bottom-0 inset-x-0 bg-white dark:bg-[#1a1a1a] rounded-t-[1.75rem] border-t border-earth-200/50 dark:border-white/10 shadow-2xl max-h-[70vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 bg-white/80 dark:bg-[#1a1a1a]/80 backdrop-blur-xl border-b border-earth-200/50 dark:border-white/10 px-5 py-4 flex items-center justify-between z-10">
@@ -328,7 +333,7 @@ export default function MobileTabBar() {
             <li className="min-w-0">{moreButton}</li>
           </ul>
         </nav>
-        {moreOpen && renderMoreSheet()}
+        {sheetShown && renderMoreSheet()}
       </>
     )
   }
@@ -394,7 +399,7 @@ export default function MobileTabBar() {
         )}
       </nav>
 
-      {moreOpen && renderMoreSheet()}
+      {sheetShown && renderMoreSheet()}
     </>
   )
 }

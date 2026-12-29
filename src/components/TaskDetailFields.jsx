@@ -1,5 +1,6 @@
 import { tr } from '@/lib/i18n.js'
 import DayOfFields from '@/components/DayOfFields.jsx'
+import ChoiceButtons from '@/components/ChoiceButtons.jsx'
 
 const AGE_CHOICES = [10, 12, 13, 14, 16, 18, 21]
 
@@ -28,12 +29,18 @@ export default function TaskDetailFields({ value, onChange, idPrefix = 'task' })
           </select>
         </div>
         <div>
-          <label className="label text-xs" htmlFor={`${idPrefix}-wheelchair`}>{tr('Wheelchair accessible')}</label>
-          <select id={`${idPrefix}-wheelchair`} className="input" value={value.wheelchairAccessible} onChange={(e) => onChange({ wheelchairAccessible: e.target.value })}>
-            <option value="unknown">{tr("Don't know")}</option>
-            <option value="yes">{tr('Yes')}</option>
-            <option value="no">{tr('No')}</option>
-          </select>
+          <span className="label text-xs" id={`${idPrefix}-wheelchair-label`}>{tr('Wheelchair accessible')}</span>
+          <ChoiceButtons
+            id={`${idPrefix}-wheelchair`}
+            labelledBy={`${idPrefix}-wheelchair-label`}
+            options={[
+              { value: 'unknown', label: tr("Don't know") },
+              { value: 'yes', label: tr('Yes') },
+              { value: 'no', label: tr('No') },
+            ]}
+            value={value.wheelchairAccessible || 'unknown'}
+            onChange={(wheelchairAccessible) => onChange({ wheelchairAccessible })}
+          />
         </div>
       </div>
       <input
