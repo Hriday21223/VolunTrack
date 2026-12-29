@@ -5532,4 +5532,6 @@ export default {
   "Search by name, email or username": "ابحث بالاسم أو البريد الإلكتروني أو اسم المستخدم",
   "No students match “{q}”.": "لا يوجد طالب يطابق “{q}”.",
   "Open {name}": "فتح {name}",
+  "Available": "متاح",
+  "Already taken": "مستخدم بالفعل",
 }
