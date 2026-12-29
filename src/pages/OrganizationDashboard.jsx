@@ -7,6 +7,7 @@ import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import GrowIn from '@/components/GrowIn.jsx'
 import { Building2, UserPlus, School, Users, Receipt, Download, Eye, ClipboardList, UserCog, Megaphone, Handshake, CalendarDays, ClipboardCheck, CheckCircle2, Hourglass } from 'lucide-react'
 import { OrgPlanCard, OrgCalendar, OrgRoster, OrgProfileCard, OrgTeamPermissions } from '@/components/OrgDistrictTools.jsx'
+import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
 import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
@@ -418,7 +419,7 @@ export default function OrganizationDashboard() {
       {tab === 'calendar' && <OrgCalendar />}
       {tab === 'roster' && <OrgRoster schools={schools} />}
       {tab === 'billing' && billing}
-      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div></>}
+      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div><div className="mt-4"><FeatureSwitchesCard tenant="org" /></div></>}
 
       {tab === 'hours' && (
         <Card>
