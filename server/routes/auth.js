@@ -736,7 +736,7 @@ const EXPORT_SOURCES = [
   ['requirement_completions', 'user_id'], ['known_devices', 'user_id'], ['help_chats', 'user_id'],
   ['school_chats', 'student_id'], ['school_chat_messages', 'sender_id'],
 ]
-const EXPORT_DROP = /hash|token|secret|_enc$|password|otp|pin$|_pin|backup|^key$|_key$|credential|public_key|p256dh|^auth$|signature|proof_data|pdf_data|image_data|photo_data/i
+const EXPORT_DROP = /hash|token|secret|_enc$|password|otp|pin$|_pin|backup|^key$|_key$|credential|public_key|p256dh|^auth$|signature|proof_data|pdf_data|image_data|photo_data|^organizer_logo$/i
 const EXPORT_MAX_CHARS = 20000
 
 function exportRow(row) {
