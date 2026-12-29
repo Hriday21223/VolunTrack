@@ -93,7 +93,7 @@ const CATEGORIES = [
 const AUDIENCES = [
   {
     icon: GraduationCap, title: tr('Students'),
-    body: tr('Track required service hours for NHS, honor societies, scholarships, and college applications. Download a signed report when it’s due.'),
+    body: tr('For middle and high school: track required service hours for NHS, NJHS, honor societies, scholarships, and college applications. Download a signed report when it’s due.'),
     perks: [tr('Goal-based hour tracking'), tr('Signed supervisor approval'), tr('PDF & CSV exports')],
   },
   {
@@ -384,6 +384,32 @@ export default function About() {
                   <div className="text-sm leading-6 text-slate-300 text-center max-w-xs mx-auto">{body}</div>
                 </div>
               ))}
+            </div>
+          </section>
+
+          {/* Which account to make by age (#1793): middle schoolers under 13
+              go through a parent, as Register and parentConsent.js require. */}
+          <section data-animate data-testid="age-paths" className="mt-16">
+            <div className="text-center">
+              <p className="text-sm uppercase tracking-[0.35em] text-brand-600">{tr('Middle and high school')}</p>
+              <h2 className="mt-3 text-3xl font-bold text-earth-950 dark:text-white">{tr('Which account do you need?')}</h2>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 max-w-3xl mx-auto">
+              <Card className="border border-white/10 bg-slate-900/70 text-white">
+                <div className="w-11 h-11 rounded-3xl bg-brand-100 grid place-items-center text-brand-700 mb-4"><GraduationCap className="w-5 h-5" aria-hidden="true" /></div>
+                <div className="font-semibold mb-2 text-white">{tr('13 or older: your own student account')}</div>
+                <p className="text-sm leading-6 text-slate-300">{tr('Sign up with your email, confirm it with a 6-digit code and start logging. Invite a parent later if you want them to follow along.')}</p>
+                <Link to="/register/student" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-brand-200">{tr('Student Sign Up')} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+              </Card>
+              <Card className="border border-white/10 bg-slate-900/70 text-white">
+                <div className="w-11 h-11 rounded-3xl bg-sky-100 grid place-items-center text-sky-700 mb-4"><Users className="w-5 h-5" aria-hidden="true" /></div>
+                <div className="font-semibold mb-2 text-white">{tr('Under 13: a parent is part of it')}</div>
+                <p className="text-sm leading-6 text-slate-300">{tr('Sign up as a student with a parent or guardian’s email, and the account opens once they approve it. Or a parent makes the account from their own family dashboard, so no student email is needed.')}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5">
+                  <Link to="/register/student" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-brand-200">{tr('Student Sign Up')} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+                  <Link to="/register/parent" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-300 hover:text-brand-200">{tr('Parent Sign Up')} <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+                </div>
+              </Card>
             </div>
           </section>
 
