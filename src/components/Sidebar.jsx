@@ -1,5 +1,5 @@
 import { Fragment, useEffect } from 'react'
-import { Search, Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus } from 'lucide-react'
+import { Search, Home, Clock, Calendar, Trophy, FileText, User, Settings, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, Users, MapPin, ShieldCheck, Megaphone, MessagesSquare, Download, Handshake, UserPlus, Receipt, Building2 } from 'lucide-react'
 import { schoolLock } from '@/lib/schoolLock.js'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
@@ -33,6 +33,10 @@ const ORG_SECTIONS = [
   { to: `${ORG_BASE}/partners`, section: `${ORG_BASE}/partners`, label: 'Partners', icon: Handshake, tour: 'org-partners-tab' },
   { to: `${ORG_BASE}/announcements`, section: `${ORG_BASE}/announcements`, label: 'Announcements', icon: Megaphone },
   { to: `${ORG_BASE}/invites`, section: `${ORG_BASE}/invites`, label: 'Invites', icon: UserPlus, tour: 'org-invites-tab' },
+  { to: `${ORG_BASE}/calendar`, section: `${ORG_BASE}/calendar`, label: 'Calendar', icon: Calendar },
+  { to: `${ORG_BASE}/roster`, section: `${ORG_BASE}/roster`, label: 'Sign-ups', icon: ClipboardCheck },
+  { to: `${ORG_BASE}/billing`, section: `${ORG_BASE}/billing`, label: 'Billing', icon: Receipt, tour: 'org-billing-tab' },
+  { to: `${ORG_BASE}/profile`, section: `${ORG_BASE}/profile`, label: 'Profile', icon: Building2 },
 ]
 
 // A locked school sees only the payment screen, so it keeps the single entry.
