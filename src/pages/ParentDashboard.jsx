@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import PreviewStudentView from '@/components/PreviewStudentView.jsx'
-import { Bell, Users, AlertTriangle, RefreshCw, Mail, Download, FileSpreadsheet, Calendar as CalIcon, CalendarClock, MapPin } from 'lucide-react'
+import { Bell, Users, AlertTriangle, RefreshCw, Mail, Download, FileSpreadsheet, Calendar as CalIcon, CalendarClock, MapPin, CheckCircle2, Undo2, Search, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
@@ -15,7 +15,10 @@ import { fmtClock, fmtDate, fmtHours, fromNow } from '@/utils/date.js'
 import { goalPace, paceSummary, paceStanding } from '@/lib/pace.js'
 import { gradeOptionLabel, isYoungGrade } from '@policy'
 import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
-import { exportLogsPDF, exportLogsCSV } from '@/lib/export.js'
+import { exportLogsCSV } from '@/lib/export.js'
+import { filterChildLogs } from '@/lib/parentReports.js'
+import { useFamilyData } from '@/lib/useFamilyData.js'
+import ReportPdfConfirm from '@/components/ReportPdfConfirm.jsx'
 import { countedLogs } from '@/lib/achievements.js'
 import { format } from 'date-fns'
 import { tr } from '@/lib/i18n.js'
@@ -62,49 +65,11 @@ function dayFromNow(dateStr) {
 }
 
 export default function ParentDashboard() {
-  const [children, setChildren] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { children, loading, error, reload: loadData } = useFamilyData()
   const [linkedChild] = useQueryParam('child')
   useEffect(() => (loading ? undefined : scrollToWhenReady(linkedChild && `child-${linkedChild}`)), [loading]) // eslint-disable-line react-hooks/exhaustive-deps -- once, when the list first shows
-  const [error, setError] = useState(false)
   const [digest, setDigest] = useState(null)
   const [digestBusy, setDigestBusy] = useState(false)
-
-  // `quiet` refreshes without the loading screen, so open cards keep their state.
-  const loadData = useCallback(async ({ quiet = false } = {}) => {
-    if (!quiet) setLoading(true)
-    setError(false)
-    try {
-      const token = localStorage.getItem('voluntrack:auth_token')
-      const headers = { Authorization: `Bearer ${token}` }
-      const childRes = await fetch(`${apiUrl}/parent/children`, { headers })
-      if (!childRes.ok) throw new Error(`Request failed: ${childRes.status}`)
-      const { children: kids } = await childRes.json()
-
-      const logsByChild = await Promise.all(
-        (kids || []).map((c) =>
-          fetch(`${apiUrl}/logs/${c.id}`, { headers })
-            .then((r) => (r.ok ? r.json() : { logs: [] }))
-            .catch(() => ({ logs: [] })),
-        ),
-      )
-      // Tasks are a side panel: a failure leaves `tasks` null so the card says
-      // it couldn't load them, rather than claiming there are none.
-      const tasksByChild = await Promise.all(
-        (kids || []).map((c) =>
-          fetch(`${apiUrl}/parent/children/${encodeURIComponent(c.id)}/tasks`, { headers })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
-        ),
-      )
-      setChildren((kids || []).map((c, i) => ({ ...c, logs: logsByChild[i].logs || [], tasks: tasksByChild[i] })))
-    } catch (err) {
-      console.error('Could not load children:', err)
-      setError(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
 
   const loadDigest = useCallback(async () => {
     try {
@@ -117,9 +82,9 @@ export default function ParentDashboard() {
     }
   }, [])
 
-  useEffect(() => { loadData(); loadDigest() }, [loadData, loadDigest])
+  useEffect(() => { loadDigest() }, [loadDigest])
 
-  // body: { enabled } (weekly email) or { attendanceAlerts } (#691).
+  // body: { enabled } (weekly email), { attendanceAlerts } (#691) or { alerts: { approved | rejected | deadline } } (#1794).
   const setDigestEnabled = async (body) => {
     setDigestBusy(true)
     try {
@@ -177,6 +142,14 @@ export default function ParentDashboard() {
         </Card>
       ) : (
         <div className="space-y-5">
+          <div className="flex flex-wrap gap-2">
+            <Link to={linkedChild ? `/parent/calendar?child=${encodeURIComponent(linkedChild)}` : '/parent/calendar'} className="btn-ghost btn-sm inline-flex items-center gap-1.5">
+              <CalIcon className="w-4 h-4" />{' '}{tr('Family calendar')}
+            </Link>
+            <Link to={linkedChild ? `/parent/reports?child=${encodeURIComponent(linkedChild)}` : '/parent/reports'} className="btn-ghost btn-sm inline-flex items-center gap-1.5">
+              <FileText className="w-4 h-4" />{' '}{tr('Reports')}
+            </Link>
+          </div>
           {children.map((child) => (
             <div key={child.id} id={`child-${child.id}`} className="space-y-3">
               <ChildCard child={child} owner={linkedChild ? linkedChild === child.id : children.length === 1} highlight={linkedChild === child.id && children.length > 1} />
@@ -186,74 +159,109 @@ export default function ParentDashboard() {
 
           <MakeChildAccount onCreated={() => loadData({ quiet: true })} />
           <CalendarFeedCard parent />
-          {digest && (
-            <Card>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <Mail className="w-4 h-4 mt-1 text-brand-600 shrink-0" />
-                  <div>
-                    <h3 className="font-display font-semibold text-sm">{tr('Weekly progress email')}</h3>
-                    <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">
-                      {digest.enabled
-                        ? tr('Every Monday, a summary of what your children logged last week.')
-                        : tr('Turned off. You can switch it back on at any time.')}
-                      {digest.emailConfigured === false && <>{' '}{tr('Email is not configured on this server right now.')}</>}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setDigestEnabled(!digest.enabled)}
-                  disabled={digestBusy}
-                  className={`btn-sm shrink-0 ${digest.enabled ? 'btn-ghost' : 'btn-primary'} disabled:opacity-50`}
-                >
-                  {digestBusy ? tr('Saving…') : digest.enabled ? tr('Turn off') : tr('Turn on')}
-                </button>
-              </div>
-              <div data-tour="parent-notices" className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-earth-100 dark:border-white/10">
-                <div className="flex items-start gap-3">
-                  <Bell className="w-4 h-4 mt-1 text-brand-600 shrink-0" />
-                  <div>
-                    <h3 className="font-display font-semibold text-sm">{tr('Event check-in notices')}</h3>
-                    <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">
-                      {digest.attendanceAlerts !== false
-                        ? tr('A notification when your child checks in or out of a volunteer event, with their hours.')
-                        : tr('Turned off. You can switch it back on at any time.')}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setDigestEnabled({ attendanceAlerts: digest.attendanceAlerts === false })}
-                  disabled={digestBusy}
-                  className={`btn-sm shrink-0 ${digest.attendanceAlerts !== false ? 'btn-ghost' : 'btn-primary'} disabled:opacity-50`}
-                >
-                  {digestBusy ? tr('Saving…') : digest.attendanceAlerts !== false ? tr('Turn off') : tr('Turn on')}
-                </button>
-              </div>
-            </Card>
-          )}
+          {digest && <NotificationChoices digest={digest} busy={digestBusy} onChange={setDigestEnabled} />}
         </div>
       )}
     </AppLayout>
   )
 }
 
-// /family?child=<id>&from=…&to=…&category=… (#1298): the child the address
-// names (or the only one) keeps its filters there, so a reload or a shared
-// link shows the same entries; changing another child's filters moves it there.
+// Notification choices (#1794): the weekly email, check-in notices and each
+// child alert the server sends (approved, sent back, deadline). Alerts land in
+// the bell and, where push is on (Settings → Notifications, Family), on the
+// phone; turning one off here stops both.
+function NotificationChoices({ digest, busy, onChange }) {
+  const alerts = digest.alerts || { approved: true, rejected: true, deadline: true }
+  const rows = [
+    {
+      key: 'weekly', icon: Mail, title: tr('Weekly progress email'), on: digest.enabled,
+      help: tr('Every Monday, a summary of what your children logged last week.'),
+      extra: digest.emailConfigured === false ? tr('Email is not configured on this server right now.') : '',
+      body: { enabled: !digest.enabled },
+    },
+    {
+      key: 'approved', icon: CheckCircle2, title: tr('Hours approved'), on: alerts.approved,
+      help: tr('A notification when a school or supervisor approves your child’s hours.'),
+      body: { alerts: { approved: !alerts.approved } },
+    },
+    {
+      key: 'rejected', icon: Undo2, title: tr('Hours sent back'), on: alerts.rejected,
+      help: tr('A notification when your child’s hours are sent back to fix.'),
+      body: { alerts: { rejected: !alerts.rejected } },
+    },
+    {
+      key: 'deadline', icon: CalendarClock, title: tr('Deadline coming up'), on: alerts.deadline,
+      help: tr('A reminder 30, 14 and 3 days before the school’s deadline if your child is still short.'),
+      body: { alerts: { deadline: !alerts.deadline } },
+    },
+    {
+      key: 'attendance', icon: Bell, title: tr('Event check-in notices'), on: digest.attendanceAlerts !== false, tour: 'parent-notices',
+      help: tr('A notification when your child checks in or out of a volunteer event, with their hours.'),
+      body: { attendanceAlerts: digest.attendanceAlerts === false },
+    },
+  ]
+  return (
+    <Card>
+      <h3 className="font-display font-semibold mb-1">{tr('Notification choices')}</h3>
+      <p className="text-xs text-earth-500 dark:text-earth-400 mb-3">
+        {tr('Pick what you hear about. Notices show in the bell, and on your phone if push is on.')}{' '}
+        <Link to="/settings?section=notifications" className="text-brand-600 dark:text-brand-400 hover:underline">{tr('Phone and browser push')}</Link>
+      </p>
+      <ul className="divide-y divide-earth-100 dark:divide-white/10">
+        {rows.map((r) => (
+          <li key={r.key} data-tour={r.tour} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
+              <r.icon className="w-4 h-4 mt-1 text-brand-600 shrink-0" />
+              <div className="min-w-0">
+                <h4 className="font-display font-semibold text-sm">{r.title}</h4>
+                <p className="text-xs text-earth-500 dark:text-earth-400 mt-0.5">
+                  {r.on ? r.help : tr('Turned off. You can switch it back on at any time.')}
+                  {r.extra && <>{' '}{r.extra}</>}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={r.on}
+              aria-label={r.title}
+              onClick={() => onChange(r.body)}
+              disabled={busy}
+              className={`btn-sm shrink-0 ${r.on ? 'btn-ghost' : 'btn-primary'} disabled:opacity-50`}
+            >
+              {r.on ? tr('Turn off') : tr('Turn on')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+// /parent?child=<id>&from=…&to=…&category=…&q=…&status=… (#1298, #1794): the
+// child the address names (or the only one) keeps its filters there, so a
+// reload or a shared link shows the same entries; changing another child's
+// filters moves it there.
 function ChildCard({ child, owner = false, highlight = false }) {
   const [qFrom] = useQueryParam('from')
   const [qTo] = useQueryParam('to')
   const [qCategory] = useQueryParam('category')
+  const [qSearch] = useQueryParam('q')
+  const [qStatus] = useQueryParam('status')
   const setQuery = useSetQuery()
   const from = owner ? qFrom : ''
   const to = owner ? qTo : ''
   const category = owner ? qCategory : ''
-  const keep = (changed) => setQuery({ child: child.id, from, to, category, ...changed })
+  const search = owner ? qSearch : ''
+  const status = owner ? qStatus : ''
+  const keep = (changed) => setQuery({ child: child.id, from, to, category, q: search, status, ...changed })
   const setFrom = (v) => keep({ from: v })
   const setTo = (v) => keep({ to: v })
   const setCategory = (v) => keep({ category: v })
+  const setSearch = (v) => keep({ q: v })
+  const setStatus = (v) => keep({ status: v })
   const [showAll, setShowAll] = useState(false)
-  const [exporting, setExporting] = useState(false)
+  const [confirmPdf, setConfirmPdf] = useState(false)
 
   const logs = useMemo(
     () => [...(child.logs || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))),
@@ -262,13 +270,10 @@ function ChildCard({ child, owner = false, highlight = false }) {
 
   // The filters drive the table *and* the exports, so what a parent hands to a
   // scholarship office is exactly what they were looking at.
-  const filtered = useMemo(() => logs.filter((l) => {
-    const date = String(l.date || '')
-    if (from && date < from) return false
-    if (to && date > to) return false
-    if (category && (l.category || '') !== category) return false
-    return true
-  }), [logs, from, to, category])
+  const filtered = useMemo(
+    () => filterChildLogs(logs, { from, to, category, q: search, status }),
+    [logs, from, to, category, search, status],
+  )
 
   const stats = useMemo(() => {
     const sum = (rows) => rows.reduce((s, l) => s + (Number(l.hours) || 0), 0)
@@ -307,14 +312,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
   const firstName = String(child.name || '').split(/\s+/)[0] || child.name
 
   const visible = showAll ? filtered : filtered.slice(0, ROWS_BEFORE_FOLD)
-  const filtering = Boolean(from || to || category)
-
-  const exportPdf = async () => {
-    setExporting(true)
-    try {
-      await exportLogsPDF({ user: { name: child.name, email: child.username ? '' : child.email }, logs: filtered })
-    } finally { setExporting(false) }
-  }
+  const filtering = Boolean(from || to || category || search || status)
 
   const exportCsv = () => exportLogsCSV(filtered)
 
@@ -401,6 +399,13 @@ function ChildCard({ child, owner = false, highlight = false }) {
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-2 mb-3">
+            <div className="w-full sm:w-auto sm:flex-1 sm:min-w-[180px]">
+              <label htmlFor={`q-${child.id}`} className="block text-[0.6875rem] text-earth-400 mb-1">{tr('Search')}</label>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-earth-400 pointer-events-none" aria-hidden="true" />
+                <input id={`q-${child.id}`} type="search" className="input pl-8 w-full" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('Activity, place or note')} maxLength={100} />
+              </div>
+            </div>
             <div>
               <label htmlFor={`from-${child.id}`} className="block text-[0.6875rem] text-earth-400 mb-1">{tr('From')}</label>
               <input id={`from-${child.id}`} type="date" className="input w-[145px]" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -416,17 +421,27 @@ function ChildCard({ child, owner = false, highlight = false }) {
                 {ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
               </select>
             </div>
+            <div>
+              <label htmlFor={`status-${child.id}`} className="block text-[0.6875rem] text-earth-400 mb-1">{tr('Status')}</label>
+              <select id={`status-${child.id}`} className="input w-[150px]" value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="">{tr('Any status')}</option>
+                <option value="approved">{tr('Approved')}</option>
+                <option value="pending">{tr('Awaiting review')}</option>
+                <option value="rejected">{tr('Sent back')}</option>
+              </select>
+            </div>
             {filtering && (
-              <button onClick={() => { setFrom(''); setTo(''); setCategory('') }} className="btn-sm btn-ghost">{tr('Clear')}</button>
+              <button onClick={() => keep({ from: '', to: '', category: '', q: '', status: '' })} className="btn-sm btn-ghost">{tr('Clear')}</button>
             )}
             <div className="flex-1" />
-            <button onClick={exportPdf} disabled={exporting || filtered.length === 0} className="btn-sm btn-ghost disabled:opacity-40">
-              <Download className="w-3.5 h-3.5 mr-1" /> {exporting ? tr('Preparing…') : 'PDF'}
+            <button onClick={() => setConfirmPdf(true)} disabled={filtered.length === 0} className="btn-sm btn-ghost disabled:opacity-40" data-no-success>
+              <Download className="w-3.5 h-3.5 mr-1" /> PDF
             </button>
             <button onClick={exportCsv} disabled={filtered.length === 0} className="btn-sm btn-ghost disabled:opacity-40">
               <FileSpreadsheet className="w-3.5 h-3.5 mr-1" /> CSV
             </button>
           </div>
+          {confirmPdf && <ReportPdfConfirm child={child} logs={filtered} from={from} to={to} onClose={() => setConfirmPdf(false)} />}
           <DisabledHint when={filtered.length === 0} className="mb-2 -mt-1">{tr('No hours match these filters, so there is nothing to download yet.')}</DisabledHint>
 
           <p className="text-xs text-earth-400 mb-2 flex items-center gap-1.5">

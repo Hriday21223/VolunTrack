@@ -18,6 +18,7 @@ import { et, emailLang, DATE_LOCALES } from './emailStrings.js'
 import { escapeHtml } from './html.js'
 import { ensureDigestUnsubToken } from './digest.js'
 import { notify } from './notifications.js'
+import { parentAlertAllowed } from './parentAlertPrefs.js'
 import { schoolProgress } from './routes/school.js'
 import { emitWebhook, schoolOwners } from './webhooks.js'
 
@@ -34,11 +35,14 @@ export function parentDeadlineCopy(s, childName, lang, translate) {
 }
 function tellParentsOfDeadline(s) {
   query(
-    `SELECT p.id, p.language FROM parent_child_links k
+    `SELECT p.id, p.language, p.parent_alert_prefs FROM parent_child_links k
        JOIN users p ON p.id = k.parent_id AND p.role = 'parent'
       WHERE k.child_id = $1`,
     [s.id],
-  ).then(({ rows }) => Promise.all(rows.map((p) => notify(p.id, parentDeadlineCopy(s, s.name, p.language, et)))))
+  ).then(({ rows }) => Promise.all(rows
+    // A parent may have turned deadline alerts off (#1794).
+    .filter((p) => parentAlertAllowed(p.parent_alert_prefs, 'child_deadline'))
+    .map((p) => notify(p.id, parentDeadlineCopy(s, s.name, p.language, et)))))
     .catch((error) => console.error('parent deadline notice failed:', error.message))
 }
 

@@ -74,6 +74,8 @@ const CalendarView = lazy(() => import('@/pages/CalendarView.jsx'))
 const Achievements = lazy(() => import('@/pages/Achievements.jsx'))
 const YearInReview = lazy(() => import('@/pages/YearInReview.jsx'))
 const Reports = lazy(() => import('@/pages/Reports.jsx'))
+const ParentCalendar = lazy(() => import('@/pages/ParentCalendar.jsx'))
+const ParentReports = lazy(() => import('@/pages/ParentReports.jsx'))
 const Profile = lazy(() => import('@/pages/Profile.jsx'))
 const Settings = lazy(() => import('@/pages/Settings.jsx'))
 const Reminders = lazy(() => import('@/pages/Reminders.jsx'))
@@ -128,6 +130,15 @@ function Protected({ children, roles }) {
   if (!user) return <Navigate to="/login" state={{ from: loc }} replace />
   // Each account opens only its own pages (src/lib/roleAccess.js), admin included.
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />
+  return children
+}
+
+// A parent opening a student page that has a family version (#1794) goes
+// there, keeping the query (month, dates), instead of to the dashboard.
+function ParentGoes({ to, children }) {
+  const { user } = useAuth()
+  const loc = useLocation()
+  if (user?.role === 'parent') return <Navigate to={`${to}${loc.search}`} replace />
   return children
 }
 
@@ -260,12 +271,14 @@ function Shell() {
           <Route path="/opportunities" element={<Protected roles={ROUTE_ROLES['/opportunities']}><Opportunities /></Protected>} />
           <Route path="/organizers/:id" element={<Protected roles={ROUTE_ROLES['/organizers']}><OrganizerProfile /></Protected>} />
           <Route path="/parent"       element={<Protected roles={ROUTE_ROLES['/parent']}><ParentDashboard /></Protected>} />
+          <Route path="/parent/calendar" element={<Protected roles={ROUTE_ROLES['/parent/calendar']}><ParentCalendar /></Protected>} />
+          <Route path="/parent/reports" element={<Protected roles={ROUTE_ROLES['/parent/reports']}><ParentReports /></Protected>} />
           <Route path="/log"          element={<Protected roles={ROUTE_ROLES['/log']}><LogHours /></Protected>} />
-          <Route path="/calendar"     element={<Protected roles={ROUTE_ROLES['/calendar']}><CalendarView /></Protected>} />
+          <Route path="/calendar"     element={<ParentGoes to="/parent/calendar"><Protected roles={ROUTE_ROLES['/calendar']}><CalendarView /></Protected></ParentGoes>} />
           <Route path="/achievements" element={<Protected roles={ROUTE_ROLES['/achievements']}><Achievements /></Protected>} />
           <Route path="/year-in-review" element={<Protected roles={ROUTE_ROLES['/year-in-review']}><YearInReview /></Protected>} />
           <Route path="/reminders"    element={<Protected roles={ROUTE_ROLES['/reminders']}><Reminders /></Protected>} />
-          <Route path="/reports"      element={<Protected roles={ROUTE_ROLES['/reports']}><Reports /></Protected>} />
+          <Route path="/reports"      element={<ParentGoes to="/parent/reports"><Protected roles={ROUTE_ROLES['/reports']}><Reports /></Protected></ParentGoes>} />
           <Route path="/profile"      element={<Protected roles={ROUTE_ROLES['/profile']}><Profile /></Protected>} />
           <Route path="/settings"     element={<Protected roles={ROUTE_ROLES['/settings']}><Settings /></Protected>} />
           <Route path="/help"         element={<Help />} />
