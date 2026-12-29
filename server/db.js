@@ -4221,5 +4221,29 @@ export async function initSchema() {
       PRIMARY KEY (user_id, week_start)
     )`)
   } catch (error) { console.error('your_week_sends migration failed:', error.message) }
+  // Indexes for the busiest reads (#1821). Additive only; each on its own so
+  // one failing never stops the others or the boot.
+  for (const sql of PERF_INDEXES) {
+    try { await query(sql) } catch (error) { console.error('index failed:', error.message) }
+  }
   return true
 }
+
+export const PERF_INDEXES = [
+  // A student's (or linked parent's) entry list: WHERE user_id ORDER BY date DESC, created_at DESC.
+  'CREATE INDEX IF NOT EXISTS idx_logs_user_date ON logs (user_id, date DESC, created_at DESC)',
+  // "Logged this week / last 30 days" counts (admin Today, sign-up stats, school activity).
+  'CREATE INDEX IF NOT EXISTS idx_logs_created_at ON logs (created_at)',
+  // Hours waiting for a school to check: only the unreviewed entries, which stay few.
+  "CREATE INDEX IF NOT EXISTS idx_logs_unreviewed ON logs (user_id, date DESC) WHERE verification_status IN ('none', 'pending')",
+  // The bell's unread count on every page: only unread rows are indexed.
+  'CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications (user_id) WHERE read_at IS NULL',
+  // The retention prune deletes by age.
+  'CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications (created_at)',
+  // The audit list filtered by action, newest first.
+  'CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_events (action, created_at DESC)',
+  // Nearly every school read filters students by school and role together.
+  'CREATE INDEX IF NOT EXISTS idx_users_school_role ON users (school_id, role)',
+  // Sign-ups today / per week.
+  'CREATE INDEX IF NOT EXISTS idx_users_created_at ON users (created_at)',
+]
