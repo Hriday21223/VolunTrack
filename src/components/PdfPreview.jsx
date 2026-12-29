@@ -14,12 +14,14 @@ const MAX_PREVIEW_PAGES = 40
 // can save the clean preview with Cmd/Ctrl+S even with its toolbar hidden,
 // and pictures also show on iPhones, whose browser won't show a PDF inline.
 // Right-click is turned off on them so "Save image" isn't one click away.
-export function PdfPages({ blob, title, onError, onMore }) {
+export function PdfPages({ blob, title, onError, onMore, onFirstPage }) {
   const box = useRef(null)
   const onErrorRef = useRef(onError)
   onErrorRef.current = onError
   const onMoreRef = useRef(onMore)
   onMoreRef.current = onMore
+  const onFirstPageRef = useRef(onFirstPage)
+  onFirstPageRef.current = onFirstPage
   useEffect(() => {
     const el = box.current
     let cancelled = false
@@ -48,6 +50,7 @@ export function PdfPages({ blob, title, onError, onMore }) {
         await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise
         if (cancelled) return
         el.appendChild(canvas)
+        if (n === 1) onFirstPageRef.current?.()
       }
     })().catch((e) => { if (!cancelled) onErrorRef.current?.(e?.message || 'Could not show the PDF.') })
     return () => {
@@ -89,6 +92,9 @@ export default function PdfPreview({ title, note, filename, getBlob, onClose, ac
   const grow = useGrowIn()
   const [blob, setBlob] = useState(null)
   const [morePages, setMorePages] = useState(0)
+  // The spinner stays until page 1 is drawn (#1795): between the file being
+  // built and pdf.js drawing it, the frame was a blank grey flash.
+  const [drawn, setDrawn] = useState(false)
   const [error, setError] = useState('')
   // iOS: true while the screen is being recorded or mirrored.
   // Screenshot covers are for students, families, schools and organizers,
@@ -235,7 +241,14 @@ export default function PdfPreview({ title, note, filename, getBlob, onClose, ac
 
         <div className="relative bg-white rounded-xl overflow-hidden grid place-items-center" style={{ height: '78vh' }}>
           {error && <p className="text-sm text-red-600 p-6">{error}</p>}
-          {!error && !blob && <Loader2 className="w-6 h-6 animate-spin text-earth-500" />}
+          {!error && !drawn && !captured && (
+            <div className="absolute inset-0 z-10 grid place-items-center bg-white">
+              <div className="flex flex-col items-center gap-2 text-earth-500">
+                <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+                <span className="text-sm" role="status">{tr('Getting your PDF ready…')}</span>
+              </div>
+            </div>
+          )}
           {blob && captured && <p className="text-sm text-earth-600 p-6 text-center">{tr('Hidden while your screen is being recorded.')}</p>}
           {/* Kept mounted while shielded (just hidden) so the pages aren't
               drawn again and the scroll place is kept when it comes back. */}
@@ -245,7 +258,7 @@ export default function PdfPreview({ title, note, filename, getBlob, onClose, ac
             // nothing to scroll).
             <div className="absolute inset-0">
               <div className="absolute inset-0" style={shielded ? { visibility: 'hidden' } : undefined}>
-                <PdfPages blob={blob} title={title} onError={setError} onMore={setMorePages} />
+                <PdfPages blob={blob} title={title} onError={setError} onMore={setMorePages} onFirstPage={() => setDrawn(true)} />
               </div>
               {shielded && (
                 <div className="absolute inset-0 grid place-items-center bg-[#0b120e] text-white text-lg font-semibold p-6 text-center">

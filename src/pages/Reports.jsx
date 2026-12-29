@@ -20,6 +20,7 @@ import SentReportsCard from '@/components/SentReportsCard.jsx'
 import PdfPreview from '@/components/PdfPreview.jsx'
 import { todayLocal, fmtDate, fmtHours } from '@/utils/date.js'
 import { exportLogsPDF, exportLogsCSV, printCertificate } from '@/lib/export.js'
+import { hourTotals } from '@/lib/hourTotals.js'
 import { downloadResume } from '@/lib/resume.js'
 import { categoryColor } from '@/lib/categories.js'
 import { deriveAchievementState, countedLogs } from '@/lib/achievements.js'
@@ -61,9 +62,8 @@ export default function Reports() {
   }, [logs, category, from, to])
 
   const total = countedLogs(filtered).reduce((s, l) => s + (Number(l.hours) || 0), 0)
-  const approvedTotal = filtered
-    .filter((l) => (l.verificationStatus || l.verification_status) === 'approved')
-    .reduce((s, l) => s + (Number(l.hours) || 0), 0)
+  // Approved vs waiting, side by side (#1795); the PDF shows the same.
+  const totals = useMemo(() => hourTotals(filtered), [filtered])
   // Sends the clean school copy, the same one the preview showed.
   const submitToSchool = async () => {
     setSubmitting(true)
@@ -218,10 +218,11 @@ export default function Reports() {
         </div>
 
         <div className="lg:col-span-2 space-y-5">
-          <div className="grid sm:grid-cols-3 gap-4">
-            <Stat label={tr('Total hours')} value={fmtHours(total)} note={tr('{approved} approved, {waiting} not approved yet', { approved: fmtHours(approvedTotal), waiting: fmtHours(Math.max(0, total - approvedTotal)) })} />
-            <Stat label={tr('Sessions')}    value={countedLogs(filtered).length} />
-            <Stat label={tr('Categories')}  value={byCategory.length} />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <Stat label={tr('Total hours')} value={fmtHours(total)} note={tr('{n} sessions', { n: countedLogs(filtered).length })} />
+            <Stat label={tr('Approved')} value={fmtHours(totals.approved)} note={tr('Confirmed by a supervisor, organizer or school')} tone="text-brand-700 dark:text-brand-300" />
+            <Stat label={tr('Waiting for approval')} value={fmtHours(totals.pending)} note={tr('Sent, no answer yet')} tone="text-amber-700 dark:text-amber-300" />
+            <Stat label={tr('Not sent for approval')} value={fmtHours(totals.notSent)} note={tr('Self-reported')} />
           </div>
 
           <Card>
@@ -354,11 +355,11 @@ function TranscriptCard({ notify }) {
   )
 }
 
-function Stat({ label, value, note }) {
+function Stat({ label, value, note, tone = '' }) {
   return (
     <Card>
       <div className="text-xs text-earth-500 dark:text-earth-400">{label}</div>
-      <div className="text-2xl font-bold mt-1">{value}</div>
+      <div className={`text-2xl font-bold mt-1 ${tone}`}>{value}</div>
       {note && <div className="text-xs text-earth-500 dark:text-earth-400 mt-1">{note}</div>}
     </Card>
   )
