@@ -177,6 +177,9 @@ export default defineConfig(({ mode }) => {
         { find: '@ageRules', replacement: resolve('./server/ageRules.js') },
         // Which proof links Log Hours and POST|PATCH /api/logs accept (#955).
         { find: '@proofLink', replacement: resolve('./server/proofLink.js') },
+        // Optional-feature registry and precedence (#1832): the settings cards
+        // and useFeature() read the same rules the server enforces.
+        { find: '@featureSwitches', replacement: resolve('./server/featureSwitches.js') },
       ],
     },
 

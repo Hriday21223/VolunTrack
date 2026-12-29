@@ -3852,6 +3852,8 @@ router.get('/public-tasks', limiter, requireDb, authenticate, async (req, res) =
       `SELECT * FROM (
         SELECT t.id, t.title, t.description, t.location, to_char(t.date, 'YYYY-MM-DD') AS date, t.time, t.slots_total, t.status, t.category,
                t.creator_name, t.latitude, t.longitude, ${distExpr}, t.created_at,
+               -- Verified partner nonprofit badge (#1801): only whether, never who decided.
+               COALESCE((SELECT vu.verified_partner_at IS NOT NULL FROM users vu WHERE vu.id = t.created_by), false) AS organizer_verified,
                t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.cover_photo_id, (t.meeting_url IS NOT NULL) AS has_meeting_link,
                ${userId ? PROVABLY_TOO_YOUNG_SQL('t', '$1') : 'false'} AS my_too_young,
                ${userId ? `COALESCE(t.organization_id IS NOT NULL AND t.organization_id = (SELECT s.organization_id FROM users mu JOIN schools s ON s.id = mu.school_id WHERE mu.id = $1), false)` : 'false'} AS for_my_schools,
@@ -7843,10 +7845,10 @@ async function alreadyLogged(taskId, userId, day) {
 // stored per code. Only approved volunteers can check in, and only around the
 // task's date (a day either side, since the server's date is UTC's).
 
-const CHECKIN_WINDOW_MS = 60 * 1000
+export const CHECKIN_WINDOW_MS = 60 * 1000
 const CHECKOUT_AFTER_MS = 10 * 60 * 1000
 
-function checkinCode(secret, taskId, windowIndex) {
+export function checkinCode(secret, taskId, windowIndex) {
   return createHmac('sha256', secret).update(`${taskId}:${windowIndex}`).digest('base64url').slice(0, 16)
 }
 

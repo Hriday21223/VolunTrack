@@ -9,6 +9,7 @@ import { Building2, UserPlus, School, Users, Receipt, Download, Eye, ClipboardLi
 import { OrgPlanCard, OrgCalendar, OrgRoster, OrgProfileCard, OrgTeamPermissions } from '@/components/OrgDistrictTools.jsx'
 import { LimitedAccessNotice, OrgLoginsCard } from '@/components/LimitedAccess.jsx'
 import { userLimitedKind } from '@/lib/limitedAccess.js'
+import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
 import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
@@ -450,7 +451,7 @@ export default function OrganizationDashboard() {
       {tab === 'calendar' && <OrgCalendar />}
       {tab === 'roster' && <OrgRoster schools={schools} />}
       {tab === 'billing' && billing}
-      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div>{!limitedOrg && <OrgLoginsCard className="mt-4" />}</>}
+      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div>{!limitedOrg && <OrgLoginsCard className="mt-4" />}<div className="mt-4"><FeatureSwitchesCard tenant="org" /></div></>}
 
       {tab === 'hours' && (
         <Card>

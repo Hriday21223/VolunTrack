@@ -11,8 +11,15 @@ const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // Supervisor inbox (#694): every request still waiting for this supervisor,
 // approved with one signature. No sign-in; the link is the key. All start
 // ticked; untick one to reject it instead.
-export default function SupervisorInbox() {
+// `source` (#1801, the supervisor account on /supervisor): read and decide
+// through the signed-in supervisor's own list instead of an emailed link.
+// { loadUrl, postUrl, headers, onLoaded, bare } — bare drops the page frame.
+export default function SupervisorInbox({ source = null }) {
   const { token } = useParams()
+  const loadUrl = source?.loadUrl || `${apiUrl}/supervisor-inbox/${encodeURIComponent(token)}`
+  const postUrl = source?.postUrl || loadUrl
+  const extraHeaders = source?.headers
+  const onLoaded = source?.onLoaded
   const [state, setState] = useState({ loading: true, data: null, error: '' })
   const [rejected, setRejected] = useState(() => new Set())
   const [signature, setSignature] = useState('')
@@ -23,13 +30,13 @@ export default function SupervisorInbox() {
   const [done, setDone] = useState(null)
 
   useEffect(() => {
-    fetch(`${apiUrl}/supervisor-inbox/${encodeURIComponent(token)}`)
-      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Could not load the requests.'); return d })
-      .then((data) => setState({ loading: false, data, error: '' }))
-      .catch((e) => setState({ loading: false, data: null, error: e.message }))
-  }, [token])
+    fetch(loadUrl, { headers: extraHeaders || {} })
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || 'Could not load the requests.'); e.body = d; throw e } return d })
+      .then((data) => { setState({ loading: false, data, error: '' }); onLoaded?.(data) })
+      .catch((e) => { setState({ loading: false, data: null, error: e.message }); onLoaded?.(null, e.body) })
+  }, [loadUrl, extraHeaders, onLoaded])
 
-  const list = state.data?.requests || []
+  const list = state.data?.requests || state.data?.waiting || []
   const approve = list.filter((r) => !rejected.has(r.id)).map((r) => r.id)
   const toggle = (id) => setRejected((cur) => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next })
 
@@ -40,9 +47,9 @@ export default function SupervisorInbox() {
     setBusy(true)
     setError('')
     try {
-      const res = await fetch(`${apiUrl}/supervisor-inbox/${encodeURIComponent(token)}`, {
+      const res = await fetch(postUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(extraHeaders || {}) },
         body: JSON.stringify({ signature, signerName: signerName.trim(), attest, approve, reject: [...rejected] }),
       })
       const body = await res.json().catch(() => ({}))
@@ -55,13 +62,7 @@ export default function SupervisorInbox() {
     }
   }
 
-  return (
-    <div className="min-h-screen px-4 py-8 page-shell text-earth-900 dark:text-earth-100">
-      <div className="w-full max-w-2xl mx-auto">
-        <Link to="/" className="flex items-center gap-2.5 justify-center mb-6">
-          <img src={`${import.meta.env.BASE_URL}logo-icon.webp`} alt="" className="w-10 h-10 object-contain" />
-          <span className="font-display font-bold text-2xl">VolunTrack</span>
-        </Link>
+  const body = (
         <Card padded={false} className="p-6">
           {state.loading ? (
             <p className="text-center"><Loader2 className="w-5 h-5 animate-spin inline" /></p>
@@ -119,6 +120,19 @@ export default function SupervisorInbox() {
             </div>
           )}
         </Card>
+  )
+  if (source?.bare) return body
+  return (
+    <div className="min-h-screen px-4 py-8 page-shell text-earth-900 dark:text-earth-100">
+      <div className="w-full max-w-2xl mx-auto">
+        <Link to="/" className="flex items-center gap-2.5 justify-center mb-6">
+          <img src={`${import.meta.env.BASE_URL}logo-icon.webp`} alt="" className="w-10 h-10 object-contain" />
+          <span className="font-display font-bold text-2xl">VolunTrack</span>
+        </Link>
+        {body}
+        <p className="text-center text-sm mt-4 text-earth-500 dark:text-earth-400">
+          Confirm hours often? <Link to="/supervisor" className="underline hover:text-brand-500">Sign in to see every request sent to you in one list</Link> (optional).
+        </p>
       </div>
     </div>
   )

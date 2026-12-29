@@ -5,6 +5,7 @@ import { X, Tablet, Copy } from 'lucide-react'
 import { isNativeApp } from '@/lib/platform.js'
 import { tr } from '@/lib/i18n.js'
 import useGrowIn from '@/hooks/useGrowIn.js'
+import CheckinHelpersSection from '@/components/CheckinHelpersSection.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const SITE = (isNativeApp && import.meta.env.VITE_SITE_URL) || window.location.origin
@@ -90,6 +91,7 @@ export default function KioskDevicesModal({ task, onClose }) {
           </div>
           {msg && <p className="text-sm text-green-400 mt-2" role="status">{msg}</p>}
         </div>
+        <CheckinHelpersSection task={task} />
       </div>
     </div>
   )

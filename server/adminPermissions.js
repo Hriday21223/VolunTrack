@@ -97,9 +97,13 @@ const RULES = [
   [/^\/admin\/customers/, 'schools'],
   [/^\/settings\/blueprint-docs/, 'blueprint'],
   [/^\/settings\/(email|office-hours|maintenance|early-access)/, 'settings'],
+  // Global kill switch for optional features (#1832).
+  [/^\/admin\/features(\/|$)/, 'settings'],
   [/^\/parent\/admin/, 'settings'],
   [/^\/stats\/admin/, 'users'],
   [/^\/admin\/users/, 'users'],
+  // Verified partner nonprofits (#1801): the admin approves or removes the badge.
+  [/^\/partner-verification\/admin/, 'users'],
   // The whole audit trail (#1223); schools and orgs read their own, unguarded.
   [/^\/audit(\/|$)/, 'users'],
   [/^\/admin\/test-accounts/, 'test_accounts'],

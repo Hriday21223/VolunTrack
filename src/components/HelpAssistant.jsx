@@ -11,7 +11,7 @@ import { isNativeApp } from '@/lib/platform.js'
 // Pages where a floating button would get in the way: full-screen tools for
 // a door or a kiosk, printable pages, and one-time links opened from email.
 const HIDDEN_ON = [
-  /^\/events\/(checkin|kiosk)\//, /^\/kiosk/, /^\/school\/flyer/, /^\/badge\//, /^\/sign-certificate\//,
+  /^\/events\/(checkin|kiosk)\//, /^\/kiosk/, /^\/checkin-helper/, /^\/school\/flyer/, /^\/badge\//, /^\/sign-certificate\//,
   /^\/admin/, /^\/y\//, /^\/online\//, /^\/checkin\//,
 ]
 

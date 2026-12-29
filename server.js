@@ -83,6 +83,7 @@ import { isAllowedTenantOrigin } from './server/tenantOrigins.js'
 import storageRoutes from './server/routes/storage.js'
 import transcriptRoutes from './server/routes/transcript.js'
 import requirementsRoutes from './server/routes/requirements.js'
+import featureRoutes, { adminRouter as adminFeatureRoutes } from './server/routes/features.js'
 import { isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from './server/requirements.js'
 import referralRoutes from './server/routes/referral.js'
 import customerEmailRoutes from './server/routes/customerEmails.js'
@@ -109,6 +110,9 @@ import interestsRoutes from './server/routes/interests.js'
 import taskPhotoRoutes from './server/routes/taskPhotos.js'
 import organizerProfileRoutes from './server/routes/organizerProfile.js'
 import weatherRoutes from './server/routes/weather.js'
+import supervisorAccountRoutes, { setSupervisorDeps } from './server/routes/supervisorAccount.js'
+import checkinHelperRoutes from './server/routes/checkinHelpers.js'
+import partnerVerificationRoutes from './server/routes/partnerVerification.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
 import { supervisorRequestEmailState, SUPERVISOR_REQUEST_SUBJECT } from './server/emailLog.js'
@@ -312,6 +316,10 @@ app.use('/api/reminders', remindersRoutes)
 app.use('/api/push', pushRoutes)
 app.use('/api/roster-sync', rosterSyncRoutes)
 app.use('/api/api-keys', apiKeysRoutes)
+// Helper account types (#1801): guest supervisors, check-in helpers, verified partners.
+app.use('/api/supervisor-account', supervisorAccountRoutes)
+app.use('/api/checkin-helpers', checkinHelperRoutes)
+app.use('/api/partner-verification', partnerVerificationRoutes)
 app.use('/api/webhooks', webhooksRoutes)
 app.use('/api/goals', goalsRoutes)
 app.use('/api/reports', reportsRoutes)
@@ -323,6 +331,8 @@ app.use('/api/audit', auditRoutes)
 app.use('/api/storage', storageRoutes)
 app.use('/api/transcript', transcriptRoutes)
 app.use('/api/requirements', requirementsRoutes)
+app.use('/api/features', featureRoutes)
+app.use('/api/admin/features', adminFeatureRoutes)
 app.use('/api/referral', referralRoutes)
 app.use('/api/customer-emails', customerEmailRoutes)
 app.use('/api/stats', statsRoutes)
@@ -1319,6 +1329,9 @@ app.post('/api/supervisor-inbox/:token', inboxLimiter, async (req, res) => {
     return res.status(500).json({ error: 'Could not save your decisions.' })
   }
 })
+
+// The supervisor account (#1801) decides through the same helpers as the inbox.
+setSupervisorDeps({ pendingForSupervisor, decideVerification, sendSignoffReceipt })
 
 // 404 handler for unknown routes
 app.use((_req, res) => {
