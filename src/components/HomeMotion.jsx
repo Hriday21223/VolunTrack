@@ -118,7 +118,7 @@ export function FloatingStart({ heroRef, hideNearRef }) {
         tabIndex={show ? 0 : -1}
         className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-white/10 bg-[#0f1a14]/90 backdrop-blur pl-2 pr-2 py-2 shadow-2xl"
       >
-        <img src={`${import.meta.env.BASE_URL}logo-icon.webp`} alt="" className="w-8 h-8 rounded-full object-contain" />
+        <img src={`${import.meta.env.BASE_URL}logo-icon.webp`} alt="" loading="lazy" decoding="async" className="w-8 h-8 rounded-full object-contain" />
         <span className="text-sm text-white font-semibold leading-tight text-left">
           VolunTrack<span className="block text-[0.6875rem] font-normal text-earth-400">{tr('Free for students')}</span>
         </span>

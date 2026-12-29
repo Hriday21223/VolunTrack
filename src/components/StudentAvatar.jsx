@@ -37,7 +37,7 @@ export default function StudentAvatar({ student, size = 'w-9 h-9' }) {
 
   return (
     <div ref={ref} className={`${size} shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-brand-400 to-brand-600 grid place-items-center text-white text-sm font-bold`} aria-hidden="true">
-      {src ? <img src={src} alt="" className="w-full h-full object-cover" /> : (student.name?.trim()?.[0]?.toUpperCase() || '?')}
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /> : (student.name?.trim()?.[0]?.toUpperCase() || '?')}
     </div>
   )
 }
