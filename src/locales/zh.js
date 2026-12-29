@@ -5736,4 +5736,12 @@ export default {
   "Open {name}": "打开 {name}",
   "Available": "可用",
   "Already taken": "已被占用",
+  "Family reports": "家庭报告",
+  "Flyer": "传单",
+  "My documents": "我的文件",
+  "Organizer": "组织者",
+  "Review": "审核",
+  "Setup": "设置",
+  "Sign ups": "报名",
+  "Welcome": "欢迎",
 }

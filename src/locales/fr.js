@@ -5735,4 +5735,12 @@ export default {
   "Open {name}": "Ouvrir {name}",
   "Available": "Disponible",
   "Already taken": "Déjà pris",
+  "Family reports": "Rapports de la famille",
+  "Flyer": "Affiche",
+  "My documents": "Mes documents",
+  "Organizer": "Organisateur",
+  "Review": "Vérifier",
+  "Setup": "Configuration",
+  "Sign ups": "Inscriptions",
+  "Welcome": "Bienvenue",
 }
