@@ -53,6 +53,7 @@ export function openApiSpec(serverUrl) {
         { name: 'type', in: 'query', schema: { enum: ['hours', 'student'] } }], page) },
       '/progress': { get: op('Progress toward the requirement, per student', 'progress:read', [schoolParam], page) },
       '/progress/summary': { get: op('Progress counts', 'progress:read', [schoolParam]) },
+      '/reports/hours': { get: op('Approved hours per student (CSV-like rows)', 'reports:read', [schoolParam, date('from'), date('to')]) },
       '/reports/impact': { get: op('Impact report numbers', 'reports:read', [schoolParam, { name: 'period', in: 'query', schema: { enum: ['year', 'all'] } }, date('from'), date('to')]) },
       '/events': { get: op("The organizer's events", 'events:read', [...cursorParams, date('from'), date('to')], page) },
       '/events/{id}/signups': { get: op('Sign-ups for an event (409 event_closed once the event is signed off or 30 days old)', 'events:read', [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], page) },

@@ -70,14 +70,16 @@ const profileOut = (r) => ({
 const PROFILE_COLS = 'organizer_about, organizer_website, organizer_causes, organizer_mission, organizer_contact_prefs, organizer_logo_id'
 
 // What the verified badge (#1796) needs: the account's kind and whether our
-// team set up and is paid by its school or organization (verifiedKind()).
-const VERIFIED_COLS = (u) => `${u}.role,
+// team set up and is paid by its school or organization, or an admin verified
+// a Task Maker as a partner nonprofit (#1801) (verifiedKind()).
+const VERIFIED_COLS = (u) => `${u}.role, ${u}.verified_partner_at,
   (SELECT o.payment_status = 'paid' FROM organizations o WHERE o.id = ${u}.organization_id) AS org_paid,
   (SELECT s.plan FROM schools s WHERE s.id = ${u}.school_id) AS school_plan,
   (SELECT s.payment_status = 'paid' FROM schools s WHERE s.id = ${u}.school_id) AS school_paid,
   (SELECT o.payment_status = 'paid' FROM schools s JOIN organizations o ON o.id = s.organization_id WHERE s.id = ${u}.school_id) AS school_org_paid`
 const verifiedOf = (r) => verifiedKind({
   role: r.role, orgPaid: Boolean(r.org_paid), schoolPlan: r.school_plan, schoolPaid: Boolean(r.school_paid), schoolOrgPaid: Boolean(r.school_org_paid),
+  verifiedPartner: Boolean(r.verified_partner_at),
 })
 
 // GET /api/school/organizers/me — the caller's own profile, for Settings.

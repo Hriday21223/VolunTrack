@@ -3315,6 +3315,54 @@ export async function initSchema() {
   // Club leaders (#1801): a student their school or club adviser lets post
   // events from My Tasks (src/lib/clubLeader.js). NULL = not a club leader.
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS club_leader_at TIMESTAMPTZ') } catch {}
+  // Helper account types (#1801, server/helperRoles.js).
+  // Verified partner nonprofits: only the decision, who and when (no documents).
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS verified_partner_at TIMESTAMPTZ') } catch {}
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS verified_partner_by TEXT REFERENCES users(id) ON DELETE SET NULL') } catch {}
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS verified_partner_requested_at TIMESTAMPTZ') } catch {}
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS verified_partner_note TEXT') } catch {}
+  // Guest supervisor accounts: emailed sign-in codes and opaque sessions (hashes only).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS supervisor_account_codes (
+        email      TEXT PRIMARY KEY,
+        code_hash  TEXT NOT NULL,
+        sent_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        tries      INTEGER NOT NULL DEFAULT 0
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS supervisor_sessions (
+        token_hash    TEXT PRIMARY KEY,
+        email         TEXT NOT NULL,
+        created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        expires_at    TIMESTAMPTZ NOT NULL,
+        last_seen_at  TIMESTAMPTZ,
+        signed_out_at TIMESTAMPTZ
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_supervisor_sessions_email ON supervisor_sessions(email)')
+    await query("DELETE FROM supervisor_account_codes WHERE sent_at < now() - interval '1 day'")
+    await query('DELETE FROM supervisor_sessions WHERE expires_at < now()')
+  } catch (error) { console.error('supervisor accounts migration failed:', error.message) }
+  // Event check-in helper links: one event, QR check-in only, until the event's day ends.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS checkin_helper_links (
+        id            TEXT PRIMARY KEY,
+        task_id       TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+        created_by    TEXT REFERENCES users(id) ON DELETE SET NULL,
+        label         TEXT NOT NULL,
+        token_hash    TEXT NOT NULL UNIQUE,
+        expires_at    TIMESTAMPTZ NOT NULL,
+        revoked_at    TIMESTAMPTZ,
+        last_used_at  TIMESTAMPTZ,
+        created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_checkin_helper_links_task ON checkin_helper_links(task_id)')
+    await query("DELETE FROM checkin_helper_links WHERE expires_at < now() - interval '30 days'")
+  } catch (error) { console.error('checkin helper links migration failed:', error.message) }
   // Club assignments (#675): a teacher asks a club for hours by a date; students
   // attach their entries to it.
   try {

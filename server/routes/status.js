@@ -53,6 +53,9 @@ import weatherRouter from './weather.js'
 import pushRouter from './push.js'
 import rosterSyncRouter from './rosterSync.js'
 import apiKeysRouter from './apiKeys.js'
+import supervisorAccountRouter from './supervisorAccount.js'
+import checkinHelpersRouter from './checkinHelpers.js'
+import partnerVerificationRouter from './partnerVerification.js'
 import webhooksRouter from './webhooks.js'
 import apiV1Router from './apiV1.js'
 import testAccountsRouter, { returnRouter as testReturnRouter } from './testAccounts.js'
@@ -375,6 +378,9 @@ const MOUNTED_ROUTERS = [
   ['push', '/api/push', pushRouter],
   ['roster-sync', '/api/roster-sync', rosterSyncRouter],
   ['api-keys', '/api/api-keys', apiKeysRouter],
+  ['supervisor-account', '/api/supervisor-account', supervisorAccountRouter],
+  ['events', '/api/checkin-helpers', checkinHelpersRouter],
+  ['partner-verification', '/api/partner-verification', partnerVerificationRouter],
   ['webhooks', '/api/webhooks', webhooksRouter],
   ['api-v1', '/api/v1', apiV1Router],
   ['status', '/api/status', router],
