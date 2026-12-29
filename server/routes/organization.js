@@ -19,7 +19,7 @@ import { schoolYearRange } from './clubs.js'
 import { listRecipients, addRecipient, removeRecipient, RecipientError } from '../impactEmail.js'
 import { activeOrgChallenge, scoreboard, METRICS } from '../orgChallenge.js'
 import { schoolProgress } from './school.js'
-import { listPartners, addPartners, updatePartner, removePartner, PartnerError, MAX_PARTNERS } from '../partners.js'
+import { listPartners, addPartners, updatePartner, removePartner, PartnerError, MAX_PARTNERS, forgetPartnerPlaces } from '../partners.js'
 import { setStudentUsername } from '../usernames.js'
 import { createSignoffLink, partnerForToken, entriesForPartner, shortName, LINK_DAYS, partnerReport } from '../partnerSignoff.js'
 import { recordLogEvent } from '../logHistory.js'
@@ -815,6 +815,7 @@ router.put('/partners/settings', limiter, requireDb, requireAuth('org'), async (
     const org = await myOrg(req)
     if (!org) return res.status(404).json({ error: 'Organization not found.' })
     await query('UPDATE organizations SET partners_as_places = $2 WHERE id = $1', [org.id, req.body.asPlaces])
+    forgetPartnerPlaces(org.id)
     return res.json(await partnersResponse({ ...org, partners_as_places: req.body.asPlaces }))
   } catch (error) { return partnerError(res, error, 'settings') }
 })

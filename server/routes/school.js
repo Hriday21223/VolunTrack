@@ -41,6 +41,7 @@ import { claimCode, releaseCode, markCodeUser, CODE_REQUIRED_MESSAGE, CODE_REJEC
 import { startTrial, trialDaysOfRegistrationCode, runTrialJob } from '../trials.js'
 import { readBadge, rankRows } from '../../src/lib/schoolBadges.js'
 import { fillFoundingNumbers, foundingOpen, listedFoundingClubs, setFoundingExcluded } from '../foundingClubs.js'
+import { ttlCache } from '../ttlCache.js'
 import { claimUpgradeCode, releaseUpgradeCode, upgradeCodeTrialDays } from '../upgradeCodes.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse, findEventCode } from '../eventCodes.js'
 import { isSignatureImage } from '../signature.js'
@@ -3351,9 +3352,15 @@ router.patch('/pdf/:id/review', limiter, requireDb, requireAuth('school', 'schoo
 // Get school info by pin or id
 // Founding clubs (#1461): public list of the founding clubs that chose to be
 // listed, and whether spots are still open (yes/no, never a count).
+// The public list is the same for every visitor, so it is kept for a minute
+// (#1821); listing changes made here clear it at once.
+const foundingCache = ttlCache({ ttlMs: 60 * 1000, max: 1 })
 router.get('/founding-clubs', limiter, requireDb, async (_req, res) => {
   try {
-    const [open, clubs] = await Promise.all([foundingOpen(), listedFoundingClubs()])
+    const { open, clubs } = await foundingCache.wrap('list', async () => {
+      const [isOpen, listed] = await Promise.all([foundingOpen(), listedFoundingClubs()])
+      return { open: isOpen, clubs: listed }
+    })
     return res.json({ open, clubs })
   } catch (error) {
     console.error('founding clubs failed:', error.message)
@@ -3372,6 +3379,7 @@ router.put('/founding', limiter, requireDb, requireAuth('school'), async (req, r
       [req.body.listed, req.auth.sub],
     )
     if (!rows[0]) return res.status(404).json({ error: 'Your club isn\'t a founding club.' })
+    foundingCache.clear()
     return res.json({ listed: rows[0].founding_listed })
   } catch (error) {
     console.error('founding listing failed:', error.message)
@@ -9255,6 +9263,7 @@ router.patch('/admin/:id/founding', limiter, requireDb, requireAuth('admin'), as
   if (typeof req.body?.excluded !== 'boolean') return res.status(400).json({ error: 'excluded must be true or false.' })
   try {
     const number = await setFoundingExcluded(req.params.id, req.body.excluded)
+    foundingCache.clear()
     if (number === undefined) return res.status(404).json({ error: 'School not found.' })
     return res.json({ ok: true, excluded: req.body.excluded, foundingNumber: number })
   } catch (error) {
