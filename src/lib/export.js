@@ -5,6 +5,7 @@ import { csvCell } from '@/lib/csv.js'
 import { countedLogs } from '@/lib/achievements.js'
 import { hourTotals } from '@/lib/hourTotals.js'
 import { guestSheetRows } from '@/lib/guests.js'
+import { statusLabel, countsAsApproved, HOURS_HEADINGS } from '@/lib/hoursStatus.js'
 
 // The VolunTrack logo is fetched once and cached as a data URL so every PDF
 // (service log, invoice) can stamp it in the header — keep this on every
@@ -510,11 +511,6 @@ const SIGNED_HOW_LABELS = {
   emailed: 'Emailed by VolunTrack',
 }
 
-// What the report screen calls each stored verification status. Anything
-// not yet decided (`none`, `pending`) counts as pending, as it does in the
-// report's totals.
-const VERIFICATION_LABELS = { approved: 'Approved', rejected: 'Rejected' }
-
 // Sign-off checks (#1780, server/signoffChecks.js FLAG_TEXT).
 const SIGNOFF_FLAG_LABELS = {
   same_network: 'Signed from the student’s network',
@@ -529,7 +525,7 @@ const SIGNOFF_FLAG_LABELS = {
  */
 export function schoolHoursCSV(logs) {
   const rows = [
-    ['School', 'Student', 'Email', 'Grade', 'Date', 'Activity', 'Category', 'Hours', 'Status', 'Signed how', 'Sign-off checks', 'Organization', 'Supervisor', 'Location', 'Notes'],
+    ['School', 'Student', 'Email', 'Grade', 'Date', 'Activity', 'Category', 'Hours', 'Status', 'Counts as approved', 'Signed how', 'Sign-off checks', 'Organization', 'Supervisor', 'Location', 'Notes'],
     ...logs.map((l) => [
       l.schoolName || '',
       l.studentName || '',
@@ -539,7 +535,9 @@ export function schoolHoursCSV(logs) {
       l.activity || '',
       l.category || '',
       l.hours ?? '',
-      VERIFICATION_LABELS[l.verificationStatus] || 'Pending',
+      // Anything not decided yet reads "Not yet approved", never just "Pending" (#1797).
+      statusLabel(l.verificationStatus),
+      countsAsApproved(l.verificationStatus),
       SIGNED_HOW_LABELS[l.signedHow] || '',
       (l.signoffFlags || []).map((f) => SIGNOFF_FLAG_LABELS[f]).filter(Boolean).join('; '),
       l.orgName || '',
@@ -554,10 +552,10 @@ export function schoolHoursCSV(logs) {
 /** Summary CSV — one row per student. */
 export function schoolSummaryCSV(students) {
   const rows = [
-    ['School', 'Student', 'Email', 'Grade', 'Logs', 'Approved Hours', 'Pending Hours', 'Total Hours', 'Rejected Hours'],
+    ['School', 'Student', 'Email', 'Grade', 'Logs', HOURS_HEADINGS.approved, HOURS_HEADINGS.pending, HOURS_HEADINGS.rejected, HOURS_HEADINGS.all],
     ...students.map((s) => [
       s.schoolName || '', s.name || '', s.email || '', s.grade || '',
-      s.logCount ?? 0, s.approvedHours ?? 0, s.pendingHours ?? 0, s.totalHours ?? 0, s.rejectedHours ?? 0,
+      s.logCount ?? 0, s.approvedHours ?? 0, s.pendingHours ?? 0, s.rejectedHours ?? 0, s.totalHours ?? 0,
     ]),
   ]
   return rows.map((r) => r.map(csvCell).join(',')).join('\n')
@@ -584,14 +582,14 @@ export async function schoolHoursPDF({ title, range, students, totals, returnBlo
     logo ? 84 : 40, 64,
   )
   doc.text(
-    `${totals.students} ${totals.students === 1 ? 'student' : 'students'}  ·  ${totals.logs} ${totals.logs === 1 ? 'entry' : 'entries'}  ·  ${fmtHours(totals.approvedHours)} approved + ${fmtHours(totals.pendingHours)} pending = ${fmtHours(totals.totalHours)} total${totals.rejectedHours ? `  ·  ${fmtHours(totals.rejectedHours)} rejected (excluded)` : ''}`,
+    `${totals.students} ${totals.students === 1 ? 'student' : 'students'}  ·  ${totals.logs} ${totals.logs === 1 ? 'entry' : 'entries'}  ·  ${fmtHours(totals.approvedHours)} approved  ·  ${fmtHours(totals.pendingHours)} not yet approved (not final)${totals.rejectedHours ? `  ·  ${fmtHours(totals.rejectedHours)} rejected (not counted)` : ''}`,
     logo ? 84 : 40, 78,
   )
   doc.setTextColor(0)
 
   autoTable(doc, {
     startY: 96,
-    head: [['School', 'Student', 'Grade', 'Entries', 'Approved', 'Pending', 'Total', 'Rejected']],
+    head: [['School', 'Student', 'Grade', 'Entries', 'Approved', 'Not yet approved', 'All logged', 'Rejected']],
     body: students.map((s) => [
       s.schoolName || '',
       s.name || '',
@@ -626,14 +624,14 @@ function graduationTitle(report) {
 
 function graduationRequirementLine(report) {
   if (report.target == null) return 'No hour requirement is set for this grade.'
-  const counting = report.hoursMode === 'counted' ? 'approved + pending hours' : 'approved hours only'
+  const counting = report.hoursMode === 'counted' ? 'approved + not yet approved hours (your school counts both)' : 'approved hours only'
   return `Requirement: ${fmtHours(report.target)}${report.deadline ? ` by ${fmtDate(report.deadline)}` : ''}  ·  counting ${counting}`
 }
 
 /** One row per student in the grade, Missed first — the same order as the screen. */
 export function graduationReportCSV(report) {
   const rows = [
-    ['School', 'Student', 'Email', 'Grade', 'Approved Hours', 'Pending Hours', 'Total Counted Hours', 'Required Hours', 'Status', 'Shortfall'],
+    ['School', 'Student', 'Email', 'Grade', HOURS_HEADINGS.approved, HOURS_HEADINGS.pending, 'Total Counted Hours', 'Required Hours', 'Status', 'Shortfall'],
     ...report.students.map((s) => [
       report.schoolName || '', s.name || '', s.email || '', s.grade || '',
       s.approvedHours, s.pendingHours, s.countedHours,
@@ -675,7 +673,7 @@ export async function graduationReportPDF({ report, returnBlob, watermark = true
 
   autoTable(doc, {
     startY: Math.max(y + 16, 100),
-    head: [['Student', 'Email', 'Approved', 'Pending', 'Counted', 'Required', 'Status', 'Short by']],
+    head: [['Student', 'Email', 'Approved', 'Not yet approved', 'Counted', 'Required', 'Status', 'Short by']],
     body: report.students.map((s) => [
       s.name || '',
       s.email || '',

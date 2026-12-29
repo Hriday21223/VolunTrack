@@ -28,6 +28,10 @@ import { gradeLabel, gradeKey, SCHOOL_GRADES } from '@policy'
 import { useMyRequirements } from '@/lib/requirements.js'
 import TenantDomainSettings from '@/components/TenantDomainSettings.jsx'
 import RenewalCard from '@/components/RenewalCard.jsx'
+import ClubPlanCard from '@/components/ClubPlanCard.jsx'
+import PlanSummaryCard from '@/components/PlanSummaryCard.jsx'
+import AdviserCalendarPanel from '@/components/AdviserCalendarPanel.jsx'
+import MessagesSafeguardingCard from '@/components/MessagesSafeguardingCard.jsx'
 import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
@@ -104,70 +108,6 @@ const SCHOOL_TAB_HEADERS = {
 }
 
 const SCHOOL_ADMIN_ONLY_TOUR_STEP = { selector: '[data-tour="tab-staff"]', title: tr('School setup'), description: tr('Add school helpers and give a counselor just their own students, keep proof files in your own storage (S3, SharePoint or Google Drive), let students sign in with your school account, and see your invoices under Billing.') }
-
-// How full a free club is, and how to upgrade (#506). The club's own adviser
-// can type an upgrade code from us (#892); without one, Contact us.
-function ClubPlanCard({ count, limit, canUpgrade, onUpgraded }) {
-  const [open, setOpen] = useState(false)
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  if (count == null || !limit) return null
-  const full = count >= limit
-  const near = !full && count >= limit * 0.8
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setBusy(true); setError(null)
-    try {
-      const res = await fetch(`${apiUrl}/school/upgrade-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
-        body: JSON.stringify({ code }),
-      })
-      const d = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(d.error || tr('Something went wrong. Try again.'))
-      onUpgraded?.(d)
-    } catch (err) { setError(err.message) } finally { setBusy(false) }
-  }
-
-  return (
-    <Card>
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h3 className="font-semibold">{tr('Free club plan')}</h3>
-          <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">
-            {count} of {limit} students. {full ? tr('Your club is full, so new students can’t join.') : near ? tr('You’re close to the limit.') : tr('Every school feature is included.')}
-          </p>
-        </div>
-        {canUpgrade ? (
-          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={full || near ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{tr('Upgrade to a school plan')}</button>
-        ) : (
-          <Link to="/contact?topic=school" className={full || near ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{tr('Upgrade to a school plan')}</Link>
-        )}
-      </div>
-      <div className="mt-3 h-1.5 rounded-full bg-earth-100 dark:bg-earth-800 overflow-hidden">
-        <div className={`progress-fill h-full rounded-full ${full ? 'bg-amber-500' : 'bg-brand-500'}`} style={{ width: `${Math.min(100, (count / limit) * 100)}%` }} />
-      </div>
-      {open && canUpgrade && (
-        <form onSubmit={submit} className="mt-4 space-y-2">
-          <label className="label" htmlFor="upgrade-code">{tr('Upgrade code from VolunTrack')}</label>
-          <div className="flex flex-wrap gap-2">
-            <input
-              id="upgrade-code" className="input flex-1 min-w-[12rem] font-mono uppercase tracking-wider" autoComplete="off" spellCheck={false}
-              maxLength={20} placeholder="XXXXX-XXXXX" value={code} onChange={(e) => setCode(e.target.value)}
-            />
-            <button type="submit" disabled={busy || code.replace(/[^a-z0-9]/gi, '').length < 6 || code.replace(/[^a-z0-9]/gi, '').length > 16} className="btn-primary btn-sm">{busy ? tr('Upgrading…') : tr('Upgrade')}</button>
-          </div>
-          {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-          <p className="text-xs text-earth-500 dark:text-earth-400">
-            {tr('Don’t have a code?')}{' '}<Link to="/contact?topic=school" className="text-brand-700 dark:text-brand-300 hover:underline">{tr('Contact us')}</Link>
-          </p>
-        </form>
-      )}
-    </Card>
-  )
-}
 
 // The last week of a free trial (#894): when it ends and what happens then.
 function TrialEndingNotice({ info }) {
@@ -879,6 +819,7 @@ export default function SchoolDashboard() {
           </div>
         )}
 
+        {billingTab && <div className="mb-4"><PlanSummaryCard onUpgraded={() => { refreshUser?.(); loadData() }} /></div>}
         {billingTab && adminNotifs.length > 0 && (
           <Card>
             <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Bell className="w-4 h-4 text-brand-600" />{' '}{tr('Payment notices')}</h3>
@@ -999,6 +940,7 @@ export default function SchoolDashboard() {
         )}
         {tab === 'chat' && isSchoolAdmin && (
           <div className="space-y-4">
+            <MessagesSafeguardingCard />
             <StudentChatsCard />
             <SchoolAssistantCard />
             <Card>
@@ -1131,6 +1073,9 @@ export default function SchoolDashboard() {
               <TabLink to={tabHref({ tab: 'students', subTab: 'graduation' })} onSelect={() => { setSubTab('graduation') }} className={`btn-sm relative z-[1] ${subTab === 'graduation' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <GraduationCap className="w-3.5 h-3.5 mr-1" />{' '}{tr('Graduation report')}
               </TabLink>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'calendar' })} onSelect={() => { setSubTab('calendar') }} className={`btn-sm relative z-[1] ${subTab === 'calendar' ? 'is-active text-white' : 'btn-ghost'}`}>
+                <Calendar className="w-3.5 h-3.5 mr-1" />{' '}{tr('Calendar')}
+              </TabLink>
               <TabLink to={tabHref({ tab: 'students', subTab: 'add' })} onSelect={() => { setSubTab('add') }} className={`btn-sm relative z-[1] ${subTab === 'add' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Upload className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invite student')}
               </TabLink>
@@ -1141,6 +1086,8 @@ export default function SchoolDashboard() {
             )}
 
             {subTab === 'history' && <ApprovalHistoryPanel students={students} />}
+
+            {subTab === 'calendar' && <AdviserCalendarPanel />}
 
             {subTab === 'clubs' && <ClubsPanel students={students} />}
             {subTab === 'clubs' && <ClubLeadersCard className="mt-4" />}
