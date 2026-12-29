@@ -5593,4 +5593,6 @@ export default {
   "Search by name, email or username": "নাম, ইমেল বা ইউজারনেম দিয়ে খোঁজো",
   "No students match “{q}”.": "“{q}”-এর সঙ্গে কোনো শিক্ষার্থী মেলেনি।",
   "Open {name}": "{name} খোলো",
+  "Available": "পাওয়া যাচ্ছে",
+  "Already taken": "আগেই নেওয়া হয়েছে",
 }

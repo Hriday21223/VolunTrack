@@ -5594,4 +5594,6 @@ export default {
   "Search by name, email or username": "按姓名、邮箱或用户名搜索",
   "No students match “{q}”.": "没有学生匹配“{q}”。",
   "Open {name}": "打开 {name}",
+  "Available": "可用",
+  "Already taken": "已被占用",
 }
