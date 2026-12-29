@@ -23,6 +23,7 @@ import { SupervisorEmailStatus, SupervisorPreview } from '@/components/Superviso
 import { notifySupervisor, createVerificationLink, smsAvailable } from '@/lib/supervisorNotify.js'
 import { hasAccount } from '@/lib/shifts.js'
 import ScanPaperLog from '@/components/ScanPaperLog.jsx'
+import ImportPastHoursCard from '@/components/ImportPastHoursCard.jsx'
 import VerificationBadge from '@/components/VerificationBadge.jsx'
 import ResendSupervisorLink from '@/components/ResendSupervisorLink.jsx'
 import { findLikelyDuplicate } from '@/lib/duplicateLog.js'
@@ -633,6 +634,13 @@ export default function LogHours({ editId, onCloseEdit }) {
             <ScanPaperLog
               onAdd={(entry) => { addLog({ ...blank(), ...entry }); setToast(true) }}
               onFinish={(entry) => { setForm({ ...blank(), ...entry }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+            />
+          )}
+          {!editId && (
+            <ImportPastHoursCard
+              logs={logs}
+              policy={policy}
+              onAdd={(entry) => addLog({ ...blank(), ...entry })}
             />
           )}
           {/* The way in to regular shifts (#763); the Dashboard card shows once one exists. */}

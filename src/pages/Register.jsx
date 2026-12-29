@@ -32,6 +32,8 @@ import { isNativeApp } from '@/lib/platform.js'
 import DisabledHint from '@/components/DisabledHint.jsx'
 import ChoiceButtons from '@/components/ChoiceButtons.jsx'
 import { fitsChoiceButtons } from '@/lib/choiceButtons.js'
+import UsernameAvailability from '@/components/UsernameAvailability.jsx'
+import { useUsernameAvailability } from '@/hooks/useUsernameAvailability.js'
 const AGE_GATE_KEY = 'voluntrack:age_gate'
 const AGE_GATE_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -189,6 +191,8 @@ export default function Register({ who } = {}) {
   // no password and no emailed code, just the rest of the form.
   const socialTicket = params.get('social') || ''
   const [form, setForm] = useState(() => ({ name: '', email: socialTicket ? String(params.get('email') || '') : '', password: '', school: '', grade: '', studentIdNumber: '', schoolCode: String(params.get('school') || '').trim().slice(0, 40), dateOfBirth: '', parentEmail: '', username: '', earlyAccessCode: String(params.get('early') || '').trim().slice(0, 24), ...takeSignupDraft() }))
+  // Is the optional username free? Asked while typing (#1824), students and parents only.
+  const usernameStatus = useUsernameAvailability(role !== 'volunteer' ? form.username : '')
   useEffect(() => { try { sessionStorage.removeItem(SIGNUP_DRAFT_KEY) } catch { /* storage blocked */ } }, [])
   // Invite-only until launch (Dec 22, 2026): ask for the early-access code
   // only while the switch is on.
@@ -611,7 +615,8 @@ export default function Register({ who } = {}) {
               {role !== 'volunteer' && (
                 // An optional username to sign in with instead of the email (#1619).
                 <div className="animate-fade-in-up" style={{ animationDelay: '600ms' }}>
-                  <Field icon={AtSign} label={tr('Username (optional)')} value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') }))} placeholder={tr('e.g. maya.k')} autoCapitalize="none" spellCheck={false} maxLength={30} autoComplete="off" />
+                  <Field icon={AtSign} label={tr('Username (optional)')} value={form.username} onChange={(e) => setForm((f) => ({ ...f, username: e.target.value.toLowerCase().replace(/\s/g, '') }))} placeholder={tr('e.g. maya.k')} autoCapitalize="none" spellCheck={false} maxLength={30} autoComplete="off" aria-describedby="username-availability" />
+                  <UsernameAvailability id="username-availability" status={usernameStatus} />
                   <p className="text-xs text-earth-500 dark:text-earth-400 mt-1">{tr('Sign in with this or your email. You can add or change it later in Settings.')}</p>
                 </div>
               )}

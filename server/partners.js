@@ -13,6 +13,13 @@
 import { query } from './db.js'
 import { uid } from './ids.js'
 import { placeKey, MAX_APPROVED_PLACES } from './requirements.js'
+import { ttlCache } from './ttlCache.js'
+
+// Partner names per organization, read on every log save and policy read at
+// its schools (#1821). The same for everyone at the org, never per person;
+// changes here and to partners_as_places clear it (forgetPartnerPlaces).
+const placesCache = ttlCache({ ttlMs: 30 * 1000, max: 1000 })
+export function forgetPartnerPlaces(orgId) { placesCache.delete(orgId) }
 
 export const MAX_PARTNERS = 200
 export const LIMITS = { name: 120, address: 200, contactName: 100, contactEmail: 200, website: 200, notes: 500, cause: 60 }
@@ -96,6 +103,7 @@ export async function addPartners(orgId, list) {
       [orgId, p.name, p.address, p.causes, p.contactName, p.contactEmail, p.website, p.notes, uid('prt')],
     )
   }
+  forgetPartnerPlaces(orgId)
   return { added: fresh.length, skipped: clean.length - fresh.length }
 }
 
@@ -112,17 +120,24 @@ export async function updatePartner(orgId, id, input) {
       WHERE organization_id = $1 AND id = $2`,
     [orgId, id, p.name, p.address, p.causes, p.contactName, p.contactEmail, p.website, p.notes],
   )
+  forgetPartnerPlaces(orgId)
   if (rowCount === 0) throw new PartnerError('Partner not found.', 404)
 }
 
 export async function removePartner(orgId, id) {
   const { rowCount } = await query('DELETE FROM org_partners WHERE organization_id = $1 AND id = $2', [orgId, id])
+  forgetPartnerPlaces(orgId)
   if (rowCount === 0) throw new PartnerError('Partner not found.', 404)
 }
 
 /** Partner names an org shares as approved places, or [] when it doesn't. */
 export async function partnerPlaces(orgId) {
   if (!orgId) return []
+  // A copy, so a caller changing the list can't change the cached one.
+  return [...await placesCache.wrap(orgId, () => loadPartnerPlaces(orgId))]
+}
+
+async function loadPartnerPlaces(orgId) {
   const { rows } = await query(
     `SELECT p.name FROM org_partners p JOIN organizations o ON o.id = p.organization_id
       WHERE p.organization_id = $1 AND o.partners_as_places = true ORDER BY LOWER(p.name)`,

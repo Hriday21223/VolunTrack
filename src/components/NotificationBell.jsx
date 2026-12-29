@@ -225,29 +225,39 @@ export default function NotificationBell({ className }) {
   const markRead = async (ids) => {
     const token = getToken()
     if (!token) return
-    // Optimistic: the badge drops at once, and the next poll corrects it.
+    // Optimistic: the badge drops at once; if the server says no, it goes
+    // back as it was (#1821), and the next poll corrects anything else.
+    const before = { items, unread }
     const now = new Date().toISOString()
     setItems((list) => list.map((n) => (!ids || ids.includes(n.id) ? { ...n, readAt: n.readAt || now } : n)))
     setUnread((n) => (ids ? Math.max(0, n - ids.length) : 0))
+    let ok = false
     try {
-      await fetch(`${apiUrl}/notifications/read`, {
+      const res = await fetch(`${apiUrl}/notifications/read`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(ids ? { ids } : {}),
       })
-    } catch { /* the next poll shows the true state */ }
+      ok = res.ok
+    } catch { /* rolled back below */ }
+    if (!ok) { setItems(before.items); setUnread(before.unread) }
   }
 
-  // Clear one, or all (#1288): gone from the list for good.
+  // Clear one, or all (#1288): gone from the list for good. Optimistic, and
+  // put back if the server refuses (#1821).
   const clear = async (id) => {
     const token = getToken()
     if (!token) return
     if (!id && !window.confirm(tr('Clear every notification? This can’t be undone.'))) return
+    const before = { items, unread }
     setItems((list) => (id ? list.filter((n) => n.id !== id) : []))
     setUnread((n) => (id ? Math.max(0, n - (items.find((x) => x.id === id && !x.readAt) ? 1 : 0)) : 0))
+    let ok = false
     try {
-      await fetch(`${apiUrl}/notifications${id ? `/${encodeURIComponent(id)}` : ''}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
-    } catch { /* the next poll shows the true state */ }
+      const res = await fetch(`${apiUrl}/notifications${id ? `/${encodeURIComponent(id)}` : ''}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })
+      ok = res.ok
+    } catch { /* rolled back below */ }
+    if (!ok) { setItems(before.items); setUnread(before.unread) }
   }
 
   const openItem = (n) => {

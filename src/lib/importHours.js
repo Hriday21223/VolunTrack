@@ -1,9 +1,9 @@
 // Reading another tracker's export (#657): x2VOL, MobileServe or any
 // spreadsheet. Columns are found by name; dates may be YYYY-MM-DD or US style.
-import { parseCsv } from '@/lib/rosterCsv.js'
+import { parseCsv } from './rosterCsv.js'
 
 const norm = (h) => String(h || '').toLowerCase().replace(/[^a-z]/g, '')
-const COLUMNS = {
+export const COLUMNS = {
   email: (x) => /email/.test(x),
   date: (x) => /^(service|activity|event|volunteer)?date(served|ofservice)?$|^date/.test(x),
   activity: (x) => /^(activity|description|event|eventname|opportunity|task|title|servicedescription|activityname)$/.test(x),

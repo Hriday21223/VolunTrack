@@ -134,8 +134,12 @@ export default function Opportunities() {
     } catch { /* the toggle just stays hidden */ }
   }, [])
   useEffect(() => { if (canFollow) loadSaved() }, [canFollow, loadSaved])
+  // Optimistic (#1821): the bookmark changes at once and goes back if the
+  // server says no.
+  const markSaved = (taskId, save) => setNearbyTasks((list) => list.map((t) => (t.id === taskId ? { ...t, i_saved: save } : t)))
   const setSaved = async (taskId, save) => {
     setSaveBusy(taskId)
+    markSaved(taskId, save)
     try {
       const token = localStorage.getItem('voluntrack:auth_token')
       const res = await fetch(`${apiUrl}/school/public-tasks/${encodeURIComponent(taskId)}/save`, {
@@ -144,11 +148,10 @@ export default function Opportunities() {
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || tr('Something went wrong. Try again.'))
-      setNearbyTasks((list) => list.map((t) => (t.id === taskId ? { ...t, i_saved: save } : t)))
       loadSaved()
       setToastMsg(save ? tr("Saved. Find it under Saved at the top — we'll remind you if it's coming up or filling up.") : tr('Removed from Saved.'))
       setToast(true)
-    } catch (e) { setToastMsg(e.message); setToast(true) } finally { setSaveBusy(null) }
+    } catch (e) { markSaved(taskId, !save); setToastMsg(e.message); setToast(true) } finally { setSaveBusy(null) }
   }
   // A friend's invite link: /opportunities?task=<id>&from=<inviterId>. The
   // task is scrolled to and highlighted, and signing up from that card passes
