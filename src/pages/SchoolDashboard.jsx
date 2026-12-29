@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
 import PreviewStudentView from '@/components/PreviewStudentView.jsx'
-import StudentAvatar from '@/components/StudentAvatar.jsx'
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom'
 import TabLink from '@/components/TabLink.jsx'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
@@ -19,12 +18,12 @@ import { useAuth } from '@/hooks/useAuth.jsx'
 import SsoSettings from '@/components/SsoSettings.jsx'
 import RequirementsSettings from '@/components/RequirementsSettings.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
-import StudentNotes from '@/components/StudentNotes.jsx'
+import StudentRosterTable from '@/components/StudentRosterTable.jsx'
 import { fetchNoteCounts } from '@/lib/studentNotes.js'
 import SchoolVsSchoolCard from '@/components/SchoolVsSchoolCard.jsx'
 import ImpactReportCard from '@/components/ImpactReportCard.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
-import { gradeLabel, gradeKey, SCHOOL_GRADES } from '@policy'
+import { SCHOOL_GRADES } from '@policy'
 import { useMyRequirements } from '@/lib/requirements.js'
 import TenantDomainSettings from '@/components/TenantDomainSettings.jsx'
 import RenewalCard from '@/components/RenewalCard.jsx'
@@ -76,8 +75,6 @@ import CaseloadPrompt from '@/components/CaseloadPrompt.jsx'
 
 import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
-import ReactivatePin from '@/components/ReactivatePin.jsx'
-import { StudentUsernameEditor } from '@/components/StudentUsername.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
@@ -207,11 +204,9 @@ export default function SchoolDashboard() {
   const [caseloadFor, setCaseloadFor] = useState(null)
   const [caseloadDraft, setCaseloadDraft] = useState({ ranges: [], grades: [] })
   const [caseloadError, setCaseloadError] = useState('')
-  // Private adviser notes (#567): which student's are open, and how many each has.
-  // In the address (#1298): ?notes=<student id>, so a reload keeps them open.
-  const [notesParam, setNotesParam] = useQueryParam('notes')
-  const notesFor = notesParam || null
-  const setNotesFor = setNotesParam
+  // Private adviser notes (#567): how many each student has. Which student's
+  // panel and notes are open is in the address (?student=, ?notes=), kept by
+  // StudentRosterTable (#1823).
   // A student's grade, set by the adviser (#581), from the school's own grades.
   const schoolRequirements = useMyRequirements()
   const schoolGradeOptions = schoolRequirements.policy?.goals?.grades?.length ? schoolRequirements.policy.goals.grades : SCHOOL_GRADES
@@ -233,11 +228,8 @@ export default function SchoolDashboard() {
   const [inactiveParam, setInactiveParam] = useQueryParam('inactive')
   const showInactive = inactiveParam === '1'
   const setShowInactive = (fn) => setInactiveParam((typeof fn === 'function' ? fn(showInactive) : fn) ? '1' : '')
-  const [reactivating, setReactivating] = useState(null) // student id with the PIN box open
-  const [usernameFor, setUsernameFor] = useState(null) // student id with the username box open (#1619)
   const reactivated = (st) => {
     setStudents((list) => list.map((x) => (x.id === st.id ? { ...x, inactive: false } : x)))
-    setReactivating(null)
     setToastMsg(tr('Account made active. They were emailed.')); setToast(true)
   }
   const inactiveCount = students.filter((st) => st.inactive).length
@@ -1210,47 +1202,15 @@ export default function SchoolDashboard() {
                 {students.length === 0 ? (
                   <p className="text-sm text-earth-500">{tr('No students linked to your school yet.')}</p>
                 ) : (
-                  <div className="divide-y divide-white/10">
-                    {listedStudents.map((s) => (
-                      <div key={s.id} className="py-3">
-                        <div className="flex flex-wrap justify-between items-center gap-2">
-                          <div className="min-w-0 flex-1 basis-56 flex items-center gap-3">
-                            <StudentAvatar student={s} />
-                            <div className="min-w-0">
-                              <p className="font-medium text-sm">{s.name}{s.inactive && <span className="ml-2 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">{tr('Inactive')}</span>}</p>
-                              <p className="text-xs text-earth-400 truncate">{s.email}{s.username && <span className="ml-2 font-mono text-earth-300">@{s.username}</span>}</p>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {s.inactive && <button type="button" className="btn-primary btn-sm" onClick={() => setReactivating(reactivating === s.id ? null : s.id)} aria-expanded={reactivating === s.id}>{tr('Make active')}</button>}
-                            <select
-                              className="input py-1 text-xs w-auto"
-                              value={gradeKey(s.grade) || ''}
-                              onChange={(e) => setStudentGrade(s.id, e.target.value)}
-                              aria-label={`Grade for ${s.name}`}
-                            >
-                              <option value="">{!s.grade ? tr('No grade') : schoolGradeOptions.includes(gradeKey(s.grade)) ? tr('No grade') : /^(graduated|moved on)$/i.test(s.grade) ? s.grade : `${gradeLabel(s.grade)} (fix)`}</option>
-                              {schoolGradeOptions.map((g) => <option key={g} value={g}>{gradeLabel(g)}</option>)}
-                            </select>
-                            <span className="text-xs text-earth-500 hidden sm:inline">{new Date(s.created_at).toLocaleDateString()}</span>
-                            {!s.sso && <button type="button" className="btn-ghost btn-sm" onClick={() => setUsernameFor(usernameFor === s.id ? null : s.id)} aria-expanded={usernameFor === s.id}>{tr('Username')}</button>}
-                            <button type="button" className="btn-ghost btn-sm" onClick={() => setNotesFor(String(notesFor) === String(s.id) ? null : s.id)} aria-expanded={String(notesFor) === String(s.id)}>
-                              {tr('Notes')}{noteCounts[s.id] ? ` (${noteCounts[s.id]})` : ''}
-                            </button>
-                          </div>
-                        </div>
-                        {usernameFor === s.id && (
-                          <StudentUsernameEditor student={s} onSaved={(name) => setStudents((list) => list.map((x) => (x.id === s.id ? { ...x, username: name } : x)))} />
-                        )}
-                        {s.inactive && reactivating === s.id && (
-                          <ReactivatePin path={`/school/students/${encodeURIComponent(s.id)}/reactivate`} onDone={() => reactivated(s)} />
-                        )}
-                        {String(notesFor) === String(s.id) && (
-                          <StudentNotes studentId={s.id} onCount={(n) => setNoteCounts((c) => ({ ...c, [s.id]: n }))} />
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <StudentRosterTable
+                    students={listedStudents}
+                    noteCounts={noteCounts}
+                    gradeOptions={schoolGradeOptions}
+                    onGrade={setStudentGrade}
+                    onUsername={(id, name) => setStudents((list) => list.map((x) => (x.id === id ? { ...x, username: name } : x)))}
+                    onReactivated={reactivated}
+                    onNoteCount={(id, n) => setNoteCounts((c) => ({ ...c, [id]: n }))}
+                  />
                 )}
               </Card>
             )}
