@@ -4084,6 +4084,12 @@ export async function initSchema() {
   // ---------------------------------------------------------------------
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS requirements JSONB`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS requirements JSONB`) } catch {}
+  // On/off switches for optional features (#1832, server/featureSwitches.js):
+  // { key: true | false } per school, organization and Task Maker; a missing
+  // key = inherit. The admin's global kill list is site_settings 'feature_global'.
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
+  try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
 
   // Answers to the extra questions a tenant added to the Log Hours form. Kept
   // on the log rather than in a side table: they describe this entry, travel

@@ -92,6 +92,9 @@ export const AUDIT = {
   // whose entries count, so the current value of the column is not enough of
   // an answer on its own.
   REQUIREMENTS_CHANGED: 'requirements.changed',
+  // A school, organization, Task Maker or VolunTrack admin turned optional
+  // features on or off (#1832, server/featureSwitches.js).
+  FEATURES_CHANGED: 'features.changed',
   // A school moved its whole roster up a grade (or undid it): one write that
   // changes every student's record, so who did it and when is kept (#481).
   GRADES_ADVANCED: 'roster.grades_advanced',
