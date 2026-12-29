@@ -13,6 +13,7 @@ import { publicUser, USER_WITH_SCHOOL_SELECT } from './auth.js'
 import { joinWithSeat } from '../plans.js'
 import { noteSignIn, sessionClaims } from '../signInAlerts.js'
 import { trustedSsoEmail } from '../ssoEmail.js'
+import { codeExchangeRefusal } from '../secondStep.js'
 
 const router = express.Router()
 
@@ -508,6 +509,14 @@ router.post('/exchange', ssoLimiter, requireDb, async (req, res) => {
     const found = await query(`${USER_WITH_SCHOOL_SELECT} WHERE u.id = $1`, [row.user_id])
     if (!found.rows[0]) return res.status(400).json({ error: 'Account no longer exists.' })
     if (refusePaused(found.rows[0], res)) return
+    // Second step (#1820). A school SSO account's two-step sign-in belongs to
+    // its school's identity provider, which just signed it in (as /login,
+    // which never asks SSO accounts for ours). A code from Google or Apple was
+    // checked at their callback; checked again here so a second step turned
+    // on in between still sends the account to its password.
+    const { rows: pk } = await query('SELECT 1 FROM passkeys WHERE user_id = $1 LIMIT 1', [row.user_id]).catch(() => ({ rows: [{}] }))
+    const refusal = codeExchangeRefusal(found.rows[0], { hasPasskey: pk.length > 0 })
+    if (refusal) return res.status(403).json({ error: refusal })
 
     const user = publicUser(found.rows[0])
     noteSignIn(req, user) // new-device email (#886); not awaited
