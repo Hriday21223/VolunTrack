@@ -107,8 +107,12 @@ export default function HoursReportPanel({ title = 'Volunteer hours report' }) {
             <Stat label={tr('Students')} value={<CountUp value={report.totals.students} />} />
             <Stat label={tr('Entries')} value={<CountUp value={report.totals.logs} />} />
             <Stat label={tr('Approved')} value={<CountUp value={report.totals.approvedHours} format={fmtHours} />} />
-            <Stat label={tr('Pending')} value={<CountUp value={report.totals.pendingHours} format={fmtHours} />} />
+            <Stat label={tr('Not yet approved')} value={<CountUp value={report.totals.pendingHours} format={fmtHours} />} />
           </div>
+
+          <p className="text-xs text-earth-500 dark:text-earth-400" data-testid="unapproved-note">
+            {tr('Not-yet-approved hours aren’t final and are never added to approved totals. In the exports each entry says whether it counts as approved.')}
+          </p>
 
           {report.truncated && (
             <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-200">
@@ -165,7 +169,7 @@ export default function HoursReportPanel({ title = 'Volunteer hours report' }) {
                     <th className="py-2 pr-3">{tr('Grade')}</th>
                     <th className="py-2 pr-3">{tr('Entries')}</th>
                     <th className="py-2 pr-3">{tr('Approved')}</th>
-                    <th className="py-2 pr-3">{tr('Pending')}</th>
+                    <th className="py-2 pr-3">{tr('Not yet approved')}</th>
                   </tr>
                 </thead>
                 <tbody>

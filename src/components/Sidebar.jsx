@@ -128,8 +128,8 @@ ROLE_ITEMS.school_staff = ROLE_ITEMS.school
 // for accounts that log their own hours. An institution or parent account
 // stores everything server-side, so it gets copy that matches what it holds.
 const STORAGE_NOTE = {
-  school: tr("Your students' uploads and hour records are stored on our servers, visible only to your school's admins and co-admins."),
-  org: tr("Your organization's schools, invites and billing records are stored on our servers."),
+  school: tr("Your students' uploads and hour records are stored on our servers, visible only to your school's admins and school helpers."),
+  org: tr("Your district's schools, invites and billing records are stored on our servers."),
   parent: tr("Your linked children's hour records are stored on our servers so you can follow their progress."),
 }
 STORAGE_NOTE.school_staff = STORAGE_NOTE.school

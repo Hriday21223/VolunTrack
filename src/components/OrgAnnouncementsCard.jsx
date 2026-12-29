@@ -81,7 +81,7 @@ export default function OrgAnnouncementsCard() {
             <legend className="label">{tr('Send to')}</legend>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.toSchools} onChange={(e) => setForm({ ...form, toSchools: e.target.checked })} />
-              {tr('School admins and co-admins')}
+              {tr('School admins and school helpers')}
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={form.toStudents} onChange={(e) => setForm({ ...form, toStudents: e.target.checked })} />

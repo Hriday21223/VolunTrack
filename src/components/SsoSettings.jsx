@@ -356,7 +356,7 @@ export default function SsoSettings() {
               onChange={(e) => setForm({ ...form, defaultRole: e.target.value })}
             >
               <option value="student">{tr('Student')}</option>
-              <option value="school_staff">{tr('Co-admin (staff)')}</option>
+              <option value="school_staff">{tr('School helper (staff)')}</option>
             </select>
           </div>
 
