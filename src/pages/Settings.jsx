@@ -15,6 +15,7 @@ import Card from '@/components/Card.jsx'
 import SchoolAccessCard from '@/components/SchoolAccessCard.jsx'
 import UnlockPinCard from '@/components/UnlockPinCard.jsx'
 import AccountDataCard from '@/components/AccountDataCard.jsx'
+import HomeHelpCard from '@/components/HomeHelpCard.jsx'
 import AccountTypeCard from '@/components/AccountTypeCard.jsx'
 import Toast from '@/components/Toast.jsx'
 import QRCode from 'qrcode'
@@ -960,118 +961,6 @@ export default function Settings() {
           </>
         )}
 
-        {/* Only what applies to this kind of account (#829): goals, portfolio and
-            interests are for students (the only role that logs hours); the
-            organizer profile is for anyone who runs events. */}
-        {(isStudent || showsOrganizerProfile) && (
-        <CollapsibleSection id="profile" icon={Star} label={isStudent ? tr('Goals & Data') : tr('Your profile')} defaultOpen={true}>
-          {isStudent && (
-          <Card>
-            <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><Star className="w-4 h-4 text-amber-500" />{' '}{tr('Goals')}</h3>
-            <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">{tr('Set a target and we\'ll track your progress toward it. The primary goal powers your dashboard ring.')}</p>
-
-            {goals.length === 0 ? (
-              <div className="text-sm text-earth-500 dark:text-earth-400 py-4 text-center border border-dashed border-earth-200 dark:border-[#243529] rounded-xl mb-4">
-                {tr('No goals yet — add one below.')}
-              </div>
-            ) : (
-              <ul className="space-y-2 mb-4">
-                {goals.map((g) => (
-                  <li key={g.id} className="flex items-center gap-3 p-3 rounded-xl border border-earth-100 dark:border-[#1f2e25]">
-                    <button
-                      onClick={() => makePrimary(g.id)}
-                      className={`w-5 h-5 rounded-full border-2 ${g.primary ? 'bg-brand-500 border-brand-500' : 'border-earth-300 dark:border-[#3a4a3f]'}`}
-                      title={g.primary ? tr('Primary goal') : tr('Make primary')}
-                      aria-label={tr('Toggle primary')}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium truncate">{g.title}</div>
-                      <div className="text-xs text-earth-500 dark:text-earth-400">
-                        {tr('{done} of {target}h', { done: Math.round(hoursForGoal(g, counted) * 10) / 10, target: g.targetHours })}
-                        {g.deadline && <> · {tr('by {date}', { date: format(parseISO(g.deadline), 'd MMM yyyy') })}</>}
-                      </div>
-                      {goalCategory(g) && (
-                        <span className={`chip mt-1 ${categoryColor(goalCategory(g))}`}>{tr('Only {category} hours', { category: tr(goalCategory(g)) })}</span>
-                      )}
-                      <GoalLetter
-                        goal={g}
-                        editing={letterFor === g.id}
-                        text={letterText}
-                        onText={setLetterText}
-                        onStart={() => { setLetterFor(g.id); setLetterText('') }}
-                        onCancel={() => setLetterFor(null)}
-                        onSave={() => {
-                          saveGoal({ ...g, letter: letterText.trim(), letterAt: new Date().toISOString(), letterOpenedAt: null })
-                          setLetterFor(null)
-                          setToastMessage(tr('Letter sealed'))
-                          setToast(true)
-                        }}
-                      />
-                    </div>
-                    <button onClick={() => removeGoal(g.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title={tr('Delete')}>
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <form onSubmit={addGoal} className="flex flex-wrap gap-2">
-              <input
-                id="goal-title"
-                className="input flex-1 min-w-[180px]" placeholder={tr('Goal title (e.g. Service hours)')}
-                value={newGoal.title} onChange={(e) => setNewGoal((g) => ({ ...g, title: e.target.value }))}
-              />
-              <input
-                id="goal-target"
-                type="number" min="1" className="input w-24" aria-label={tr('Target hours')} title={tr('Target hours')}
-                value={newGoal.targetHours} onChange={(e) => setNewGoal((g) => ({ ...g, targetHours: e.target.value }))}
-              />
-              <input
-                id="goal-deadline"
-                type="date" className="input w-[150px]" aria-label={tr('Deadline (optional)')} title={tr('Deadline (optional)')}
-                value={newGoal.deadline} onChange={(e) => setNewGoal((g) => ({ ...g, deadline: e.target.value }))}
-              />
-              <select
-                id="goal-category"
-                className="input w-[190px]" aria-label={tr('Cause (optional)')} title={tr('Cause (optional)')}
-                value={newGoal.category} onChange={(e) => setNewGoal((g) => ({ ...g, category: e.target.value }))}
-              >
-                <option value="">{tr('All causes')}</option>
-                {ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
-              </select>
-              <button className="btn-primary shrink-0"><Plus className="w-4 h-4" />{' '}{tr('Add')}</button>
-              <div className="basis-full">
-                {writeLetter ? (
-                  <>
-                    <label className="label" htmlFor="goal-letter">{tr('A letter to future you')}</label>
-                    <textarea
-                      id="goal-letter"
-                      className="input min-h-[5rem] resize-y"
-                      maxLength={1000}
-                      placeholder={tr('Why this goal matters to you, and what you hope you’ll have done by then…')}
-                      value={newGoal.letter}
-                      onChange={(e) => setNewGoal((g) => ({ ...g, letter: e.target.value }))}
-                    />
-                    <p className="text-xs text-earth-400 mt-1">{tr('It stays sealed and opens on your dashboard when you reach this goal. Only you can read it.')}</p>
-                  </>
-                ) : (
-                  <button type="button" className="text-sm text-brand-600 dark:text-brand-400 font-medium" onClick={() => setWriteLetter(true)}>
-                    ✉ {tr('Add a letter to future you (optional)')}
-                  </button>
-                )}
-              </div>
-            </form>
-            <p className="text-xs text-earth-400 mt-2">{tr('Add a deadline and the dashboard works out the pace you need to keep.')}</p>
-            <p className="text-xs text-earth-400 mt-1">{tr('Pick a cause to count only hours logged in that category, like 20 hours in Environmental.')}</p>
-          </Card>
-          )}
-          {isStudent && <PortfolioCard />}
-          {isStudent && <InterestsCard />}
-          {showsOrganizerProfile && <OrganizerProfileCard />}
-        </CollapsibleSection>
-        )}
-
         <CollapsibleSection id="security" icon={Lock} label={tr('Account & Security')} defaultOpen={true}>
           <Card>
             <div className="flex items-center gap-3 mb-4">
@@ -1087,6 +976,9 @@ export default function Settings() {
               </span>
             </div>
           </Card>
+          {/* Every account (#886): download my data, sign other devices out.
+              Near the top (#1795) so it's easy to find. */}
+          {localStorage.getItem('voluntrack:auth_token') && <AccountDataCard />}
           {hasServerAccount && (
             <Card>
               <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><Mail className="w-4 h-4 text-brand-600" /> {tr('Email address')}</h3>
@@ -1320,8 +1212,6 @@ export default function Settings() {
           {/* Away lock (#871): a quick way back in after 5 minutes away. */}
           {localStorage.getItem('voluntrack:auth_token') && <UnlockPinCard />}
 
-          {/* Every account (#886): sign other devices out, download my data. */}
-          {localStorage.getItem('voluntrack:auth_token') && <AccountDataCard />}
           {localStorage.getItem('voluntrack:auth_token') && <AccountTypeCard />}
 
           {/* Device-only accounts: a server account has nowhere to store this PIN. */}
@@ -1496,6 +1386,230 @@ export default function Settings() {
             )}
           </Card>
         </CollapsibleSection>
+
+        {(user?.role === 'student' || user?.role === 'parent') && (
+          <CollapsibleSection id="family" icon={Users} label={tr('Family')} defaultOpen={true}>
+            {user?.role === 'student' && (
+              <Card>
+                <div className="flex items-center gap-2 mb-3">
+                  <Users className="w-4 h-4 text-brand-600" />
+                  <h3 className="font-display font-semibold">{tr('Share with a parent')}</h3>
+                </div>
+                <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
+                  {tr('Generate a code and share it with a parent so they can follow your logged hours and verification status. Only hours logged from now on will be visible to them. Each code works once — generate another for a second parent.')}
+                </p>
+                {childLinkCode ? (
+                  <div className="space-y-3">
+                    <div className="p-4 bg-slate-900/80 rounded-xl border border-white/10">
+                      <div className="text-xs text-earth-400 mb-1">{tr('Your link code')}</div>
+                      <div className="text-2xl font-mono font-bold text-white tracking-wider">{childLinkCode}</div>
+                    </div>
+                    <button onClick={generateChildLinkCode} disabled={childLinkBusy} className="btn-ghost w-full text-sm">
+                      {childLinkBusy ? tr('Generating…') : tr('Generate new code')}
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={generateChildLinkCode} disabled={childLinkBusy} className="btn-primary w-full">
+                    {childLinkBusy ? tr('Generating…') : tr('Generate link code')}
+                  </button>
+                )}
+                <div className="mt-5 border-t border-white/10 pt-4">
+                  <div className="text-sm font-medium mb-2">{tr('Parents who can see your hours')}</div>
+                  {linkedParents.length === 0 ? (
+                    <div className="text-sm text-earth-500 dark:text-earth-400">{tr('No one yet.')}</div>
+                  ) : (
+                    <ul className="space-y-2">
+                      {linkedParents.map((p) => (
+                        <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-900/40 px-3 py-2">
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium truncate">{p.name}</div>
+                            <div className="text-xs text-earth-400 truncate">{p.email}</div>
+                            <label className="mt-1.5 flex items-center gap-2 text-xs text-earth-300 cursor-pointer">
+                              <input type="checkbox" className="w-3.5 h-3.5" checked={Boolean(p.historyShared)} onChange={(e) => setShareHistory(p.id, e.target.checked)} />
+                              {tr('Also show hours I logged before they linked')}
+                            </label>
+                          </div>
+                          {p.lockedUntil && <span className="text-xs text-earth-400 shrink-0 max-w-[12rem] text-right">{lockText(p.lockedUntil)}</span>}
+                          {!p.lockedUntil && leavingParent?.id !== p.id && (
+                            <button onClick={() => setLeavingParent({ id: p.id, pin: '', error: '', busy: false })} className="btn-ghost text-sm shrink-0">{tr('Remove')}</button>
+                          )}
+                          {leavingParent?.id === p.id && (
+                            <form className="basis-full mt-2" onSubmit={(e) => { e.preventDefault(); removeLinkedParent(p.id, leavingParent.pin.trim()) }}>
+                              <p className="text-xs text-earth-400 mb-1.5">{tr('Ask {name} for a one-time code from their Family dashboard, then type it here.', { name: p.name })}</p>
+                              <div className="flex flex-wrap gap-2">
+                                <input className="input w-36 tracking-[0.3em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" aria-label={tr('Code')} value={leavingParent.pin} onChange={(e) => setLeavingParent((l) => ({ ...l, pin: e.target.value.replace(/\D/g, '') }))} autoFocus />
+                                <button type="submit" className="btn-primary btn-sm" disabled={leavingParent.busy || leavingParent.pin.length !== 6}>{tr('Remove')}</button>
+                                <button type="button" className="btn-ghost btn-sm" onClick={() => setLeavingParent(null)}>{tr('Cancel')}</button>
+                              </div>
+                              {leavingParent.error && <p className="text-sm text-red-400 mt-2" role="alert">{leavingParent.error}</p>}
+                            </form>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </Card>
+            )}
+
+            {user?.role === 'parent' && (
+              <Card>
+                <div className="flex items-center gap-2 mb-3">
+                  <Users className="w-4 h-4 text-brand-600" />
+                  <h3 className="font-display font-semibold">{tr('Link your child')}</h3>
+                </div>
+                <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
+                  {tr('Enter the code your child generated in their Settings to follow their logged hours.')}
+                </p>
+                <input
+                  type="text"
+                  value={linkChildInput}
+                  onChange={(e) => setLinkChildInput(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
+                  placeholder="K7XQ-2M9P"
+                  className="input w-full font-mono"
+                />
+                {linkChildErr && <div className="text-sm text-red-600 dark:text-red-300 mt-2">{linkChildErr}</div>}
+                <button onClick={linkChild} disabled={!linkChildInput.trim() || linkChildBusy} className="btn-primary w-full mt-3 disabled:opacity-50 disabled:cursor-not-allowed">
+                  {linkChildBusy ? tr('Linking…') : tr('Link child')}
+                </button>
+
+                {linkedChildren.length > 0 && (
+                  <div className="mt-5 space-y-2">
+                    <div className="text-xs text-earth-400 uppercase tracking-wide">{tr('Linked children')}</div>
+                    {linkedChildren.map((c) => (
+                      <div key={c.id} className="flex items-center justify-between rounded-xl border border-earth-200/60 dark:border-white/[0.06] px-3 py-2">
+                        <div>
+                          <div className="text-sm font-medium">{c.name}</div>
+                          <div className="text-xs text-earth-400">{c.email}</div>
+                        </div>
+                        {c.lockedUntil ? (
+                          <span className="text-xs text-earth-400 shrink-0 max-w-[12rem] text-right">{lockText(c.lockedUntil)}</span>
+                        ) : (
+                          <button onClick={() => unlinkChild(c.id)} className="btn-ghost p-1.5" title={tr('Unlink')}>
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            )}
+          </CollapsibleSection>
+        )}
+
+        {/* Only what applies to this kind of account (#829): goals, portfolio and
+            interests are for students (the only role that logs hours); the
+            organizer profile is for anyone who runs events. */}
+        {(isStudent || showsOrganizerProfile) && (
+        <CollapsibleSection id="profile" icon={Star} label={isStudent ? tr('Goals & Data') : tr('Your profile')} defaultOpen={true}>
+          {isStudent && (
+          <Card>
+            <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><Star className="w-4 h-4 text-amber-500" />{' '}{tr('Goals')}</h3>
+            <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">{tr('Set a target and we\'ll track your progress toward it. The primary goal powers your dashboard ring.')}</p>
+
+            {goals.length === 0 ? (
+              <div className="text-sm text-earth-500 dark:text-earth-400 py-4 text-center border border-dashed border-earth-200 dark:border-[#243529] rounded-xl mb-4">
+                {tr('No goals yet — add one below.')}
+              </div>
+            ) : (
+              <ul className="space-y-2 mb-4">
+                {goals.map((g) => (
+                  <li key={g.id} className="flex items-center gap-3 p-3 rounded-xl border border-earth-100 dark:border-[#1f2e25]">
+                    <button
+                      onClick={() => makePrimary(g.id)}
+                      className={`w-5 h-5 rounded-full border-2 ${g.primary ? 'bg-brand-500 border-brand-500' : 'border-earth-300 dark:border-[#3a4a3f]'}`}
+                      title={g.primary ? tr('Primary goal') : tr('Make primary')}
+                      aria-label={tr('Toggle primary')}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium truncate">{g.title}</div>
+                      <div className="text-xs text-earth-500 dark:text-earth-400">
+                        {tr('{done} of {target}h', { done: Math.round(hoursForGoal(g, counted) * 10) / 10, target: g.targetHours })}
+                        {g.deadline && <> · {tr('by {date}', { date: format(parseISO(g.deadline), 'd MMM yyyy') })}</>}
+                      </div>
+                      {goalCategory(g) && (
+                        <span className={`chip mt-1 ${categoryColor(goalCategory(g))}`}>{tr('Only {category} hours', { category: tr(goalCategory(g)) })}</span>
+                      )}
+                      <GoalLetter
+                        goal={g}
+                        editing={letterFor === g.id}
+                        text={letterText}
+                        onText={setLetterText}
+                        onStart={() => { setLetterFor(g.id); setLetterText('') }}
+                        onCancel={() => setLetterFor(null)}
+                        onSave={() => {
+                          saveGoal({ ...g, letter: letterText.trim(), letterAt: new Date().toISOString(), letterOpenedAt: null })
+                          setLetterFor(null)
+                          setToastMessage(tr('Letter sealed'))
+                          setToast(true)
+                        }}
+                      />
+                    </div>
+                    <button onClick={() => removeGoal(g.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title={tr('Delete')}>
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <form onSubmit={addGoal} className="flex flex-wrap gap-2">
+              <input
+                id="goal-title"
+                className="input flex-1 min-w-[180px]" placeholder={tr('Goal title (e.g. Service hours)')}
+                value={newGoal.title} onChange={(e) => setNewGoal((g) => ({ ...g, title: e.target.value }))}
+              />
+              <input
+                id="goal-target"
+                type="number" min="1" className="input w-24" aria-label={tr('Target hours')} title={tr('Target hours')}
+                value={newGoal.targetHours} onChange={(e) => setNewGoal((g) => ({ ...g, targetHours: e.target.value }))}
+              />
+              <input
+                id="goal-deadline"
+                type="date" className="input w-[150px]" aria-label={tr('Deadline (optional)')} title={tr('Deadline (optional)')}
+                value={newGoal.deadline} onChange={(e) => setNewGoal((g) => ({ ...g, deadline: e.target.value }))}
+              />
+              <select
+                id="goal-category"
+                className="input w-[190px]" aria-label={tr('Cause (optional)')} title={tr('Cause (optional)')}
+                value={newGoal.category} onChange={(e) => setNewGoal((g) => ({ ...g, category: e.target.value }))}
+              >
+                <option value="">{tr('All causes')}</option>
+                {ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
+              </select>
+              <button className="btn-primary shrink-0"><Plus className="w-4 h-4" />{' '}{tr('Add')}</button>
+              <div className="basis-full">
+                {writeLetter ? (
+                  <>
+                    <label className="label" htmlFor="goal-letter">{tr('A letter to future you')}</label>
+                    <textarea
+                      id="goal-letter"
+                      className="input min-h-[5rem] resize-y"
+                      maxLength={1000}
+                      placeholder={tr('Why this goal matters to you, and what you hope you’ll have done by then…')}
+                      value={newGoal.letter}
+                      onChange={(e) => setNewGoal((g) => ({ ...g, letter: e.target.value }))}
+                    />
+                    <p className="text-xs text-earth-400 mt-1">{tr('It stays sealed and opens on your dashboard when you reach this goal. Only you can read it.')}</p>
+                  </>
+                ) : (
+                  <button type="button" className="text-sm text-brand-600 dark:text-brand-400 font-medium" onClick={() => setWriteLetter(true)}>
+                    ✉ {tr('Add a letter to future you (optional)')}
+                  </button>
+                )}
+              </div>
+            </form>
+            <p className="text-xs text-earth-400 mt-2">{tr('Add a deadline and the dashboard works out the pace you need to keep.')}</p>
+            <p className="text-xs text-earth-400 mt-1">{tr('Pick a cause to count only hours logged in that category, like 20 hours in Environmental.')}</p>
+          </Card>
+          )}
+          {isStudent && <HomeHelpCard />}
+          {isStudent && <PortfolioCard />}
+          {isStudent && <InterestsCard />}
+          {showsOrganizerProfile && <OrganizerProfileCard />}
+        </CollapsibleSection>
+        )}
 
         {(canJoinSchool || user?.role === 'school') && (
         <CollapsibleSection id="school" icon={School} label={tr('School')} defaultOpen={true}>
@@ -1739,117 +1853,6 @@ export default function Settings() {
                 {tr('Districts add schools by email invite from the dashboard — there is no district-wide join code.')}
               </p>
             </Card>
-          </CollapsibleSection>
-        )}
-
-        {(user?.role === 'student' || user?.role === 'parent') && (
-          <CollapsibleSection id="family" icon={Users} label={tr('Family')} defaultOpen={false}>
-            {user?.role === 'student' && (
-              <Card>
-                <div className="flex items-center gap-2 mb-3">
-                  <Users className="w-4 h-4 text-brand-600" />
-                  <h3 className="font-display font-semibold">{tr('Share with a parent')}</h3>
-                </div>
-                <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
-                  {tr('Generate a code and share it with a parent so they can follow your logged hours and verification status. Only hours logged from now on will be visible to them. Each code works once — generate another for a second parent.')}
-                </p>
-                {childLinkCode ? (
-                  <div className="space-y-3">
-                    <div className="p-4 bg-slate-900/80 rounded-xl border border-white/10">
-                      <div className="text-xs text-earth-400 mb-1">{tr('Your link code')}</div>
-                      <div className="text-2xl font-mono font-bold text-white tracking-wider">{childLinkCode}</div>
-                    </div>
-                    <button onClick={generateChildLinkCode} disabled={childLinkBusy} className="btn-ghost w-full text-sm">
-                      {childLinkBusy ? tr('Generating…') : tr('Generate new code')}
-                    </button>
-                  </div>
-                ) : (
-                  <button onClick={generateChildLinkCode} disabled={childLinkBusy} className="btn-primary w-full">
-                    {childLinkBusy ? tr('Generating…') : tr('Generate link code')}
-                  </button>
-                )}
-                <div className="mt-5 border-t border-white/10 pt-4">
-                  <div className="text-sm font-medium mb-2">{tr('Parents who can see your hours')}</div>
-                  {linkedParents.length === 0 ? (
-                    <div className="text-sm text-earth-500 dark:text-earth-400">{tr('No one yet.')}</div>
-                  ) : (
-                    <ul className="space-y-2">
-                      {linkedParents.map((p) => (
-                        <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-900/40 px-3 py-2">
-                          <div className="min-w-0">
-                            <div className="text-sm font-medium truncate">{p.name}</div>
-                            <div className="text-xs text-earth-400 truncate">{p.email}</div>
-                            <label className="mt-1.5 flex items-center gap-2 text-xs text-earth-300 cursor-pointer">
-                              <input type="checkbox" className="w-3.5 h-3.5" checked={Boolean(p.historyShared)} onChange={(e) => setShareHistory(p.id, e.target.checked)} />
-                              {tr('Also show hours I logged before they linked')}
-                            </label>
-                          </div>
-                          {p.lockedUntil && <span className="text-xs text-earth-400 shrink-0 max-w-[12rem] text-right">{lockText(p.lockedUntil)}</span>}
-                          {!p.lockedUntil && leavingParent?.id !== p.id && (
-                            <button onClick={() => setLeavingParent({ id: p.id, pin: '', error: '', busy: false })} className="btn-ghost text-sm shrink-0">{tr('Remove')}</button>
-                          )}
-                          {leavingParent?.id === p.id && (
-                            <form className="basis-full mt-2" onSubmit={(e) => { e.preventDefault(); removeLinkedParent(p.id, leavingParent.pin.trim()) }}>
-                              <p className="text-xs text-earth-400 mb-1.5">{tr('Ask {name} for a one-time code from their Family dashboard, then type it here.', { name: p.name })}</p>
-                              <div className="flex flex-wrap gap-2">
-                                <input className="input w-36 tracking-[0.3em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" aria-label={tr('Code')} value={leavingParent.pin} onChange={(e) => setLeavingParent((l) => ({ ...l, pin: e.target.value.replace(/\D/g, '') }))} autoFocus />
-                                <button type="submit" className="btn-primary btn-sm" disabled={leavingParent.busy || leavingParent.pin.length !== 6}>{tr('Remove')}</button>
-                                <button type="button" className="btn-ghost btn-sm" onClick={() => setLeavingParent(null)}>{tr('Cancel')}</button>
-                              </div>
-                              {leavingParent.error && <p className="text-sm text-red-400 mt-2" role="alert">{leavingParent.error}</p>}
-                            </form>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </Card>
-            )}
-
-            {user?.role === 'parent' && (
-              <Card>
-                <div className="flex items-center gap-2 mb-3">
-                  <Users className="w-4 h-4 text-brand-600" />
-                  <h3 className="font-display font-semibold">{tr('Link your child')}</h3>
-                </div>
-                <p className="text-sm text-earth-500 dark:text-earth-400 mb-4">
-                  {tr('Enter the code your child generated in their Settings to follow their logged hours.')}
-                </p>
-                <input
-                  type="text"
-                  value={linkChildInput}
-                  onChange={(e) => setLinkChildInput(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
-                  placeholder="K7XQ-2M9P"
-                  className="input w-full font-mono"
-                />
-                {linkChildErr && <div className="text-sm text-red-600 dark:text-red-300 mt-2">{linkChildErr}</div>}
-                <button onClick={linkChild} disabled={!linkChildInput.trim() || linkChildBusy} className="btn-primary w-full mt-3 disabled:opacity-50 disabled:cursor-not-allowed">
-                  {linkChildBusy ? tr('Linking…') : tr('Link child')}
-                </button>
-
-                {linkedChildren.length > 0 && (
-                  <div className="mt-5 space-y-2">
-                    <div className="text-xs text-earth-400 uppercase tracking-wide">{tr('Linked children')}</div>
-                    {linkedChildren.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between rounded-xl border border-earth-200/60 dark:border-white/[0.06] px-3 py-2">
-                        <div>
-                          <div className="text-sm font-medium">{c.name}</div>
-                          <div className="text-xs text-earth-400">{c.email}</div>
-                        </div>
-                        {c.lockedUntil ? (
-                          <span className="text-xs text-earth-400 shrink-0 max-w-[12rem] text-right">{lockText(c.lockedUntil)}</span>
-                        ) : (
-                          <button onClick={() => unlinkChild(c.id)} className="btn-ghost p-1.5" title={tr('Unlink')}>
-                            <X className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </Card>
-            )}
           </CollapsibleSection>
         )}
 
