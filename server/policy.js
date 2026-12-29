@@ -7,27 +7,15 @@ import { query } from './db.js'
 import { resolvePolicy, normalizePolicy } from './requirements.js'
 import { withPartnerPlaces } from './partners.js'
 
-/**
- * The effective policy for one user, and the tenant it came from.
- *
- * Read fresh from the users row rather than the JWT: a student who transfers
- * schools mid-session must be held to the new school's rules on their next
- * save, not the ones baked into a token issued hours ago.
- */
-export async function policyForUser(userId) {
-  const { rows } = await query(
-    `SELECT u.school_id, u.grade, s.name AS school_name, s.requirements AS school_requirements, s.grades AS school_grades,
+const USER_POLICY_SQL = `SELECT u.id, u.school_id, u.grade, s.name AS school_name, s.requirements AS school_requirements, s.grades AS school_grades,
             o.id AS organization_id, o.name AS organization_name, o.requirements AS org_requirements,
             t.name AS template_name, t.requirements AS template_requirements
        FROM users u
        LEFT JOIN schools s ON s.id = u.school_id
        LEFT JOIN organizations o ON o.id = s.organization_id
-       LEFT JOIN requirement_templates t ON t.id = s.requirement_template_id AND t.organization_id = o.id
-      WHERE u.id = $1`,
-    [userId],
-  )
-  const row = rows[0]
-  if (!row) return null
+       LEFT JOIN requirement_templates t ON t.id = s.requirement_template_id AND t.organization_id = o.id`
+
+async function resolveUserRow(row) {
   const resolved = resolvePolicy({
     schoolPolicy: row.school_requirements,
     templatePolicy: row.template_requirements,
@@ -45,6 +33,36 @@ export async function policyForUser(userId) {
     organizationId: row.organization_id || null,
     grade: row.grade || null,
   }
+}
+
+/**
+ * The effective policy for one user, and the tenant it came from.
+ *
+ * Read fresh from the users row rather than the JWT: a student who transfers
+ * schools mid-session must be held to the new school's rules on their next
+ * save, not the ones baked into a token issued hours ago.
+ */
+export async function policyForUser(userId) {
+  const { rows } = await query(`${USER_POLICY_SQL}\n      WHERE u.id = $1`, [userId])
+  const row = rows[0]
+  if (!row) return null
+  return resolveUserRow(row)
+}
+
+/**
+ * policyForUser for several people in one query (#1821), e.g. a parent's
+ * children. Returns a Map of user id → the same value policyForUser gives;
+ * a missing id is left out, and one that can't be resolved maps to null.
+ */
+export async function policiesForUsers(userIds) {
+  const ids = [...new Set((userIds || []).map(String))]
+  const out = new Map()
+  if (ids.length === 0) return out
+  const { rows } = await query(`${USER_POLICY_SQL}\n      WHERE u.id = ANY($1::text[])`, [ids])
+  await Promise.all(rows.map(async (row) => {
+    out.set(row.id, await resolveUserRow(row).catch(() => null))
+  }))
+  return out
 }
 
 /** Effective policy for a school, as its own admins see it. */
