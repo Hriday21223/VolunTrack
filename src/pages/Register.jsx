@@ -674,6 +674,8 @@ export default function Register({ who } = {}) {
                 </>
               )}
 
+              {role === 'volunteer' && <TaskMakerFacts />}
+
               <LegalSummary role={role} />
 
               <label className="flex items-start gap-2.5 text-sm text-earth-600 dark:text-earth-300 animate-fade-in-up" style={{ animationDelay: '800ms' }}>
@@ -726,6 +728,34 @@ export default function Register({ who } = {}) {
 
       <Toast open={toast} onClose={() => setToast(false)}>{tr('Welcome to VolunTrack!')}</Toast>
     </div>
+  )
+}
+
+// Questions people ask before making a Task Maker account (#1792), answered
+// only with what the app really does: no review step (the emailed code is the
+// only wait), no EIN or nonprofit status asked for, no ID document collected,
+// the date of birth checked and dropped (server/ageRules.js), and "verified"
+// hours = the host signed them (verifyStudentLog in server/routes/school.js).
+const TASK_MAKER_FACTS = [
+  [tr('How long is the review?'), tr('There is none. Your account works as soon as you type the code we email you, and you can post an event right away. Volunteers can report an event, and our team can remove it or stop an account from posting.')],
+  [tr('Do I need an EIN or to be a nonprofit?'), tr('No. A club, a team, a place of worship or one adult running an event can sign up. We don’t ask for an EIN or tax status.')],
+  [tr('Do you keep my ID?'), tr('We don’t ask for a photo ID or any ID document. Your date of birth is only used to check you’re 18 or older, and we don’t keep it.')],
+  [tr('What does “verified” mean?'), tr('When you sign a volunteer’s hours, their record shows them as approved by you, the event’s host, with your signature. It means you confirmed they did the work. It doesn’t mean VolunTrack checked who you are, and a student’s school can still check the hours itself.')],
+]
+
+function TaskMakerFacts() {
+  return (
+    <details className="animate-fade-in-up rounded-xl border border-earth-200 dark:border-white/10 p-3 text-sm">
+      <summary className="cursor-pointer font-medium">{tr('Good to know before you sign up')}</summary>
+      <dl className="mt-2 space-y-2">
+        {TASK_MAKER_FACTS.map(([q, a]) => (
+          <div key={q}>
+            <dt className="font-medium text-earth-700 dark:text-earth-200">{q}</dt>
+            <dd className="text-earth-500 dark:text-earth-400">{a}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   )
 }
 

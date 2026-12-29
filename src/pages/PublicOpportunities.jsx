@@ -106,6 +106,7 @@ export default function PublicOpportunities() {
       <main className="max-w-4xl mx-auto px-4 md:px-8 pb-20">
         <h1 className="mt-4 text-3xl md:text-4xl font-bold leading-tight">{tr('Volunteer Opportunities Near You')}</h1>
         <p className="mt-3 text-lg text-earth-700 dark:text-earth-200">{tr('Find volunteer opportunities near you, from food banks to tutoring, and sign up with just your name and email.')}</p>
+        <p className="mt-2 text-sm text-earth-500 dark:text-earth-400">{tr('There’s no fixed area: events come from Task Makers, schools and organizations on VolunTrack wherever they run them. Tap Use my location to see ones within 40 km (25 miles), or tick Online only.')}</p>
 
         <Card className="mt-6 grid gap-3 sm:grid-cols-[1fr,auto,auto] items-center">
           <input className="input" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('Search')} aria-label={tr('Search')} />
@@ -148,14 +149,14 @@ export default function PublicOpportunities() {
                           {t.is_online ? tr('Online') : (t.location || '')}
                           {t.distance != null && ` · ${fmtDist(t.distance)} ${tr('away')}`}
                         </span>
-                        {left != null && <span className="inline-flex items-center gap-1"><Users className="w-4 h-4" aria-hidden="true" />{left > 0 ? tr('{n} spots left', { n: left }) : tr('Full')}</span>}
+                        {left != null && <span className="inline-flex items-center gap-1"><Users className="w-4 h-4" aria-hidden="true" />{left > 0 ? tr('{n} of {total} spots left', { n: left, total: Number(t.slots_total) }) : tr('Full · waitlist open')}</span>}
                         {t.wheelchair_accessible === 'yes' && <span className="inline-flex items-center gap-1"><Accessibility className="w-4 h-4" aria-hidden="true" />{tr('Wheelchair accessible')}</span>}
                       </p>
                       {t.creator_name && <p className="text-sm">{t.creator_name}{t.category ? ` · ${tr(t.category)}` : ''}</p>}
                       {t.description && <p className="text-sm text-earth-700 dark:text-earth-200 line-clamp-3">{t.description}</p>}
                     </div>
-                    <button type="button" className="btn-primary shrink-0" onClick={() => signUp(t)}>
-                      {tr('Sign up')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    <button type="button" className={`${left === 0 ? 'btn-secondary' : 'btn-primary'} shrink-0`} onClick={() => signUp(t)}>
+                      {left === 0 ? tr('Join waitlist') : tr('Sign up')} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </Card>
                 </li>
@@ -184,6 +185,10 @@ export default function PublicOpportunities() {
 // Events with shifts, a waiver, an age limit over 13 or a parent's OK need an
 // account (the same rule as emailSignupProblem() on the server).
 const needsAccount = (t) => (t.shifts?.length > 0) || Boolean(t.waiver_text) || (t.min_age != null && Number(t.min_age) > 13) || Boolean(t.young_need_parent)
+
+// A full event takes no sign-up without an account (the server answers 409);
+// the waitlist needs an account.
+const isFull = (t) => Boolean(t.slots_total) && Number(t.slots_filled || 0) >= Number(t.slots_total)
 
 function EmailSignupDialog({ task, onClose }) {
   const nav = useNavigate()
@@ -229,6 +234,11 @@ function EmailSignupDialog({ task, onClose }) {
             <MailCheck className="w-10 h-10 mx-auto text-brand-500" aria-hidden="true" />
             <p className="font-semibold">{tr('Check your email')}</p>
             <p className="text-sm text-earth-600 dark:text-earth-300">{tr('We sent a link to {email}. Open it and press Confirm to hold your spot. Your volunteer badge is there too.', { email })}</p>
+          </div>
+        ) : isFull(task) ? (
+          <div className="mt-4 space-y-3">
+            <p className="text-sm">{tr('Every spot is taken. Sign in or make a free account to join the waitlist, and we’ll email you if a spot opens.')}</p>
+            <button type="button" className="btn-primary w-full" onClick={account}>{tr('Sign in or create a free account')}</button>
           </div>
         ) : needsAccount(task) ? (
           <div className="mt-4 space-y-3">
