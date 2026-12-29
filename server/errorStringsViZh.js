@@ -432,6 +432,7 @@ export const ERRORS_VI = {
   "Only this month’s pick can be undone.": "Chỉ có thể hoàn tác lựa chọn của tháng này.",
   "Pick a weekly goal between 0.5 and 40 hours.": "Hãy chọn mục tiêu hằng tuần từ 0,5 đến 40 giờ.",
   "Could not save the weekly goal.": "Không lưu được mục tiêu hằng tuần.",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "Đăng sự kiện dành cho trưởng câu lạc bộ và Task Maker. Hãy nhờ trường hoặc cố vấn câu lạc bộ của bạn chọn bạn làm trưởng câu lạc bộ.",
 }
 
 export const ERRORS_ZH = {
@@ -866,4 +867,5 @@ export const ERRORS_ZH = {
   "Only this month’s pick can be undone.": "只能撤销本月的选择。",
   "Pick a weekly goal between 0.5 and 40 hours.": "请选择 0.5 到 40 小时之间的每周目标。",
   "Could not save the weekly goal.": "无法保存每周目标。",
+  "Posting events is for club leaders and Task Makers. Ask your school or club adviser to make you a club leader.": "发布活动仅限社团负责人和 Task Maker。请让你的学校或社团指导老师把你设为社团负责人。",
 }
