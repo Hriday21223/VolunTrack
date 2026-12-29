@@ -5554,4 +5554,6 @@ export default {
   "Search by name, email or username": "Busca por nombre, correo o usuario",
   "No students match “{q}”.": "Ningún estudiante coincide con “{q}”.",
   "Open {name}": "Abrir {name}",
+  "Available": "Disponible",
+  "Already taken": "Ya está en uso",
 }

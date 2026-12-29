@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { UserPlus } from 'lucide-react'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { tr } from '@/lib/i18n.js'
+import UsernameAvailability from '@/components/UsernameAvailability.jsx'
+import { useUsernameAvailability } from '@/hooks/useUsernameAvailability.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}`, 'Content-Type': 'application/json' })
@@ -15,6 +17,8 @@ export default function MakeChildAccount({ onCreated, startOpen = false }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [made, setMade] = useState(null) // { name, username }
+  // Is the username free? Asked while typing (#1824); the server decides on submit.
+  const usernameStatus = useUsernameAvailability(open ? form.username : '')
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: k === 'username' ? e.target.value.toLowerCase().replace(/\s/g, '') : e.target.value }))
 
   const submit = async (e) => {
@@ -52,7 +56,8 @@ export default function MakeChildAccount({ onCreated, startOpen = false }) {
           <label className="label" htmlFor="mk-name">{tr('Child’s name')}</label>
           <input id="mk-name" className="input" value={form.name} onChange={set('name')} autoComplete="off" required maxLength={100} />
           <label className="label" htmlFor="mk-user">{tr('Username')}</label>
-          <input id="mk-user" className="input" value={form.username} onChange={set('username')} autoComplete="off" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={30} />
+          <input id="mk-user" className="input" value={form.username} onChange={set('username')} autoComplete="off" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={30} aria-describedby="mk-user-availability" />
+          <UsernameAvailability id="mk-user-availability" status={usernameStatus} />
           <p className="text-xs text-earth-500">{tr('3 to 30 letters or numbers. Dots, dashes and underscores are OK.')}</p>
           <label className="label" htmlFor="mk-dob">{tr('Date of birth')}</label>
           <input id="mk-dob" type="date" className="input !w-48 max-w-full" value={form.dateOfBirth} onChange={set('dateOfBirth')} required />

@@ -39,3 +39,13 @@ export function loginEmailFrom(input) {
   if (s && !s.includes('@')) return usernameEmail(s) || s
   return s
 }
+
+// What the "is this username free?" check (#1824) will look up: the same
+// format rule sign-up uses (cleanUsername, lower-cased), or null. Anything with
+// an @ is never looked up, so the check can't tell anyone whether an email
+// address has an account.
+export function usernameToCheck(value) {
+  const s = String(value ?? '')
+  if (s.length > 64 || s.includes('@')) return null
+  return cleanUsername(s)
+}

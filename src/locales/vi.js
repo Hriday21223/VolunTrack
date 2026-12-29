@@ -5554,4 +5554,6 @@ export default {
   "Search by name, email or username": "Tìm theo tên, email hoặc tên người dùng",
   "No students match “{q}”.": "Không có học sinh nào khớp với “{q}”.",
   "Open {name}": "Mở {name}",
+  "Available": "Có thể dùng",
+  "Already taken": "Đã có người dùng",
 }
