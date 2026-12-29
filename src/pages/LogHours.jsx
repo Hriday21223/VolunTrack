@@ -39,6 +39,8 @@ import SayItCard from '@/components/SayItCard.jsx'
 import { endFromStart } from '@/lib/voiceLog.js'
 import { burstFrom } from '@/lib/motion.js'
 import { recentRepeatable, timesEndingNow } from '@/lib/logAgain.js'
+import ChoiceButtons from '@/components/ChoiceButtons.jsx'
+import { fitsChoiceButtons, CHOICE_BUTTONS_MAX } from '@/lib/choiceButtons.js'
 
 // Rotating appreciation notes for the student once a supervisor approves.
 // Built as opener x closer combinations (10 x 10 = 100 unique notes) rather
@@ -707,10 +709,20 @@ export default function LogHours({ editId, onCloseEdit }) {
                 <MissingNote show={miss('activity')} />
               </div>
               <div>
-                <label className="label">{tr('Category')}</label>
-                <select aria-label={tr('Category')} className="input" value={form.category} onChange={onChange('category')}>
-                  {categories.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
-                </select>
+                <label className="label" id="log-category-label">{tr('Category')}</label>
+                {/* A school that allows only a few causes: one tap each (#1822). */}
+                {fitsChoiceButtons(categories) ? (
+                  <ChoiceButtons
+                    labelledBy="log-category-label"
+                    options={categories.map((c) => ({ value: c, label: tr(c) }))}
+                    value={form.category}
+                    onChange={(category) => setForm((f) => ({ ...f, category }))}
+                  />
+                ) : (
+                  <select aria-label={tr('Category')} className="input" value={form.category} onChange={onChange('category')}>
+                    {categories.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
+                  </select>
+                )}
                 <div className="mt-2">
                   <span className={`chip ${categoryColor(form.category)}`}>{tr(form.category)}</span>
                 </div>
@@ -718,17 +730,29 @@ export default function LogHours({ editId, onCloseEdit }) {
             </div>
             {myTasks.length > 0 && (
               <div className="mt-4">
-                <label className="label">{tr("Link to a task you're approved for (optional)")}</label>
-                <select aria-label={tr("Link to a task you're approved for (optional)")}
-                  className="input"
-                  value={form.taskId}
-                  onChange={(e) => linkTask(e.target.value)}
-                >
-                  <option value="">{tr('Not linked to a task')}</option>
-                  {myTasks.map((t) => (
-                    <option key={t.id} value={t.id}>{t.title}{t.date ? ` — ${fmtDate(t.date)}` : ''}</option>
-                  ))}
-                </select>
+                <label className="label" id="log-task-label">{tr("Link to a task you're approved for (optional)")}</label>
+                {myTasks.length + 1 <= CHOICE_BUTTONS_MAX ? (
+                  <ChoiceButtons
+                    labelledBy="log-task-label"
+                    options={[
+                      { value: '', label: tr('Not linked to a task') },
+                      ...myTasks.map((t) => ({ value: String(t.id), label: `${t.title}${t.date ? ` — ${fmtDate(t.date)}` : ''}` })),
+                    ]}
+                    value={form.taskId ?? ''}
+                    onChange={(v) => linkTask(v === '' ? '' : (myTasks.find((t) => String(t.id) === v)?.id ?? v))}
+                  />
+                ) : (
+                  <select aria-label={tr("Link to a task you're approved for (optional)")}
+                    className="input"
+                    value={form.taskId}
+                    onChange={(e) => linkTask(e.target.value)}
+                  >
+                    <option value="">{tr('Not linked to a task')}</option>
+                    {myTasks.map((t) => (
+                      <option key={t.id} value={t.id}>{t.title}{t.date ? ` — ${fmtDate(t.date)}` : ''}</option>
+                    ))}
+                  </select>
+                )}
                 <p className="text-xs text-earth-400 mt-1">
                   {tr("Linking lets the task's organizer review and verify this entry directly.")}
                 </p>
@@ -1202,7 +1226,7 @@ function SectionTitle({ children, icon: Icon }) {
 // rather than rendering nothing and quietly losing the answer.
 function CustomField({ missing = false, ...props }) {
   return (
-    <div data-field={`cf:${props.field.key}`} data-box={props.field.type === 'checkbox' || undefined} className={`${props.field.type === 'textarea' ? 'sm:col-span-2' : ''} ${missing ? 'field-missing' : ''}`}>
+    <div data-field={`cf:${props.field.key}`} data-box={props.field.type === 'checkbox' || (props.field.type === 'select' && fitsChoiceButtons(props.field.options)) || undefined} className={`${props.field.type === 'textarea' ? 'sm:col-span-2' : ''} ${missing ? 'field-missing' : ''}`}>
       <CustomFieldInput {...props} />
       <MissingNote show={missing} />
     </div>
@@ -1229,6 +1253,18 @@ function CustomFieldInput({ field, value, onChange }) {
           />
           {field.label}{field.required ? ' *' : ''}
         </label>
+        {help}
+      </div>
+    )
+  }
+
+  if (field.type === 'select' && fitsChoiceButtons(field.options)) {
+    // Five choices or fewer: buttons, not a dropdown (#1822).
+    const labelId = `cf-${field.key}-label`
+    return (
+      <div>
+        <span className="label flex items-center gap-1.5" id={labelId}>{field.label}{field.required ? ' *' : ''}</span>
+        <ChoiceButtons labelledBy={labelId} options={field.options} value={value ?? ''} onChange={onChange} required={field.required} />
         {help}
       </div>
     )

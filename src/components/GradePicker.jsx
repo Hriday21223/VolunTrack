@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { GraduationCap, Hash } from 'lucide-react'
 import { gradeOptionLabel } from '@policy'
 import { tr } from '@/lib/i18n.js'
+import ChoiceButtons from '@/components/ChoiceButtons.jsx'
+import { fitsChoiceButtons } from '@/lib/choiceButtons.js'
 
 // What a school asks for when a student joins (#581, #1174): their grade, if
 // the school set its grades, and/or their school ID number, if the school
@@ -24,14 +26,25 @@ export default function GradePicker({ grades = [], schoolName = '', busy = false
     >
       {needsGrade && (
         <>
-          <label className="label flex items-center gap-1.5" htmlFor="join-grade">
+          <label className="label flex items-center gap-1.5" htmlFor={fitsChoiceButtons(grades) ? undefined : 'join-grade'} id="join-grade-label">
             <GraduationCap className="w-4 h-4" />
             {schoolName ? tr('Your grade at {school}', { school: schoolName }) : tr('Your grade')}
           </label>
-          <select id="join-grade" className="input w-full" value={grade} onChange={(e) => setGrade(e.target.value)} required>
-            <option value="">{tr('Select your grade')}</option>
-            {grades.map((g) => <option key={g} value={g}>{gradeOptionLabel(g)}</option>)}
-          </select>
+          {fitsChoiceButtons(grades) ? (
+            <ChoiceButtons
+              id="join-grade"
+              labelledBy="join-grade-label"
+              options={grades.map((g) => ({ value: g, label: gradeOptionLabel(g) }))}
+              value={grade}
+              onChange={setGrade}
+              required
+            />
+          ) : (
+            <select id="join-grade" className="input w-full" value={grade} onChange={(e) => setGrade(e.target.value)} required>
+              <option value="">{tr('Select your grade')}</option>
+              {grades.map((g) => <option key={g} value={g}>{gradeOptionLabel(g)}</option>)}
+            </select>
+          )}
         </>
       )}
       {needsStudentId && (

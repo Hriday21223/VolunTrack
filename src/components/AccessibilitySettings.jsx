@@ -4,6 +4,7 @@ import { tr } from '@/lib/i18n.js'
 import { cn } from '@/utils/cn.js'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { revealChange } from '@/lib/motion.js'
+import ChoiceButtons from '@/components/ChoiceButtons.jsx'
 
 const SIZE_LABELS = {
   default: () => tr('Default'),
@@ -48,18 +49,17 @@ export default function AccessibilitySettings({ compact = false, className = '' 
   if (compact) {
     return (
       <div className={cn('inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm', className)}>
-        <label className="inline-flex items-center gap-2">
+        {/* Three sizes: one tap each, not a dropdown (#1822). */}
+        <span className="inline-flex items-center gap-2">
           <Type className="w-4 h-4 text-earth-400" aria-hidden="true" />
-          <span className="sr-only">{tr('Text size')}</span>
-          <select
+          <ChoiceButtons
+            size="sm"
+            label={tr('Text size')}
+            options={TEXT_SIZES.map((s) => ({ value: s, label: SIZE_LABELS[s]() }))}
             value={textSize}
-            onChange={(e) => setTextSize(e.target.value)}
-            className="input py-1 px-2 text-sm w-auto"
-            aria-label={tr('Text size')}
-          >
-            {TEXT_SIZES.map((s) => <option key={s} value={s}>{SIZE_LABELS[s]()}</option>)}
-          </select>
-        </label>
+            onChange={setTextSize}
+          />
+        </span>
         <span className="inline-flex items-center gap-2">
           <Contrast className="w-4 h-4 text-earth-400" aria-hidden="true" />
           <span className="text-earth-300">{tr('High contrast')}</span>

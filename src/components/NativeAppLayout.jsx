@@ -9,6 +9,7 @@ import OfflineBanner from '@/components/OfflineBanner.jsx'
 import { SWIPE_BACK_EVENT, hapticTap, isTabRoot } from '@/lib/nativeUi.js'
 import { tr } from '@/lib/i18n.js'
 import { useSchoolLook, schoolAppName } from '@/lib/schoolLook.js'
+import { runPullRefresh } from '@/lib/pullRefresh.js'
 import SchoolLogo from '@/components/SchoolLogo.jsx'
 
 const PULL_TRIGGER = 72
@@ -16,7 +17,8 @@ const PULL_TRIGGER = 72
 // The app's page frame (#1549): an iOS-style large title that shrinks into a
 // small title in the top bar as you scroll, a back arrow on inner pages (and a
 // swipe from the left edge on iPhone), and pull down to refresh, which
-// re-opens the page so it loads its data again. The website uses AppLayout's
+// re-opens the page so its cards load their data again, and runs the page's
+// own reload (usePullRefresh in src/lib/pullRefresh.js, #1822). The website uses AppLayout's
 // own frame and never sees this.
 // Phone apps don't put a sentence under the large title, so `subtitle` (the
 // website's) isn't shown here (#1551).
@@ -82,7 +84,10 @@ export default function NativeAppLayout({ title, action, children }) {
       if (d >= PULL_TRIGGER) {
         setRefreshing(true)
         setRefreshKey((k) => k + 1)
-        setTimeout(() => setRefreshing(false), 700)
+        // The spinner stays until the page's own reload is done (at least
+        // 700 ms, so it reads as "that worked"), then a light tap.
+        const minWait = new Promise((resolve) => setTimeout(resolve, 700))
+        Promise.all([runPullRefresh(), minWait]).finally(() => { setRefreshing(false); hapticTap() })
       }
     }
     document.addEventListener('touchstart', onStart, { passive: true })

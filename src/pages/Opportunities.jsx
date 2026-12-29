@@ -37,6 +37,7 @@ import { organizerPath } from '@/lib/organizerProfile.js'
 import FreeTimesFilter from '@/components/FreeTimesFilter.jsx'
 import { useFreeTimes } from '@/hooks/useFreeTimes.js'
 import { taskFitsFreeTimes } from '@/lib/freeTimes.js'
+import { usePullRefresh } from '@/lib/pullRefresh.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // The map (#496) pulls in Leaflet, so it loads only when someone opens it.
@@ -423,6 +424,12 @@ export default function Opportunities() {
   useEffect(() => {
     if (userLoc) loadNearbyTasks(userLoc.lat, userLoc.lng, nearbyRadius)
   }, [nearbyRadius, userLoc, loadNearbyTasks])
+  // Pull to refresh in the apps (#1822): the list, saved tasks and follows.
+  usePullRefresh(() => Promise.all([
+    loadNearbyTasks(userLoc?.lat ?? null, userLoc?.lng ?? null, nearbyRadius),
+    canFollow ? loadSaved() : null,
+    canFollow ? loadFollowing() : null,
+  ]))
 
   // The apps' tab bar calls this page Events; its title should match.
   return (
