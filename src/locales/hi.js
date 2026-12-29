@@ -5532,4 +5532,6 @@ export default {
   "Search by name, email or username": "नाम, ईमेल या यूज़रनेम से खोजें",
   "No students match “{q}”.": "कोई छात्र “{q}” से मेल नहीं खाता।",
   "Open {name}": "{name} खोलें",
+  "Available": "उपलब्ध",
+  "Already taken": "पहले से लिया हुआ",
 }

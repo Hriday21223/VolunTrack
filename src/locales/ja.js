@@ -5532,4 +5532,6 @@ export default {
   "Search by name, email or username": "名前、メール、ユーザー名で検索",
   "No students match “{q}”.": "「{q}」に一致する生徒はいません。",
   "Open {name}": "{name} を開く",
+  "Available": "使えます",
+  "Already taken": "すでに使われています",
 }

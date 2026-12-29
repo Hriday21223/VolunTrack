@@ -5532,4 +5532,6 @@ export default {
   "Search by name, email or username": "Поиск по имени, почте или имени пользователя",
   "No students match “{q}”.": "Нет учеников по запросу «{q}».",
   "Open {name}": "Открыть {name}",
+  "Available": "Свободно",
+  "Already taken": "Уже занято",
 }
