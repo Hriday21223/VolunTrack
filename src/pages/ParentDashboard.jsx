@@ -31,6 +31,7 @@ import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryPar
 import DisabledHint from '@/components/DisabledHint.jsx'
 import EventChatButton from '@/components/EventChatButton.jsx'
 import ChildLocation from '@/components/ChildLocation.jsx'
+import { usePullRefresh } from '@/lib/pullRefresh.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // family-link and child-card render in mutually exclusive branches (no
@@ -83,6 +84,8 @@ export default function ParentDashboard() {
   }, [])
 
   useEffect(() => { loadDigest() }, [loadDigest])
+  // Pull to refresh in the apps (#1822).
+  usePullRefresh(() => Promise.all([loadData({ quiet: true }), loadDigest()]))
 
   // body: { enabled } (weekly email), { attendanceAlerts } (#691) or { alerts: { approved | rejected | deadline } } (#1794).
   const setDigestEnabled = async (body) => {
