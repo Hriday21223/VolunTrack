@@ -471,6 +471,25 @@ async function secondFactorChallenge(row, { signIn = false } = {}) {
   return challenge
 }
 
+// After a second step checks out (#1820), before any session: the same gates
+// as the other ways in (passkey, phone approval), checked again because the
+// temp token outlives the password step by up to five minutes, and the
+// parent-help step-up (#1370) ends in its own short token, never a session.
+// Sends the answer itself and returns true when the caller must stop.
+async function stopAfterSecondStep(req, res, row, payload) {
+  if (refusePaused(row, res)) return true
+  if (payload.forAction === 'parent-help') {
+    res.json({ stepUpToken: signParentHelpToken(row.id) })
+    return true
+  }
+  const locked = await accountLockGate(row)
+  if (locked) {
+    res.status(locked.status).json(locked.body)
+    return true
+  }
+  return false
+}
+
 // --- Two-step sign-in by emailed code (#470) --------------------------------
 // The easy second step for students, volunteers and parents. It's weaker than
 // an authenticator or passkey (whoever reads the inbox can also reset the
@@ -573,7 +592,7 @@ router.post('/email-otp/challenge', authLimiter, requireDb, async (req, res) => 
     }
     const problem = await useEmailOtp(row.id, 'login', req.body.code)
     if (problem) return res.status(problem.status).json({ error: problem.error })
-    if (payload.forAction === 'parent-help') return res.json({ stepUpToken: signParentHelpToken(row.id) })
+    if (await stopAfterSecondStep(req, res, row, payload)) return
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
     return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
@@ -1797,7 +1816,7 @@ router.post('/totp/challenge', authLimiter, requireDb, async (req, res) => {
       return res.status(401).json({ error: 'That code was already used. Wait for the next one.' })
     }
 
-    if (payload.forAction === 'parent-help') return res.json({ stepUpToken: signParentHelpToken(row.id) })
+    if (await stopAfterSecondStep(req, res, row, payload)) return
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
     return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
@@ -1975,6 +1994,9 @@ router.post('/totp/backup-recovery', authLimiter, requireDb, async (req, res) =>
       }
     }
 
+    // A backup code stands in for the second step, so it ends the same way
+    // (#1820): the parent-help step-up gets its token, not a session.
+    if (await stopAfterSecondStep(req, res, row, payload)) return
     const user = publicUser({ ...row, backup_codes: stored })
     noteSignIn(req, user) // new-device email (#886); not awaited
     return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user, backupCodesLeft: user.backupCodesLeft, newCodesEmailed })
