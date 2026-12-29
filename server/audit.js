@@ -77,6 +77,14 @@ export const AUDIT = {
   STUDENT_REACTIVATED: 'student.reactivated',
   // A school or club adviser made a student a club leader, or stopped (#1801).
   CLUB_LEADER_CHANGED: 'student.club_leader_changed',
+  // Event check-in helper links (#1801): made, turned off, and used (actor =
+  // the organizer who made the link).
+  CHECKIN_HELPER_CREATED: 'checkin_helper.created',
+  CHECKIN_HELPER_REVOKED: 'checkin_helper.revoked',
+  CHECKIN_HELPER_USED: 'checkin_helper.used',
+  // A VolunTrack admin verified a partner nonprofit, or removed it (#1801).
+  PARTNER_VERIFIED: 'partner.verified',
+  PARTNER_UNVERIFIED: 'partner.unverified',
   // An admin downloaded every account, or every invoice, as a CSV (#1160).
   USERS_EXPORTED: 'admin.users_exported',
   INVOICES_EXPORTED: 'admin.invoices_exported',

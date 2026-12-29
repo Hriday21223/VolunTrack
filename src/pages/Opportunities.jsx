@@ -38,6 +38,7 @@ import FreeTimesFilter from '@/components/FreeTimesFilter.jsx'
 import { useFreeTimes } from '@/hooks/useFreeTimes.js'
 import { taskFitsFreeTimes } from '@/lib/freeTimes.js'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
+import { VerifiedBadge } from '@/components/OrganizerHeader.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // The map (#496) pulls in Leaflet, so it loads only when someone opens it.
@@ -716,6 +717,7 @@ export default function Opportunities() {
                   </div>
                   <p className="text-xs text-earth-600 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>{tr('Posted by')}{' '}{t.organizer_id ? <Link to={organizerPath(t.organizer_id)} onClick={(e) => e.stopPropagation()} className="hover:text-brand-400 hover:underline">{t.creator_name}</Link> : t.creator_name}</span>
+                    {t.organizer_verified && <VerifiedBadge kind="partner" />}
                     {t.organizer_rating_count > 0 && (
                       <span
                         className="inline-flex items-center gap-0.5 text-amber-400"

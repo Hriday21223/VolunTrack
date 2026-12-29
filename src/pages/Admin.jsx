@@ -50,6 +50,7 @@ import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import AdminAccessPanel from '@/components/AdminAccessPanel.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
+import AdminVerifiedPartners from '@/components/AdminVerifiedPartners.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
 import AdminTodayPanel from '@/components/AdminTodayPanel.jsx'
 import AdminPayPanel from '@/components/AdminPayPanel.jsx'
@@ -3166,6 +3167,7 @@ export default function Admin() {
       ) : tab === 'people' ? (
         <div className="space-y-6">
           <FindUserCard />
+          <AdminVerifiedPartners />
         </div>
       ) : tab === 'admin-team' ? (
         <div className="space-y-6">

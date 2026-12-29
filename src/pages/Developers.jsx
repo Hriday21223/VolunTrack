@@ -26,6 +26,7 @@ const ENDPOINTS = [
   ['POST', '/v1/hours', 'hours:write', 'Add hours for one of your students, approved: studentId, date, hours, activity, and optional category, place, notes. 409 duplicate (with existingId) for the same student, date and activity.'],
   ['GET', '/v1/progress', 'progress:read', 'Per student: hours, requirement target, hours remaining, met, award level.'],
   ['GET', '/v1/progress/summary', 'progress:read', 'Counts: students, with a requirement, met, behind.'],
+  ['GET', '/v1/reports/hours', 'reports:read', 'Approved hours and entries per student by student id, as CSV-like rows (columns, rows, totals). Optional from, to and schoolId.'],
   ['GET', '/v1/reports/impact', 'reports:read', 'Impact report numbers for period=year|all, or from and to. Organizations also get per-school totals.'],
   ['GET', '/v1/events', 'events:read', "An organizer's events with sign-up counts. Paged."],
   ['GET', '/v1/events/:id/signups', 'events:read', 'Sign-ups, volunteers as first name and last initial. 409 event_closed once the event is signed off or 30 days old.'],
@@ -109,7 +110,7 @@ const SHEETS = `function importApprovedHours() {
 // Try it (#1380): calls the sandbox, which needs no key and answers with the
 // same sample data a vt_test_ key gets. A real key never goes into this page.
 const TRY = {
-  school: ['/me', '/schools', '/students', '/students/usr_sample_1', '/hours?status=approved', '/hours?updatedSince=2026-10-01T00:00:00Z', '/students/usr_sample_2/hours', '/progress', '/progress/summary', '/reports/impact?period=year'],
+  school: ['/me', '/schools', '/students', '/students/usr_sample_1', '/hours?status=approved', '/hours?updatedSince=2026-10-01T00:00:00Z', '/students/usr_sample_2/hours', '/progress', '/progress/summary', '/reports/impact?period=year', '/reports/hours'],
   organization: ['/me', '/schools', '/students', '/hours', '/progress/summary', '/reports/impact?period=year'],
   organizer: ['/me', '/events', '/events/pt_sample_1/signups', '/events/pt_sample_1/attendance'],
 }
