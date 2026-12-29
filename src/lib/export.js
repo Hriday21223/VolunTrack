@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable'
 import { fmtClock, fmtDate, fmtDateTime, fmtHours, hoursBetween } from '@/utils/date.js'
 import { csvCell } from '@/lib/csv.js'
 import { countedLogs } from '@/lib/achievements.js'
+import { hourTotals } from '@/lib/hourTotals.js'
 import { guestSheetRows } from '@/lib/guests.js'
 
 // The VolunTrack logo is fetched once and cached as a data URL so every PDF
@@ -59,14 +60,26 @@ export async function exportLogsPDF({ user, logs, returnBlob, copy = 'student', 
   if (idLine) doc.text(idLine, 40, 86)
   doc.text(`Generated ${new Date().toLocaleDateString()}`, 40, 102)
   doc.setTextColor(0)
-  doc.setFont('helvetica', 'bold').setFontSize(13)
-  doc.text(`Total: ${fmtHours(total)}`, 420, 70, { align: 'left' })
-  const approved = logs.filter((l) => logStatus(l) === 'approved').reduce((s, l) => s + (Number(l.hours) || 0), 0)
-  doc.setFont('helvetica', 'normal').setFontSize(10)
-  doc.setTextColor(90)
-  doc.text(`${fmtHours(approved)} approved by a supervisor or organizer`, 420, 86, { align: 'left' })
-  doc.text(`${fmtHours(Math.max(0, total - approved))} not approved yet`, 420, 100, { align: 'left' })
-  doc.setTextColor(0)
+  // Approved and waiting side by side, in boxes (#1795), so a reader sees at
+  // once which hours someone confirmed.
+  const totals = hourTotals(logs)
+  const boxes = [
+    ['Total', total, [63, 131, 68]],
+    ['Approved', totals.approved, [63, 131, 68]],
+    ['Waiting for approval', totals.pending, [180, 120, 20]],
+    ['Not sent for approval', totals.notSent, [110, 110, 110]],
+  ]
+  const boxW = 108
+  boxes.forEach(([label, value, color], i) => {
+    const x = doc.internal.pageSize.getWidth() - 40 - boxes.length * (boxW + 8) + 8 + i * (boxW + 8)
+    doc.setDrawColor(...color).setLineWidth(1)
+    doc.roundedRect(x, 34, boxW, 52, 6, 6, 'S')
+    doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(...color)
+    doc.text(fmtHours(value), x + 10, 58)
+    doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(70)
+    doc.text(label, x + 10, 76)
+  })
+  doc.setTextColor(0).setDrawColor(0)
 
   // The drawn signatures are kept only on the device where they were made;
   // the server keeps just that the entry was signed. So a signed entry with
@@ -106,8 +119,9 @@ export async function exportLogsPDF({ user, logs, returnBlob, copy = 'student', 
       if (showStudentSig) row.push(signedText(l.studentSignature, studentSigned(l)))
       return row
     }),
-    headStyles: { fillColor: [63, 131, 68], fontSize: 8 },
-    styles: { fontSize: 7.5, cellPadding: 4, minCellHeight: 28, overflow: 'linebreak' },
+    // Larger than before (#1795): readable when printed.
+    headStyles: { fillColor: [63, 131, 68], fontSize: 9.5 },
+    styles: { fontSize: 9, cellPadding: 4, minCellHeight: 28, overflow: 'linebreak' },
     alternateRowStyles: { fillColor: [241, 248, 241] },
     columnStyles: showStudentSig ? { [SUP_COL]: SIG_COLUMN_STYLE, [STU_COL]: SIG_COLUMN_STYLE } : { [SUP_COL]: SIG_COLUMN_STYLE },
     // Leave room at the bottom of every page for the footer note.
@@ -136,7 +150,7 @@ export async function exportLogsPDF({ user, logs, returnBlob, copy = 'student', 
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i)
     if (watermark) drawWatermark(doc)
-    doc.setFont('helvetica', 'normal').setFontSize(8)
+    doc.setFont('helvetica', 'normal').setFontSize(9)
     doc.setTextColor(110)
     // Leave room on the right for the page number.
     doc.text(doc.splitTextToSize(footer, pageW - 80 - 90), 40, pageH - 40)

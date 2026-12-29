@@ -80,3 +80,41 @@ export async function applyBrevoEvent(evt) {
   )
   return rowCount > 0
 }
+
+// The subject of the email that asks a supervisor to sign (server.js
+// /api/notify-supervisor). It has no codes in it, so it's stored as it is.
+export const SUPERVISOR_REQUEST_SUBJECT = 'You were listed as a supervisor on VolunTrack'
+
+// What a student is told about that email (#1795), from its email_log
+// status: 'sent' (handed to the provider, no report yet), 'delivered'
+// (reached their inbox; opened counts too), 'delayed' (the provider is still
+// trying), 'bounced' (the address didn't take it: likely a typo), 'spam'
+// (they marked it as spam) or 'not_sent'. Null when there is no record.
+export function supervisorEmailState(status) {
+  switch (status) {
+    case 'sent': return 'sent'
+    case 'delivered': case 'opened': case 'unsubscribed': return 'delivered'
+    case 'delayed': case 'soft_bounce': return 'delayed'
+    case 'hard_bounce': case 'blocked': case 'failed': return 'bounced'
+    case 'spam': return 'spam'
+    case 'not_sent': return 'not_sent'
+    default: return null
+  }
+}
+
+// The request email's state for one verification: the first log row to that
+// address with that subject from when the request was made. Never throws.
+export async function supervisorRequestEmailState(address, since) {
+  if (!hasDatabase() || !address || !since) return null
+  try {
+    const { rows } = await query(
+      `SELECT status FROM email_log
+        WHERE to_email = $1 AND subject = $2 AND created_at >= $3::timestamptz - interval '1 minute'
+        ORDER BY created_at ASC LIMIT 1`,
+      [String(address).trim().toLowerCase(), SUPERVISOR_REQUEST_SUBJECT, since],
+    )
+    return supervisorEmailState(rows[0]?.status)
+  } catch {
+    return null
+  }
+}

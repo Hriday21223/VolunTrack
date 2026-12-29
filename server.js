@@ -110,6 +110,7 @@ import organizerProfileRoutes from './server/routes/organizerProfile.js'
 import weatherRoutes from './server/routes/weather.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
+import { supervisorRequestEmailState, SUPERVISOR_REQUEST_SUBJECT } from './server/emailLog.js'
 import { linkExpired, LINK_DAYS, LINK_EXPIRED_MESSAGE, markWrongPerson, NOT_ME_LINE } from './server/supervisorReminders.js'
 import { loadEmailOverrides } from './server/emailSettings.js'
 import { isLocalDatabaseUrl } from './server/localDb.js'
@@ -810,7 +811,7 @@ app.post('/api/notify-supervisor', emailLimiter, requireAuth(), async (req, res)
   try {
     // Through sendEmail (#775): Brevo first. Render blocks SMTP, so a direct
     // SMTP send never reached the supervisor in production.
-    const sentMail = await sendEmail({ to: supervisorEmail, subject: 'You were listed as a supervisor on VolunTrack', html })
+    const sentMail = await sendEmail({ to: supervisorEmail, subject: SUPERVISOR_REQUEST_SUBJECT, html })
     if (!sentMail.sent) throw new Error(sentMail.error || 'Email not sent')
     // The text (#609): same link, after the email went. Stored on the request
     // so the reminders can text too, and cleared after 30 days.
@@ -873,6 +874,12 @@ app.get('/api/verify-hours/:token', async (req, res) => {
     )
     if (rows.length === 0) return res.status(404).json({ error: 'Verification link not found.' })
     const row = rows[0]
+    // The student's status handle only (#1795): whether VolunTrack's email
+    // reached the supervisor, from the email log and Brevo's reports, and the
+    // address masked (a pulled entry on another device has no email: the
+    // server keeps only a hash on the log).
+    const forStudent = !row.is_signer && row.delivery === 'voluntrack'
+    const emailState = forStudent ? await supervisorRequestEmailState(row.supervisor_email, row.created_at) : null
     return res.json({
       studentName: row.student_name,
       supervisorName: row.supervisor_name,
@@ -895,6 +902,8 @@ app.get('/api/verify-hours/:token', async (req, res) => {
       attestText: ATTEST_TEXT,
       declineReason: row.decline_reason || null,
       withdrawReason: row.withdraw_reason || null,
+      emailState: forStudent ? emailState : undefined,
+      sentTo: forStudent ? maskEmail(row.supervisor_email) : undefined,
     })
   } catch (error) {
     console.error('Fetch verification failed:', error)
