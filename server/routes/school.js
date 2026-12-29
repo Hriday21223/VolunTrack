@@ -7055,6 +7055,7 @@ router.get('/public-tasks/mine/report', limiter, requireDb, requireAuth(), async
 // nobody marked or checked in isn't counted either — so the rate is null, not
 // 0%, until attendance has been taken.
 //
+// Completed = an approved sign-up whose hours for that task were approved.
 // Cancelled tasks are left out of every figure and reported only as a count.
 // Hours are approved logs linked to the task; a repeat volunteer showed up at
 // 2+ of the organizer's tasks within the window.
@@ -7093,6 +7094,14 @@ router.get('/public-tasks/mine/stats', limiter, requireDb, requireAuth(), async 
                 WHERE ${MANAGED_BY_SQL('t', '$1')} AND t.status <> 'cancelled'${range} AND s.status = 'approved') AS volunteers,
               (SELECT COUNT(DISTINCT user_id)::int FROM came) AS attended,
               (SELECT COUNT(*)::int FROM repeaters) AS repeaters,
+              -- Completed (#1796): an approved volunteer whose hours for the
+              -- task were approved — counted once per person per task.
+              (SELECT COUNT(*)::int FROM (
+                 SELECT DISTINCT s.user_id, s.task_id
+                   FROM public_task_signups s JOIN public_tasks t ON t.id = s.task_id
+                  WHERE ${MANAGED_BY_SQL('t', '$1')} AND t.status <> 'cancelled'${range} AND s.status = 'approved'
+                    AND EXISTS (SELECT 1 FROM logs l WHERE l.task_id = s.task_id AND l.user_id = s.user_id AND l.verification_status = 'approved')
+              ) done) AS completed,
               COALESCE((SELECT json_object_agg(task_id, n) FROM (
                 SELECT c.task_id, COUNT(*)::int AS n FROM came c JOIN repeaters USING (user_id) GROUP BY c.task_id
               ) per), '{}'::json) AS repeaters_by_task`,
@@ -7165,6 +7174,7 @@ router.get('/public-tasks/mine/stats', limiter, requireDb, requireAuth(), async 
         waitlisted: sum('waitlisted'),
         volunteers: people.volunteers,
         attended: people.attended,
+        completed: people.completed,
         showedUp,
         noShows,
         excused: sum('excused'),

@@ -37,6 +37,10 @@ import ActionMenu from '@/components/ActionMenu.jsx'
 import { useQueryParam, scrollToWhenReady } from '@/lib/useQueryParam.js'
 import { studentMayPostTasks } from '@/lib/clubLeader.js'
 import Skeleton from '@/components/Skeleton.jsx'
+import TaskCalendar from '@/components/TaskCalendar.jsx'
+import TaskPeople from '@/components/TaskPeople.jsx'
+import { draftKey, draftHasContent, readDraft, writeDraft } from '@/lib/taskDraft.js'
+import { Link } from 'react-router-dom'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The device's own date, as YYYY-MM-DD: a task is "past" once its day is.
@@ -606,6 +610,8 @@ export default function MyTasks() {
         } catch (err) { photoError = err.message }
       }
       setTaskForm(EMPTY_TASK_FORM); setPostAgainFrom(null); setRepeatWeekly(false); setTaskPhoto(null)
+      try { localStorage.removeItem(draftKey(user?.id)) } catch { /* ignore */ }
+      setDraftNote(null); setShowAdvanced(false)
       setShowPostTask(false); loadTasks()
       const posted = d.createdCount > 1 ? `Posted ${d.createdCount} tasks, one a week` : 'Task posted!'
       setToastMsg(photoError ? `${posted} ${tr('The photo was not saved: {error}', { error: photoError })}` : posted); setToast(true)
@@ -616,6 +622,8 @@ export default function MyTasks() {
     // Closing a copied form drops the copy, so "Post a task" starts blank.
     if (showPostTask && postAgainFrom) { setPostAgainFrom(null); setTaskForm(EMPTY_TASK_FORM); setTaskPhoto(null) }
     setView('tasks')
+    if (!showPostTask && !postAgainFrom) restoreDraft()
+    if (showPostTask) setDraftNote(null)
     setShowPostTask((s) => !s)
   }
 
@@ -641,6 +649,8 @@ export default function MyTasks() {
       ...taskDetailsFromRow(t),
     })
     setPostAgainFrom(t.title || 'an earlier task')
+    setDraftNote(null)
+    setShowAdvanced(true)
     // Copied as a new upload when posted, never shared between the two tasks.
     setTaskPhoto(t.cover_photo_id ? { photoId: t.cover_photo_id } : null)
     setShowPostTask(true)
@@ -655,6 +665,39 @@ export default function MyTasks() {
     postedBefore: tasks.some((t) => !t.is_cohost),
   })
 
+  // From Calendar or People: back to the list with that task open.
+  const openTask = (id) => {
+    setView('tasks')
+    setExpanded(id)
+    setTimeout(() => document.getElementById(`task-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
+
+  // Draft autosave (#1796): what's typed in Post a task stays on this device
+  // until it's posted or discarded (a "Post again" copy becomes the draft).
+  const DRAFT_KEY = draftKey(user?.id)
+  const [draftNote, setDraftNote] = useState(null) // savedAt of a restored draft
+  useEffect(() => {
+    if (!showPostTask) return undefined
+    const id = setTimeout(() => {
+      try {
+        if (draftHasContent(taskForm)) localStorage.setItem(DRAFT_KEY, writeDraft(taskForm))
+        else localStorage.removeItem(DRAFT_KEY)
+      } catch { /* storage full or blocked: the form still works */ }
+    }, 600)
+    return () => clearTimeout(id)
+  }, [taskForm, showPostTask, DRAFT_KEY])
+  const restoreDraft = () => {
+    try {
+      const d = readDraft(localStorage.getItem(DRAFT_KEY), EMPTY_TASK_FORM)
+      if (d) { setTaskForm(d.form); setDraftNote(d.savedAt || new Date().toISOString()); if (d.form.shifts || d.form.importantInfo || d.form.category || d.form.waiverText) setShowAdvanced(true) }
+    } catch { /* nothing to restore */ }
+  }
+  const discardDraft = () => {
+    try { localStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ }
+    setTaskForm(EMPTY_TASK_FORM); setDraftNote(null); setShowAdvanced(false)
+  }
+  const [showAdvanced, setShowAdvanced] = useState(false)
+
   return (
     <AppLayout
       title={tr('My Tasks')}
@@ -668,7 +711,7 @@ export default function MyTasks() {
       {user?.role === 'volunteer' && <SpotlightTour storageKey="voluntrack:tour-seen:organizer" steps={ORGANIZER_TOUR_STEPS} />}
       <div className="max-w-3xl mx-auto space-y-4">
         <div role="tablist" aria-label={tr('My Tasks view')} className="inline-flex gap-1 p-1 rounded-xl bg-earth-100 dark:bg-white/5">
-          {[['tasks', 'Tasks'], ['stats', 'Stats']].map(([id, label]) => (
+          {[['tasks', tr('Tasks')], ['calendar', tr('Calendar')], ['people', tr('People')], ['stats', tr('Stats')]].map(([id, label]) => (
             <button
               key={id}
               role="tab"
@@ -681,7 +724,11 @@ export default function MyTasks() {
           ))}
         </div>
 
+        <Link to="/settings?section=profile" className="ml-3 text-xs text-brand-500 hover:underline">{tr('Edit your public profile')}</Link>
+
         {view === 'stats' && <OrganizerStats />}
+        {view === 'calendar' && <TaskCalendar tasks={tasks} onOpen={openTask} />}
+        {view === 'people' && <TaskPeople tasks={tasks} onOpen={openTask} onMessage={(id) => { openTask(id); setMessagingId(id); setMessageDraft(''); setEditingId(null); setCancellingId(null) }} />}
 
         {view === 'tasks' && postingBlocked && (
           <Card>
@@ -698,9 +745,15 @@ export default function MyTasks() {
               <p className="text-xs text-earth-500 -mt-2 mb-3">Copied from “{postAgainFrom}”. Pick a new date, check the details and post.</p>
             )}
             <form onSubmit={handlePostTask} className="space-y-3">
+              {draftNote && (
+                <p className="text-xs text-earth-500 flex flex-wrap items-center gap-2">
+                  {tr('Draft restored from {when}.', { when: new Date(draftNote).toLocaleString() })}
+                  <button type="button" className="text-brand-500 hover:underline" onClick={discardDraft}>{tr('Discard draft')}</button>
+                </p>
+              )}
+              <p className="text-xs text-earth-500">{tr('Step 1: the basics. Everything else is optional, under More options. Your draft saves on this device as you type.')}</p>
               <input className="input" maxLength={200} placeholder={`${tr('Task title')} *`} value={taskForm.title} onChange={(e) => setTaskForm({...taskForm, title: e.target.value})} required />
               <textarea className="input" rows={2} maxLength={5000} placeholder={`${tr('Description — what volunteers will do')} *`} value={taskForm.description} onChange={(e) => setTaskForm({...taskForm, description: e.target.value})} required />
-              <TaskPhotoPicker value={taskPhoto} onChange={setTaskPhoto} />
               <OnlineToggle checked={taskForm.isOnline} onChange={(isOnline) => setTaskForm((f) => ({ ...f, isOnline }))} />
               {taskForm.isOnline ? (
                 <>
@@ -719,17 +772,6 @@ export default function MyTasks() {
                 />
               </div>
               )}
-              <textarea className="input" rows={2} maxLength={2000} placeholder={tr('Important info — only shown to approved volunteers (e.g. what to bring, parking, contact details)')} value={taskForm.importantInfo} onChange={(e) => setTaskForm({...taskForm, importantInfo: e.target.value})} />
-              <input className="input" type="tel" maxLength={30} placeholder={`${tr('Phone number — shown to approved volunteers')} *`} value={taskForm.phone} onChange={(e) => setTaskForm({...taskForm, phone: e.target.value})} required />
-              <div>
-                <label className="label text-xs" htmlFor="task-category">{tr('Category')}</label>
-                <select id="task-category" className="input" value={taskForm.category} onChange={(e) => setTaskForm({ ...taskForm, category: e.target.value })}>
-                  <option value="">{tr('No category')}</option>
-                  {ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
-                </select>
-              </div>
-              <TaskDetailFields idPrefix="new-task" value={taskForm} onChange={(patch) => setTaskForm((f) => ({ ...f, ...patch }))} />
-              <WaiverField id="new-task-waiver" value={taskForm.waiverText} onChange={(waiverText) => setTaskForm((f) => ({ ...f, waiverText }))} />
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="label text-xs">{tr('Date *')}</label>
@@ -748,29 +790,49 @@ export default function MyTasks() {
                   </>
                 )}
               </div>
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-1" checked={Boolean(taskForm.shifts)} onChange={(e) => setTaskForm((f) => ({ ...f, shifts: e.target.checked ? starterShifts(f.time) : null }))} />
-                <span>{tr('Split into shifts')}<span className="block text-xs text-earth-500 dark:text-earth-400">{tr('Several time slots or roles, each with its own spots. Volunteers pick one.')}</span></span>
-              </label>
-              {taskForm.shifts && (
-                <ShiftsEditor idPrefix="new-shift" value={taskForm.shifts} onChange={(shifts) => setTaskForm((f) => ({ ...f, shifts }))} />
-              )}
+              <input className="input" type="tel" maxLength={30} placeholder={`${tr('Phone number — shown to approved volunteers')} *`} value={taskForm.phone} onChange={(e) => setTaskForm({...taskForm, phone: e.target.value})} required />
               {!taskForm.isOnline && !(taskForm.latitude && taskForm.longitude) && (
                 <p className="text-xs text-earth-500">{tr('Pick a pin on the map above so this task can be sorted by distance.')}</p>
               )}
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={repeatWeekly} onChange={(e) => setRepeatWeekly(e.target.checked)} />
-                  {tr('Repeat weekly')}
+              <button type="button" className="btn-sm btn-ghost" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((v) => !v)}>
+                {showAdvanced ? <ChevronUp className="w-4 h-4 mr-1" /> : <ChevronDown className="w-4 h-4 mr-1" />}
+                {showAdvanced ? tr('Fewer options') : tr('More options: photo, shifts, waiver, repeat and more')}
+              </button>
+              {showAdvanced && (
+                <div className="space-y-3 border-l-2 border-earth-200 dark:border-white/10 pl-3">
+                <TaskPhotoPicker value={taskPhoto} onChange={setTaskPhoto} />
+                <textarea className="input" rows={2} maxLength={2000} placeholder={tr('Important info — only shown to approved volunteers (e.g. what to bring, parking, contact details)')} value={taskForm.importantInfo} onChange={(e) => setTaskForm({...taskForm, importantInfo: e.target.value})} />
+                <div>
+                  <label className="label text-xs" htmlFor="task-category">{tr('Category')}</label>
+                  <select id="task-category" className="input" value={taskForm.category} onChange={(e) => setTaskForm({ ...taskForm, category: e.target.value })}>
+                    <option value="">{tr('No category')}</option>
+                    {ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
+                  </select>
+                </div>
+                <TaskDetailFields idPrefix="new-task" value={taskForm} onChange={(patch) => setTaskForm((f) => ({ ...f, ...patch }))} />
+                <WaiverField id="new-task-waiver" value={taskForm.waiverText} onChange={(waiverText) => setTaskForm((f) => ({ ...f, waiverText }))} />
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1" checked={Boolean(taskForm.shifts)} onChange={(e) => setTaskForm((f) => ({ ...f, shifts: e.target.checked ? starterShifts(f.time) : null }))} />
+                  <span>{tr('Split into shifts')}<span className="block text-xs text-earth-500 dark:text-earth-400">{tr('Several time slots or roles, each with its own spots. Volunteers pick one.')}</span></span>
                 </label>
-                {repeatWeekly && (
-                  <span className="flex items-center gap-2 text-earth-400">
-                    — every week for
-                    <input type="number" className="input w-20 py-1" min={1} max={12} aria-label={tr('More weeks')} value={taskForm.repeatWeeks} onChange={(e) => setTaskForm({ ...taskForm, repeatWeeks: e.target.value })} required />
-                    more week{Number(taskForm.repeatWeeks) === 1 ? '' : 's'}
-                  </span>
+                {taskForm.shifts && (
+                  <ShiftsEditor idPrefix="new-shift" value={taskForm.shifts} onChange={(shifts) => setTaskForm((f) => ({ ...f, shifts }))} />
                 )}
-              </div>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={repeatWeekly} onChange={(e) => setRepeatWeekly(e.target.checked)} />
+                    {tr('Repeat weekly')}
+                  </label>
+                  {repeatWeekly && (
+                    <span className="flex items-center gap-2 text-earth-400">
+                      — every week for
+                      <input type="number" className="input w-20 py-1" min={1} max={12} aria-label={tr('More weeks')} value={taskForm.repeatWeeks} onChange={(e) => setTaskForm({ ...taskForm, repeatWeeks: e.target.value })} required />
+                      more week{Number(taskForm.repeatWeeks) === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </div>
+                </div>
+              )}
               <button type="submit" className="btn-primary w-full" disabled={taskBusy}>{taskBusy ? 'Posting…' : 'Post task — no paperwork needed'}</button>
             </form>
           </Card>
@@ -863,7 +925,7 @@ export default function MyTasks() {
             <div className="text-center py-8">
               <p className="text-earth-500">{tr("You haven't posted any tasks yet.")}</p>
               {!showPostTask && !postingBlocked && (
-                <button type="button" className="btn-primary mt-4" onClick={() => { setShowPostTask(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{tr('Post your first task')}</button>
+                <button type="button" className="btn-primary mt-4" onClick={() => { restoreDraft(); setShowPostTask(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{tr('Post your first task')}</button>
               )}
             </div>
           </Card>

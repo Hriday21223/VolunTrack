@@ -179,6 +179,17 @@ export default function OrganizerStats() {
           </div>
 
           <Card>
+            <h3 className="font-semibold mb-2">{tr('What these numbers mean')}</h3>
+            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <Definition label={tr('Signed up')} value={totals.signups} text={tr('Volunteers you approved for a task, once per task. Waitlisted and turned-away sign-ups are not counted.')} />
+              <Definition label={tr('Attended')} value={totals.showedUp} text={tr('Approved volunteers marked present, or checked in with the QR code and not marked otherwise.')} />
+              <Definition label={tr('Completed')} value={totals.completed ?? 0} text={tr('Approved volunteers whose hours for the task were approved (signed off).')} />
+              <Definition label={tr('Hours')} value={hrs(totals.hours)} text={tr('Approved hours logged on your tasks. Hours still waiting or sent back are not counted.')} />
+            </dl>
+            <p className="text-xs text-earth-500 mt-2">{tr('Cancelled tasks are left out of every number.')}</p>
+          </Card>
+
+          <Card>
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 mb-2">
               <h3 className="font-semibold">{tr('Hours given by month')}</h3>
               <span className="text-xs text-earth-500">
@@ -245,6 +256,18 @@ export default function OrganizerStats() {
           </Card>
         </div>
       )}
+    </div>
+  )
+}
+
+function Definition({ label, value, text }) {
+  return (
+    <div className="rounded-xl border border-earth-200 dark:border-white/10 p-3">
+      <dt className="text-xs text-earth-500">{label}</dt>
+      <dd>
+        <span className="text-lg font-semibold">{value}</span>
+        <span className="block text-[0.6875rem] text-earth-500 mt-1">{text}</span>
+      </dd>
     </div>
   )
 }
