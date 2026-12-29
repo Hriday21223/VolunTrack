@@ -97,6 +97,8 @@ const TaskJoin = lazy(() => import('@/pages/TaskJoin.jsx'))
 const Status = lazy(() => import('@/pages/Status.jsx'))
 const VerifyHours = lazy(() => import('@/pages/VerifyHours.jsx'))
 const SupervisorInbox = lazy(() => import('@/pages/SupervisorInbox.jsx'))
+const SupervisorAccount = lazy(() => import('@/pages/SupervisorAccount.jsx'))
+const CheckinHelper = lazy(() => import('@/pages/CheckinHelper.jsx'))
 const SignCertificate = lazy(() => import('@/pages/SignCertificate.jsx'))
 const PartnerSignoff = lazy(() => import('@/pages/PartnerSignoff.jsx'))
 const BadgeCheck = lazy(() => import('@/pages/BadgeCheck.jsx'))
@@ -250,6 +252,10 @@ function Shell() {
           <Route path="/status/:tab"    element={<Status />} />
           <Route path="/verify-hours"   element={<VerifyHours />} />
           <Route path="/supervisor-inbox/:token" element={<SupervisorInbox />} />
+          {/* Optional supervisor account (#1801): every request sent to one address. */}
+          <Route path="/supervisor" element={<SupervisorAccount />} />
+          {/* A check-in helper's limited link for one event (#1801): no sign-in. */}
+          <Route path="/checkin-helper" element={<CheckinHelper />} />
           <Route path="/sign-certificate/:token" element={<SignCertificate />} />
           <Route path="/partner-signoff/:token" element={<PartnerSignoff />} />
           <Route path="/badge/:code" element={<BadgeCheck />} />

@@ -109,6 +109,9 @@ import interestsRoutes from './server/routes/interests.js'
 import taskPhotoRoutes from './server/routes/taskPhotos.js'
 import organizerProfileRoutes from './server/routes/organizerProfile.js'
 import weatherRoutes from './server/routes/weather.js'
+import supervisorAccountRoutes, { setSupervisorDeps } from './server/routes/supervisorAccount.js'
+import checkinHelperRoutes from './server/routes/checkinHelpers.js'
+import partnerVerificationRoutes from './server/routes/partnerVerification.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
 import { supervisorRequestEmailState, SUPERVISOR_REQUEST_SUBJECT } from './server/emailLog.js'
@@ -310,6 +313,10 @@ app.use('/api/reminders', remindersRoutes)
 app.use('/api/push', pushRoutes)
 app.use('/api/roster-sync', rosterSyncRoutes)
 app.use('/api/api-keys', apiKeysRoutes)
+// Helper account types (#1801): guest supervisors, check-in helpers, verified partners.
+app.use('/api/supervisor-account', supervisorAccountRoutes)
+app.use('/api/checkin-helpers', checkinHelperRoutes)
+app.use('/api/partner-verification', partnerVerificationRoutes)
 app.use('/api/webhooks', webhooksRoutes)
 app.use('/api/goals', goalsRoutes)
 app.use('/api/reports', reportsRoutes)
@@ -1319,6 +1326,9 @@ app.post('/api/supervisor-inbox/:token', inboxLimiter, async (req, res) => {
     return res.status(500).json({ error: 'Could not save your decisions.' })
   }
 })
+
+// The supervisor account (#1801) decides through the same helpers as the inbox.
+setSupervisorDeps({ pendingForSupervisor, decideVerification, sendSignoffReceipt })
 
 // 404 handler for unknown routes
 app.use((_req, res) => {
