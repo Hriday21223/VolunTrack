@@ -77,6 +77,14 @@ export const AUDIT = {
   STUDENT_REACTIVATED: 'student.reactivated',
   // A school or club adviser made a student a club leader, or stopped (#1801).
   CLUB_LEADER_CHANGED: 'student.club_leader_changed',
+  // Read-only and limited logins (#1833): a school helper's or organization
+  // login's access changed, a student was marked graduated (alumni), and a
+  // co-admin was lent one student's data for a while, or used it.
+  ACCESS_LEVEL_CHANGED: 'staff.access_changed',
+  STUDENT_GRADUATED_CHANGED: 'student.graduated_changed',
+  STUDENT_DATA_GRANTED: 'admin.student_data_granted',
+  STUDENT_DATA_GRANT_ENDED: 'admin.student_data_grant_ended',
+  STUDENT_DATA_VIEWED: 'admin.student_data_viewed',
   // An admin downloaded every account, or every invoice, as a CSV (#1160).
   USERS_EXPORTED: 'admin.users_exported',
   INVOICES_EXPORTED: 'admin.invoices_exported',

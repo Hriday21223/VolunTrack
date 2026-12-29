@@ -7,6 +7,8 @@ import { useData } from '@/hooks/useData.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { uploadProof } from '@/lib/proofUpload.js'
 import AppLayout from '@/components/AppLayout.jsx'
+import { LimitedAccessNotice } from '@/components/LimitedAccess.jsx'
+import { userLimitedKind } from '@/lib/limitedAccess.js'
 import Card from '@/components/Card.jsx'
 import FileDrop from '@/components/FileDrop.jsx'
 import SignaturePad from '@/components/SignaturePad.jsx'
@@ -607,6 +609,15 @@ export default function LogHours({ editId, onCloseEdit }) {
       savingRef.current = false
       setSaving(false)
     }
+  }
+
+  // Alumni (#1833) keep their record read-only; the server refuses new hours.
+  if (userLimitedKind(user) === 'alumni') {
+    return (
+      <AppLayout title={tr('Log volunteer hours')}>
+        <LimitedAccessNotice user={user} />
+      </AppLayout>
+    )
   }
 
   return (

@@ -1,0 +1,145 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  limitedKind, limitedRouteAllowed, readSchoolHelperLevel, readOrgHelperLevel,
+  readGrantHours, MAX_GRANT_HOURS, LIMITED_RULES, LIMITED_MESSAGE, userLimitedKind,
+} from '../src/lib/limitedAccess.js'
+
+test('which limited kind a login is (#1833)', () => {
+  assert.equal(limitedKind({ role: 'school_staff', accessLevel: 'read_only' }), 'counselor')
+  assert.equal(limitedKind({ role: 'school_staff', accessLevel: 'billing' }), 'school_billing')
+  assert.equal(limitedKind({ role: 'school_staff', accessLevel: null }), null)
+  assert.equal(limitedKind({ role: 'school_staff', accessLevel: 'full' }), null)
+  assert.equal(limitedKind({ role: 'org', accessLevel: 'district_viewer' }), 'district_viewer')
+  assert.equal(limitedKind({ role: 'org', accessLevel: 'billing' }), 'org_billing')
+  assert.equal(limitedKind({ role: 'org', accessLevel: null }), null)
+  assert.equal(limitedKind({ role: 'student', graduated: true }), 'alumni')
+  assert.equal(limitedKind({ role: 'student', graduated: false }), null)
+  // A level on the wrong role means nothing.
+  assert.equal(limitedKind({ role: 'school', accessLevel: 'read_only' }), null)
+  assert.equal(limitedKind({ role: 'volunteer', graduated: true }), null)
+  assert.equal(limitedKind(), null)
+  assert.equal(userLimitedKind({ role: 'org', accessLevel: 'billing' }), 'org_billing')
+  assert.equal(userLimitedKind(null), null)
+})
+
+test('every limited kind has rules and a message; unknown kinds get nothing', () => {
+  for (const kind of ['counselor', 'school_billing', 'district_viewer', 'org_billing', 'alumni']) {
+    assert.ok(LIMITED_RULES[kind], kind)
+    assert.ok(LIMITED_MESSAGE[kind], kind)
+  }
+  assert.equal(limitedRouteAllowed('nope', 'GET', '/auth/me'), false)
+  assert.equal(limitedRouteAllowed(null, 'GET', '/auth/me'), false)
+})
+
+test('a counselor reads but never changes anything', () => {
+  const ok = (m, p) => assert.equal(limitedRouteAllowed('counselor', m, p), true, `${m} ${p}`)
+  const no = (m, p) => assert.equal(limitedRouteAllowed('counselor', m, p), false, `${m} ${p}`)
+  ok('GET', '/school/students')
+  ok('GET', '/school/hours-review')
+  ok('GET', '/school/reports/hours')
+  ok('GET', '/school/pdfs')
+  ok('GET', '/auth/me')
+  ok('HEAD', '/school/students')
+  no('POST', '/school/hours-review/12/approve')
+  no('PUT', '/school/students/5/graduated')
+  no('DELETE', '/school/students/5')
+  no('POST', '/school/student-notes')
+  no('GET', '/school-chat/school')
+  no('POST', '/announcements/org')
+  no('PUT', '/requirements/school')
+  no('GET', '/school/staff')
+  no('GET', '/school/billing/plan')
+  no('POST', '/school/students')
+})
+
+test('a district viewer sees district reports only', () => {
+  const ok = (m, p) => assert.equal(limitedRouteAllowed('district_viewer', m, p), true, `${m} ${p}`)
+  const no = (m, p) => assert.equal(limitedRouteAllowed('district_viewer', m, p), false, `${m} ${p}`)
+  ok('GET', '/organization/schools')
+  ok('GET', '/organization/impact')
+  ok('GET', '/school/reports/hours')
+  no('GET', '/organization/roster')
+  no('GET', '/organization/helpers')
+  no('PUT', '/organization/profile')
+  no('GET', '/invoices/mine')
+  no('POST', '/announcements/org')
+  no('GET', '/school/students')
+})
+
+test('billing logins see invoices and the plan, no student data', () => {
+  for (const kind of ['school_billing', 'org_billing']) {
+    const ok = (m, p) => assert.equal(limitedRouteAllowed(kind, m, p), true, `${kind} ${m} ${p}`)
+    const no = (m, p) => assert.equal(limitedRouteAllowed(kind, m, p), false, `${kind} ${m} ${p}`)
+    ok('GET', '/invoices/mine')
+    ok('POST', '/invoices/claim')
+    ok('POST', '/invoices/abc123/checkout')
+    ok('GET', '/coupons/mine')
+    no('GET', '/school/students')
+    no('GET', '/school/reports/hours')
+    no('GET', '/organization/schools')
+    no('POST', '/coupons/redeem')
+    no('POST', '/invoices/renewal')
+    no('POST', '/invoices/pay-ahead')
+  }
+  assert.equal(limitedRouteAllowed('school_billing', 'GET', '/school/billing/plan'), true)
+  assert.equal(limitedRouteAllowed('org_billing', 'GET', '/school/billing/plan'), false)
+})
+
+test('alumni keep their record but cannot log, sign up or message', () => {
+  const ok = (m, p) => assert.equal(limitedRouteAllowed('alumni', m, p), true, `${m} ${p}`)
+  const no = (m, p) => assert.equal(limitedRouteAllowed('alumni', m, p), false, `${m} ${p}`)
+  ok('GET', '/logs')
+  ok('GET', '/transcript')
+  ok('POST', '/transcript')
+  ok('POST', '/transcript/verify')
+  ok('GET', '/portfolio')
+  no('POST', '/logs')
+  no('PATCH', '/logs/5')
+  no('DELETE', '/logs/5')
+  no('POST', '/transcript/import')
+  no('POST', '/public-tasks/5/signup')
+  no('GET', '/school-chat/mine')
+  no('POST', '/school-chat/mine/messages')
+})
+
+test('helper level and grant length parsing', () => {
+  assert.equal(readSchoolHelperLevel(undefined), 'full')
+  assert.equal(readSchoolHelperLevel(''), 'full')
+  assert.equal(readSchoolHelperLevel('read_only'), 'read_only')
+  assert.equal(readSchoolHelperLevel('billing'), 'billing')
+  assert.equal(readSchoolHelperLevel('admin'), null)
+  assert.equal(readOrgHelperLevel('district_viewer'), 'district_viewer')
+  assert.equal(readOrgHelperLevel('billing'), 'billing')
+  assert.equal(readOrgHelperLevel('full'), null)
+  assert.equal(readOrgHelperLevel(undefined), null)
+  assert.equal(readGrantHours(1), 1)
+  assert.equal(readGrantHours('24'), 24)
+  assert.equal(readGrantHours(MAX_GRANT_HOURS), MAX_GRANT_HOURS)
+  assert.equal(readGrantHours(MAX_GRANT_HOURS + 1), null)
+  assert.equal(readGrantHours(0), null)
+  assert.equal(readGrantHours(1.5), null)
+  assert.equal(readGrantHours('x'), null)
+})
+
+test('support agents: which admin paths are student data (#1833)', async () => {
+  const { studentDataTarget, withoutStudentData, PRESETS } = await import('../server/adminPermissions.js')
+  assert.deepEqual(studentDataTarget('/admin/users/42/history'), { id: '42' })
+  assert.deepEqual(studentDataTarget('/admin/users/42/notes'), { id: '42' })
+  assert.deepEqual(studentDataTarget('/admin/users/42/notes/7'), { id: '42' })
+  assert.deepEqual(studentDataTarget('/audit', { personId: '9' }), { id: '9' })
+  assert.deepEqual(studentDataTarget('/audit', {}), { id: null })
+  assert.equal(studentDataTarget('/admin/users/lists/paused'), null)
+  assert.equal(studentDataTarget('/admin/users/export'), null)
+  assert.equal(studentDataTarget('/admin/users'), null)
+  const agent = PRESETS.find((p) => p.id === 'support_agent')
+  assert.ok(agent && !agent.areas.includes('student_data'))
+  const hidden = withoutStudentData({ role: 'student', name: 'A', hours: 10, entries: 3, grade: 11 })
+  assert.equal(hidden.hours, null)
+  assert.equal(hidden.entries, null)
+  assert.equal(hidden.grade, null)
+  assert.equal(hidden.studentDataHidden, true)
+  assert.equal(hidden.name, 'A')
+  const school = { role: 'school', hours: 5 }
+  assert.equal(withoutStudentData(school), school)
+})

@@ -3315,6 +3315,36 @@ export async function initSchema() {
   // Club leaders (#1801): a student their school or club adviser lets post
   // events from My Tasks (src/lib/clubLeader.js). NULL = not a club leader.
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS club_leader_at TIMESTAMPTZ') } catch {}
+  // Read-only and limited logins (#1801, #1833, src/lib/limitedAccess.js):
+  // access_level limits a school helper (read_only | billing) or an extra
+  // organization login (district_viewer | billing); NULL = full access as
+  // before. graduated_at makes a student alumni (read-only).
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS access_level TEXT') } catch {}
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS graduated_at TIMESTAMPTZ') } catch {}
+  // A co-admin without the Student data area may see one student's data
+  // only while the main admin lends it (support agents, #1833).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_student_grants (
+        id         TEXT PRIMARY KEY,
+        admin_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        student_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        reason     TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        granted_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_student_grants ON admin_student_grants(admin_id, student_id, expires_at)')
+    // Student data became its own admin area (#1833). Once, every co-admin
+    // with a list of areas gets it, so nobody loses what they had.
+    const { rowCount: firstTime } = await query(
+      "INSERT INTO site_settings (key, value) VALUES ('area_student_data_split', 'done') ON CONFLICT (key) DO NOTHING")
+    if (firstTime) {
+      await query("UPDATE users SET admin_permissions = array_append(admin_permissions, 'student_data') WHERE admin_permissions IS NOT NULL AND NOT admin_permissions @> ARRAY['student_data']")
+      await query("UPDATE admin_invites SET permissions = array_append(permissions, 'student_data') WHERE permissions IS NOT NULL AND NOT permissions @> ARRAY['student_data']")
+    }
+  } catch (error) { console.error('student data grants migration failed:', error.message) }
   // Club assignments (#675): a teacher asks a club for hours by a date; students
   // attach their entries to it.
   try {
