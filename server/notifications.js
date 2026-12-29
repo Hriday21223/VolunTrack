@@ -1,6 +1,7 @@
 import { query, hasDatabase } from './db.js'
 import { uid } from './ids.js'
 import { pushNotification } from './pushNotify.js'
+import { parentAlertAllowed } from './parentAlertPrefs.js'
 
 // In-app notifications: the bell in the app header (src/components/
 // NotificationBell.jsx, read through server/routes/notifications.js).
@@ -125,7 +126,7 @@ export function parentCopyFor(kind, childName, lang, translate) {
 async function tellParentsOfHours(childId, kind, childTitle) {
   try {
     const { rows } = await query(
-      `SELECT p.id, p.language, c.name AS child_name
+      `SELECT p.id, p.language, p.parent_alert_prefs, c.name AS child_name
          FROM parent_child_links k
          JOIN users p ON p.id = k.parent_id AND p.role = 'parent'
          JOIN users c ON c.id = k.child_id AND c.role = 'student'
@@ -136,6 +137,8 @@ async function tellParentsOfHours(childId, kind, childTitle) {
     const { et } = await import('./emailStrings.js')
     for (const p of rows) {
       const copy = parentCopyFor(kind, p.child_name, p.language, et)
+      // A parent may have turned this kind off on the family dashboard (#1794).
+      if (copy && !parentAlertAllowed(p.parent_alert_prefs, copy.kind)) continue
       if (copy) await notify(p.id, { ...copy, body: childTitle, link: '/parent' })
     }
   } catch (error) {

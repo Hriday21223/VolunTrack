@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useState, useEffect, useRef } from 'react'
 import PreviewStudentView from '@/components/PreviewStudentView.jsx'
-import StudentAvatar from '@/components/StudentAvatar.jsx'
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom'
 import TabLink from '@/components/TabLink.jsx'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
@@ -19,15 +18,19 @@ import { useAuth } from '@/hooks/useAuth.jsx'
 import SsoSettings from '@/components/SsoSettings.jsx'
 import RequirementsSettings from '@/components/RequirementsSettings.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
-import StudentNotes from '@/components/StudentNotes.jsx'
+import StudentRosterTable from '@/components/StudentRosterTable.jsx'
 import { fetchNoteCounts } from '@/lib/studentNotes.js'
 import SchoolVsSchoolCard from '@/components/SchoolVsSchoolCard.jsx'
 import ImpactReportCard from '@/components/ImpactReportCard.jsx'
 import { HANDOVER_ENDPOINTS } from '@/lib/handover.js'
-import { gradeLabel, gradeKey, SCHOOL_GRADES } from '@policy'
+import { SCHOOL_GRADES } from '@policy'
 import { useMyRequirements } from '@/lib/requirements.js'
 import TenantDomainSettings from '@/components/TenantDomainSettings.jsx'
 import RenewalCard from '@/components/RenewalCard.jsx'
+import ClubPlanCard from '@/components/ClubPlanCard.jsx'
+import PlanSummaryCard from '@/components/PlanSummaryCard.jsx'
+import AdviserCalendarPanel from '@/components/AdviserCalendarPanel.jsx'
+import MessagesSafeguardingCard from '@/components/MessagesSafeguardingCard.jsx'
 import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
@@ -72,8 +75,6 @@ import CaseloadPrompt from '@/components/CaseloadPrompt.jsx'
 
 import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
-import ReactivatePin from '@/components/ReactivatePin.jsx'
-import { StudentUsernameEditor } from '@/components/StudentUsername.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
@@ -103,71 +104,7 @@ const SCHOOL_TAB_HEADERS = {
   chat: { title: tr('Messages'), subtitle: tr('Messages from students, and announcements to all of them') },
 }
 
-const SCHOOL_ADMIN_ONLY_TOUR_STEP = { selector: '[data-tour="tab-staff"]', title: tr('School setup'), description: tr('Add co-admins and give a counselor just their own students, keep proof files in your own storage (S3, SharePoint or Google Drive), let students sign in with your school account, and see your invoices under Billing.') }
-
-// How full a free club is, and how to upgrade (#506). The club's own adviser
-// can type an upgrade code from us (#892); without one, Contact us.
-function ClubPlanCard({ count, limit, canUpgrade, onUpgraded }) {
-  const [open, setOpen] = useState(false)
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  if (count == null || !limit) return null
-  const full = count >= limit
-  const near = !full && count >= limit * 0.8
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setBusy(true); setError(null)
-    try {
-      const res = await fetch(`${apiUrl}/school/upgrade-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
-        body: JSON.stringify({ code }),
-      })
-      const d = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(d.error || tr('Something went wrong. Try again.'))
-      onUpgraded?.(d)
-    } catch (err) { setError(err.message) } finally { setBusy(false) }
-  }
-
-  return (
-    <Card>
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h3 className="font-semibold">{tr('Free club plan')}</h3>
-          <p className="text-sm text-earth-500 dark:text-earth-400 mt-0.5">
-            {count} of {limit} students. {full ? tr('Your club is full, so new students can’t join.') : near ? tr('You’re close to the limit.') : tr('Every school feature is included.')}
-          </p>
-        </div>
-        {canUpgrade ? (
-          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={full || near ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{tr('Upgrade to a school plan')}</button>
-        ) : (
-          <Link to="/contact?topic=school" className={full || near ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{tr('Upgrade to a school plan')}</Link>
-        )}
-      </div>
-      <div className="mt-3 h-1.5 rounded-full bg-earth-100 dark:bg-earth-800 overflow-hidden">
-        <div className={`progress-fill h-full rounded-full ${full ? 'bg-amber-500' : 'bg-brand-500'}`} style={{ width: `${Math.min(100, (count / limit) * 100)}%` }} />
-      </div>
-      {open && canUpgrade && (
-        <form onSubmit={submit} className="mt-4 space-y-2">
-          <label className="label" htmlFor="upgrade-code">{tr('Upgrade code from VolunTrack')}</label>
-          <div className="flex flex-wrap gap-2">
-            <input
-              id="upgrade-code" className="input flex-1 min-w-[12rem] font-mono uppercase tracking-wider" autoComplete="off" spellCheck={false}
-              maxLength={20} placeholder="XXXXX-XXXXX" value={code} onChange={(e) => setCode(e.target.value)}
-            />
-            <button type="submit" disabled={busy || code.replace(/[^a-z0-9]/gi, '').length < 6 || code.replace(/[^a-z0-9]/gi, '').length > 16} className="btn-primary btn-sm">{busy ? tr('Upgrading…') : tr('Upgrade')}</button>
-          </div>
-          {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-          <p className="text-xs text-earth-500 dark:text-earth-400">
-            {tr('Don’t have a code?')}{' '}<Link to="/contact?topic=school" className="text-brand-700 dark:text-brand-300 hover:underline">{tr('Contact us')}</Link>
-          </p>
-        </form>
-      )}
-    </Card>
-  )
-}
+const SCHOOL_ADMIN_ONLY_TOUR_STEP = { selector: '[data-tour="tab-staff"]', title: tr('School setup'), description: tr('Add school helpers and give a counselor just their own students, keep proof files in your own storage (S3, SharePoint or Google Drive), let students sign in with your school account, and see your invoices under Billing.') }
 
 // The last week of a free trial (#894): when it ends and what happens then.
 function TrialEndingNotice({ info }) {
@@ -267,11 +204,9 @@ export default function SchoolDashboard() {
   const [caseloadFor, setCaseloadFor] = useState(null)
   const [caseloadDraft, setCaseloadDraft] = useState({ ranges: [], grades: [] })
   const [caseloadError, setCaseloadError] = useState('')
-  // Private adviser notes (#567): which student's are open, and how many each has.
-  // In the address (#1298): ?notes=<student id>, so a reload keeps them open.
-  const [notesParam, setNotesParam] = useQueryParam('notes')
-  const notesFor = notesParam || null
-  const setNotesFor = setNotesParam
+  // Private adviser notes (#567): how many each student has. Which student's
+  // panel and notes are open is in the address (?student=, ?notes=), kept by
+  // StudentRosterTable (#1823).
   // A student's grade, set by the adviser (#581), from the school's own grades.
   const schoolRequirements = useMyRequirements()
   const schoolGradeOptions = schoolRequirements.policy?.goals?.grades?.length ? schoolRequirements.policy.goals.grades : SCHOOL_GRADES
@@ -293,11 +228,8 @@ export default function SchoolDashboard() {
   const [inactiveParam, setInactiveParam] = useQueryParam('inactive')
   const showInactive = inactiveParam === '1'
   const setShowInactive = (fn) => setInactiveParam((typeof fn === 'function' ? fn(showInactive) : fn) ? '1' : '')
-  const [reactivating, setReactivating] = useState(null) // student id with the PIN box open
-  const [usernameFor, setUsernameFor] = useState(null) // student id with the username box open (#1619)
   const reactivated = (st) => {
     setStudents((list) => list.map((x) => (x.id === st.id ? { ...x, inactive: false } : x)))
-    setReactivating(null)
     setToastMsg(tr('Account made active. They were emailed.')); setToast(true)
   }
   const inactiveCount = students.filter((st) => st.inactive).length
@@ -384,8 +316,8 @@ export default function SchoolDashboard() {
         body: JSON.stringify(staffForm),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to add co-admin')
-      setToastMsg(tr('Co-admin added!'))
+      if (!res.ok) throw new Error(data.error || 'Failed to add school helper')
+      setToastMsg(tr('School helper added!'))
       setToast(true)
       setStaffForm({ name: '', email: '', password: '' })
       loadData()
@@ -393,7 +325,7 @@ export default function SchoolDashboard() {
   }
 
   const handleRemoveStaff = async (id) => {
-    if (!confirm(tr('Remove this co-admin? They will lose access immediately.'))) return
+    if (!confirm(tr('Remove this school helper? They will lose access immediately.'))) return
     try {
       const token = localStorage.getItem('voluntrack:auth_token')
       const res = await fetch(`${apiUrl}/school/staff/${id}`, {
@@ -401,10 +333,10 @@ export default function SchoolDashboard() {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (!res.ok) throw new Error('Failed')
-      setToastMsg(tr('Co-admin removed'))
+      setToastMsg(tr('School helper removed'))
       setToast(true)
       loadData()
-    } catch { setToastMsg(tr('Failed to remove co-admin')); setToast(true) }
+    } catch { setToastMsg(tr('Failed to remove school helper')); setToast(true) }
   }
 
   const loadData = async () => {
@@ -856,7 +788,7 @@ export default function SchoolDashboard() {
           <div className="native-tab-row relative flex flex-wrap gap-2 mb-4">
             <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
             <TabLink to={tabHref({ tab: 'setup', setupTab: 'staff' })} onSelect={() => { setSetupTab('staff') }} className={`btn-sm relative z-[1] ${setupTab === 'staff' ? 'is-active text-white' : 'btn-ghost'}`}>
-              <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('Co-admins')}
+              <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('School helpers')}
             </TabLink>
             <TabLink to={tabHref({ tab: 'setup', setupTab: 'requirements' })} onSelect={() => { setSetupTab('requirements') }} className={`btn-sm relative z-[1] ${setupTab === 'requirements' ? 'is-active text-white' : 'btn-ghost'}`}>
               <ClipboardList className="w-3.5 h-3.5 mr-1" />{' '}{tr('Requirements')}
@@ -879,6 +811,7 @@ export default function SchoolDashboard() {
           </div>
         )}
 
+        {billingTab && <div className="mb-4"><PlanSummaryCard onUpgraded={() => { refreshUser?.(); loadData() }} /></div>}
         {billingTab && adminNotifs.length > 0 && (
           <Card>
             <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Bell className="w-4 h-4 text-brand-600" />{' '}{tr('Payment notices')}</h3>
@@ -999,6 +932,7 @@ export default function SchoolDashboard() {
         )}
         {tab === 'chat' && isSchoolAdmin && (
           <div className="space-y-4">
+            <MessagesSafeguardingCard />
             <StudentChatsCard />
             <SchoolAssistantCard />
             <Card>
@@ -1131,6 +1065,9 @@ export default function SchoolDashboard() {
               <TabLink to={tabHref({ tab: 'students', subTab: 'graduation' })} onSelect={() => { setSubTab('graduation') }} className={`btn-sm relative z-[1] ${subTab === 'graduation' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <GraduationCap className="w-3.5 h-3.5 mr-1" />{' '}{tr('Graduation report')}
               </TabLink>
+              <TabLink to={tabHref({ tab: 'students', subTab: 'calendar' })} onSelect={() => { setSubTab('calendar') }} className={`btn-sm relative z-[1] ${subTab === 'calendar' ? 'is-active text-white' : 'btn-ghost'}`}>
+                <Calendar className="w-3.5 h-3.5 mr-1" />{' '}{tr('Calendar')}
+              </TabLink>
               <TabLink to={tabHref({ tab: 'students', subTab: 'add' })} onSelect={() => { setSubTab('add') }} className={`btn-sm relative z-[1] ${subTab === 'add' ? 'is-active text-white' : 'btn-ghost'}`}>
                 <Upload className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invite student')}
               </TabLink>
@@ -1141,6 +1078,8 @@ export default function SchoolDashboard() {
             )}
 
             {subTab === 'history' && <ApprovalHistoryPanel students={students} />}
+
+            {subTab === 'calendar' && <AdviserCalendarPanel />}
 
             {subTab === 'clubs' && <ClubsPanel students={students} />}
             {subTab === 'clubs' && <ClubLeadersCard className="mt-4" />}
@@ -1263,47 +1202,15 @@ export default function SchoolDashboard() {
                 {students.length === 0 ? (
                   <p className="text-sm text-earth-500">{tr('No students linked to your school yet.')}</p>
                 ) : (
-                  <div className="divide-y divide-white/10">
-                    {listedStudents.map((s) => (
-                      <div key={s.id} className="py-3">
-                        <div className="flex flex-wrap justify-between items-center gap-2">
-                          <div className="min-w-0 flex-1 basis-56 flex items-center gap-3">
-                            <StudentAvatar student={s} />
-                            <div className="min-w-0">
-                              <p className="font-medium text-sm">{s.name}{s.inactive && <span className="ml-2 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">{tr('Inactive')}</span>}</p>
-                              <p className="text-xs text-earth-400 truncate">{s.email}{s.username && <span className="ml-2 font-mono text-earth-300">@{s.username}</span>}</p>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {s.inactive && <button type="button" className="btn-primary btn-sm" onClick={() => setReactivating(reactivating === s.id ? null : s.id)} aria-expanded={reactivating === s.id}>{tr('Make active')}</button>}
-                            <select
-                              className="input py-1 text-xs w-auto"
-                              value={gradeKey(s.grade) || ''}
-                              onChange={(e) => setStudentGrade(s.id, e.target.value)}
-                              aria-label={`Grade for ${s.name}`}
-                            >
-                              <option value="">{!s.grade ? tr('No grade') : schoolGradeOptions.includes(gradeKey(s.grade)) ? tr('No grade') : /^(graduated|moved on)$/i.test(s.grade) ? s.grade : `${gradeLabel(s.grade)} (fix)`}</option>
-                              {schoolGradeOptions.map((g) => <option key={g} value={g}>{gradeLabel(g)}</option>)}
-                            </select>
-                            <span className="text-xs text-earth-500 hidden sm:inline">{new Date(s.created_at).toLocaleDateString()}</span>
-                            {!s.sso && <button type="button" className="btn-ghost btn-sm" onClick={() => setUsernameFor(usernameFor === s.id ? null : s.id)} aria-expanded={usernameFor === s.id}>{tr('Username')}</button>}
-                            <button type="button" className="btn-ghost btn-sm" onClick={() => setNotesFor(String(notesFor) === String(s.id) ? null : s.id)} aria-expanded={String(notesFor) === String(s.id)}>
-                              {tr('Notes')}{noteCounts[s.id] ? ` (${noteCounts[s.id]})` : ''}
-                            </button>
-                          </div>
-                        </div>
-                        {usernameFor === s.id && (
-                          <StudentUsernameEditor student={s} onSaved={(name) => setStudents((list) => list.map((x) => (x.id === s.id ? { ...x, username: name } : x)))} />
-                        )}
-                        {s.inactive && reactivating === s.id && (
-                          <ReactivatePin path={`/school/students/${encodeURIComponent(s.id)}/reactivate`} onDone={() => reactivated(s)} />
-                        )}
-                        {String(notesFor) === String(s.id) && (
-                          <StudentNotes studentId={s.id} onCount={(n) => setNoteCounts((c) => ({ ...c, [s.id]: n }))} />
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <StudentRosterTable
+                    students={listedStudents}
+                    noteCounts={noteCounts}
+                    gradeOptions={schoolGradeOptions}
+                    onGrade={setStudentGrade}
+                    onUsername={(id, name) => setStudents((list) => list.map((x) => (x.id === id ? { ...x, username: name } : x)))}
+                    onReactivated={reactivated}
+                    onNoteCount={(id, n) => setNoteCounts((c) => ({ ...c, [id]: n }))}
+                  />
                 )}
               </Card>
             )}
@@ -1367,29 +1274,29 @@ export default function SchoolDashboard() {
         {tab === 'setup' && setupTab === 'staff' && user?.role === 'school' && (
           <div className="space-y-4">
             <Card>
-              <h3 className="font-semibold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Add a co-admin')}</h3>
+              <h3 className="font-semibold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Add a school helper')}</h3>
               <p className="text-sm text-earth-500 mb-3">
-                {tr('Co-admins can review uploads, manage students, and send announcements — {n}/10 used.', { n: staff.length })}
+                {tr('School helpers can review uploads, manage students, and send announcements — {n}/10 used.', { n: staff.length })}
               </p>
               {staff.length >= 10 ? (
                 <p className="text-sm p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
-                  {tr('You\'ve reached the limit of 10 co-admins. Remove one below to add another.')}
+                  {tr('You\'ve reached the limit of 10 school helpers. Remove one below to add another.')}
                 </p>
               ) : (
                 <form onSubmit={handleAddStaff} className="space-y-3">
                   <input type="text" className="input" placeholder={tr('Name')} value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} required />
                   <input type="email" className="input" placeholder={tr('Email')} value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} required />
                   <PasswordInput className="input" placeholder={tr('Temporary password (min 8 chars)')} value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} minLength={8} required />
-                  <button type="submit" className="btn-primary" disabled={addingStaff}>{addingStaff ? tr('Adding…') : tr('Add co-admin')}</button>
+                  <button type="submit" className="btn-primary" disabled={addingStaff}>{addingStaff ? tr('Adding…') : tr('Add school helper')}</button>
                   {staffErr && <p className="text-sm text-red-500">{staffErr}</p>}
                 </form>
               )}
             </Card>
 
             <Card>
-              <h3 className="font-semibold mb-3 flex items-center gap-2"><Users className="w-4 h-4 text-brand-600" />{' '}{tr('Co-admins ({n})', { n: staff.length })}</h3>
+              <h3 className="font-semibold mb-3 flex items-center gap-2"><Users className="w-4 h-4 text-brand-600" />{' '}{tr('School helpers ({n})', { n: staff.length })}</h3>
               {staff.length === 0 ? (
-                <p className="text-sm text-earth-500">{tr('No co-admins added yet.')}</p>
+                <p className="text-sm text-earth-500">{tr('No school helpers added yet.')}</p>
               ) : (
                 <div className="divide-y divide-white/10">
                   {staff.map((m) => (
@@ -1440,7 +1347,7 @@ export default function SchoolDashboard() {
                           <button onClick={() => setHandoverStaffId(handoverStaffId === m.id ? null : m.id)} className="btn-ghost btn-sm">
                             {tr('Make main admin')}
                           </button>
-                          <button onClick={() => handleRemoveStaff(m.id)} className="text-red-400 hover:text-red-300 p-2" title={tr('Remove co-admin')}>
+                          <button onClick={() => handleRemoveStaff(m.id)} className="text-red-400 hover:text-red-300 p-2" title={tr('Remove school helper')}>
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
@@ -1489,7 +1396,7 @@ export default function SchoolDashboard() {
             <Card>
               <h3 className="font-semibold mb-1 flex items-center gap-2"><UserCog className="w-4 h-4 text-brand-600" />{' '}{tr('New principal?')}</h3>
               <p className="text-sm text-earth-500 mb-3">
-                {tr('Hand this school’s main account to the person taking over. They get an email to accept and set their own password. You stay on as a co-admin until they remove you, and you’ll be signed out when they accept.')}
+                {tr('Hand this school’s main account to the person taking over. They get an email to accept and set their own password. You stay on as a school helper until they remove you, and you’ll be signed out when they accept.')}
               </p>
               <HandoverForm path={HANDOVER_ENDPOINTS.school()} />
             </Card>

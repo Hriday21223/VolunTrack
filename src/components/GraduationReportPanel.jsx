@@ -150,7 +150,7 @@ export default function GraduationReportPanel({ onSetRequirement }) {
                   <tr className="text-left text-xs uppercase tracking-wide text-earth-500">
                     <th className="py-2 pr-3">{tr('Student')}</th>
                     <th className="py-2 pr-3 text-right">{tr('Approved')}</th>
-                    <th className="py-2 pr-3 text-right">{tr('Pending')}</th>
+                    <th className="py-2 pr-3 text-right">{tr('Not yet approved')}</th>
                     <th className="py-2 pr-3 text-right">{tr('Counted')}</th>
                     <th className="py-2 pr-3">{tr('Status')}</th>
                     <th className="py-2 pr-3 text-right">{tr('Short by')}</th>

@@ -2202,6 +2202,8 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS weekly_digest_opt_out BOOLEAN NOT NULL DEFAULT false`) } catch {}
   // A parent who turned off check-in / check-out notices (#691).
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS attendance_alerts_opt_out BOOLEAN NOT NULL DEFAULT false') } catch {}
+  // Which child alerts a parent turned off (#1794, server/parentAlertPrefs.js).
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS parent_alert_prefs JSONB NOT NULL DEFAULT '{}'::jsonb`) } catch {}
   // Under-13 self sign-up: the account stays locked ('pending') until the
   // parent or guardian named at sign-up approves it from an emailed link.
   // NULL status means no consent step applies (13+, or an account a school
