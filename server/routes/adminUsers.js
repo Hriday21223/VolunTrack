@@ -7,6 +7,7 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { generateNumericCode } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { et } from '../emailStrings.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
 import { adminAccess, canSeeStudentData, withoutStudentData } from '../adminPermissions.js'
 import { noteRecent } from '../adminRecent.js'
@@ -495,11 +496,11 @@ router.post('/:id/pause', actionLimiter, requireDb, requireAuth('admin'), requir
     await endSessions(row.id)
     if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
       to: row.email,
-      subject: 'Your VolunTrack account is paused',
-      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
-<p>The VolunTrack team paused your account, so it can’t sign in for now. Nothing in it was deleted.</p>
-<p>If you think this is a mistake, contact us: <a href="${siteUrl()}/contact">${siteUrl()}/contact</a></p>
-${emailFooterHtml()}`,
+      subject: et(row.language, 'Your VolunTrack account is paused'),
+      html: `<p>${row.name ? et(row.language, 'Hi {name},', { name: escapeHtml(row.name) }) : et(row.language, 'Hello,')}</p>
+<p>${et(row.language, 'The VolunTrack team paused your account, so it can’t sign in for now. Nothing in it was deleted.')}</p>
+<p>${et(row.language, 'If you think this is a mistake, contact us: {link}', { link: `<a href="${siteUrl()}/contact">${siteUrl()}/contact</a>` })}</p>
+${emailFooterHtml(row.language)}`,
     }).catch((error) => console.error('pause notice failed:', error))
     return res.json({ ok: true })
   } catch (error) {
@@ -518,10 +519,10 @@ router.post('/:id/unpause', actionLimiter, requireDb, requireAuth('admin'), asyn
     forgetSessionState(row.id)
     if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
       to: row.email,
-      subject: 'Your VolunTrack account is back on',
-      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
-<p>Your VolunTrack account isn’t paused anymore. You can sign in again: <a href="${siteUrl()}/login">${siteUrl()}/login</a></p>
-${emailFooterHtml()}`,
+      subject: et(row.language, 'Your VolunTrack account is back on'),
+      html: `<p>${row.name ? et(row.language, 'Hi {name},', { name: escapeHtml(row.name) }) : et(row.language, 'Hello,')}</p>
+<p>${et(row.language, 'Your VolunTrack account isn’t paused anymore. You can sign in again: {link}', { link: `<a href="${siteUrl()}/login">${siteUrl()}/login</a>` })}</p>
+${emailFooterHtml(row.language)}`,
     }).catch((error) => console.error('unpause notice failed:', error))
     return res.json({ ok: true })
   } catch (error) {
