@@ -31,13 +31,19 @@ import ClubPlanCard from '@/components/ClubPlanCard.jsx'
 import PlanSummaryCard from '@/components/PlanSummaryCard.jsx'
 import AdviserCalendarPanel from '@/components/AdviserCalendarPanel.jsx'
 import MessagesSafeguardingCard from '@/components/MessagesSafeguardingCard.jsx'
+import { BackgroundChecksCard, CarpoolApprovalsCard } from '@/components/EventExtras.jsx'
 import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
+import AnomalyFlagsCard from '@/components/AnomalyFlagsCard.jsx'
+import DataRetentionCard from '@/components/DataRetentionCard.jsx'
 import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HoursReportPanel from '@/components/HoursReportPanel.jsx'
 import ClubsPanel from '@/components/ClubsPanel.jsx'
 import ClubLeadersCard from '@/components/ClubLeadersCard.jsx'
+import AlumniCard from '@/components/AlumniCard.jsx'
+import { HelperAccessSelect, LimitedAccessNotice } from '@/components/LimitedAccess.jsx'
+import { userLimitedKind } from '@/lib/limitedAccess.js'
 import { askParentComing } from '@/lib/parentComing.js'
 import YearEndPacketCard from '@/components/YearEndPacketCard.jsx'
 import ImpactMapCard from '@/components/ImpactMapCard.jsx'
@@ -81,6 +87,8 @@ import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
 import Skeleton from '@/components/Skeleton.jsx'
+import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
+import SchoolAmbassadorsCard from '@/components/SchoolAmbassadorsCard.jsx'
 const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -130,6 +138,10 @@ export default function SchoolDashboard() {
   const { user, refreshUser } = useAuth()
   const nav = useNavigate()
   const isSchoolAdmin = user?.role === 'school' || user?.role === 'school_staff'
+  // Read-only and billing-only helpers (#1833); the server enforces both.
+  const limitedHere = userLimitedKind(user)
+  const isBillingHelper = limitedHere === 'school_billing'
+  const canPay = user?.role === 'school' || isBillingHelper
   // The tab and sub-tab live in the address (#579): /school/dashboard/setup/requirements.
   const { tab: tabParam, sub: subParam } = useParams()
   const location = useLocation()
@@ -179,7 +191,8 @@ export default function SchoolDashboard() {
     if (!isSchoolAdmin) return
     // School setup is the main admin's; a co-admin following a link to it
     // gets Reports rather than an empty page.
-    if (tab === 'setup' && user?.role !== 'school') { setTab('pdfs'); return }
+    // A billing-only helper (#1833) has Setup → Billing and nothing else.
+    if (tab === 'setup' && user?.role !== 'school' && !(isBillingHelper && setupTab === 'billing')) { setTab(isBillingHelper ? 'setup' : 'pdfs'); if (isBillingHelper) setSetupTab('billing'); return }
     const path = schoolPathFor({ tab, subTab, reportTab, setupTab })
     // Tidying the address the page opened at replaces it; every tab picked
     // after that is its own history entry, so Back steps through them.
@@ -240,7 +253,7 @@ export default function SchoolDashboard() {
   useEffect(() => {
     if (tab === 'students' && subTab === 'list') fetchNoteCounts().then(setNoteCounts)
   }, [tab, subTab])
-  const [staffForm, setStaffForm] = useState({ name: '', email: '', password: '' })
+  const [staffForm, setStaffForm] = useState({ name: '', email: '', password: '', access: 'full' })
   const [addingStaff, setAddingStaff] = useState(false)
   const [staffErr, setStaffErr] = useState('')
   const [invoices, setInvoices] = useState([])
@@ -301,6 +314,11 @@ export default function SchoolDashboard() {
     } catch (e) { setToastMsg(e.message); setToast(true) } finally { setSendingMsg(false) }
   }
 
+  // A billing-only helper has one place: Setup → Billing.
+  useEffect(() => {
+    if (isBillingHelper && (tab !== 'setup' || setupTab !== 'billing')) { setTab('setup'); setSetupTab('billing') }
+  }, [isBillingHelper, tab, setupTab])
+
   // Messages load whenever that tab opens, including from its address.
   useEffect(() => {
     if (tab === 'chat') loadMessages()
@@ -321,7 +339,7 @@ export default function SchoolDashboard() {
       if (!res.ok) throw new Error(data.error || 'Failed to add school helper')
       setToastMsg(tr('School helper added!'))
       setToast(true)
-      setStaffForm({ name: '', email: '', password: '' })
+      setStaffForm({ name: '', email: '', password: '', access: 'full' })
       loadData()
     } catch (e) { setStaffErr(e.message) } finally { setAddingStaff(false) }
   }
@@ -605,7 +623,7 @@ export default function SchoolDashboard() {
   // login/me and refreshed via loadData below) — NOT the /school/info fetch.
   // That fetch can fail (network error, rate limit) and must never fail the
   // gate open; schoolInfo is only used below for supplementary display.
-  const billingTab = tab === 'setup' && setupTab === 'billing' && user?.role === 'school'
+  const billingTab = tab === 'setup' && setupTab === 'billing' && (user?.role === 'school' || isBillingHelper)
   // A free club (#506) is never locked on its own, whatever its payment status.
   const isClub = user?.schoolPlan === 'club'
   const paymentStatus = isClub ? 'paid' : user?.schoolPaymentStatus
@@ -728,15 +746,17 @@ export default function SchoolDashboard() {
       }
       action={
         // Students reach this page too and have no section menu.
-        <div className={`native-tab-row relative flex flex-wrap gap-2 ${isSchoolAdmin ? 'md:hidden' : ''}`}>
+        isBillingHelper ? null : <div className={`native-tab-row relative flex flex-wrap gap-2 ${isSchoolAdmin ? 'md:hidden' : ''}`}>
           <SlidingHighlight selector=":scope > .is-active" watch={`${tab}|${subTab}|${reportTab}|${setupTab}`} className="rounded-xl bg-brand-600 shadow-soft" />
           {isSchoolAdmin && (
             <TabLink data-tour="tab-students" to={tabHref({ tab: 'students', subTab: 'list' })} onSelect={() => { setTab('students'); setSubTab('list') }} className={`btn-sm relative z-[1] ${tab === 'students' ? 'is-active text-white' : 'btn-ghost'}`}>{tr('Students')}</TabLink>
           )}
           <TabLink data-tour="tab-reports" to={tabHref({ tab: 'pdfs' })} onSelect={() => { setTab('pdfs') }} className={`btn-sm relative z-[1] ${tab === 'pdfs' ? 'is-active text-white' : 'btn-ghost'}`}>{tr('Reports')}</TabLink>
-          <TabLink to={tabHref({ tab: 'volunteer' })} onSelect={() => { setTab('volunteer') }} className={`btn-sm relative z-[1] ${tab === 'volunteer' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <Users className="w-3.5 h-3.5 mr-1" />{' '}{tr('Volunteer')}
-          </TabLink>
+          {!limitedHere && (
+            <TabLink to={tabHref({ tab: 'volunteer' })} onSelect={() => { setTab('volunteer') }} className={`btn-sm relative z-[1] ${tab === 'volunteer' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <Users className="w-3.5 h-3.5 mr-1" />{' '}{tr('Volunteer')}
+            </TabLink>
+          )}
           {user?.role === 'school' && (
             <TabLink data-tour="tab-staff" to={tabHref({ tab: 'setup' })} onSelect={() => { setTab('setup') }} className={`btn-sm relative z-[1] ${tab === 'setup' ? 'is-active text-white' : 'btn-ghost'}`}>
               <ShieldCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('School setup')}
@@ -744,7 +764,7 @@ export default function SchoolDashboard() {
           )}
           {/* Messages (student chats + announcements) are a quick action, not a section of the dashboard —
               an icon keeps the tab row down to the four places you actually work. */}
-          {isSchoolAdmin && (
+          {isSchoolAdmin && !limitedHere && (
             <TabLink
               data-tour="tab-chat" to={tabHref({ tab: 'chat' })} onSelect={() => { setTab('chat') }}
               className={`btn-sm relative z-[1] ${tab === 'chat' ? 'is-active text-white' : 'btn-ghost'}`}
@@ -765,8 +785,12 @@ export default function SchoolDashboard() {
       )}
       <div ref={tabSlideRef} className="max-w-4xl mx-auto space-y-4">
         {isSchoolAdmin && <AnnouncementBanner />}
+        <LimitedAccessNotice user={user} />
         {isSchoolAdmin && user?.schoolLimited && <PendingLimitedNotice />}
         {isSchoolAdmin && <TrialEndingNotice info={schoolInfo} />}
+        {/* Optional features (#1805). */}
+        {isSchoolAdmin && <OnboardingChecklist user={user} />}
+        {isSchoolAdmin && tab === 'students' && <SchoolAmbassadorsCard />}
         {/* Asked once after a co-admin joins (#972). */}
         {user?.role === 'school_staff' && user?.caseloadAsked === false && (
           <CaseloadPrompt gradeOptions={schoolInfo?.grades} onDone={() => { refreshUser?.(); loadData() }} />
@@ -839,14 +863,14 @@ export default function SchoolDashboard() {
           }
           return null
         })()}
-        {billingTab && <ReferralCard />}
-        {billingTab && <CouponCard onRedeemed={() => { refreshUser?.(); loadData() }} />}
+        {billingTab && !isBillingHelper && <ReferralCard />}
+        {billingTab && !isBillingHelper && <CouponCard onRedeemed={() => { refreshUser?.(); loadData() }} />}
         {billingTab && user?.role === 'school' && <PayAheadCard onCreated={reloadInvoices} />}
         {billingTab && user?.role === 'school' && <RenewalCard className="mt-4" />}
         {/* How paying works (#1800): bank transfer, "I've paid this", we mark it Paid; card only when on. Not for a free club with nothing to pay. */}
         {billingTab && (!isClub || invoices.length > 0) && (
           <Card>
-            <HowPaymentWorks canPay={user?.role === 'school'} />
+            <HowPaymentWorks canPay={canPay} />
           </Card>
         )}
         {/* How to pay only when something is owed (#952): a free club never pays. */}
@@ -859,7 +883,7 @@ export default function SchoolDashboard() {
             <PaymentDetails accountCode={accountCode} />
           </Card>
         )}
-        {billingTab && <PayTogetherCard invoices={invoices} allowed={payTogether} canClaim={user?.role === 'school'} onChanged={reloadInvoices} />}
+        {billingTab && <PayTogetherCard invoices={invoices} allowed={payTogether} canClaim={canPay} onChanged={reloadInvoices} />}
         {billingTab && invoices.length > 0 && (
           <Card>
             <h3 className="font-semibold text-sm flex items-center gap-2 mb-3"><Receipt className="w-4 h-4 text-brand-600" />{' '}{tr('Invoices')}</h3>
@@ -879,7 +903,7 @@ export default function SchoolDashboard() {
                       <p className="text-xs text-brand-600 dark:text-brand-400 mt-0.5">{inv.discount_label}</p>
                     )}
                     <PayAheadLine invoice={inv} canCancel={user?.role === 'school'} onChanged={reloadInvoices} />
-                    <PaidClaimLine invoice={inv} canClaim={user?.role === 'school'} onChanged={reloadInvoices} />
+                    <PaidClaimLine invoice={inv} canClaim={canPay} onChanged={reloadInvoices} />
                     <p className="text-xs text-earth-500 mt-0.5">
                       {inv.due_date ? tr('Due {date}', { date: fmtDate(String(inv.due_date).slice(0, 10)) }) : new Date(inv.created_at).toLocaleDateString()}
                       {inv.po_number && ` · ${poLabel(inv.po_number)}`}
@@ -895,7 +919,7 @@ export default function SchoolDashboard() {
                     }`}>
                       {inv.status === 'paid' ? (inv.paid_via === 'card' ? tr('Paid by card') : tr('Paid')) : inv.status === 'void' ? tr('Void') : tr('Not paid yet')}
                     </span>
-                    <PayByCardButton invoice={inv} canPay={user?.role === 'school'} />
+                    <PayByCardButton invoice={inv} canPay={canPay} />
                     <button
                       onClick={() => setPreviewInvoice(inv)}
                       className="p-1.5 text-earth-400 hover:text-earth-300"
@@ -936,6 +960,7 @@ export default function SchoolDashboard() {
           <div className="space-y-4">
             <MessagesSafeguardingCard />
             <StudentChatsCard />
+            <CarpoolApprovalsCard />
             <SchoolAssistantCard />
             <Card>
               <h3 className="font-semibold mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-brand-600" />{' '}{tr('Send announcement')}</h3>
@@ -1075,6 +1100,7 @@ export default function SchoolDashboard() {
               </TabLink>
             </div>
 
+            {subTab === 'review' && <AnomalyFlagsCard />}
             {subTab === 'review' && (
               <HoursReviewPanel onSetPlaces={user?.role === 'school' ? () => { setTab('setup'); setSetupTab('requirements') } : null} />
             )}
@@ -1093,6 +1119,7 @@ export default function SchoolDashboard() {
             {subTab === 'graduation' && (
               <>
                 <GraduationReportPanel onSetRequirement={user?.role === 'school' ? () => { setTab('setup'); setSetupTab('requirements') } : null} />
+                {!user?.accessLevel && <AlumniCard className="mt-4" />}
                 {/* After the report, so seniors are printed before they become Graduated (#481). */}
                 {user?.role === 'school' && (
                   <GradeRolloverCard onChanged={loadData} onOpenGraduationReport={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
@@ -1239,7 +1266,7 @@ export default function SchoolDashboard() {
           <RequirementsSettings scope="school" />
         )}
         {tab === 'setup' && setupTab === 'requirements' && (user?.role === 'school' || user?.role === 'school_staff') && (
-          <div className="mt-4"><FeatureSwitchesCard tenant="school" /></div>
+          <div className="mt-4"><FeatureSwitchesCard tenant="school" /><DataRetentionCard /></div>
         )}
 
         {tab === 'setup' && setupTab === 'sso' && user?.role === 'school' && (
@@ -1281,6 +1308,7 @@ export default function SchoolDashboard() {
 
         {tab === 'setup' && setupTab === 'staff' && user?.role === 'school' && (
           <div className="space-y-4">
+            <BackgroundChecksCard />
             <Card>
               <h3 className="font-semibold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Add a school helper')}</h3>
               <p className="text-sm text-earth-500 mb-3">
@@ -1295,6 +1323,7 @@ export default function SchoolDashboard() {
                   <input type="text" className="input" placeholder={tr('Name')} value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} required />
                   <input type="email" className="input" placeholder={tr('Email')} value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} required />
                   <PasswordInput className="input" placeholder={tr('Temporary password (min 8 chars)')} value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} minLength={8} required />
+                  <HelperAccessSelect value={staffForm.access} onChange={(access) => setStaffForm({ ...staffForm, access })} />
                   <button type="submit" className="btn-primary" disabled={addingStaff}>{addingStaff ? tr('Adding…') : tr('Add school helper')}</button>
                   {staffErr && <p className="text-sm text-red-500">{staffErr}</p>}
                 </form>
@@ -1318,6 +1347,22 @@ export default function SchoolDashboard() {
                           )}
                         </div>
                         <div className="flex items-center gap-1">
+                          {user?.role === 'school' && (
+                            <HelperAccessSelect
+                              compact
+                              value={m.access_level || 'full'}
+                              onChange={async (access) => {
+                                try {
+                                  const res = await fetch(`${apiUrl}/school/staff/${m.id}/access`, {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` },
+                                    body: JSON.stringify({ access }),
+                                  })
+                                  if (res.ok) setStaff((list) => list.map((x) => (x.id === m.id ? { ...x, access_level: access } : x)))
+                                } catch { /* stays as it was */ }
+                              }}
+                            />
+                          )}
                           {user?.role === 'school' && (
                             <label className="text-xs flex items-center gap-1.5 mr-2 cursor-pointer" title={tr('They see only students in the clubs they advise: student list, hours to check, progress and reports.')}>
                               <input

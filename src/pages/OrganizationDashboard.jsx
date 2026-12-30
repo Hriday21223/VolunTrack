@@ -7,6 +7,8 @@ import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import GrowIn from '@/components/GrowIn.jsx'
 import { Building2, UserPlus, School, Users, Receipt, Download, Eye, ClipboardList, UserCog, Megaphone, Handshake, CalendarDays, ClipboardCheck, CheckCircle2, Hourglass } from 'lucide-react'
 import { OrgPlanCard, OrgCalendar, OrgRoster, OrgProfileCard, OrgTeamPermissions } from '@/components/OrgDistrictTools.jsx'
+import { LimitedAccessNotice, OrgLoginsCard } from '@/components/LimitedAccess.jsx'
+import { userLimitedKind } from '@/lib/limitedAccess.js'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
 import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
@@ -42,6 +44,7 @@ import { fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
 
 import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
+import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 const TAB_TITLES = {
@@ -77,6 +80,15 @@ export default function OrganizationDashboard() {
   const navigate = useNavigate()
   const tabSettled = useRef(false)
   const [tab, setTab] = useState(() => orgTabFromPath(tabParam))
+  // An auditor / district viewer or a billing admin (#1833) keeps only their
+  // tabs; the server refuses the rest anyway.
+  const limitedOrg = userLimitedKind(user)
+  const orgTabsAllowed = limitedOrg === 'district_viewer' ? ['schools', 'hours', 'calendar', 'profile'] : limitedOrg === 'org_billing' ? ['billing'] : null
+  const showTab = (t) => !orgTabsAllowed || orgTabsAllowed.includes(t)
+  useEffect(() => {
+    if (orgTabsAllowed && !orgTabsAllowed.includes(tab)) setTab(orgTabsAllowed[0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, limitedOrg])
   const tabSlideRef = useSlideDirection(ORG_TABS, tab)
   useEffect(() => { setTab(orgTabFromPath(tabParam)) }, [tabParam])
   useEffect(() => {
@@ -376,41 +388,63 @@ export default function OrganizationDashboard() {
       action={
         <div className="native-tab-row relative flex flex-wrap gap-2 md:hidden">
           <SlidingHighlight selector=":scope > .is-active" watch={tab} className="rounded-xl bg-brand-600 shadow-soft" />
-          <TabLink data-tour="org-schools-tab" to={orgPathFor('schools')} onSelect={() => { setTab('schools') }} className={`btn-sm relative z-[1] ${tab === 'schools' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <School className="w-3.5 h-3.5 mr-1" />{' '}{tr('Schools')}
-          </TabLink>
-          <TabLink to={orgPathFor('hours')} onSelect={() => { setTab('hours') }} className={`btn-sm relative z-[1] ${tab === 'hours' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <Download className="w-3.5 h-3.5 mr-1" />{' '}{tr('Hours')}
-          </TabLink>
-          <TabLink to={orgPathFor('requirements')} onSelect={() => { setTab('requirements') }} className={`btn-sm relative z-[1] ${tab === 'requirements' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <ClipboardList className="w-3.5 h-3.5 mr-1" />{' '}{tr('Requirements')}
-          </TabLink>
-          <TabLink data-tour="org-partners-tab" to={orgPathFor('partners')} onSelect={() => { setTab('partners') }} className={`btn-sm relative z-[1] ${tab === 'partners' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <Handshake className="w-3.5 h-3.5 mr-1" />{' '}{tr('Partners')}
-          </TabLink>
-          <TabLink to={orgPathFor('announcements')} onSelect={() => { setTab('announcements') }} className={`btn-sm relative z-[1] ${tab === 'announcements' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <Megaphone className="w-3.5 h-3.5 mr-1" />{' '}{tr('Announcements')}
-          </TabLink>
-          <TabLink data-tour="org-invites-tab" to={orgPathFor('invites')} onSelect={() => { setTab('invites') }} className={`btn-sm relative z-[1] ${tab === 'invites' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <UserPlus className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invites')}
-          </TabLink>
-          <TabLink to={orgPathFor('calendar')} onSelect={() => { setTab('calendar') }} className={`btn-sm relative z-[1] ${tab === 'calendar' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <CalendarDays className="w-3.5 h-3.5 mr-1" />{' '}{tr('Calendar')}
-          </TabLink>
-          <TabLink to={orgPathFor('roster')} onSelect={() => { setTab('roster') }} className={`btn-sm relative z-[1] ${tab === 'roster' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <ClipboardCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('Sign-ups')}
-          </TabLink>
-          <TabLink data-tour="org-billing-tab" to={orgPathFor('billing')} onSelect={() => { setTab('billing') }} className={`btn-sm relative z-[1] ${tab === 'billing' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <Receipt className="w-3.5 h-3.5 mr-1" />{' '}{tr('Billing')}
-          </TabLink>
-          <TabLink to={orgPathFor('profile')} onSelect={() => { setTab('profile') }} className={`btn-sm relative z-[1] ${tab === 'profile' ? 'is-active text-white' : 'btn-ghost'}`}>
-            <Building2 className="w-3.5 h-3.5 mr-1" />{' '}{tr('Profile')}
-          </TabLink>
+          {showTab('schools') && (
+            <TabLink data-tour="org-schools-tab" to={orgPathFor('schools')} onSelect={() => { setTab('schools') }} className={`btn-sm relative z-[1] ${tab === 'schools' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <School className="w-3.5 h-3.5 mr-1" />{' '}{tr('Schools')}
+            </TabLink>
+          )}
+          {showTab('hours') && (
+            <TabLink to={orgPathFor('hours')} onSelect={() => { setTab('hours') }} className={`btn-sm relative z-[1] ${tab === 'hours' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <Download className="w-3.5 h-3.5 mr-1" />{' '}{tr('Hours')}
+            </TabLink>
+          )}
+          {showTab('requirements') && (
+            <TabLink to={orgPathFor('requirements')} onSelect={() => { setTab('requirements') }} className={`btn-sm relative z-[1] ${tab === 'requirements' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <ClipboardList className="w-3.5 h-3.5 mr-1" />{' '}{tr('Requirements')}
+            </TabLink>
+          )}
+          {showTab('partners') && (
+            <TabLink data-tour="org-partners-tab" to={orgPathFor('partners')} onSelect={() => { setTab('partners') }} className={`btn-sm relative z-[1] ${tab === 'partners' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <Handshake className="w-3.5 h-3.5 mr-1" />{' '}{tr('Partners')}
+            </TabLink>
+          )}
+          {showTab('announcements') && (
+            <TabLink to={orgPathFor('announcements')} onSelect={() => { setTab('announcements') }} className={`btn-sm relative z-[1] ${tab === 'announcements' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <Megaphone className="w-3.5 h-3.5 mr-1" />{' '}{tr('Announcements')}
+            </TabLink>
+          )}
+          {showTab('invites') && (
+            <TabLink data-tour="org-invites-tab" to={orgPathFor('invites')} onSelect={() => { setTab('invites') }} className={`btn-sm relative z-[1] ${tab === 'invites' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <UserPlus className="w-3.5 h-3.5 mr-1" />{' '}{tr('Invites')}
+            </TabLink>
+          )}
+          {showTab('calendar') && (
+            <TabLink to={orgPathFor('calendar')} onSelect={() => { setTab('calendar') }} className={`btn-sm relative z-[1] ${tab === 'calendar' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <CalendarDays className="w-3.5 h-3.5 mr-1" />{' '}{tr('Calendar')}
+            </TabLink>
+          )}
+          {showTab('roster') && (
+            <TabLink to={orgPathFor('roster')} onSelect={() => { setTab('roster') }} className={`btn-sm relative z-[1] ${tab === 'roster' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <ClipboardCheck className="w-3.5 h-3.5 mr-1" />{' '}{tr('Sign-ups')}
+            </TabLink>
+          )}
+          {showTab('billing') && (
+            <TabLink data-tour="org-billing-tab" to={orgPathFor('billing')} onSelect={() => { setTab('billing') }} className={`btn-sm relative z-[1] ${tab === 'billing' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <Receipt className="w-3.5 h-3.5 mr-1" />{' '}{tr('Billing')}
+            </TabLink>
+          )}
+          {showTab('profile') && (
+            <TabLink to={orgPathFor('profile')} onSelect={() => { setTab('profile') }} className={`btn-sm relative z-[1] ${tab === 'profile' ? 'is-active text-white' : 'btn-ghost'}`}>
+              <Building2 className="w-3.5 h-3.5 mr-1" />{' '}{tr('Profile')}
+            </TabLink>
+          )}
         </div>
       }
     >
       <AnnouncementBanner />
+      <LimitedAccessNotice user={user} className="mb-4" />
       {limited && <PendingLimitedNotice className="mb-4" />}
+      <OnboardingChecklist user={user} className="mb-4" />
       <div ref={tabSlideRef}>
       {tab === 'requirements' && <OrgRequirements schools={schools} onSchoolsChange={loadSchools} />}
       {tab === 'requirements' && <div className="mt-6"><OwnStorageCard /></div>}
@@ -419,7 +453,7 @@ export default function OrganizationDashboard() {
       {tab === 'calendar' && <OrgCalendar />}
       {tab === 'roster' && <OrgRoster schools={schools} />}
       {tab === 'billing' && billing}
-      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div><div className="mt-4"><FeatureSwitchesCard tenant="org" /></div></>}
+      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div>{!limitedOrg && <OrgLoginsCard className="mt-4" />}<div className="mt-4"><FeatureSwitchesCard tenant="org" /></div></>}
 
       {tab === 'hours' && (
         <Card>

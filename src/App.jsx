@@ -21,12 +21,14 @@ import AppLock from '@/components/AppLock.jsx'
 import SlowServerNotice from '@/components/SlowServerNotice.jsx'
 import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
+import RouteTitle from '@/components/RouteTitle.jsx'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AppPermissionsPrompt from '@/components/AppPermissionsPrompt.jsx'
 import SigninApprovalPrompt from '@/components/SigninApprovalPrompt.jsx'
 import WebsiteOnlyNotice, { WebsiteOnlyPage } from '@/components/WebsiteOnlyNotice.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import HelpAssistant from '@/components/HelpAssistant.jsx'
+import BigButtonsMode from '@/components/BigButtonsMode.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
 const AppWelcome = lazy(() => import('@/pages/AppWelcome.jsx'))
 const Login = lazy(() => import('@/pages/Login.jsx'))
@@ -109,6 +111,7 @@ const AdminInvite = lazy(() => import('@/pages/AdminInvite.jsx'))
 const ParentSetup = lazy(() => import('@/pages/ParentSetup.jsx'))
 const ParentApproval = lazy(() => import('@/pages/ParentApproval.jsx'))
 const EmailPreferences = lazy(() => import('@/pages/EmailPreferences.jsx'))
+const Waitlist = lazy(() => import('@/pages/Waitlist.jsx'))
 const SchoolPage = lazy(() => import('@/pages/SchoolPage.jsx'))
 const PublicImpact = lazy(() => import('@/pages/PublicImpact.jsx'))
 const VerifyTranscript = lazy(() => import('@/pages/VerifyTranscript.jsx'))
@@ -198,6 +201,7 @@ function Shell() {
   return (
     <>
       <SkipToContent />
+      <RouteTitle />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/login"           element={<PublicOnly><Login /></PublicOnly>} />
@@ -266,6 +270,7 @@ function Shell() {
           <Route path="/parent-setup" element={<ParentSetup />} />
           <Route path="/parent-approval" element={<ParentApproval />} />
           <Route path="/email-preferences" element={<EmailPreferences />} />
+          <Route path="/waitlist" element={<Waitlist />} />
           <Route path="/s/:code" element={<SchoolPage />} />
           <Route path="/impact/:code" element={<PublicImpact />} />
           <Route path="/verify-transcript" element={<VerifyTranscript />} />
@@ -323,6 +328,7 @@ function Shell() {
       <TestAccountBanner />
       <ReminderToasts />
       <HelpAssistant />
+      <BigButtonsMode />
     </>
   )
 }

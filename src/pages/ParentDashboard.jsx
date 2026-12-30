@@ -10,6 +10,7 @@ import SpotlightTour from '@/components/SpotlightTour.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
 import InstallAppCard from '@/components/InstallAppCard.jsx'
 import EmergencyContactCard from '@/components/EmergencyContactCard.jsx'
+import { CarpoolBoard } from '@/components/EventExtras.jsx'
 import { ParentWeeklyGoal } from '@/components/WeeklyFamilyGoal.jsx'
 import { fmtClock, fmtDate, fmtHours, fromNow } from '@/utils/date.js'
 import { goalPace, paceSummary, paceStanding } from '@/lib/pace.js'
@@ -161,6 +162,7 @@ export default function ParentDashboard() {
             </div>
           ))}
 
+          <CarpoolBoard />
           <MakeChildAccount onCreated={() => loadData({ quiet: true })} />
           <CalendarFeedCard parent />
           {digest && <NotificationChoices digest={digest} busy={digestBusy} onChange={setDigestEnabled} />}

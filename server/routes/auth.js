@@ -211,6 +211,10 @@ export function publicUser(row) {
     accountTypeChanged: Boolean(row.account_type_changed_at),
     // A student their adviser lets post events (#1801).
     clubLeader: row.role === 'student' && Boolean(row.club_leader_at),
+    // Read-only and limited logins (#1833, src/lib/limitedAccess.js): the
+    // server enforces them; the dashboards only hide what it would refuse.
+    accessLevel: ['school_staff', 'org'].includes(row.role) ? (row.access_level || null) : null,
+    graduated: row.role === 'student' && Boolean(row.graduated_at),
     // Google, Apple and school sign-in accounts have none.
     hasPassword: Boolean(row.password_hash),
     legalVersion: row.email && process.env.MONITOR_EMAIL && row.email.toLowerCase() === process.env.MONITOR_EMAIL.toLowerCase() ? legalVersionFor(row.role) : (row.legal_version ?? null),

@@ -51,7 +51,7 @@ export default function ChatPersonPanel({ chatId }) {
               ['Organization', p.organization],
               ['Joined', p.createdAt ? fmtDate(p.createdAt) : null],
               ['Last active', p.lastSeen ? fmtDate(p.lastSeen) : 'Not recorded'],
-              ['Hours', `${p.hours} (${p.entries})`],
+              ['Hours', p.studentDataHidden ? 'Hidden (student data)' : `${p.hours} (${p.entries})`],
               ['Two-step', twoStep || 'Off'],
               ['Paused', p.paused ? 'Yes' : null],
             ].filter(([, v]) => v).map(([k, v]) => (

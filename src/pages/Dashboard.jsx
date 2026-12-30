@@ -30,6 +30,7 @@ import BarChart from '@/components/BarChart.jsx'
 import Toast from '@/components/Toast.jsx'
 import SpotlightTour from '@/components/SpotlightTour.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
+import { LimitedAccessNotice } from '@/components/LimitedAccess.jsx'
 import DeviceOnlyBanner from '@/components/DeviceOnlyBanner.jsx'
 import InstallAppCard from '@/components/InstallAppCard.jsx'
 import LeaderboardCard from '@/components/LeaderboardCard.jsx'
@@ -65,6 +66,8 @@ import { usePullRefresh } from '@/lib/pullRefresh.js'
 
 import GoalPlannerCard from '@/components/GoalPlannerCard.jsx'
 import StudentExtras from '@/components/extras/StudentExtras.jsx'
+import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
+import AmbassadorCard from '@/components/AmbassadorCard.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // Standing reads at a glance: behind and overdue earn colour, on-track and
@@ -490,6 +493,7 @@ export default function Dashboard() {
 
       {/* Admin announcements (#290); renders nothing for a local-only account. */}
       <AnnouncementBanner />
+      <LimitedAccessNotice user={user} className="mb-4" />
       <DeviceOnlyBanner />
       {isNativeApp && dashTab === 'home' && (
         <NativeHomeHero
@@ -723,6 +727,10 @@ export default function Dashboard() {
       {dashTab === 'home' && user?.role === 'student' && <LogAgainCard logs={logs} />}
 
       {dashTab === 'home' && user?.role === 'student' && <VolunteerWithReminder />}
+
+      {/* Optional features (#1805): getting-started list for Task Makers, ambassadors for students. */}
+      {dashTab === 'home' && user?.role === 'volunteer' && <OnboardingChecklist user={user} />}
+      {dashTab === 'home' && user?.role === 'student' && !isYoungStudent(user) && <AmbassadorCard />}
 
       {/* First-week checklist (#1457): new students only. */}
       {dashTab === 'home' && user?.role === 'student' && !isYoungStudent(user) && isNewAccount(user?.createdAt) && !requirements.loading && (

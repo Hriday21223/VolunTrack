@@ -51,6 +51,8 @@ export const NOTIFICATION_KINDS = new Set([
   // VolunTrack's own tips, welcome steps and come-back notices (#1694).
   'tip', 'welcome_step', 'come_back',
   'task_alert',
+  // An event you (or your child) signed up for was postponed or moved (#1839).
+  'event_rescheduled',
   'deadline_reminder',
   'saved_task_reminder',
   'task_thanks',
