@@ -18,6 +18,9 @@ function stored() {
   const contrast = read(keys.contrast, 'normal')
   const font = read(keys.font, 'default')
   return {
+    // Big buttons (#1805) is stored here but applied by BigButtonsMode, only
+    // while the optional feature big_buttons is on for this account.
+    bigButtons: read(keys.bigButtons, false) === true,
     textSize: TEXT_SIZES.includes(textSize) ? textSize : 'default',
     contrast: CONTRASTS.includes(contrast) ? contrast : 'normal',
     font: FONTS.includes(font) ? font : 'default',
@@ -70,13 +73,16 @@ export function useDisplayPrefs() {
   const setTextSize = useCallback((v) => update('textSize', keys.textSize, TEXT_SIZES.includes(v) ? v : 'default'), [update])
   const setHighContrast = useCallback((on) => update('contrast', keys.contrast, on ? 'high' : 'normal'), [update])
   const setEasyFont = useCallback((on) => update('font', keys.font, on ? 'easy' : 'default'), [update])
+  const setBigButtons = useCallback((on) => update('bigButtons', keys.bigButtons, !!on), [update])
 
   return {
     textSize: prefs.textSize,
     highContrast: prefs.contrast === 'high',
     easyFont: prefs.font === 'easy',
+    bigButtons: prefs.bigButtons,
     setTextSize,
     setHighContrast,
     setEasyFont,
+    setBigButtons,
   }
 }

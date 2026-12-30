@@ -10,6 +10,7 @@ import Sidebar from './Sidebar.jsx'
 import ReviewPopup from './ReviewPopup.jsx'
 import ReviewConsentPrompt from './ReviewConsentPrompt.jsx'
 import NotificationBell from './NotificationBell.jsx'
+import ReadAloudButton from '@/components/ReadAloudButton.jsx'
 import QuickSearch from './QuickSearch.jsx'
 import OfflineBanner from '@/components/OfflineBanner.jsx'
 import NativeAppLayout from './NativeAppLayout.jsx'
@@ -81,6 +82,7 @@ export default function AppLayout({ children, title, subtitle, action, actionWid
               {/* `actionWide` is for a tab strip too long to share the title row:
                   it takes a row of its own under the title and account. */}
               {action && <div className={`min-w-0 max-w-full overflow-x-auto py-1.5 -my-1.5 ${actionWide ? 'order-last w-full' : ''}`}>{action}</div>}
+              <ReadAloudButton />
               <QuickSearch />
               <NotificationBell />
               <div className="hidden sm:flex items-center gap-3 pl-2 border-l border-earth-900/80">

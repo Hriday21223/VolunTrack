@@ -86,3 +86,16 @@ test('applyAdminChanges keeps a kill list', () => {
   assert.deepEqual(applyAdminChanges({ [K]: true }, { [K]: null }).off, {})
   assert.ok(applyAdminChanges({}, { nope: false }).error)
 })
+
+test('an adminOnly feature is decided by the admin kill switch alone (#1805)', () => {
+  FEATURES.zz_admin_only = { label: 'x', description: 'x', scope: ['school'], defaultOn: true, adminOnly: true }
+  try {
+    assert.equal(isFeatureOn('zz_admin_only', { schoolSwitches: { zz_admin_only: false } }), true)
+    assert.equal(isFeatureOn('zz_admin_only', { adminOff: { zz_admin_only: true } }), false)
+    assert.ok(!featuresFor('school').some((f) => f.key === 'zz_admin_only'))
+    assert.ok(featuresFor('admin').some((f) => f.key === 'zz_admin_only'))
+    assert.ok(applySwitchChanges(null, { zz_admin_only: false }, 'school').error)
+  } finally {
+    delete FEATURES.zz_admin_only
+  }
+})

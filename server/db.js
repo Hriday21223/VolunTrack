@@ -4090,6 +4090,20 @@ export async function initSchema() {
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
+  // Email waitlist for launch news (#1805, server/routes/waitlist.js): just an
+  // address and when it was left. No name, no IP. The unsubscribe link is
+  // signed (HMAC of the id), so nothing secret is stored; leaving deletes the row.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS waitlist_signups (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        language TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+  } catch (error) { console.error('waitlist_signups table failed:', error) }
+  try { await query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_email ON waitlist_signups (lower(email))`) } catch {}
 
   // Answers to the extra questions a tenant added to the Log Hours form. Kept
   // on the log rather than in a side table: they describe this entry, travel

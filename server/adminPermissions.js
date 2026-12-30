@@ -91,6 +91,8 @@ const RULES = [
   [/^\/settings\/(email|office-hours|maintenance|early-access)/, 'settings'],
   // Global kill switch for optional features (#1832).
   [/^\/admin\/features(\/|$)/, 'settings'],
+  // Email waitlist for launch news (#1805).
+  [/^\/admin\/waitlist(\/|$)/, 'settings'],
   [/^\/parent\/admin/, 'settings'],
   [/^\/stats\/admin/, 'users'],
   [/^\/admin\/users/, 'users'],
