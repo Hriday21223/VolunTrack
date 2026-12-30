@@ -1,6 +1,6 @@
 // Pure rules for the optional "extras" from #1805 (#1838): quests, daily
 // check-ins, shoutouts, the photo gallery and the public impact page. No
-// database here, so tests/extras.test.js covers it. Routes: server/routes/extras.js.
+// database here, so tests/engagement.test.js covers it. Routes: server/routes/engagement.js.
 
 import { ACTIVITY_CATEGORIES } from '../src/lib/categories.js'
 

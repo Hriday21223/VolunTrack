@@ -1,4 +1,4 @@
-// Calls for the optional extras (#1838, server/routes/extras.js). Each one
+// Calls for the optional extras (#1838, server/routes/engagement.js). Each one
 // is behind a feature switch; callers render nothing while it's off.
 import { tr } from '@/lib/i18n.js'
 
@@ -6,7 +6,7 @@ const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const token = () => { try { return localStorage.getItem('voluntrack:auth_token') || '' } catch { return '' } }
 
 export async function extrasApi(path, { method = 'GET', body } = {}) {
-  const res = await fetch(`${apiUrl}/extras${path}`, {
+  const res = await fetch(`${apiUrl}/engagement${path}`, {
     method,
     headers: { Authorization: `Bearer ${token()}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -18,7 +18,7 @@ export async function extrasApi(path, { method = 'GET', body } = {}) {
 
 // An image behind sign-in, as an object URL for <img> (freed by the caller).
 export async function galleryImageUrl(id) {
-  const res = await fetch(`${apiUrl}/extras/gallery/${encodeURIComponent(id)}/image`, { headers: { Authorization: `Bearer ${token()}` } })
+  const res = await fetch(`${apiUrl}/engagement/gallery/${encodeURIComponent(id)}/image`, { headers: { Authorization: `Bearer ${token()}` } })
   if (!res.ok) throw new Error('photo')
   return URL.createObjectURL(await res.blob())
 }

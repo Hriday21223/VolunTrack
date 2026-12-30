@@ -13,7 +13,7 @@ export default function PublicImpact() {
   const [data, setData] = useState(null)
   const [missing, setMissing] = useState(false)
   useEffect(() => {
-    fetch(`${apiUrl}/extras/impact-page/${encodeURIComponent(code || '')}`)
+    fetch(`${apiUrl}/engagement/impact-page/${encodeURIComponent(code || '')}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('missing'))))
       .then(setData)
       .catch(() => setMissing(true))

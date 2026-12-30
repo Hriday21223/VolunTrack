@@ -1,7 +1,7 @@
-// Pure rules behind the optional extras (#1838, server/extras.js).
+// Pure rules behind the optional extras (#1838, server/engagement.js).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readQuest, questProgress, acceptableCheckInDay, dayStreak, readShoutout, readJournalEntry, publicImpactShape, PUBLIC_MIN_STUDENTS } from '../server/extras.js'
+import { readQuest, questProgress, acceptableCheckInDay, dayStreak, readShoutout, readJournalEntry, publicImpactShape, PUBLIC_MIN_STUDENTS } from '../server/engagement.js'
 import { FEATURES } from '../server/featureSwitches.js'
 
 test('quests are checked', () => {

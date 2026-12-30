@@ -1,7 +1,7 @@
-// Optional extras from #1805 (#1838), mounted at /api/extras. Each part is
+// Optional extras from #1805 (#1838), mounted at /api/engagement. Each part is
 // behind its own feature switch (server/featureSwitches.js) and checks it on
 // the server: quests, daily check-in, journal, shoutouts, photo gallery and
-// the public impact page. Pure rules: server/extras.js.
+// the public impact page. Pure rules: server/engagement.js.
 
 import express from 'express'
 import rateLimit from '../limiter.js'
@@ -23,7 +23,7 @@ import {
   readQuest, questProgress, MAX_OPEN_QUESTS, acceptableCheckInDay, dayStreak,
   readJournalEntry, JOURNAL_MAX_ENTRIES, readShoutout, readCaption, REMOVAL_NOTE_MAX_CHARS,
   publicImpactShape,
-} from '../extras.js'
+} from '../engagement.js'
 
 const router = express.Router()
 
@@ -589,7 +589,7 @@ router.get('/impact-page/link', limiter, requireDb, requireAuth(...STAFF), async
   }
 })
 
-// Public: GET /api/extras/impact-page/<school code>. Totals for this school
+// Public: GET /api/engagement/impact-page/<school code>. Totals for this school
 // year only, and only while the school has the page turned on.
 router.get('/impact-page/:code', publicLimiter, requireDb, async (req, res) => {
   const code = String(req.params.code || '').trim().toLowerCase()

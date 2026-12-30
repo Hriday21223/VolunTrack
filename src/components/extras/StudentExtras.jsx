@@ -3,7 +3,7 @@ import { Target, CalendarCheck, Sparkles, Image as ImageIcon, NotebookPen, Leaf,
 import Card from '@/components/Card.jsx'
 import ChatImage from '@/components/ChatImage.jsx'
 import { useFeature } from '@/lib/useFeature.js'
-import { extrasApi, galleryImageUrl, carbonKg, KG_PER_HOUR } from '@/lib/extras.js'
+import { extrasApi, galleryImageUrl, carbonKg, KG_PER_HOUR } from '@/lib/engagement.js'
 import { tr } from '@/lib/i18n.js'
 import { todayLocal } from '@/utils/date.js'
 

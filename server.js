@@ -84,7 +84,7 @@ import storageRoutes from './server/routes/storage.js'
 import transcriptRoutes from './server/routes/transcript.js'
 import requirementsRoutes from './server/routes/requirements.js'
 import featureRoutes, { adminRouter as adminFeatureRoutes } from './server/routes/features.js'
-import extrasRoutes from './server/routes/extras.js'
+import engagementRoutes from './server/routes/engagement.js'
 import eventExtrasRoutes from './server/routes/eventExtras.js'
 import safetyRoutes from './server/routes/safety.js'
 import waitlistRoutes, { adminRouter as adminWaitlistRoutes } from './server/routes/waitlist.js'
@@ -340,7 +340,7 @@ app.use('/api/requirements', requirementsRoutes)
 app.use('/api/features', featureRoutes)
 app.use('/api/organizer-extras', organizerExtrasRoutes)
 app.use('/api/admin/features', adminFeatureRoutes)
-app.use('/api/extras', extrasRoutes)
+app.use('/api/engagement', engagementRoutes)
 app.use('/api/event-extras', eventExtrasRoutes)
 app.use('/api/safety', safetyRoutes)
 app.use('/api/waitlist', waitlistRoutes)

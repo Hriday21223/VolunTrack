@@ -3,7 +3,7 @@ import { Target, Sparkles, Image as ImageIcon, Globe, Trash2, Check, Upload } fr
 import Card from '@/components/Card.jsx'
 import ChatImage from '@/components/ChatImage.jsx'
 import { useFeature } from '@/lib/useFeature.js'
-import { extrasApi, galleryImageUrl } from '@/lib/extras.js'
+import { extrasApi, galleryImageUrl } from '@/lib/engagement.js'
 import { shrinkImage } from '@/lib/helpChat.js'
 import { ACTIVITY_CATEGORIES } from '@/lib/categories.js'
 import { tr } from '@/lib/i18n.js'
