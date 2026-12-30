@@ -40,8 +40,9 @@ async function writtenReferences() {
 }
 
 /** Builds and downloads the PDF. Returns false if there is nothing to show. */
-export async function downloadResume({ user, logs, earned = [] }) {
-  const counted = countedLogs(logs)
+// approvedOnly (#1837): only hours a supervisor, organizer or school approved.
+export async function downloadResume({ user, logs, earned = [], approvedOnly = false }) {
+  const counted = countedLogs(logs).filter((l) => !approvedOnly || l.verificationStatus === 'approved')
   if (counted.length === 0) return false
   const total = counted.reduce((s, l) => s + (Number(l.hours) || 0), 0)
   const approved = counted.filter((l) => l.verificationStatus === 'approved').reduce((s, l) => s + (Number(l.hours) || 0), 0)

@@ -4242,6 +4242,73 @@ export async function initSchema() {
   } catch (error) { console.error('waitlist_signups table failed:', error) }
   try { await query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_email ON waitlist_signups (lower(email))`) } catch {}
 
+  // Extras from #1805 (#1837, server/routes/extras.js), each behind its switch.
+  // Task Maker budget: event costs and miles, with an optional receipt picture
+  // (bytes in Postgres like task cover photos, metadata stripped).
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS task_expenses (
+      id            TEXT PRIMARY KEY,
+      user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      task_id       TEXT REFERENCES public_tasks(id) ON DELETE SET NULL,
+      kind          TEXT NOT NULL CHECK (kind IN ('cost','mileage')),
+      spent_on      DATE NOT NULL,
+      description   TEXT NOT NULL,
+      amount_cents  INTEGER NOT NULL DEFAULT 0,
+      miles         NUMERIC(8,1),
+      receipt       BYTEA,
+      receipt_type  TEXT,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`)
+    await query('CREATE INDEX IF NOT EXISTS idx_task_expenses_user ON task_expenses(user_id, spent_on DESC)')
+  } catch (e) { console.error('task_expenses:', e.message) }
+  // Short online tasks: a time estimate on the task, and each volunteer's proof.
+  try { await query('ALTER TABLE public_tasks ADD COLUMN IF NOT EXISTS micro_minutes SMALLINT') } catch {}
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS micro_task_proofs (
+      id          TEXT PRIMARY KEY,
+      task_id     TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+      user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      note        TEXT NOT NULL,
+      link        TEXT,
+      status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+      log_id      TEXT,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      decided_at  TIMESTAMPTZ,
+      UNIQUE (task_id, user_id)
+    )`)
+  } catch (e) { console.error('micro_task_proofs:', e.message) }
+  // Mentor matching, run by the school: approved mentors (staff or adult
+  // accounts), pairs, and messages the school can read.
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS school_mentors (
+      id           TEXT PRIMARY KEY,
+      school_id    TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+      user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      about        TEXT,
+      approved_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE (school_id, user_id)
+    )`)
+    await query(`CREATE TABLE IF NOT EXISTS mentor_pairs (
+      id          TEXT PRIMARY KEY,
+      school_id   TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+      mentor_id   TEXT NOT NULL REFERENCES school_mentors(id) ON DELETE CASCADE,
+      student_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      ended_at    TIMESTAMPTZ
+    )`)
+    await query('CREATE UNIQUE INDEX IF NOT EXISTS idx_mentor_pairs_live ON mentor_pairs(mentor_id, student_id) WHERE ended_at IS NULL')
+    await query(`CREATE TABLE IF NOT EXISTS mentor_messages (
+      id          TEXT PRIMARY KEY,
+      pair_id     TEXT NOT NULL REFERENCES mentor_pairs(id) ON DELETE CASCADE,
+      sender_id   TEXT REFERENCES users(id) ON DELETE SET NULL,
+      body        TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`)
+    await query('CREATE INDEX IF NOT EXISTS idx_mentor_messages_pair ON mentor_messages(pair_id, created_at)')
+  } catch (e) { console.error('mentor tables:', e.message) }
+
   // Answers to the extra questions a tenant added to the Log Hours form. Kept
   // on the log rather than in a side table: they describe this entry, travel
   // with it on a transfer, and are meaningless without it.

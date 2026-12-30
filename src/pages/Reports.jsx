@@ -17,6 +17,9 @@ import ImpactCountsCard from '@/components/ImpactCountsCard.jsx'
 import KindWordsCard from '@/components/KindWordsCard.jsx'
 import ReferencesCard from '@/components/ReferencesCard.jsx'
 import SentReportsCard from '@/components/SentReportsCard.jsx'
+import LinkedInTextCard from '@/components/LinkedInTextCard.jsx'
+import ScholarshipFinderCard from '@/components/ScholarshipFinderCard.jsx'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import PdfPreview from '@/components/PdfPreview.jsx'
 import { todayLocal, fmtDate, fmtHours } from '@/utils/date.js'
 import { exportLogsPDF, exportLogsCSV, printCertificate } from '@/lib/export.js'
@@ -165,6 +168,9 @@ export default function Reports() {
               <button className="btn-secondary w-full" onClick={async () => { if (!(await downloadResume({ user, logs, earned }))) window.alert(tr('Log some hours first, then make your résumé.')) }}>
                 <FileText className="w-4 h-4" />{' '}{tr('Download résumé')}
               </button>
+              <button className="btn-ghost btn-sm w-full" onClick={async () => { if (!(await downloadResume({ user, logs, earned, approvedOnly: true }))) window.alert(tr('No approved hours yet. Ask a supervisor to sign your hours first.')) }}>
+                <FileText className="w-4 h-4" />{' '}{tr('Résumé with approved hours only')}
+              </button>
               <button className="btn-secondary w-full" onClick={onCSV}>
                 <Download className="w-4 h-4" />{' '}{tr('Export CSV')}
               </button>
@@ -188,6 +194,9 @@ export default function Reports() {
         <ImpactReportCard scope="student" name={user?.name} logs={countedLogs(logs)} className="mb-6" />
         <ReferencesCard logs={logs} notify={(msg) => { setToastMsg(msg); setToastOpen(true) }} />
         <CollegeActivitiesCard logs={logs} />
+        <LinkedInTextCard logs={logs} />
+        <ScholarshipFinderCard logs={logs} grade={user?.grade} />
+        <MentorChatCard />
         <ImpactCountsCard logs={logs} />
         <SkillsCard logs={logs} />
         <KindWordsCard />

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
+import TravelTimeLink from '@/components/TravelTimeLink.jsx'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MapPin, Calendar as CalIcon, Users, Flag, X, Bell, BellRing, ChevronDown, Bookmark, BookmarkCheck, Search, Share2, List, Map as MapIcon, Loader2, IdCard, FileSignature, Video } from 'lucide-react'
 import { addDays, format, nextSaturday, isSaturday, isSunday } from 'date-fns'
@@ -721,6 +722,8 @@ export default function Opportunities() {
                     <span className="flex items-center gap-1"><CalIcon className="w-3 h-3" /> {fmtDate(t.date)}{t.time ? ` · ${fmtClock(t.time)}` : ''}</span>
                     <span className="flex items-center gap-1" title={tr('Spots are places for volunteers. When every spot is taken, you can join the waitlist.')}><Users className="w-3 h-3" /> {full ? tr('All {total} spots taken', { total }) : tr('{filled} of {total} spots taken', { filled, total })}</span>
                   </div>
+                  <TravelTimeLink task={t} />
+                  {t.micro_minutes > 0 && <p className="text-xs text-brand-500 mt-1">{tr('Short online task · about {n} minutes', { n: t.micro_minutes })}</p>}
                   <p className="text-xs text-earth-600 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>{tr('Posted by')}{' '}{t.organizer_id ? <Link to={organizerPath(t.organizer_id)} onClick={(e) => e.stopPropagation()} className="hover:text-brand-400 hover:underline">{t.creator_name}</Link> : t.creator_name}</span>
                     {t.organizer_verified && <VerifiedBadge kind="partner" />}

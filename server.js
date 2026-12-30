@@ -112,6 +112,7 @@ import clubRoutes from './server/routes/clubs.js'
 import shiftRoutes from './server/routes/shifts.js'
 import interestsRoutes from './server/routes/interests.js'
 import taskPhotoRoutes from './server/routes/taskPhotos.js'
+import extrasRoutes from './server/routes/extras.js'
 import organizerProfileRoutes from './server/routes/organizerProfile.js'
 import organizerExtrasRoutes from './server/routes/organizerExtras.js'
 import weatherRoutes from './server/routes/weather.js'
@@ -368,6 +369,7 @@ app.use('/api/clubs', clubRoutes)
 app.use('/api/shifts', shiftRoutes)
 app.use('/api/interests', interestsRoutes)
 app.use('/api/task-photos', taskPhotoRoutes)
+app.use('/api/extras', extrasRoutes)
 app.use('/api/weather', weatherRoutes)
 
 // In-memory ring buffer of the most recently generated recovery codes. In
