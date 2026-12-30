@@ -51,6 +51,7 @@ export const AUDIT_LABELS = {
   'roster.synced': 'Imported classes',
   'api_key.created': 'Made an API key',
   'api_key.revoked': 'Revoked an API key',
+  'webhook.changed': 'Added, changed or removed a webhook',
   'api.students_read': 'Read students through the API',
   'api.hours_read': 'Read hours through the API',
   'api.hours_reviewed': 'Approved or sent back hours through the API',

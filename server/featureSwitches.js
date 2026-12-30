@@ -30,6 +30,18 @@ export const SCOPES = ['school', 'org', 'organizer']
 // `await featureOnFor(req.auth, 'my_feature')` (server/featureAccess.js).
 // See CLAUDE.md → "Optional features".
 export const FEATURES = {
+  fundraising_goal: {
+    label: 'Fundraising goal bar',
+    description: 'Show a goal and the amount raised (typed in by hand) on your Task Maker page. VolunTrack never takes money.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
+  reflection_prompts: {
+    label: 'Reflection prompts',
+    description: 'Give students question ideas for “What did you learn?” when they log hours.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   // Sample entry so the system has something to resolve; hidden from the
   // settings cards. Leave it in place (tests use it).
   sample_switch: {
@@ -38,6 +50,24 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
     hidden: true,
+  },
+  sponsors: {
+    label: 'Sponsors',
+    description: 'List your sponsors with a name, link and logo on your Task Maker page.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
+  support_links: {
+    label: 'Donate, merch and ticket links',
+    description: 'Show buttons that open your own donation, merch or ticket page. VolunTrack never takes money.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
+  volunteer_card: {
+    label: 'Printable volunteer card',
+    description: 'Let students print a card with a QR code that opens their verified portfolio.',
+    scope: ['school', 'org'],
+    defaultOn: false,
   },
 }
 // ─── end of registry ──────────────────────────────────────────────────────

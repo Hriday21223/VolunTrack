@@ -4,6 +4,7 @@ import rateLimit from '../limiter.js'
 import { hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { keyOwnerFor } from '../apiKeys.js'
+import { recordAudit, AUDIT } from '../audit.js'
 import {
   WEBHOOK_EVENTS, WebhookError, listEndpoints, createEndpoint, updateEndpoint, deleteEndpoint,
   listDeliveries, sendTestEvent, resendDelivery,
@@ -22,6 +23,9 @@ router.use(async (req, res, next) => {
   } catch (error) { next(error) }
 })
 
+// Only the host goes in the audit meta: a path or query can hold a token.
+const hostOf = (url) => { try { return new URL(url).host } catch { return null } }
+
 const run = (fn) => async (req, res) => {
   try { await fn(req, res) } catch (error) {
     if (error instanceof WebhookError) return res.status(error.status).json({ error: error.message })
@@ -30,14 +34,36 @@ const run = (fn) => async (req, res) => {
   }
 }
 
+// Every change to where data is sent is audited (#1840). Not awaited.
+function auditChange(req, endpointId, meta) {
+  const o = req.owner
+  recordAudit(req, {
+    action: AUDIT.WEBHOOK_CHANGED,
+    schoolId: o.ownerType === 'school' ? o.ownerId : null,
+    organizationId: o.ownerType === 'organization' ? o.ownerId : null,
+    objectType: 'webhook', objectId: endpointId || null,
+    meta,
+  })
+}
+
 router.get('/', run(async (req, res) => res.json({ endpoints: await listEndpoints(req.owner), events: WEBHOOK_EVENTS[req.owner.ownerType] })))
 // POST { url, events } → { endpoint, secret }; the secret is shown once.
 router.post('/', run(async (req, res) => {
   res.set('Cache-Control', 'no-store')
-  res.status(201).json(await createEndpoint(req.owner, req.auth.sub, req.body || {}))
+  const out = await createEndpoint(req.owner, req.auth.sub, req.body || {})
+  auditChange(req, out?.endpoint?.id, { change: 'added', host: hostOf(out?.endpoint?.url), events: out?.endpoint?.events })
+  res.status(201).json(out)
 }))
-router.patch('/:id', run(async (req, res) => res.json({ endpoint: await updateEndpoint(req.owner, req.params.id, req.body || {}) })))
-router.delete('/:id', run(async (req, res) => { await deleteEndpoint(req.owner, req.params.id); res.json({ ok: true }) }))
+router.patch('/:id', run(async (req, res) => {
+  const endpoint = await updateEndpoint(req.owner, req.params.id, req.body || {})
+  auditChange(req, req.params.id, { change: 'changed', events: endpoint?.events, active: endpoint?.active })
+  res.json({ endpoint })
+}))
+router.delete('/:id', run(async (req, res) => {
+  await deleteEndpoint(req.owner, req.params.id)
+  auditChange(req, req.params.id, { change: 'removed' })
+  res.json({ ok: true })
+}))
 router.get('/:id/deliveries', run(async (req, res) => res.json({ deliveries: await listDeliveries(req.owner, req.params.id) })))
 router.post('/:id/test', run(async (req, res) => res.json(await sendTestEvent(req.owner, req.params.id))))
 router.post('/deliveries/:id/resend', run(async (req, res) => res.json(await resendDelivery(req.owner, req.params.id))))

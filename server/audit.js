@@ -98,6 +98,9 @@ export const AUDIT = {
   // A public API key was made or revoked (#622). Never the key itself.
   INTEGRATION_ACCESS_GRANTED: 'api_key.created',
   INTEGRATION_ACCESS_REVOKED: 'api_key.revoked',
+  // A webhook address was added, changed or removed (#1840): where students'
+  // hours and names get sent changed. Never the signing secret.
+  WEBHOOK_CHANGED: 'webhook.changed',
   // Students' records read through an API key (#622): actor = who made the key.
   API_STUDENTS_READ: 'api.students_read',
   API_HOURS_READ: 'api.hours_read',

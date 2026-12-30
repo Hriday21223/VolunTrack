@@ -130,7 +130,7 @@ async function emitStudentRequirement(userId, status) {
     )
     if (!rows[0]) return
     emitWebhook(await schoolOwners(status.schoolId), 'requirement.met', {
-      student: { id: userId, name: rows[0].name, email: rows[0].email, schoolId: status.schoolId },
+      student: { id: userId, name: rows[0].name, schoolId: status.schoolId },
       requirement: { target: status.target, hours: status.hours },
     })
   } catch (error) {

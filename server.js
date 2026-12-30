@@ -108,6 +108,7 @@ import shiftRoutes from './server/routes/shifts.js'
 import interestsRoutes from './server/routes/interests.js'
 import taskPhotoRoutes from './server/routes/taskPhotos.js'
 import organizerProfileRoutes from './server/routes/organizerProfile.js'
+import organizerExtrasRoutes from './server/routes/organizerExtras.js'
 import weatherRoutes from './server/routes/weather.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
@@ -322,6 +323,7 @@ app.use('/api/storage', storageRoutes)
 app.use('/api/transcript', transcriptRoutes)
 app.use('/api/requirements', requirementsRoutes)
 app.use('/api/features', featureRoutes)
+app.use('/api/organizer-extras', organizerExtrasRoutes)
 app.use('/api/admin/features', adminFeatureRoutes)
 app.use('/api/referral', referralRoutes)
 app.use('/api/customer-emails', customerEmailRoutes)
