@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import PreviewStudentView from '@/components/PreviewStudentView.jsx'
 import { Bell, Users, AlertTriangle, RefreshCw, Mail, Download, FileSpreadsheet, Calendar as CalIcon, CalendarClock, MapPin, CheckCircle2, Undo2, Search, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -119,6 +120,7 @@ export default function ParentDashboard() {
       <PreviewStudentView who="child" />
 
       <TaskApprovals onDecided={loadData} />
+      <MentorChatCard />
 
       {loading ? (
         <Card><p className="text-center text-earth-400 py-8">{tr('Loading…')}</p></Card>

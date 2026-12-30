@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { Tablet, ChevronDown, ChevronUp, MapPin, Calendar as CalIcon, Users, Clock, Phone, CheckCircle, XCircle, MinusCircle, Plus, Send, GraduationCap, Pencil, Lock, Unlock, Mail, Ban, Heart, BarChart3, Download, FileSpreadsheet, QrCode, Copy, Printer, FileSignature, FileText, Share2 } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
+import BudgetCard from '@/components/BudgetCard.jsx'
+import MicroTasksCard from '@/components/MicroTasksCard.jsx'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import Toast from '@/components/Toast.jsx'
 import SignaturePad from '@/components/SignaturePad.jsx'
 import LocationPicker from '@/components/LocationPicker.jsx'
@@ -736,6 +739,7 @@ export default function MyTasks() {
         <Link to="/settings?section=profile" className="ml-3 text-xs text-brand-500 hover:underline">{tr('Edit your public profile')}</Link>
 
         {view === 'stats' && <OrganizerStats />}
+        {view === 'tasks' && <><MicroTasksCard /><BudgetCard /><MentorChatCard /></>}
         {view === 'calendar' && <TaskCalendar tasks={tasks} onOpen={openTask} />}
         {view === 'people' && <TaskPeople tasks={tasks} onOpen={openTask} onMessage={(id) => { openTask(id); setMessagingId(id); setMessageDraft(''); setEditingId(null); setCancellingId(null) }} />}
 

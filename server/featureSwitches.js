@@ -121,6 +121,25 @@ export const FEATURES = {
     scope: ['school', 'org'],
     defaultOn: false,
   },
+  linkedin_text: {
+    label: 'LinkedIn volunteer text',
+    description: 'Students copy their approved hours as LinkedIn volunteer experience entries. Nothing is sent to LinkedIn.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  mentor_matching: {
+    label: 'Mentor matching',
+    description: 'The school pairs students with staff or adults it approved. The school can read every message, and contact details can’t be shared.',
+    scope: ['school'],
+    defaultOn: false,
+    risky: true,
+  },
+  micro_tasks: {
+    label: 'Short online tasks',
+    description: 'Online tasks with a time estimate. Volunteers send proof of what they did and the Task Maker approves the hours.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
   offline_checkin: {
     label: 'Offline badge check-in',
     description: 'On the event kiosk, scan volunteers’ badges even with no signal. Scans wait on the device and are sent when it is back online.',
@@ -173,6 +192,12 @@ export const FEATURES = {
     defaultOn: false,
     hidden: true,
   },
+  scholarship_finder: {
+    label: 'Scholarship finder',
+    description: 'Students browse a hand-picked list of scholarships that value service, filtered by hours, grade and state.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   shoutouts: {
     label: 'Shoutouts',
     description: 'Advisers and Task Makers can praise a student. Only that student and their parents see it.',
@@ -189,6 +214,18 @@ export const FEATURES = {
     label: 'Donate, merch and ticket links',
     description: 'Show buttons that open your own donation, merch or ticket page. VolunTrack never takes money.',
     scope: ['organizer'],
+    defaultOn: false,
+  },
+  task_budget: {
+    label: 'Budget, receipts and mileage',
+    description: 'Task Makers track event costs and miles, keep receipt pictures and export a CSV.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
+  travel_time: {
+    label: 'Travel time',
+    description: 'Type a starting place to open the drive time in a maps app. Nothing is saved.',
+    scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
   video_tutorials: {
