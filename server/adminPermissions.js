@@ -1,5 +1,7 @@
 import { query, hasDatabase } from './db.js'
-import { sendEmail } from './email.js'
+import { sendEmail, emailFooterHtml } from './email.js'
+import { et } from './emailStrings.js'
+import { languageForEmail } from './adminEmailLang.js'
 import { escapeHtml } from './html.js'
 import { MAX_SHIFT_HOURS, IDLE_MINUTES } from './adminPay.js'
 import { isMainAdminEmail } from './mainAdmin.js'
@@ -243,12 +245,20 @@ export async function adminAccess(userId) {
 export function forgetAdminAccess(userId) { cache.delete(userId) }
 
 // Tells the main admin about the admin team (#915): someone joined, was
-// removed, or keeps trying areas they can't use. English, like other admin
-// mail. Never awaited by callers that answer a request.
-export async function emailMainAdmin(subject, html) {
+// removed, or keeps trying areas they can't use, and other notices for the
+// owner. Pass a builder, lang => ({ subject, html }), and it's written in the
+// main admin's own language (users.language, English if unset), with the
+// footer in that language too. Never awaited by callers that answer a request.
+export async function emailMainAdmin(subjectOrBuild, html) {
   const to = mainEmail()
   if (!to || to.endsWith('@test.com')) return
-  await sendEmail({ to, subject, html }).catch((e) => console.error('main admin email failed:', e.message))
+  let message = { subject: subjectOrBuild, html }
+  if (typeof subjectOrBuild === 'function') {
+    const lang = await languageForEmail(to)
+    const built = subjectOrBuild(lang)
+    message = { subject: built.subject, html: `${built.html}${emailFooterHtml(lang)}` }
+  }
+  await sendEmail({ to, ...message }).catch((e) => console.error('main admin email failed:', e.message))
 }
 
 // More than REFUSED_ALERT refused tries in an hour → one email, then quiet for
@@ -264,11 +274,11 @@ function noteRefused(userId, area) {
   if (cur.n > REFUSED_ALERT && !cur.alerted) {
     cur.alerted = true
     query('SELECT name, email FROM users WHERE id = $1', [userId]).then(({ rows }) => {
-      const who = rows[0] ? `${rows[0].name} (${rows[0].email})` : 'An admin'
-      return emailMainAdmin(
-        'An admin keeps trying parts of VolunTrack they can’t use',
-        `<p>${escapeHtml(who)} was refused more than ${REFUSED_ALERT} times in the last hour, most recently for <strong>${escapeHtml(AREAS[area] || area)}</strong>.</p><p>If they need it, tick it for them in Customers → Users → Admin team. If not, check What admins did, or remove them.</p>`,
-      )
+      const who = rows[0] ? `${rows[0].name} (${rows[0].email})` : null
+      return emailMainAdmin((lang) => ({
+        subject: et(lang, 'An admin keeps trying parts of VolunTrack they can’t use'),
+        html: `<p>${et(lang, '{who} was refused more than {n} times in the last hour, most recently for {area}.', { who: escapeHtml(who || et(lang, 'An admin')), n: REFUSED_ALERT, area: `<strong>${escapeHtml(AREAS[area] || area)}</strong>` })}</p><p>${et(lang, 'If they need it, tick it for them in Customers → Users → Admin team. If not, check What admins did, or remove them.')}</p>`,
+      }))
     }).catch(() => {})
   }
 }
