@@ -7,7 +7,9 @@ import { requireAuth } from '../auth.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess, forgetCheckIn } from '../adminPermissions.js'
 import { requireMainAdmin } from './adminTeam.js'
-import { sendEmail } from '../email.js'
+import { sendEmail, emailFooterHtml } from '../email.js'
+import { et } from '../emailStrings.js'
+import { languageForEmail } from '../adminEmailLang.js'
 import { LIVE_TEST_ADMIN_EMAILS } from '../liveTestAccounts.js'
 import { realMainEmail } from '../mainAdmin.js'
 import { escapeHtml } from '../html.js'
@@ -173,13 +175,16 @@ router.post('/checkin/send', codeLimiter, requireDb, requireAuth('admin'), async
     if (!to || to.toLowerCase().endsWith('@test.com')) {
       console.log(`[check-in code] ${to}: ${code}`)
     } else {
+      // In the reader's language: the owner's when it's a test admin's code.
+      const lang = await languageForEmail(to)
+      const first = String(u.name || '').split(' ')[0]
       await sendEmail({
         to,
-        subject: 'Your VolunTrack check-in code',
-        html: `<p>Hi ${escapeHtml(String(u.name || '').split(' ')[0] || 'there')},</p>
-<p>Your code to check in for work is:</p>
+        subject: et(lang, 'Your VolunTrack check-in code'),
+        html: `<p>${first ? et(lang, 'Hi {name},', { name: escapeHtml(first) }) : et(lang, 'Hi there,')}</p>
+<p>${et(lang, 'Your code to check in for work is:')}</p>
 <p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>
-<p>It works for ${CODE_MINUTES} minutes. If you didn’t try to check in, you can ignore this email.</p>`,
+<p>${et(lang, 'It works for {n} minutes. If you didn’t try to check in, you can ignore this email.', { n: CODE_MINUTES })}</p>${emailFooterHtml(lang)}`,
       })
     }
     return res.json({ sent: true, minutes: CODE_MINUTES })
@@ -468,9 +473,12 @@ router.post('/team/:id/pay', ...main, async (req, res) => {
     )
     const { rows: [row] } = await query(`${PAYMENT_SELECT} WHERE p.id = $1`, [p.id])
     const payment = paymentJson(row)
-    const what = rate.basis === 'hour' ? `${hoursText(minutes)} at ${money(rate.amount)} an hour` : `${periodFrom ? `${periodFrom} to ` : ''}${today}`
+    const whatIn = (lang) => (rate.basis === 'hour'
+      ? et(lang, '{hours} at {rate} an hour', { hours: hoursText(minutes), rate: money(rate.amount) })
+      : periodFrom ? et(lang, '{from} to {to}', { from: periodFrom, to: today }) : today)
+    const what = whatIn('en')
     notifyAdmins([u.id], { kind: 'admin_pay', title: `You were paid ${money(amount)}`, body: `${method}${reference ? ` · ${reference}` : ''} · ${what}`, link: '/admin/pay' })
-    payStubEmail(u, payment, what).catch((e) => console.error('pay stub email failed:', e.message))
+    payStubEmail(u, payment, whatIn).catch((e) => console.error('pay stub email failed:', e.message))
     return res.status(201).json({ payment })
   } catch (error) {
     console.error('pay failed:', error.message)
@@ -478,17 +486,19 @@ router.post('/team/:id/pay', ...main, async (req, res) => {
   }
 })
 
-async function payStubEmail(u, p, what) {
+async function payStubEmail(u, p, whatIn) {
   const to = String(u.email || '')
   if (!to || to.toLowerCase().endsWith('@test.com')) return
-  const row = (k, v) => `<tr><td style="padding:4px 12px 4px 0;color:#555">${k}</td><td style="padding:4px 0"><strong>${escapeHtml(v)}</strong></td></tr>`
+  const lang = await languageForEmail(to)
+  const first = String(u.name || '').split(' ')[0]
+  const row = (k, v) => `<tr><td style="padding:4px 12px 4px 0;color:#555">${et(lang, k)}</td><td style="padding:4px 0"><strong>${escapeHtml(v)}</strong></td></tr>`
   await sendEmail({
     to,
-    subject: `VolunTrack: you were paid ${money(p.amount)}`,
-    html: `<p>Hi ${escapeHtml(String(u.name || '').split(' ')[0] || 'there')},</p>
-<p>The owner recorded a payment to you.</p>
-<table>${row('Amount', money(p.amount))}${row('For', what)}${p.worked !== p.amount ? row('Worked out', money(p.worked)) : ''}${row('Paid by', p.method)}${p.reference ? row('Reference', p.reference) : ''}${p.note ? row('Note', p.note) : ''}</table>
-<p><a href="${escapeHtml(site())}/admin/pay">See your hours and pay</a></p>`,
+    subject: et(lang, 'VolunTrack: you were paid {amount}', { amount: money(p.amount) }),
+    html: `<p>${first ? et(lang, 'Hi {name},', { name: escapeHtml(first) }) : et(lang, 'Hi there,')}</p>
+<p>${et(lang, 'The owner recorded a payment to you.')}</p>
+<table>${row('Amount', money(p.amount))}${row('For', whatIn(lang))}${p.worked !== p.amount ? row('Worked out', money(p.worked)) : ''}${row('Paid by', p.method)}${p.reference ? row('Reference', p.reference) : ''}${p.note ? row('Note', p.note) : ''}</table>
+<p><a href="${escapeHtml(site())}/admin/pay">${et(lang, 'See your hours and pay')}</a></p>${emailFooterHtml(lang)}`,
   })
 }
 
