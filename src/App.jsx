@@ -21,12 +21,14 @@ import AppLock from '@/components/AppLock.jsx'
 import SlowServerNotice from '@/components/SlowServerNotice.jsx'
 import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
+import RouteTitle from '@/components/RouteTitle.jsx'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AppPermissionsPrompt from '@/components/AppPermissionsPrompt.jsx'
 import SigninApprovalPrompt from '@/components/SigninApprovalPrompt.jsx'
 import WebsiteOnlyNotice, { WebsiteOnlyPage } from '@/components/WebsiteOnlyNotice.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import HelpAssistant from '@/components/HelpAssistant.jsx'
+import BigButtonsMode from '@/components/BigButtonsMode.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
 const AppWelcome = lazy(() => import('@/pages/AppWelcome.jsx'))
 const Login = lazy(() => import('@/pages/Login.jsx'))
@@ -96,6 +98,8 @@ const TaskJoin = lazy(() => import('@/pages/TaskJoin.jsx'))
 const Status = lazy(() => import('@/pages/Status.jsx'))
 const VerifyHours = lazy(() => import('@/pages/VerifyHours.jsx'))
 const SupervisorInbox = lazy(() => import('@/pages/SupervisorInbox.jsx'))
+const SupervisorAccount = lazy(() => import('@/pages/SupervisorAccount.jsx'))
+const CheckinHelper = lazy(() => import('@/pages/CheckinHelper.jsx'))
 const SignCertificate = lazy(() => import('@/pages/SignCertificate.jsx'))
 const PartnerSignoff = lazy(() => import('@/pages/PartnerSignoff.jsx'))
 const BadgeCheck = lazy(() => import('@/pages/BadgeCheck.jsx'))
@@ -107,6 +111,7 @@ const AdminInvite = lazy(() => import('@/pages/AdminInvite.jsx'))
 const ParentSetup = lazy(() => import('@/pages/ParentSetup.jsx'))
 const ParentApproval = lazy(() => import('@/pages/ParentApproval.jsx'))
 const EmailPreferences = lazy(() => import('@/pages/EmailPreferences.jsx'))
+const Waitlist = lazy(() => import('@/pages/Waitlist.jsx'))
 const SchoolPage = lazy(() => import('@/pages/SchoolPage.jsx'))
 const VerifyTranscript = lazy(() => import('@/pages/VerifyTranscript.jsx'))
 const Portfolio = lazy(() => import('@/pages/Portfolio.jsx'))
@@ -195,6 +200,7 @@ function Shell() {
   return (
     <>
       <SkipToContent />
+      <RouteTitle />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/login"           element={<PublicOnly><Login /></PublicOnly>} />
@@ -248,6 +254,10 @@ function Shell() {
           <Route path="/status/:tab"    element={<Status />} />
           <Route path="/verify-hours"   element={<VerifyHours />} />
           <Route path="/supervisor-inbox/:token" element={<SupervisorInbox />} />
+          {/* Optional supervisor account (#1801): every request sent to one address. */}
+          <Route path="/supervisor" element={<SupervisorAccount />} />
+          {/* A check-in helper's limited link for one event (#1801): no sign-in. */}
+          <Route path="/checkin-helper" element={<CheckinHelper />} />
           <Route path="/sign-certificate/:token" element={<SignCertificate />} />
           <Route path="/partner-signoff/:token" element={<PartnerSignoff />} />
           <Route path="/badge/:code" element={<BadgeCheck />} />
@@ -259,6 +269,7 @@ function Shell() {
           <Route path="/parent-setup" element={<ParentSetup />} />
           <Route path="/parent-approval" element={<ParentApproval />} />
           <Route path="/email-preferences" element={<EmailPreferences />} />
+          <Route path="/waitlist" element={<Waitlist />} />
           <Route path="/s/:code" element={<SchoolPage />} />
           <Route path="/verify-transcript" element={<VerifyTranscript />} />
           {/* A student's opt-in public volunteer portfolio — open to anyone with the link. */}
@@ -315,6 +326,7 @@ function Shell() {
       <TestAccountBanner />
       <ReminderToasts />
       <HelpAssistant />
+      <BigButtonsMode />
     </>
   )
 }

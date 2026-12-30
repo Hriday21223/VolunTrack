@@ -7,6 +7,8 @@ import { useData } from '@/hooks/useData.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { uploadProof } from '@/lib/proofUpload.js'
 import AppLayout from '@/components/AppLayout.jsx'
+import { LimitedAccessNotice } from '@/components/LimitedAccess.jsx'
+import { userLimitedKind } from '@/lib/limitedAccess.js'
 import Card from '@/components/Card.jsx'
 import FileDrop from '@/components/FileDrop.jsx'
 import SignaturePad from '@/components/SignaturePad.jsx'
@@ -40,6 +42,7 @@ import { endFromStart } from '@/lib/voiceLog.js'
 import { burstFrom } from '@/lib/motion.js'
 import { recentRepeatable, timesEndingNow } from '@/lib/logAgain.js'
 import ChoiceButtons from '@/components/ChoiceButtons.jsx'
+import ReflectionPrompts from '@/components/ReflectionPrompts.jsx'
 import { fitsChoiceButtons, CHOICE_BUTTONS_MAX } from '@/lib/choiceButtons.js'
 
 // Rotating appreciation notes for the student once a supervisor approves.
@@ -609,6 +612,15 @@ export default function LogHours({ editId, onCloseEdit }) {
     }
   }
 
+  // Alumni (#1833) keep their record read-only; the server refuses new hours.
+  if (userLimitedKind(user) === 'alumni') {
+    return (
+      <AppLayout title={tr('Log volunteer hours')}>
+        <LimitedAccessNotice user={user} />
+      </AppLayout>
+    )
+  }
+
   return (
     <AppLayout
       title={editId ? tr('Edit volunteer hours') : tr('Log volunteer hours')}
@@ -810,6 +822,7 @@ export default function LogHours({ editId, onCloseEdit }) {
                 <label className="label">{tr('What did you learn?')} <span className="text-earth-400 font-normal">{tr('(optional, only you see this)')}</span></label>
                 <textarea className="input min-h-[90px] resize-y" maxLength={2000} placeholder={tr('A moment that stuck with you, a skill you used, why it mattered…')} value={form.reflection} onChange={onChange('reflection')} />
                 <p className="text-xs text-earth-400 mt-1">{tr('Handy later for NHS reflections, scholarships and college essays.')}</p>
+                <ReflectionPrompts value={form.reflection} onChange={(reflection) => setForm((f) => ({ ...f, reflection: reflection.slice(0, 2000) }))} />
               </div>
               <div className="sm:col-span-2">
                 <SkillsPicker value={form.skills || []} onChange={(skills) => setForm((f) => ({ ...f, skills }))} />

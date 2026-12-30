@@ -121,7 +121,7 @@ export async function runDeadlineReminders({ dryRun = false, now = new Date() } 
       // Webhooks (#1386): the school's systems hear at the same moments.
       if (!/@test\.com$/i.test(s.email || '')) {
         schoolOwners(s.schoolId).then((owners) => emitWebhook(owners, 'deadline.approaching', {
-          student: { id: s.id, name: s.name, email: s.email, grade: s.grade || null, schoolId: s.schoolId },
+          student: { id: s.id, name: s.name, grade: s.grade || null, schoolId: s.schoolId },
           deadline: { date: s.deadline, daysLeft: s.days, hours: s.hours, target: s.target, remaining: s.remaining },
         })).catch(() => {})
       }

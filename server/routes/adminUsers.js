@@ -7,8 +7,9 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { generateNumericCode } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, forLog } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { et } from '../emailStrings.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
-import { adminAccess } from '../adminPermissions.js'
+import { adminAccess, canSeeStudentData, withoutStudentData } from '../adminPermissions.js'
 import { noteRecent } from '../adminRecent.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { csvCell } from '../../src/lib/csv.js'
@@ -245,6 +246,15 @@ router.get('/:id', limiter, requireDb, requireAuth('admin'), async (req, res) =>
     const { isMain } = await adminAccess(req.auth.sub)
     // Recently viewed (#1237), on the server.
     noteRecent(req.auth.sub, { kind: 'person', id: user.id, title: user.name || user.email, detail: user.email, to: `/admin/people?user=${encodeURIComponent(user.id)}` })
+    // A support agent without Student data (#1833) finds and helps the
+    // account but sees none of a student's data or notes.
+    if (!(await canSeeStudentData(req.auth.sub, user.id))) {
+      return res.json({ user: withoutStudentData(user), notes: [], notesHidden: true, me: req.auth.sub, isMain })
+    }
+    if (user.role === 'student' && !isMain) {
+      const { permissions } = await adminAccess(req.auth.sub)
+      if (!permissions.includes('student_data')) recordAudit(req, { action: AUDIT.STUDENT_DATA_VIEWED, subjectUserId: user.id, meta: { path: '/admin/users/:id' } })
+    }
     return res.json({ user, notes: await listNotes(user.id), me: req.auth.sub, isMain })
   } catch (error) {
     console.error('admin user read failed:', error)
@@ -486,11 +496,11 @@ router.post('/:id/pause', actionLimiter, requireDb, requireAuth('admin'), requir
     await endSessions(row.id)
     if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
       to: row.email,
-      subject: 'Your VolunTrack account is paused',
-      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
-<p>The VolunTrack team paused your account, so it can’t sign in for now. Nothing in it was deleted.</p>
-<p>If you think this is a mistake, contact us: <a href="${siteUrl()}/contact">${siteUrl()}/contact</a></p>
-${emailFooterHtml()}`,
+      subject: et(row.language, 'Your VolunTrack account is paused'),
+      html: `<p>${row.name ? et(row.language, 'Hi {name},', { name: escapeHtml(row.name) }) : et(row.language, 'Hello,')}</p>
+<p>${et(row.language, 'The VolunTrack team paused your account, so it can’t sign in for now. Nothing in it was deleted.')}</p>
+<p>${et(row.language, 'If you think this is a mistake, contact us: {link}', { link: `<a href="${siteUrl()}/contact">${siteUrl()}/contact</a>` })}</p>
+${emailFooterHtml(row.language)}`,
     }).catch((error) => console.error('pause notice failed:', error))
     return res.json({ ok: true })
   } catch (error) {
@@ -509,10 +519,10 @@ router.post('/:id/unpause', actionLimiter, requireDb, requireAuth('admin'), asyn
     forgetSessionState(row.id)
     if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
       to: row.email,
-      subject: 'Your VolunTrack account is back on',
-      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
-<p>Your VolunTrack account isn’t paused anymore. You can sign in again: <a href="${siteUrl()}/login">${siteUrl()}/login</a></p>
-${emailFooterHtml()}`,
+      subject: et(row.language, 'Your VolunTrack account is back on'),
+      html: `<p>${row.name ? et(row.language, 'Hi {name},', { name: escapeHtml(row.name) }) : et(row.language, 'Hello,')}</p>
+<p>${et(row.language, 'Your VolunTrack account isn’t paused anymore. You can sign in again: {link}', { link: `<a href="${siteUrl()}/login">${siteUrl()}/login</a>` })}</p>
+${emailFooterHtml(row.language)}`,
     }).catch((error) => console.error('unpause notice failed:', error))
     return res.json({ ok: true })
   } catch (error) {

@@ -27,6 +27,8 @@ import TaskDetailBadges from '@/components/TaskDetailBadges.jsx'
 import TaskCoverPhoto from '@/components/TaskCoverPhoto.jsx'
 import TaskQuestions from '@/components/TaskQuestions.jsx'
 import WeatherChip from '@/components/WeatherChip.jsx'
+import { EventMapToggle, RescheduleBadge } from '@/components/EventExtras.jsx'
+import { useTaskStatuses } from '@/lib/eventExtras.js'
 import { taskMapsUrl } from '@/lib/taskDetails.js'
 import { ParentOkChoice, ParentPinEntry } from '@/components/ParentOkDialogs.jsx'
 import { tr } from '@/lib/i18n.js'
@@ -39,6 +41,7 @@ import FreeTimesFilter from '@/components/FreeTimesFilter.jsx'
 import { useFreeTimes } from '@/hooks/useFreeTimes.js'
 import { taskFitsFreeTimes } from '@/lib/freeTimes.js'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
+import { VerifiedBadge } from '@/components/OrganizerHeader.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // The map (#496) pulls in Leaflet, so it loads only when someone opens it.
@@ -368,6 +371,8 @@ export default function Opportunities() {
     && (!range || (String(t.date).slice(0, 10) >= range[0] && String(t.date).slice(0, 10) <= range[1]))
     && taskMatchesSearch(t, search, t.category ? [tr(t.category)] : []))
   const filtering = Boolean(category || when || onlineOnly || wheelchairOnly || freeOnly)
+  // Postponed / moved events (#1839).
+  const taskStatuses = useTaskStatuses(shownTasks.map((t) => t.id))
   const clearFilters = () => { setCategory(''); setWhen(''); setOnlineOnly(false); setWheelchairOnly(false); setFreeOnly(false) }
 
   const loadNearbyTasks = useCallback(async (lat, lng, radius) => {
@@ -699,7 +704,9 @@ export default function Opportunities() {
                       <p className="mt-1 whitespace-pre-line rounded-lg border border-earth-200 dark:border-white/10 p-2 max-h-48 overflow-auto">{t.waiver_text}</p>
                     </details>
                   )}
+                  <RescheduleBadge status={taskStatuses[t.id]} className="mt-2" />
                   <WeatherChip task={t} className="mt-2" />
+                  <EventMapToggle task={t} className="mt-2" />
                   <div className="flex flex-wrap gap-3 mt-2 text-xs text-earth-500">
                     {t.is_online ? (t.location && t.location !== 'Online' && <span>{t.location}</span>) : (
                       <a
@@ -719,6 +726,7 @@ export default function Opportunities() {
                   {t.micro_minutes > 0 && <p className="text-xs text-brand-500 mt-1">{tr('Short online task · about {n} minutes', { n: t.micro_minutes })}</p>}
                   <p className="text-xs text-earth-600 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>{tr('Posted by')}{' '}{t.organizer_id ? <Link to={organizerPath(t.organizer_id)} onClick={(e) => e.stopPropagation()} className="hover:text-brand-400 hover:underline">{t.creator_name}</Link> : t.creator_name}</span>
+                    {t.organizer_verified && <VerifiedBadge kind="partner" />}
                     {t.organizer_rating_count > 0 && (
                       <span
                         className="inline-flex items-center gap-0.5 text-amber-400"

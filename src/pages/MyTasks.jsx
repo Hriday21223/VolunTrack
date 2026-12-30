@@ -45,6 +45,9 @@ import TaskPeople from '@/components/TaskPeople.jsx'
 import { draftKey, draftHasContent, readDraft, writeDraft } from '@/lib/taskDraft.js'
 import { Link } from 'react-router-dom'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
+import { useFeature } from '@/lib/useFeature.js'
+import { RescheduleBadge, RescheduleForm } from '@/components/EventExtras.jsx'
+import { useTaskStatuses } from '@/lib/eventExtras.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The device's own date, as YYYY-MM-DD: a task is "past" once its day is.
 const localToday = () => {
@@ -158,6 +161,11 @@ export default function MyTasks() {
   const [locationsTask, setLocationsTask] = useState(null)
   const [paperFor, setPaperFor] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
+  // Postpone / reschedule (#1839).
+  const rescheduleOn = useFeature('event_reschedule')
+  const [reschedulingId, setReschedulingId] = useState(null)
+  const [statusTick, setStatusTick] = useState(0)
+  const taskStatuses = useTaskStatuses([...tasks.map((t) => t.id), statusTick ? `r${statusTick}` : null])
   const [messagingId, setMessagingId] = useState(null)
   const [messageDraft, setMessageDraft] = useState('')
   // The thank-you note panel (POST /public-tasks/:id/thanks): one per task.
@@ -956,6 +964,7 @@ export default function MyTasks() {
                     {t.is_cohost && <span className="ml-2 align-middle text-xs px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300">{tr('Co-hosting')}</span>}
                   </p>
                   <p className="text-sm text-earth-400 mt-1">{t.description}</p>
+                  <RescheduleBadge status={taskStatuses[t.id]} className="mt-1" />
                   <div className="flex flex-wrap gap-3 mt-2 text-xs text-earth-500">
                     {!(t.is_online && t.location === 'Online') && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {t.location}</span>}
                     <span className="flex items-center gap-1"><CalIcon className="w-3 h-3" /> {fmtDate(t.date)}{t.time ? ` · ${fmtClock(t.time)}` : ''}</span>
@@ -1078,6 +1087,10 @@ export default function MyTasks() {
                           onClick: () => setTaskStatus(t.id, t.status === 'open' ? 'closed' : 'open'),
                         },
                         !t.is_cohost && { key: 'again', icon: Copy, label: tr('Post again'), onClick: () => postAgain(t) },
+                        rescheduleOn && !t.is_cohost && t.status !== 'cancelled' && !t.closed_out && {
+                          key: 'reschedule', icon: CalIcon, label: tr('Postpone or move'),
+                          onClick: () => { setReschedulingId(reschedulingId === t.id ? null : t.id); setEditingId(null); setMessagingId(null); setCancellingId(null) },
+                        },
                         !t.is_cohost && t.status !== 'cancelled' && {
                           key: 'cancel', icon: Ban, label: tr('Cancel event'), danger: true,
                           onClick: () => { setCancellingId(cancellingId === t.id ? null : t.id); setEditingId(null); setMessagingId(null) },
@@ -1181,6 +1194,14 @@ export default function MyTasks() {
                     </div>
                   )}
 
+                  {reschedulingId === t.id && (
+                    <RescheduleForm
+                      task={t}
+                      onCancel={() => setReschedulingId(null)}
+                      onDone={(m) => { setReschedulingId(null); setToastMsg(m); setToast(true); setStatusTick((n) => n + 1); loadTasks() }}
+                    />
+                  )}
+
                   {cancellingId === t.id && (
                     <div className="mb-4 p-3 rounded-xl border border-red-500/30">
                       <label htmlFor={`cancel-${t.id}`} className="label text-xs">{tr('Cancel this event')}</label>
@@ -1217,6 +1238,7 @@ export default function MyTasks() {
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs font-medium text-earth-400 uppercase tracking-wider">{tr('Volunteers signed up')}</p>
+                        <WaiverSummary signups={signups} />
                         {shifts.length > 0 && signups.some((s) => s.status === 'approved' && s.attendance_status !== 'absent' && shiftHours(shiftById.get(s.shift_id))) && (
                           <button
                             type="button"
@@ -1582,6 +1604,18 @@ const WAIVER_LABELS = {
   waiting_parent: ['text-amber-300', 'Waiver: waiting for a parent'],
   old_version: ['text-amber-300', 'Waiver: agreed to an earlier version'],
   missing: ['text-red-400', 'Waiver not agreed'],
+}
+
+// Permission slips (#1839): how many still need the waiver signed, and who.
+function WaiverSummary({ signups }) {
+  const waiting = signups.filter((s) => s.waiver_status && s.waiver_status !== 'agreed' && !['rejected', 'parent_declined'].includes(s.status))
+  if (!signups.some((s) => s.waiver_status)) return null
+  if (waiting.length === 0) return <p className="text-xs text-emerald-400 flex items-center gap-1"><FileSignature className="w-3 h-3" />{' '}{tr('Every waiver is signed')}</p>
+  return (
+    <p className="text-xs text-amber-400 flex items-center gap-1" title={waiting.map((s) => s.name).join(', ')}>
+      <FileSignature className="w-3 h-3" />{' '}{tr('{n} still need a signed waiver: {names}', { n: waiting.length, names: waiting.map((s) => s.name).join(', ') })}
+    </p>
+  )
 }
 
 function WaiverStatus({ signup: s }) {

@@ -4,6 +4,7 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
+import { requireAuthOrSchoolBilling } from '../limitedAccess.js'
 import { sendEmail, emailFooterHtml, paymentInstructionsHtml, emailApiBase } from '../email.js'
 import { getPaymentInstructions, getPromoOffer, countPromoRedemptions } from './settings.js'
 import { promoAppliesTo, applyPromoAmount, promoLabel, promoRemaining, readCharges, invoiceCharges } from '../promo.js'
@@ -799,7 +800,7 @@ router.patch('/admin/:id', limiter, requireDb, requireAuth('admin'), requireOwne
 // account or the organization says it paid, with the bank confirmation number.
 // Several invoices at once only when the admin turned pay_together on. The
 // invoice stays unpaid until an admin matches the payment and marks it paid.
-router.post('/claim', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+router.post('/claim', limiter, requireDb, requireAuthOrSchoolBilling('school', 'org'), async (req, res) => {
   try {
     const entityType = req.auth.role === 'org' ? 'organization' : 'school'
     const column = entityType === 'organization' ? 'organization_id' : 'school_id'
@@ -1064,7 +1065,7 @@ async function renewalAccount(auth) {
   return { entityType, row, applies }
 }
 
-router.get('/renewal', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+router.get('/renewal', limiter, requireDb, requireAuthOrSchoolBilling('school', 'org'), async (req, res) => {
   try {
     const acct = await renewalAccount(req.auth)
     if (!acct) return res.json({ applies: false })
@@ -1397,7 +1398,7 @@ router.get('/card-payments', limiter, requireAuth(), (_req, res) => {
 // The account's main admin (a school's `school` login, or the organization)
 // opens Stripe's hosted checkout for one of its own open invoices. Only the
 // invoice's id comes from the request; the amount is read from the row.
-router.post('/:id/checkout', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+router.post('/:id/checkout', limiter, requireDb, requireAuthOrSchoolBilling('school', 'org'), async (req, res) => {
   if (!stripeEnabled()) return res.status(503).json({ error: 'Card payments are not set up yet.' })
   try {
     const entityType = req.auth.role === 'org' ? 'organization' : 'school'

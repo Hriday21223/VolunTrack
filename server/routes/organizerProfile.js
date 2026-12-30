@@ -10,6 +10,7 @@ import { SPOTS_USED_SQL } from '../spots.js'
 import { parseImage } from './helpDesk.js'
 import { randomBytes } from 'crypto'
 import { cleanMission, cleanContactPrefs, verifiedKind, MAX_LOGO_BYTES } from '../organizerProfileRules.js'
+import { extrasFor } from './organizerExtras.js'
 
 // Organizer profiles: anyone who posts volunteer tasks can describe
 // themselves in Settings (About, an optional https website, causes), and
@@ -70,14 +71,16 @@ const profileOut = (r) => ({
 const PROFILE_COLS = 'organizer_about, organizer_website, organizer_causes, organizer_mission, organizer_contact_prefs, organizer_logo_id'
 
 // What the verified badge (#1796) needs: the account's kind and whether our
-// team set up and is paid by its school or organization (verifiedKind()).
-const VERIFIED_COLS = (u) => `${u}.role,
+// team set up and is paid by its school or organization, or an admin verified
+// a Task Maker as a partner nonprofit (#1801) (verifiedKind()).
+const VERIFIED_COLS = (u) => `${u}.role, ${u}.verified_partner_at,
   (SELECT o.payment_status = 'paid' FROM organizations o WHERE o.id = ${u}.organization_id) AS org_paid,
   (SELECT s.plan FROM schools s WHERE s.id = ${u}.school_id) AS school_plan,
   (SELECT s.payment_status = 'paid' FROM schools s WHERE s.id = ${u}.school_id) AS school_paid,
   (SELECT o.payment_status = 'paid' FROM schools s JOIN organizations o ON o.id = s.organization_id WHERE s.id = ${u}.school_id) AS school_org_paid`
 const verifiedOf = (r) => verifiedKind({
   role: r.role, orgPaid: Boolean(r.org_paid), schoolPlan: r.school_plan, schoolPaid: Boolean(r.school_paid), schoolOrgPaid: Boolean(r.school_org_paid),
+  verifiedPartner: Boolean(r.verified_partner_at),
 })
 
 // GET /api/school/organizers/me — the caller's own profile, for Settings.
@@ -215,7 +218,7 @@ router.get('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
     if (rows.length === 0) return res.status(404).json(NOT_FOUND)
     const org = rows[0]
 
-    const [tasks, stats, follow] = await Promise.all([
+    const [tasks, stats, follow, extras] = await Promise.all([
       // Same exclusions as GET /public-tasks: open, not past (one day of
       // slack for time zones). Suspension and blocks were checked above.
       query(
@@ -240,6 +243,9 @@ router.get('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
         [id],
       ),
       query('SELECT 1 FROM organizer_follows WHERE user_id = $1 AND organizer_id = $2', [viewer, id]),
+      // Goal bar, support links and sponsors (#1840), each only when its
+      // switch is on for this Task Maker.
+      extrasFor(id).catch((error) => { console.error('organizer extras failed:', error.message); return null }),
     ])
     const s = stats.rows[0]
     const enough = s.rating_count >= 3
@@ -253,6 +259,7 @@ router.get('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
         hoursGiven: Math.round(Number(s.hours_given) * 10) / 10,
         isMe: org.id === viewer,
         iFollow: follow.rows.length > 0,
+        extras,
       },
       tasks: tasks.rows,
     })

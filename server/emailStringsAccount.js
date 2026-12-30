@@ -1145,6 +1145,21 @@ const T18 = {
   ja: ["{name}さんの時間が承認されました", "{name}さんの時間が差し戻されました", "お子さん", "{name}さんはあと{hours}時間です", "{school}の締め切りまであと{days}日です。"],
 }
 
+// Account paused / back on (admin Find a user).
+const K19 = ["Your VolunTrack account is paused", "Hi {name},", "Hello,", "The VolunTrack team paused your account, so it can’t sign in for now. Nothing in it was deleted.", "If you think this is a mistake, contact us: {link}", "Your VolunTrack account is back on", "Your VolunTrack account isn’t paused anymore. You can sign in again: {link}"]
+const T19 = {
+  es: ["Tu cuenta de VolunTrack está pausada", "Hola, {name}:", "Hola:", "El equipo de VolunTrack pausó tu cuenta, así que por ahora no puedes iniciar sesión. No se borró nada.", "Si crees que es un error, escríbenos: {link}", "Tu cuenta de VolunTrack está activa de nuevo", "Tu cuenta de VolunTrack ya no está pausada. Puedes volver a iniciar sesión: {link}"],
+  vi: ["Tài khoản VolunTrack của bạn đã bị tạm dừng", "Chào {name},", "Xin chào,", "Nhóm VolunTrack đã tạm dừng tài khoản của bạn, nên hiện tại bạn không thể đăng nhập. Không có gì bị xóa.", "Nếu bạn nghĩ đây là nhầm lẫn, hãy liên hệ với chúng tôi: {link}", "Tài khoản VolunTrack của bạn đã hoạt động trở lại", "Tài khoản VolunTrack của bạn không còn bị tạm dừng. Bạn có thể đăng nhập lại: {link}"],
+  zh: ["你的 VolunTrack 账户已暂停", "{name}，你好：", "你好：", "VolunTrack 团队暂停了你的账户，所以你暂时无法登录。账户中的内容都没有被删除。", "如果你认为这是误会，请联系我们：{link}", "你的 VolunTrack 账户已恢复", "你的 VolunTrack 账户已不再暂停。你可以重新登录：{link}"],
+  hi: ["आपका VolunTrack खाता रोका गया है", "नमस्ते {name},", "नमस्ते,", "VolunTrack टीम ने आपका खाता रोक दिया है, इसलिए अभी आप साइन इन नहीं कर सकते। इसमें से कुछ भी हटाया नहीं गया।", "अगर आपको लगता है कि यह गलती है, तो हमसे संपर्क करें: {link}", "आपका VolunTrack खाता फिर से चालू है", "आपका VolunTrack खाता अब रुका हुआ नहीं है। आप फिर से साइन इन कर सकते हैं: {link}"],
+  ar: ["تم إيقاف حسابك في VolunTrack مؤقتًا", "مرحبًا {name}،", "مرحبًا،", "أوقف فريق VolunTrack حسابك مؤقتًا، لذا لا يمكنك تسجيل الدخول الآن. لم يُحذف أي شيء منه.", "إذا كنت تعتقد أن هذا خطأ، فتواصل معنا: {link}", "عاد حسابك في VolunTrack للعمل", "لم يعد حسابك في VolunTrack موقوفًا. يمكنك تسجيل الدخول مرة أخرى: {link}"],
+  pt: ["Sua conta do VolunTrack está pausada", "Olá, {name},", "Olá,", "A equipe do VolunTrack pausou sua conta, então por enquanto você não pode entrar. Nada foi apagado.", "Se achar que é um engano, fale conosco: {link}", "Sua conta do VolunTrack voltou", "Sua conta do VolunTrack não está mais pausada. Você pode entrar novamente: {link}"],
+  fr: ["Votre compte VolunTrack est en pause", "Bonjour {name},", "Bonjour,", "L’équipe VolunTrack a mis votre compte en pause : vous ne pouvez pas vous connecter pour le moment. Rien n’a été supprimé.", "Si vous pensez que c’est une erreur, contactez-nous : {link}", "Votre compte VolunTrack est réactivé", "Votre compte VolunTrack n’est plus en pause. Vous pouvez vous reconnecter : {link}"],
+  bn: ["আপনার VolunTrack অ্যাকাউন্ট বিরতিতে রাখা হয়েছে", "নমস্কার {name},", "নমস্কার,", "VolunTrack টিম আপনার অ্যাকাউন্ট বিরতিতে রেখেছে, তাই এখন আপনি সাইন ইন করতে পারবেন না। এতে কিছুই মোছা হয়নি।", "যদি মনে করেন এটি ভুল, তাহলে আমাদের জানান: {link}", "আপনার VolunTrack অ্যাকাউন্ট আবার চালু হয়েছে", "আপনার VolunTrack অ্যাকাউন্ট আর বিরতিতে নেই। আপনি আবার সাইন ইন করতে পারেন: {link}"],
+  ru: ["Ваш аккаунт VolunTrack приостановлен", "Здравствуйте, {name}!", "Здравствуйте!", "Команда VolunTrack приостановила ваш аккаунт, поэтому сейчас войти в него нельзя. Ничего не удалено.", "Если вы считаете, что это ошибка, напишите нам: {link}", "Ваш аккаунт VolunTrack снова работает", "Ваш аккаунт VolunTrack больше не приостановлен. Вы можете войти снова: {link}"],
+  ja: ["VolunTrackアカウントが一時停止されました", "{name}さん、こんにちは。", "こんにちは。", "VolunTrackチームがあなたのアカウントを一時停止したため、現在サインインできません。データは削除されていません。", "間違いだと思う場合は、こちらからご連絡ください：{link}", "VolunTrackアカウントが再開されました", "VolunTrackアカウントの一時停止は解除されました。もう一度サインインできます：{link}"],
+}
+
 export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(T).map(([lang, vals]) => [lang, {
     ...Object.fromEntries(K.map((k, i) => [k, vals[i]])),
@@ -1158,6 +1173,7 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K9.map((k, i) => [k, T9[lang][i]])),
     ...Object.fromEntries(K10.map((k, i) => [k, T10[lang][i]])),
     ...Object.fromEntries(K11.map((k, i) => [k, T11[lang][i]])),
+    ...Object.fromEntries(K19.map((k, i) => [k, T19[lang][i]])),
     ...Object.fromEntries(K12.map((k, i) => [k, T12[lang][i]])),
     ...Object.fromEntries(K13.map((k, i) => [k, T13[lang][i]])),
     ...Object.fromEntries(K14.map((k, i) => [k, T14[lang][i]])),

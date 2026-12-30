@@ -201,12 +201,13 @@ async function sessionState(userId) {
   if (hit && Date.now() - hit.at < CUTOFF_TTL_MS) return hit
   const { rows } = await query(
     `SELECT EXTRACT(EPOCH FROM sessions_valid_after) AS cutoff, paused_at IS NOT NULL AS paused, inactive_at IS NOT NULL AS inactive,
+            access_level, graduated_at IS NOT NULL AS graduated,
             (SELECT json_object_agg(d.device_key, EXTRACT(EPOCH FROM d.signed_out_at)) FROM known_devices d
               WHERE d.user_id = users.id AND d.signed_out_at IS NOT NULL) AS devices_out
      FROM users WHERE id = $1`,
     [userId],
   )
-  const state = { seconds: rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0, paused: !!rows[0]?.paused, inactive: !!rows[0]?.inactive, devicesOut: rows[0]?.devices_out || null, at: Date.now() }
+  const state = { seconds: rows[0]?.cutoff ? Math.floor(Number(rows[0].cutoff)) : 0, paused: !!rows[0]?.paused, inactive: !!rows[0]?.inactive, devicesOut: rows[0]?.devices_out || null, accessLevel: rows[0]?.access_level || null, graduated: !!rows[0]?.graduated, at: Date.now() }
   cutoffCache.set(userId, state)
   return state
 }
@@ -278,9 +279,12 @@ export async function authenticate(req, _res, next) {
   if (!token) { req.auth = null; return next() }
   const payload = verifyToken(token)
   if (payload && payload.purpose) { req.auth = null; return next() }
+  let limits = null
   if (payload && hasDatabase()) {
     try {
       const state = await sessionState(payload.sub)
+      // Read-only and limited logins (#1833): limitedAccessGuard reads these.
+      limits = { accessLevel: state.accessLevel, graduated: state.graduated }
       if (state.paused) { req.auth = null; req.authPaused = true; return next() }
       if (state.inactive) { req.auth = null; req.authInactive = true; return next() }
       if ((payload.iat || 0) < state.seconds) { req.auth = null; return next() }
@@ -293,7 +297,7 @@ export async function authenticate(req, _res, next) {
       console.error('session cutoff check failed:', error.message)
     }
   }
-  req.auth = payload
+  req.auth = payload && limits ? { ...payload, ...limits } : payload
   if (payload) noteActivity(payload.sub)
   next()
 }

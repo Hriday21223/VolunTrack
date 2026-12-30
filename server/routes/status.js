@@ -24,6 +24,10 @@ import invoicesRouter from './invoices.js'
 import couponsRouter from './coupons.js'
 import settingsRouter from './settings.js'
 import featuresRouter, { adminRouter as adminFeaturesRouter } from './features.js'
+import eventExtrasRouter from './eventExtras.js'
+import safetyRouter from './safety.js'
+import waitlistRouter, { adminRouter as adminWaitlistRouter } from './waitlist.js'
+import growthRouter from './growth.js'
 import statsRouter from './stats.js'
 import registrationCodesRouter from './registrationCodes.js'
 import announcementsRouter from './announcements.js'
@@ -50,10 +54,14 @@ import shiftsRouter from './shifts.js'
 import taskPhotosRouter from './taskPhotos.js'
 import extrasRouter from './extras.js'
 import organizerProfileRouter from './organizerProfile.js'
+import organizerExtrasRouter from './organizerExtras.js'
 import weatherRouter from './weather.js'
 import pushRouter from './push.js'
 import rosterSyncRouter from './rosterSync.js'
 import apiKeysRouter from './apiKeys.js'
+import supervisorAccountRouter from './supervisorAccount.js'
+import checkinHelpersRouter from './checkinHelpers.js'
+import partnerVerificationRouter from './partnerVerification.js'
 import webhooksRouter from './webhooks.js'
 import apiV1Router from './apiV1.js'
 import testAccountsRouter, { returnRouter as testReturnRouter } from './testAccounts.js'
@@ -347,6 +355,11 @@ const MOUNTED_ROUTERS = [
   ['settings', '/api/settings', settingsRouter],
   ['features', '/api/features', featuresRouter],
   ['admin', '/api/admin/features', adminFeaturesRouter],
+  ['events', '/api/event-extras', eventExtrasRouter],
+  ['school', '/api/safety', safetyRouter],
+  ['waitlist', '/api/waitlist', waitlistRouter],
+  ['admin', '/api/admin/waitlist', adminWaitlistRouter],
+  ['growth', '/api/growth', growthRouter],
   ['stats', '/api/stats', statsRouter],
   ['registration-codes', '/api/registration-codes', registrationCodesRouter],
   ['announcements', '/api/announcements', announcementsRouter],
@@ -373,10 +386,14 @@ const MOUNTED_ROUTERS = [
   ['task-photos', '/api/task-photos', taskPhotosRouter],
   ['extras', '/api/extras', extrasRouter],
   ['organizer-profiles', '/api/school/organizers', organizerProfileRouter],
+  ['organizer-extras', '/api/organizer-extras', organizerExtrasRouter],
   ['weather', '/api/weather', weatherRouter],
   ['push', '/api/push', pushRouter],
   ['roster-sync', '/api/roster-sync', rosterSyncRouter],
   ['api-keys', '/api/api-keys', apiKeysRouter],
+  ['supervisor-account', '/api/supervisor-account', supervisorAccountRouter],
+  ['events', '/api/checkin-helpers', checkinHelpersRouter],
+  ['partner-verification', '/api/partner-verification', partnerVerificationRouter],
   ['webhooks', '/api/webhooks', webhooksRouter],
   ['api-v1', '/api/v1', apiV1Router],
   ['status', '/api/status', router],

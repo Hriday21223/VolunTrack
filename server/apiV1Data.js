@@ -173,6 +173,24 @@ export function progressSummary(rows) {
   }
 }
 
+// Per student: approved hours and entries in [from, to] (#1801), every
+// student of the schools, with 0 for those with none. Only approved hours.
+export async function approvedHoursByStudent(schoolIds, { schoolId, from, to } = {}) {
+  const ids = schoolId ? schoolIds.filter((s) => s === schoolId) : schoolIds
+  const { rows } = await query(
+    `SELECT u.id AS student_id, u.school_id, u.student_id_number, u.grade,
+            COALESCE(SUM(l.hours), 0)::float8 AS hours, COUNT(l.id)::int AS entries
+       FROM users u
+       LEFT JOIN logs l ON l.user_id = u.id AND l.verification_status = 'approved'
+            AND ($2::date IS NULL OR l.date >= $2::date) AND ($3::date IS NULL OR l.date <= $3::date)
+      WHERE u.school_id = ANY($1) AND ${STUDENT_FILTER}
+      GROUP BY u.id
+      ORDER BY u.id`,
+    [ids, from || null, to || null],
+  )
+  return rows
+}
+
 export const impact = (schoolIds, period, range) => impactFor(schoolIds, period, new Date(), range)
 export const schoolTotals = (schoolIds, period, range) => impactBySchool(schoolIds, period, new Date(), range)
 
@@ -255,6 +273,11 @@ const SAMPLE_HOURS = [
   { id: 'log_sample_3', studentId: 'usr_sample_3', date: '2026-10-05', activity: 'Park cleanup', category: 'Environmental', hours: 4, place: 'Lincoln Park', location: null, status: 'approved', verifiedBy: 'organizer', reviewNote: null, eventId: 'pt_sample_1', createdAt: '2026-10-05T19:00:00.000Z', updatedAt: '2026-10-05T19:00:00.000Z' },
 ]
 export const SAMPLE = {
+  hoursReport: [
+    { student_id: 'usr_sample_1', school_id: 'sch_sample', student_id_number: 'S1001', grade: '11', hours: 42, entries: 12 },
+    { student_id: 'usr_sample_2', school_id: 'sch_sample', student_id_number: 'S1002', grade: '12', hours: 18, entries: 7 },
+    { student_id: 'usr_sample_3', school_id: 'sch_sample', student_id_number: null, grade: '9', hours: 4, entries: 1 },
+  ],
   students: SAMPLE_STUDENTS,
   hours: SAMPLE_HOURS,
   progress: [

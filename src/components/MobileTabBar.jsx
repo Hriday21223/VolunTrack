@@ -1,4 +1,5 @@
 import { NavLink, useLocation, useSearchParams, Link, useNavigate } from 'react-router-dom'
+import { userLimitedKind, ALUMNI_HIDDEN_PAGES } from '@/lib/limitedAccess.js'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { useState, useRef, useEffect } from 'react'
 import { Home, Clock, Calendar, Trophy, FileText, User, Settings, Plus, Shield, HelpCircle, Sparkles, Star, ClipboardList, ClipboardCheck, School, Activity, MapPin, X, ChevronRight, LogOut } from 'lucide-react'
@@ -129,12 +130,15 @@ export default function MobileTabBar() {
   const { mounted: sheetShown, closing: sheetClosing } = usePresence(moreOpen)
   const sheetRef = useRef(null)
   const role = user?.role || 'student'
-  const baseCore = CORE_ITEMS[role] || CORE_ITEMS.student
-  const baseMore = MORE_ITEMS[role] || MORE_ITEMS.student
+  // Alumni (#1833) can't log hours or sign up, so those tabs go.
+  const alumni = userLimitedKind(user) === 'alumni'
+  const dropAlumni = (list) => (alumni ? list.filter((i) => !ALUMNI_HIDDEN_PAGES.includes(i.to)) : list)
+  const baseCore = dropAlumni(CORE_ITEMS[role] || CORE_ITEMS.student)
+  const baseMore = dropAlumni(MORE_ITEMS[role] || MORE_ITEMS.student)
   const native = isNativeApp ? nativeTabs(baseCore, baseMore) : null
   const coreItems = native ? native.tabs : baseCore
   const moreItems = native ? native.sheet : baseMore
-  const showLogFab = !!user && canOpen(role, '/log')
+  const showLogFab = !!user && !alumni && canOpen(role, '/log')
 
   const isActive = (to) => {
     if (to.includes('?')) {

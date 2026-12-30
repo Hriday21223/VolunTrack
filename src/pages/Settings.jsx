@@ -37,7 +37,9 @@ import MonthlyProgressEmailCard from '@/components/MonthlyProgressEmailCard.jsx'
 import AdviserDigestEmailCard from '@/components/AdviserDigestEmailCard.jsx'
 import InterestsCard from '@/components/InterestsCard.jsx'
 import OrganizerProfileCard from '@/components/OrganizerProfileCard.jsx'
+import VerifiedPartnerCard from '@/components/VerifiedPartnerCard.jsx'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
+import OrganizerExtrasCard from '@/components/OrganizerExtrasCard.jsx'
 import PortfolioCard from '@/components/PortfolioCard.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
@@ -1609,7 +1611,9 @@ export default function Settings() {
           {isStudent && <PortfolioCard />}
           {isStudent && <InterestsCard />}
           {showsOrganizerProfile && <OrganizerProfileCard />}
+          {user?.role === 'volunteer' && <VerifiedPartnerCard />}
           {user?.role === 'volunteer' && <FeatureSwitchesCard tenant="organizer" />}
+          {user?.role === 'volunteer' && <OrganizerExtrasCard />}
         </CollapsibleSection>
         )}
 
