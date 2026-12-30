@@ -58,12 +58,24 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
+  carbon_calculator: {
+    label: 'Carbon estimate',
+    description: 'Shows students a rough estimate of the carbon their Environmental hours helped save, with the formula.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   carpool: {
     label: 'Carpool board',
     description: 'Parents at your school offer or ask for a ride to one event. An adviser approves every post first; students never see it.',
     scope: ['school', 'org'],
     defaultOn: false,
     risky: true,
+  },
+  daily_checkin: {
+    label: 'Daily check-in',
+    description: 'Students can tap once a day to keep a light streak. No reminders and no pressure.',
+    scope: ['school', 'org'],
+    defaultOn: false,
   },
   data_retention: {
     label: 'Delete old student data',
@@ -103,6 +115,31 @@ export const FEATURES = {
     scope: ['organizer'],
     defaultOn: false,
   },
+  journal: {
+    label: 'Private journal',
+    description: 'Students can write short reflections that only they can read.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  linkedin_text: {
+    label: 'LinkedIn volunteer text',
+    description: 'Students copy their approved hours as LinkedIn volunteer experience entries. Nothing is sent to LinkedIn.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  mentor_matching: {
+    label: 'Mentor matching',
+    description: 'The school pairs students with staff or adults it approved. The school can read every message, and contact details can’t be shared.',
+    scope: ['school'],
+    defaultOn: false,
+    risky: true,
+  },
+  micro_tasks: {
+    label: 'Short online tasks',
+    description: 'Online tasks with a time estimate. Volunteers send proof of what they did and the Task Maker approves the hours.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
   offline_checkin: {
     label: 'Offline badge check-in',
     description: 'On the event kiosk, scan volunteers’ badges even with no signal. Scans wait on the device and are sent when it is back online.',
@@ -113,6 +150,25 @@ export const FEATURES = {
     label: 'Getting-started checklist',
     description: 'Shows new schools, districts and Task Makers a short list of first steps on their dashboard, ticked off as they are done.',
     scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+  },
+  photo_gallery: {
+    label: 'Event photo gallery',
+    description: 'Schools and Task Makers share event photos. An adviser approves each one, only signed-in members of that school or event see them, and students can ask for a photo to come down.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+    risky: true,
+  },
+  public_impact_page: {
+    label: 'Public impact page',
+    description: 'A public page with your school’s total hours and causes. Never any student names.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  quests: {
+    label: 'Quests',
+    description: 'Set simple goals for students, like 5 hours of Environmental volunteering this month, and show their progress.',
+    scope: ['school', 'org'],
     defaultOn: false,
   },
   read_aloud: {
@@ -136,6 +192,18 @@ export const FEATURES = {
     defaultOn: false,
     hidden: true,
   },
+  scholarship_finder: {
+    label: 'Scholarship finder',
+    description: 'Students browse a hand-picked list of scholarships that value service, filtered by hours, grade and state.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  shoutouts: {
+    label: 'Shoutouts',
+    description: 'Advisers and Task Makers can praise a student. Only that student and their parents see it.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+  },
   sponsors: {
     label: 'Sponsors',
     description: 'List your sponsors with a name, link and logo on your Task Maker page.',
@@ -146,6 +214,18 @@ export const FEATURES = {
     label: 'Donate, merch and ticket links',
     description: 'Show buttons that open your own donation, merch or ticket page. VolunTrack never takes money.',
     scope: ['organizer'],
+    defaultOn: false,
+  },
+  task_budget: {
+    label: 'Budget, receipts and mileage',
+    description: 'Task Makers track event costs and miles, keep receipt pictures and export a CSV.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
+  travel_time: {
+    label: 'Travel time',
+    description: 'Type a starting place to open the drive time in a maps app. Nothing is saved.',
+    scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
   video_tutorials: {

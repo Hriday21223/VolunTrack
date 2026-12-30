@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { Tablet, ChevronDown, ChevronUp, MapPin, Calendar as CalIcon, Users, Clock, Phone, CheckCircle, XCircle, MinusCircle, Plus, Send, GraduationCap, Pencil, Lock, Unlock, Mail, Ban, Heart, BarChart3, Download, FileSpreadsheet, QrCode, Copy, Printer, FileSignature, FileText, Share2 } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
+import BudgetCard from '@/components/BudgetCard.jsx'
+import MicroTasksCard from '@/components/MicroTasksCard.jsx'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import Toast from '@/components/Toast.jsx'
 import SignaturePad from '@/components/SignaturePad.jsx'
 import LocationPicker from '@/components/LocationPicker.jsx'
@@ -42,6 +45,7 @@ import TaskPeople from '@/components/TaskPeople.jsx'
 import { draftKey, draftHasContent, readDraft, writeDraft } from '@/lib/taskDraft.js'
 import { Link } from 'react-router-dom'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
+import OrganizerExtras from '@/components/extras/OrganizerExtras.jsx'
 import { useFeature } from '@/lib/useFeature.js'
 import { RescheduleBadge, RescheduleForm } from '@/components/EventExtras.jsx'
 import { useTaskStatuses } from '@/lib/eventExtras.js'
@@ -735,6 +739,7 @@ export default function MyTasks() {
         <Link to="/settings?section=profile" className="ml-3 text-xs text-brand-500 hover:underline">{tr('Edit your public profile')}</Link>
 
         {view === 'stats' && <OrganizerStats />}
+        {view === 'tasks' && <><MicroTasksCard /><BudgetCard /><MentorChatCard /></>}
         {view === 'calendar' && <TaskCalendar tasks={tasks} onOpen={openTask} />}
         {view === 'people' && <TaskPeople tasks={tasks} onOpen={openTask} onMessage={(id) => { openTask(id); setMessagingId(id); setMessageDraft(''); setEditingId(null); setCancellingId(null) }} />}
 
@@ -848,6 +853,8 @@ export default function MyTasks() {
 
         {/* What an organizer needs at grant time. Every figure was already in
             the tasks and their signups; nothing could read it back out. */}
+        {/* Optional extras (#1838): shoutouts and event photos. */}
+        {view === 'stats' && <OrganizerExtras />}
         {view === 'stats' && <Card>
           <div className="flex items-center justify-between">
             <h3 className="font-semibold flex items-center gap-2"><BarChart3 className="w-4 h-4 text-brand-600" /> {tr('Impact report')}</h3>

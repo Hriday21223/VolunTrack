@@ -6,6 +6,8 @@ import { requireAuth } from '../auth.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { uid, generateToken } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, emailHealthSnapshot, refreshEmailHealth } from '../email.js'
+import { et } from '../emailStrings.js'
+import { languageForEmail } from '../adminEmailLang.js'
 import { escapeHtml } from '../html.js'
 import { hasIssueFiling, createIncidentIssue, closeIncidentIssue, parseIncidentMarker, parseFeedbackMarker } from '../github.js'
 import authRouter from './auth.js'
@@ -24,6 +26,7 @@ import invoicesRouter from './invoices.js'
 import couponsRouter from './coupons.js'
 import settingsRouter from './settings.js'
 import featuresRouter, { adminRouter as adminFeaturesRouter } from './features.js'
+import engagementRouter from './engagement.js'
 import eventExtrasRouter from './eventExtras.js'
 import safetyRouter from './safety.js'
 import waitlistRouter, { adminRouter as adminWaitlistRouter } from './waitlist.js'
@@ -52,6 +55,7 @@ import interestsRouter from './interests.js'
 import handoverRouter from './handover.js'
 import shiftsRouter from './shifts.js'
 import taskPhotosRouter from './taskPhotos.js'
+import extrasRouter from './extras.js'
 import organizerProfileRouter from './organizerProfile.js'
 import organizerExtrasRouter from './organizerExtras.js'
 import weatherRouter from './weather.js'
@@ -107,8 +111,13 @@ async function notifyIncident({ service, detail, source, skipAdmin = false, publ
 
   const admin = skipAdmin ? null : notifyRecipient()
   if (admin) {
-    const privateNote = published ? '' : `<p><strong>It's private:</strong> only admins can see it. If people should know, make it public in <a href="${frontendUrl()}/admin/incidents">System → Incidents</a>; that also emails the status subscribers.</p>`
-    sendEmail({ to: admin, subject: `VolunTrack incident${published ? '' : ' (private)'}: ${service}`, html: bodyHtml + privateNote }).catch(() => {})
+    // The admin's copy is in their own language; subscribers get bodyHtml.
+    languageForEmail(admin).then((lang) => {
+      const adminHtml = `<p>${et(lang, source === 'admin' ? '{service} was flagged by an admin at {when}.' : '{service} was flagged automatically at {when}.', { service: `<strong>${safeService}</strong>`, when })}</p>`
+        + (detail ? `<p>${escapeHtml(detail)}</p>` : '')
+        + (published ? '' : `<p>${et(lang, '{label} only admins can see it. If people should know, make it public in {link}; that also emails the status subscribers.', { label: `<strong>${et(lang, 'It’s private:')}</strong>`, link: `<a href="${frontendUrl()}/admin/incidents">${et(lang, 'System → Incidents')}</a>` })}</p>`)
+      return sendEmail({ to: admin, subject: et(lang, published ? 'VolunTrack incident: {service}' : 'VolunTrack incident (private): {service}', { service }), html: adminHtml + emailFooterHtml(lang) })
+    }).catch(() => {})
   }
 
   if (!hasDatabase() || !published) return
@@ -354,6 +363,7 @@ const MOUNTED_ROUTERS = [
   ['settings', '/api/settings', settingsRouter],
   ['features', '/api/features', featuresRouter],
   ['admin', '/api/admin/features', adminFeaturesRouter],
+  ['engagement', '/api/engagement', engagementRouter],
   ['events', '/api/event-extras', eventExtrasRouter],
   ['school', '/api/safety', safetyRouter],
   ['waitlist', '/api/waitlist', waitlistRouter],
@@ -383,6 +393,7 @@ const MOUNTED_ROUTERS = [
   ['handover', '/api/handover', handoverRouter],
   ['shifts', '/api/shifts', shiftsRouter],
   ['task-photos', '/api/task-photos', taskPhotosRouter],
+  ['extras', '/api/extras', extrasRouter],
   ['organizer-profiles', '/api/school/organizers', organizerProfileRouter],
   ['organizer-extras', '/api/organizer-extras', organizerExtrasRouter],
   ['weather', '/api/weather', weatherRouter],
@@ -493,15 +504,20 @@ async function alertLiveChecks({ broken, fixed, runUrl, summary, kind = 'site' }
   const admin = notifyRecipient()
   if (!admin || (broken.length === 0 && fixed.length === 0)) return
   const list = (items) => `<ul>${items.map((r) => `<li><strong>${escapeHtml(r.name)}</strong>${r.detail ? ` — ${escapeHtml(r.detail)}` : ''}</li>`).join('')}</ul>`
+  // In the main admin's own language (users.language, English if unset).
+  const lang = await languageForEmail(admin)
+  const what = et(lang, kind === 'app' ? 'app check' : 'live check')
   const subject = broken.length > 0
-    ? `VolunTrack ${kind === 'app' ? 'app check' : 'live check'} failing: ${broken.map((r) => r.name).join(', ')}`
-    : `VolunTrack ${kind === 'app' ? 'app check' : 'live check'} fixed: ${fixed.map((r) => r.name).join(', ')}`
+    ? et(lang, 'VolunTrack {what} failing: {names}', { what, names: broken.map((r) => r.name).join(', ') })
+    : et(lang, 'VolunTrack {what} fixed: {names}', { what, names: fixed.map((r) => r.name).join(', ') })
   const html = (broken.length > 0
-    ? `<p>The ${kind === 'app' ? 'phone-app' : 'live-site'} test robot found ${broken.length === 1 ? 'a check' : 'checks'} failing ${LIVE_CHECK_FAILURES_BEFORE_ALERT} runs in a row:</p>${list(broken)}`
-      + (summary ? `<p><strong>What probably happened</strong> (written by AI — check before acting):<br>${escapeHtml(summary)}</p>` : '')
+    ? `<p>${et(lang, kind === 'app'
+      ? (broken.length === 1 ? 'The phone-app test robot found a check failing {n} runs in a row:' : 'The phone-app test robot found checks failing {n} runs in a row:')
+      : (broken.length === 1 ? 'The live-site test robot found a check failing {n} runs in a row:' : 'The live-site test robot found checks failing {n} runs in a row:'), { n: LIVE_CHECK_FAILURES_BEFORE_ALERT })}</p>${list(broken)}`
+      + (summary ? `<p>${et(lang, '{what} (written by AI — check before acting):', { what: `<strong>${et(lang, 'What probably happened')}</strong>` })}<br>${escapeHtml(summary)}</p>` : '')
     : '')
-    + (fixed.length > 0 ? `<p>Passing again:</p>${list(fixed)}` : '')
-    + `<p><a href="${frontendUrl()}/admin/incidents">Open System → Incidents</a>${runUrl ? ` · <a href="${escapeHtml(runUrl)}">GitHub run</a>` : ''}</p>`
+    + (fixed.length > 0 ? `<p>${et(lang, 'Passing again:')}</p>${list(fixed)}` : '')
+    + `<p><a href="${frontendUrl()}/admin/incidents">${et(lang, 'Open System → Incidents')}</a>${runUrl ? ` · <a href="${escapeHtml(runUrl)}">${et(lang, 'GitHub run')}</a>` : ''}</p>${emailFooterHtml(lang)}`
   await sendEmail({ to: admin, subject, html })
 }
 

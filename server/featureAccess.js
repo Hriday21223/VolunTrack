@@ -84,3 +84,24 @@ export function requireFeature(key) {
     return res.status(403).json({ error: 'This feature is turned off.', featureOff: key })
   }
 }
+
+// A feature as one school has it (its own choice, then its organization's),
+// for routes where the person isn't the school's own account, e.g. an approved
+// adult mentor (#1837). Fails closed.
+export async function featureOnForSchool(schoolId, key) {
+  try {
+    const adminOff = await adminOffList()
+    if (!schoolId || !hasDatabase()) return false
+    const { rows: [row] } = await query(
+      `SELECT s.feature_switches AS school, o.feature_switches AS org
+         FROM schools s LEFT JOIN organizations o ON o.id = s.organization_id
+        WHERE s.id = $1`,
+      [schoolId],
+    )
+    if (!row) return false
+    return isFeatureOn(key, { adminOff, schoolSwitches: row.school || null, orgSwitches: row.org || null })
+  } catch (error) {
+    console.error('school feature check failed:', error.message)
+    return false
+  }
+}
