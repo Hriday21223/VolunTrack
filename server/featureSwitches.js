@@ -30,6 +30,25 @@ export const SCOPES = ['school', 'org', 'organizer']
 // `await featureOnFor(req.auth, 'my_feature')` (server/featureAccess.js).
 // See CLAUDE.md → "Optional features".
 export const FEATURES = {
+  anomaly_flags: {
+    label: 'Hours that look unusual',
+    description: 'Flags likely duplicate entries, overlapping check-ins, very long days and many sign-offs by one unconfirmed supervisor for an adviser to look at. Nothing is rejected automatically.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  data_retention: {
+    label: 'Delete old student data',
+    description: 'Choose how long notes and messages about students who left or graduated are kept, see what would be deleted and when, and delete it only when you press the button.',
+    scope: ['school'],
+    defaultOn: false,
+    risky: true,
+  },
+  offline_checkin: {
+    label: 'Offline badge check-in',
+    description: 'On the event kiosk, scan volunteers’ badges even with no signal. Scans wait on the device and are sent when it is back online.',
+    scope: ['organizer', 'school', 'org'],
+    defaultOn: false,
+  },
   // Sample entry so the system has something to resolve; hidden from the
   // settings cards. Leave it in place (tests use it).
   sample_switch: {

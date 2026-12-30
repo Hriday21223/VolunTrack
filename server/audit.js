@@ -103,6 +103,13 @@ export const AUDIT = {
   // A school, organization, Task Maker or VolunTrack admin turned optional
   // features on or off (#1832, server/featureSwitches.js).
   FEATURES_CHANGED: 'features.changed',
+  // Hours that look unusual (#1842): an adviser read the flags, or marked one
+  // fine; and a school's data retention choice, preview and delete run.
+  ANOMALY_FLAGS_READ: 'student.anomaly_flags_read',
+  ANOMALY_FLAG_REVIEWED: 'student.anomaly_flag_reviewed',
+  RETENTION_CHANGED: 'retention.changed',
+  RETENTION_PREVIEWED: 'retention.previewed',
+  RETENTION_RUN: 'retention.run',
   // A school moved its whole roster up a grade (or undid it): one write that
   // changes every student's record, so who did it and when is kept (#481).
   GRADES_ADVANCED: 'roster.grades_advanced',
