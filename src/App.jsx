@@ -21,6 +21,7 @@ import AppLock from '@/components/AppLock.jsx'
 import SlowServerNotice from '@/components/SlowServerNotice.jsx'
 import MaintenanceNotice from '@/components/MaintenanceNotice.jsx'
 import { tr } from '@/lib/i18n.js'
+import RouteTitle from '@/components/RouteTitle.jsx'
 import LegalUpdateGate from '@/components/LegalUpdateGate.jsx'
 import AppPermissionsPrompt from '@/components/AppPermissionsPrompt.jsx'
 import SigninApprovalPrompt from '@/components/SigninApprovalPrompt.jsx'
@@ -197,6 +198,7 @@ function Shell() {
   return (
     <>
       <SkipToContent />
+      <RouteTitle />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/login"           element={<PublicOnly><Login /></PublicOnly>} />

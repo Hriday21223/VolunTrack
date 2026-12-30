@@ -14,6 +14,8 @@ import { escapeHtml } from '../html.js'
 import { activityLabel } from '../adminActivity.js'
 import { AREAS, AREA_IDS, TAB_AREA, EVERY_ADMIN_TABS, MAIN_ADMIN_TABS, PRESETS, MAX_TEMP_DAYS, cleanPermissions, adminAccess, forgetAdminAccess, emailMainAdmin, isCheckedIn, CHECKIN_FREE_TABS, adminRoleLabel } from '../adminPermissions.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
+import { accountCodeFrom } from './adminUsers.js'
+import { readGrantHours, MAX_GRANT_HOURS } from '../../src/lib/limitedAccess.js'
 
 // Admin team (#909). The main admin is the account at ADMIN_EMAIL (seeded on
 // boot). Only it can invite more admins, remove them and read the activity
@@ -293,6 +295,83 @@ router.delete('/:userId/temp-access/:area', limiter, requireDb, requireAuth('adm
     return res.json({ ok: true })
   } catch (error) {
     console.error('admin temp access end failed:', error)
+    return res.status(500).json({ error: 'Could not end the access.' })
+  }
+})
+
+// One student's data, lent to a co-admin for a few hours (#1833): support
+// agents have no Student data area, so seeing one student's hours, notes or
+// history needs the main admin to lend that student, with a reason, for
+// 1–MAX_GRANT_HOURS hours. Lending, ending and every use are audited.
+function grantShape(r) {
+  return { id: r.id, studentId: r.student_id, studentName: r.student_name || null, studentEmail: r.student_email || null, reason: r.reason, expiresAt: r.expires_at, createdAt: r.created_at }
+}
+const GRANT_SELECT = `SELECT g.id, g.student_id, g.reason, g.expires_at, g.created_at, u.name AS student_name, u.email AS student_email
+  FROM admin_student_grants g LEFT JOIN users u ON u.id = g.student_id`
+
+router.get('/me/student-grants', limiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const { rows } = await query(`${GRANT_SELECT} WHERE g.admin_id = $1 AND g.expires_at > now() ORDER BY g.expires_at`, [req.auth.sub])
+    return res.json({ grants: rows.map(grantShape) })
+  } catch (error) {
+    console.error('my student grants failed:', error)
+    return res.status(500).json({ error: 'Could not load your access.' })
+  }
+})
+
+router.get('/:userId/student-grants', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  try {
+    const { rows } = await query(`${GRANT_SELECT} WHERE g.admin_id = $1 AND g.expires_at > now() ORDER BY g.expires_at`, [req.params.userId])
+    return res.json({ grants: rows.map(grantShape), maxHours: MAX_GRANT_HOURS })
+  } catch (error) {
+    console.error('student grants read failed:', error)
+    return res.status(500).json({ error: 'Could not load the access.' })
+  }
+})
+
+router.post('/:userId/student-grants', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  const who = String(req.body?.student || '').trim().slice(0, 254)
+  const hours = readGrantHours(req.body?.hours)
+  const reason = String(req.body?.reason || '').trim()
+  if (!who) return res.status(400).json({ error: 'Type the student’s account ID or email.' })
+  if (!hours) return res.status(400).json({ error: `Pick between 1 and ${MAX_GRANT_HOURS} hours.` })
+  if (!reason || reason.length > 300) return res.status(400).json({ error: 'Say why they need it (up to 300 characters).' })
+  try {
+    const { rows: [target] } = await query(`SELECT id, email, admin_permissions FROM users WHERE id = $1 AND role = 'admin'`, [req.params.userId])
+    if (!target) return res.status(404).json({ error: 'That admin was not found.' })
+    if (isMainAdminEmail(target.email) || target.admin_permissions == null || cleanPermissions(target.admin_permissions).includes('student_data')) {
+      return res.status(400).json({ error: 'They can already see student data.' })
+    }
+    const { rows: [st] } = await query(
+      `SELECT id, name, email FROM users WHERE role = 'student' AND (id = $1 OR LOWER(email) = LOWER($1) OR account_code = $2) LIMIT 1`,
+      [who, accountCodeFrom(who)],
+    )
+    if (!st) return res.status(404).json({ error: 'No student with that account ID or email.' })
+    const { rows: [g] } = await query(
+      `INSERT INTO admin_student_grants (id, admin_id, student_id, reason, expires_at, granted_by)
+       VALUES ($1, $2, $3, $4, now() + make_interval(hours => $5), $6)
+       RETURNING id, student_id, reason, expires_at, created_at`,
+      [uid('sgr'), target.id, st.id, reason, hours, req.auth.sub],
+    )
+    recordAudit(req, { action: AUDIT.STUDENT_DATA_GRANTED, subjectUserId: st.id, objectType: 'admin', objectId: target.id, meta: { hours, reason, grant: g.id } })
+    return res.status(201).json({ grant: grantShape({ ...g, student_name: st.name, student_email: st.email }) })
+  } catch (error) {
+    console.error('student grant failed:', error)
+    return res.status(500).json({ error: 'Could not save the access.' })
+  }
+})
+
+router.delete('/:userId/student-grants/:grantId', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
+  try {
+    const { rows } = await query(
+      `UPDATE admin_student_grants SET expires_at = now() WHERE id = $1 AND admin_id = $2 AND expires_at > now() RETURNING student_id`,
+      [req.params.grantId, req.params.userId],
+    )
+    if (!rows[0]) return res.status(404).json({ error: 'That access had already ended.' })
+    recordAudit(req, { action: AUDIT.STUDENT_DATA_GRANT_ENDED, subjectUserId: rows[0].student_id, objectType: 'admin', objectId: req.params.userId, meta: { grant: req.params.grantId } })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('student grant end failed:', error)
     return res.status(500).json({ error: 'Could not end the access.' })
   }
 })
