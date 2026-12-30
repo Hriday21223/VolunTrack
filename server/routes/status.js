@@ -54,6 +54,7 @@ import handoverRouter from './handover.js'
 import shiftsRouter from './shifts.js'
 import taskPhotosRouter from './taskPhotos.js'
 import organizerProfileRouter from './organizerProfile.js'
+import organizerExtrasRouter from './organizerExtras.js'
 import weatherRouter from './weather.js'
 import pushRouter from './push.js'
 import rosterSyncRouter from './rosterSync.js'
@@ -385,6 +386,7 @@ const MOUNTED_ROUTERS = [
   ['shifts', '/api/shifts', shiftsRouter],
   ['task-photos', '/api/task-photos', taskPhotosRouter],
   ['organizer-profiles', '/api/school/organizers', organizerProfileRouter],
+  ['organizer-extras', '/api/organizer-extras', organizerExtrasRouter],
   ['weather', '/api/weather', weatherRouter],
   ['push', '/api/push', pushRouter],
   ['roster-sync', '/api/roster-sync', rosterSyncRouter],
