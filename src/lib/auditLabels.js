@@ -60,6 +60,7 @@ export const AUDIT_LABELS = {
   'retention.changed': 'Changed how long old student data is kept',
   'retention.previewed': 'Looked at what old student data would be deleted',
   'retention.run': 'Deleted old student data',
+  'admin.waitlist_exported': 'Downloaded the email waitlist',
   'roster.grades_advanced': 'Moved every student up a grade',
   'roster.grades_advance_undone': 'Undid moving students up a grade',
   'roster.connected': 'Connected Google Classroom',

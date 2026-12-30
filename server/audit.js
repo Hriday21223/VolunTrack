@@ -110,6 +110,8 @@ export const AUDIT = {
   RETENTION_CHANGED: 'retention.changed',
   RETENTION_PREVIEWED: 'retention.previewed',
   RETENTION_RUN: 'retention.run',
+  // The admin downloaded the email waitlist (#1805): a list of addresses.
+  WAITLIST_EXPORTED: 'admin.waitlist_exported',
   // A school moved its whole roster up a grade (or undid it): one write that
   // changes every student's record, so who did it and when is kept (#481).
   GRADES_ADVANCED: 'roster.grades_advanced',

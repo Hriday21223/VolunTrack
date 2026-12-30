@@ -26,6 +26,8 @@ import settingsRouter from './settings.js'
 import featuresRouter, { adminRouter as adminFeaturesRouter } from './features.js'
 import eventExtrasRouter from './eventExtras.js'
 import safetyRouter from './safety.js'
+import waitlistRouter, { adminRouter as adminWaitlistRouter } from './waitlist.js'
+import growthRouter from './growth.js'
 import statsRouter from './stats.js'
 import registrationCodesRouter from './registrationCodes.js'
 import announcementsRouter from './announcements.js'
@@ -353,6 +355,9 @@ const MOUNTED_ROUTERS = [
   ['admin', '/api/admin/features', adminFeaturesRouter],
   ['events', '/api/event-extras', eventExtrasRouter],
   ['school', '/api/safety', safetyRouter],
+  ['waitlist', '/api/waitlist', waitlistRouter],
+  ['admin', '/api/admin/waitlist', adminWaitlistRouter],
+  ['growth', '/api/growth', growthRouter],
   ['stats', '/api/stats', statsRouter],
   ['registration-codes', '/api/registration-codes', registrationCodesRouter],
   ['announcements', '/api/announcements', announcementsRouter],

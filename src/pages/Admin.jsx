@@ -69,6 +69,7 @@ import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
 import EarlyAccessCard from '@/components/EarlyAccessCard.jsx'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
+import WaitlistAdminCard from '@/components/WaitlistAdminCard.jsx'
 import OwnerOkSettingsCard from '@/components/OwnerOkSettingsCard.jsx'
 import PayAheadDiscountButton from '@/components/PayAheadDiscountButton.jsx'
 import OwnerApprovalsCard from '@/components/OwnerApprovalsCard.jsx'
@@ -2735,6 +2736,7 @@ export default function Admin() {
           <MaintenanceSwitchCard />
           <EarlyAccessCard />
           <FeatureSwitchesCard tenant="admin" />
+          <WaitlistAdminCard />
         </div>
       ) : tab === 'owner-ok' ? (
         <OwnerOkSettingsCard />

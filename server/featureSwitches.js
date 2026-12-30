@@ -24,12 +24,22 @@ export const SCOPES = ['school', 'org', 'organizer']
 //     scope: ['school', 'org', 'organizer'], // who may switch it
 //     defaultOn: false,
 //     risky: true,                          // optional: shows a warning line
+//     adminOnly: true,                      // optional: only the admin's kill
+//                                           // switch decides (VolunTrack-wide
+//                                           // public features); pair with
+//                                           // defaultOn: true
 //   },
 //
 // Then gate the UI with useFeature('my_feature') and the routes with
 // `await featureOnFor(req.auth, 'my_feature')` (server/featureAccess.js).
 // See CLAUDE.md → "Optional features".
 export const FEATURES = {
+  ambassadors: {
+    label: 'Ambassadors',
+    description: 'Students see how many friends joined with their invite link and work toward the Ambassador badge. Schools see which students brought friends. Recognition only, never money.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   anomaly_flags: {
     label: 'Hours that look unusual',
     description: 'Flags likely duplicate entries, overlapping check-ins, very long days and many sign-offs by one unconfirmed supervisor for an adviser to look at. Nothing is rejected automatically.',
@@ -40,6 +50,12 @@ export const FEATURES = {
     label: 'Background-check status',
     description: 'Keep a list of the adults who help at events and whether their background check is done: only the status, the date and who checked. Never documents or ID numbers.',
     scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  big_buttons: {
+    label: 'Big buttons',
+    description: 'Adds a Big buttons choice next to Text size in Settings, which makes buttons and other controls larger and easier to tap.',
+    scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
   carpool: {
@@ -55,6 +71,13 @@ export const FEATURES = {
     scope: ['school'],
     defaultOn: false,
     risky: true,
+  },
+  email_waitlist: {
+    label: 'Email waitlist',
+    description: 'A public page where people without Instagram leave an email for VolunTrack launch news. Only the VolunTrack admin can turn this off.',
+    scope: ['school'],
+    defaultOn: true,
+    adminOnly: true,
   },
   emergency_contacts: {
     label: 'Emergency contacts',
@@ -80,6 +103,18 @@ export const FEATURES = {
     scope: ['organizer', 'school', 'org'],
     defaultOn: false,
   },
+  onboarding_checklist: {
+    label: 'Getting-started checklist',
+    description: 'Shows new schools, districts and Task Makers a short list of first steps on their dashboard, ticked off as they are done.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+  },
+  read_aloud: {
+    label: 'Read aloud',
+    description: 'Adds a Read aloud button to key pages. The device reads the page out loud with its own voice; nothing is sent anywhere.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+  },
   // Sample entry so the system has something to resolve; hidden from the
   // settings cards. Leave it in place (tests use it).
   sample_switch: {
@@ -88,6 +123,12 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
     hidden: true,
+  },
+  video_tutorials: {
+    label: 'Video tutorials',
+    description: 'Adds a Videos section to Help with short how-to videos. Videos play from youtube-nocookie.com only when someone presses play.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
   },
 }
 // ─── end of registry ──────────────────────────────────────────────────────
@@ -110,6 +151,9 @@ export function isFeatureOn(key, { adminOff, orgSwitches, schoolSwitches, organi
   if (!isFeature(key)) return false
   const f = FEATURES[key]
   if (choiceIn(adminOff, key) === true) return false
+  // adminOnly: a VolunTrack-wide feature (e.g. a public page) that only the
+  // admin's kill switch decides; schools, orgs and Task Makers can't switch it.
+  if (f.adminOnly) return f.defaultOn === true
   const levels = [['school', schoolSwitches], ['organizer', organizerSwitches], ['org', orgSwitches]]
   for (const [tenant, switches] of levels) {
     if (!f.scope.includes(tenant)) continue
@@ -130,7 +174,7 @@ export function resolveFeatures(ctx = {}) {
 // for 'admin'. `includeHidden` for tests and the server's checks.
 export function featuresFor(tenant, { includeHidden = false } = {}) {
   return Object.entries(FEATURES)
-    .filter(([, f]) => (includeHidden || !f.hidden) && (tenant === 'admin' || f.scope.includes(tenant)))
+    .filter(([, f]) => (includeHidden || !f.hidden) && (tenant === 'admin' || (!f.adminOnly && f.scope.includes(tenant))))
     .map(([key, f]) => ({ key, label: f.label, description: f.description, scope: [...f.scope], defaultOn: f.defaultOn === true, risky: f.risky === true }))
 }
 
@@ -150,7 +194,7 @@ export function applySwitchChanges(stored, body, tenant) {
   const changed = []
   for (const key of keys) {
     if (!isFeature(key)) return { error: `Unknown feature: ${String(key).slice(0, 60)}` }
-    if (tenant !== 'admin' && !FEATURES[key].scope.includes(tenant)) return { error: `That feature can't be switched here: ${key}` }
+    if (tenant !== 'admin' && (FEATURES[key].adminOnly || !FEATURES[key].scope.includes(tenant))) return { error: `That feature can't be switched here: ${key}` }
     const v = body[key]
     if (v === null) delete next[key]
     else if (typeof v === 'boolean') next[key] = v

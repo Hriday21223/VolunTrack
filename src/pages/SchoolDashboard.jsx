@@ -86,6 +86,8 @@ import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
 import Skeleton from '@/components/Skeleton.jsx'
+import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
+import SchoolAmbassadorsCard from '@/components/SchoolAmbassadorsCard.jsx'
 const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -785,6 +787,9 @@ export default function SchoolDashboard() {
         <LimitedAccessNotice user={user} />
         {isSchoolAdmin && user?.schoolLimited && <PendingLimitedNotice />}
         {isSchoolAdmin && <TrialEndingNotice info={schoolInfo} />}
+        {/* Optional features (#1805). */}
+        {isSchoolAdmin && <OnboardingChecklist user={user} />}
+        {isSchoolAdmin && tab === 'students' && <SchoolAmbassadorsCard />}
         {/* Asked once after a co-admin joins (#972). */}
         {user?.role === 'school_staff' && user?.caseloadAsked === false && (
           <CaseloadPrompt gradeOptions={schoolInfo?.grades} onDone={() => { refreshUser?.(); loadData() }} />
