@@ -19,6 +19,9 @@ import { emailsTo } from '../emailLog.js'
 import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
 import { loadMergeUser, mergeProblem, mergePreview, mergeAccounts, undoMerge, mergesFor } from '../accountMerge.js'
 
+// "Hi Ann," in the account's own language (#1851).
+const hiName = (row) => (row.name ? et(row.language, 'Hi {name},', { name: escapeHtml(row.name) }) : et(row.language, 'Hi there,'))
+
 // Admin → Users → Find a user (#1150). Look one person up by name or email
 // and help with their account: email a reset code, turn off two-step sign-in,
 // change the email, pause it (#1152). Any admin with the Users area can do all
@@ -315,13 +318,13 @@ router.post('/:id/reset-password', actionLimiter, requireDb, requireAuth('admin'
     const sent = await sendEmail({
       to: row.email,
       priority: 'high',
-      subject: 'Reset your VolunTrack password',
-      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
-<p>The VolunTrack team sent you this so you can choose a new password. Your code is:</p>
+      subject: et(row.language, 'Reset your VolunTrack password'),
+      html: `<p>${hiName(row)}</p>
+<p>${et(row.language, 'The VolunTrack team sent you this so you can choose a new password. Your code is:')}</p>
 <p style="font-size:28px;font-weight:600;letter-spacing:0.2em;">${code}</p>
-<p>Open <a href="${link}">${link}</a>, enter your email, this code and a new password. The code works once and expires in ${RESET_CODE_MINUTES} minutes.</p>
-<p>If you didn't ask us for help, you can ignore this email. Your password stays the same.</p>
-${emailFooterHtml()}`,
+<p>${et(row.language, 'Open {link}, enter your email, this code and a new password. The code works once and expires in {minutes} minutes.', { link: `<a href="${link}">${link}</a>`, minutes: RESET_CODE_MINUTES })}</p>
+<p>${et(row.language, 'If you didn’t ask us for help, you can ignore this email. Your password stays the same.')}</p>
+${emailFooterHtml(row.language)}`,
     })
     if (!sent.sent) return res.status(502).json({ error: 'The email could not be sent. Try again in a minute.' })
     return res.json({ ok: true, sentTo: row.email })
@@ -353,12 +356,12 @@ router.post('/:id/two-step-off', actionLimiter, requireDb, requireAuth('admin'),
     if (!String(row.email).toLowerCase().endsWith('@test.com')) sendEmail({
       to: row.email,
       priority: 'high',
-      subject: 'Two-step sign-in was turned off on your VolunTrack account',
-      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p>
-<p>The VolunTrack team turned off two-step sign-in on your account, as you asked. Your authenticator app, email codes, passkeys and backup codes no longer work, and you were signed out everywhere. Sign in with your password.</p>
-${rearm ? '<p>Your account needs two-step sign-in, so please set it up again within 7 days under Settings → Security.</p>' : '<p>We recommend turning it back on under Settings → Security.</p>'}
-<p>If you didn't ask for this, contact us right away: <a href="${siteUrl()}/contact">${siteUrl()}/contact</a></p>
-${emailFooterHtml()}`,
+      subject: et(row.language, 'Two-step sign-in was turned off on your VolunTrack account'),
+      html: `<p>${hiName(row)}</p>
+<p>${et(row.language, 'The VolunTrack team turned off two-step sign-in on your account, as you asked. Your authenticator app, email codes, passkeys and backup codes no longer work, and you were signed out everywhere. Sign in with your password.')}</p>
+<p>${rearm ? et(row.language, 'Your account needs two-step sign-in, so please set it up again within 7 days under Settings → Security.') : et(row.language, 'We recommend turning it back on under Settings → Security.')}</p>
+<p>${et(row.language, 'If you didn’t ask for this, contact us right away: {link}', { link: `<a href="${siteUrl()}/contact">${siteUrl()}/contact</a>` })}</p>
+${emailFooterHtml(row.language)}`,
     }).catch((error) => console.error('two-step off notice failed:', error))
     return res.json({ ok: true })
   } catch (error) {
@@ -387,24 +390,24 @@ router.put('/:id/email', actionLimiter, requireDb, requireAuth('admin'), require
     }
     await query('DELETE FROM email_change_codes WHERE user_id = $1', [row.id]).catch(() => {})
     await endSessions(row.id)
-    const name = escapeHtml(row.name || 'there')
     const contact = `${siteUrl()}/contact`
+    const contactLink = `<a href="${contact}">${contact}</a>`
     const mailable = (a) => !String(a).toLowerCase().endsWith('@test.com')
     if (mailable(row.email)) sendEmail({
       to: row.email,
-      subject: 'Your VolunTrack email address was changed',
-      html: `<p>Hi ${name},</p>
-<p>The VolunTrack team changed the email address on your account to <strong>${escapeHtml(raw)}</strong>, as you asked. From now on, sign in and get emails there.</p>
-<p>If you didn't ask for this, contact us right away: <a href="${contact}">${contact}</a></p>
-${emailFooterHtml()}`,
+      subject: et(row.language, 'Your VolunTrack email address was changed'),
+      html: `<p>${hiName(row)}</p>
+<p>${et(row.language, 'The VolunTrack team changed the email address on your account to {email}, as you asked. From now on, sign in and get emails there.', { email: `<strong>${escapeHtml(raw)}</strong>` })}</p>
+<p>${et(row.language, 'If you didn’t ask for this, contact us right away: {link}', { link: contactLink })}</p>
+${emailFooterHtml(row.language)}`,
     }).catch((error) => console.error('admin email change notice (old) failed:', error))
     if (mailable(raw)) sendEmail({
       to: raw,
-      subject: 'This is now your VolunTrack email',
-      html: `<p>Hi ${name},</p>
-<p>The VolunTrack team moved your account to this email address. Sign in at <a href="${siteUrl()}/login">${siteUrl()}/login</a> with this address and your password.</p>
-<p>If this isn't your account, contact us: <a href="${contact}">${contact}</a></p>
-${emailFooterHtml()}`,
+      subject: et(row.language, 'This is now your VolunTrack email'),
+      html: `<p>${hiName(row)}</p>
+<p>${et(row.language, 'The VolunTrack team moved your account to this email address. Sign in at {link} with this address and your password.', { link: `<a href="${siteUrl()}/login">${siteUrl()}/login</a>` })}</p>
+<p>${et(row.language, 'If this isn’t your account, contact us: {link}', { link: contactLink })}</p>
+${emailFooterHtml(row.language)}`,
     }).catch((error) => console.error('admin email change notice (new) failed:', error))
     return res.json({ ok: true, email: raw })
   } catch (error) {

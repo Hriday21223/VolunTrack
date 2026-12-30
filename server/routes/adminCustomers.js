@@ -8,6 +8,8 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { et } from '../emailStrings.js'
+import { langOfEmail } from '../recipientLang.js'
 import { readBulkEmail, bulkRecipients, fillName } from '../invoiceReminders.js'
 import { buildTimeline, activityPathPattern, TIMELINE_LIMIT } from '../customerTimeline.js'
 import { readFilter, isEmptyFilter, MAX_FILTER_NAME, MAX_SAVED_FILTERS } from '../../src/lib/customerFilters.js'
@@ -37,7 +39,8 @@ async function customer(kind, id) {
 // the customer list). dryRun answers who'd get it and the first one's email,
 // for the preview; a send answers at once and emails five at a time after.
 // Each one ends with an unsubscribe link for that customer (#1641).
-const bulkHtml = (name, message, kind, id) => `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>${emailFooterHtml()}${kind ? optOutFooterHtml(kind, id) : ''}`
+// The admin's own words stay as written; our greeting and footers are in the reader's language (#1851).
+const bulkHtml = (name, message, kind, id, lang = 'en') => `<p>${et(lang, 'Hi {name},', { name: escapeHtml(name) })}</p><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>${emailFooterHtml(lang)}${kind ? optOutFooterHtml(kind, id, lang) : ''}`
 
 router.post('/bulk-email', ...admin, async (req, res) => {
   const b = readBulkEmail(req.body)
@@ -73,7 +76,7 @@ router.post('/bulk-email', ...admin, async (req, res) => {
     const sendOne = async (r) => {
       let ok
       if (/@test\.com$/i.test(r.email)) { console.log(`[bulk email] "${fillName(b.subject, r.name)}" -> ${r.email} (test address, not emailed)`); ok = true } else {
-        ok = (await sendEmail({ to: r.email, subject: fillName(b.subject, r.name), html: bulkHtml(r.name, fillName(b.message, r.name), r.kind, r.id), unsubscribeUrl: optOutOneClickUrl(r.kind, r.id) }).catch(() => ({ sent: false }))).sent
+        ok = (await sendEmail({ to: r.email, subject: fillName(b.subject, r.name), html: bulkHtml(r.name, fillName(b.message, r.name), r.kind, r.id, await langOfEmail(r.email)), unsubscribeUrl: optOutOneClickUrl(r.kind, r.id) }).catch(() => ({ sent: false }))).sent
       }
       await query(`UPDATE admin_bulk_emails SET ${ok ? 'sent = sent + 1' : 'failed = failed + 1'} WHERE id = $1`, [id])
       if (ok) {

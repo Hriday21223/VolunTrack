@@ -5,6 +5,8 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { uid } from '../ids.js'
 import { sendEmail, announcementHtml } from '../email.js'
+import { emailLang } from '../emailStrings.js'
+import { langOfEmail } from '../recipientLang.js'
 import { requireOwnerOk } from '../approvals.js'
 
 // Admin announcements (#290) — e.g. "we'll be offline for maintenance from
@@ -84,9 +86,9 @@ const toJson = (r) => ({
 // school contact who is also a parent gets one copy, not two.
 async function recipientsFor(flags) {
   const byEmail = new Map()
-  const add = (email, name, dashboardPath) => {
+  const add = (email, name, dashboardPath, language = null) => {
     const key = String(email || '').trim().toLowerCase()
-    if (key && !byEmail.has(key)) byEmail.set(key, { email: key, name: name || 'there', dashboardPath })
+    if (key && !byEmail.has(key)) byEmail.set(key, { email: key, name: name || null, dashboardPath, language })
   }
   if (flags.to_schools) {
     const { rows } = await query('SELECT name, contact_email FROM schools WHERE contact_email IS NOT NULL')
@@ -101,13 +103,13 @@ async function recipientsFor(flags) {
     // Skips an under-13 sign-up still waiting on its parent (no consent yet,
     // and it can't sign in) and the @test.com fixtures, as the sign-up counts do.
     const { rows } = await query(
-      `SELECT name, email, role FROM users
+      `SELECT name, email, role, language FROM users
         WHERE role = ANY($1) AND email IS NOT NULL
           AND (parental_consent_status IS NULL OR parental_consent_status <> 'pending')
           AND email NOT ILIKE '%@test.com'`,
       [roles],
     )
-    rows.forEach((u) => add(u.email, u.name, DASHBOARD_FOR_ROLE[u.role]))
+    rows.forEach((u) => add(u.email, u.name, DASHBOARD_FOR_ROLE[u.role], emailLang(u.language)))
   }
   return [...byEmail.values()]
 }
@@ -118,18 +120,20 @@ async function recipientsFor(flags) {
 async function sendInBackground(id, title, message, recipients, fromName = null) {
   for (let i = 0; i < recipients.length; i += SEND_BATCH) {
     const batch = recipients.slice(i, i + SEND_BATCH)
-    const results = await Promise.all(batch.map((r) => sendEmail({
+    // Each in its reader's language (#1851); a school or organization's
+    // contact address uses the account that has it, if any.
+    const results = await Promise.all(batch.map(async (r) => sendEmail({
       to: r.email,
-      ...announcementEmail(r, title, message, fromName),
+      ...announcementEmail(r, title, message, fromName, r.language || await langOfEmail(r.email)),
     }).catch(() => ({ sent: false }))))
     const sent = results.filter((r) => r.sent).length
     if (sent) await query('UPDATE announcements SET emails_sent = emails_sent + $1 WHERE id = $2', [sent, id])
   }
 }
 
-const announcementEmail = ({ name, dashboardPath }, title, message, fromName = null) => ({
+const announcementEmail = ({ name, dashboardPath }, title, message, fromName = null, lang = 'en') => ({
   subject: fromName ? `${fromName}: ${title}` : `VolunTrack: ${title}`,
-  html: announcementHtml({ recipientName: name, title, message, dashboardPath, fromName }),
+  html: announcementHtml({ recipientName: name, title, message, dashboardPath, fromName, lang }),
 })
 
 // Scheduled announcements whose time has come (#1237): each is claimed by
@@ -175,7 +179,7 @@ router.post('/admin/preview', limiter, requireDb, requireAuth('admin'), async (r
   if (!Object.values(flags).some(Boolean)) return res.status(400).json({ error: 'Choose at least one group to send to.' })
   try {
     const recipients = await recipientsFor(flags)
-    const sample = recipients[0] || { name: 'there', dashboardPath: '/' }
+    const sample = recipients[0] || { name: null, dashboardPath: '/' }
     return res.json({
       email: {
         to: `${recipients.length} ${recipients.length === 1 ? 'person' : 'people'}, one separate email each`,
@@ -305,7 +309,7 @@ async function orgRecipients(orgId, { toSchools, toStudents }) {
   const byEmail = new Map()
   const add = (email, name, dashboardPath) => {
     const key = String(email || '').trim().toLowerCase()
-    if (key && !key.endsWith('@test.com') && !byEmail.has(key)) byEmail.set(key, { email: key, name: name || 'there', dashboardPath })
+    if (key && !key.endsWith('@test.com') && !byEmail.has(key)) byEmail.set(key, { email: key, name: name || null, dashboardPath })
   }
   if (toSchools) {
     const { rows: schools } = await query('SELECT name, contact_email FROM schools WHERE organization_id = $1 AND contact_email IS NOT NULL', [orgId])

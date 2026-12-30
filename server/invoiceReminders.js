@@ -4,6 +4,8 @@
 // window, so a day the job didn't run is caught up, but only the stage for
 // today is sent (never two at once), and a stage is sent once per invoice.
 
+import { et } from './emailStrings.js'
+
 export const STAGES = [
   { id: 'before', from: -3, to: -1, label: '3 days before' },
   { id: 'due', from: 0, to: 6, label: 'On the due day' },
@@ -21,17 +23,19 @@ export function reminderStage(dueOn, today) {
 }
 
 /** The subject line for a stage. */
-export function reminderSubject(stage, invoiceNumber) {
-  if (stage === 'before') return `Reminder: invoice ${invoiceNumber} is due in 3 days`
-  if (stage === 'due') return `Reminder: invoice ${invoiceNumber} is due today`
-  return `Invoice ${invoiceNumber} is past due`
+export function reminderSubject(stage, invoiceNumber, lang = 'en') {
+  const number = invoiceNumber
+  if (stage === 'before') return et(lang, 'Reminder: invoice {number} is due in 3 days', { number })
+  if (stage === 'due') return et(lang, 'Reminder: invoice {number} is due today', { number })
+  return et(lang, 'Invoice {number} is past due', { number })
 }
 
 /** The first line of the email for a stage. */
-export function reminderIntro(stage, dueText) {
-  if (stage === 'before') return `A friendly reminder: this invoice is due on ${dueText}.`
-  if (stage === 'due') return `This invoice is due today (${dueText}).`
-  return `This invoice was due on ${dueText} and we haven’t recorded a payment yet. If you’ve already paid, thank you, and please reply from your dashboard so we can match it.`
+export function reminderIntro(stage, dueText, lang = 'en') {
+  const date = dueText
+  if (stage === 'before') return et(lang, 'A friendly reminder: this invoice is due on {date}.', { date })
+  if (stage === 'due') return et(lang, 'This invoice is due today ({date}).', { date })
+  return et(lang, 'This invoice was due on {date} and we haven’t recorded a payment yet. If you’ve already paid, thank you, and please reply from your dashboard so we can match it.', { date })
 }
 
 // ---- Bulk email (#1272) ----

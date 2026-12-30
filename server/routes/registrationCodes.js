@@ -12,6 +12,8 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import validator from 'validator'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { et, DATE_LOCALES } from '../emailStrings.js'
+import { langOfEmail, langOfUser } from '../recipientLang.js'
 
 // Admin management of one-time registration codes (#287). Redeeming one
 // happens inside POST /api/school/register and /api/organization/register.
@@ -79,12 +81,14 @@ router.post('/admin/:id/email', limiter, requireDb, requireAuth('admin'), async 
     const isOrg = r.kind === 'organization'
     const pretty = normalizeCode(code).match(/.{1,4}/g).join('-')
     const link = `${process.env.FRONTEND_URL || ''}/${isOrg ? 'organization' : 'school'}/register?${isOrg ? '' : 'plan=school&'}code=${encodeURIComponent(pretty)}&email=${encodeURIComponent(email)}`
-    const expires = new Date(r.expires_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-    const trial = r.trial_days ? ` It comes with a ${r.trial_days}-day free trial.` : ''
+    const lang = await langOfEmail(email, await langOfUser(req.auth.sub))
+    const t = (text, vars) => et(lang, text, vars)
+    const expires = new Date(r.expires_at).toLocaleDateString(DATE_LOCALES[lang], { month: 'long', day: 'numeric', year: 'numeric' })
+    const trial = r.trial_days ? ` ${t('It comes with a {days}-day free trial.', { days: r.trial_days })}` : ''
     const { sent } = await sendEmail({
       to: email,
-      subject: `Your VolunTrack ${isOrg ? 'organization' : 'school'} registration code`,
-      html: `<p>Here is your code to set up your ${isOrg ? 'organization' : 'school'} on VolunTrack:</p><p style="font-family:monospace;font-size:20px;letter-spacing:2px"><strong>${escapeHtml(pretty)}</strong></p><p><a href="${escapeHtml(link)}">Set up your account</a> (the code is already filled in). It works once and expires on ${escapeHtml(expires)}.${escapeHtml(trial)}</p>${emailFooterHtml()}`,
+      subject: isOrg ? t('Your VolunTrack organization registration code') : t('Your VolunTrack school registration code'),
+      html: `<p>${isOrg ? t('Here is your code to set up your organization on VolunTrack:') : t('Here is your code to set up your school on VolunTrack:')}</p><p style="font-family:monospace;font-size:20px;letter-spacing:2px"><strong>${escapeHtml(pretty)}</strong></p><p><a href="${escapeHtml(link)}">${t('Set up your account')}</a> ${t('(the code is already filled in). It works once and expires on {date}.', { date: escapeHtml(expires) })}${escapeHtml(trial)}</p>${emailFooterHtml(lang)}`,
     })
     if (!sent) return res.status(502).json({ error: 'The email didn’t go out. Copy the code and send it yourself.' })
     return res.json({ ok: true })

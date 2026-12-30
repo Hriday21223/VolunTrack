@@ -22,13 +22,14 @@ import { saveRoster, rosterEntry, rosterGrade, applyRosterGrade } from '../roste
 import { hashPassword, verifyPassword, signToken, requireAuth, authenticate, signKioskDeviceToken, verifyKioskDeviceToken } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE, isValidDateString, localToday, MAX_HOURS_PER_ENTRY } from '../validate.js'
 import { verifyTurnstile } from '../turnstile.js'
-import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail, hasEmail, emailApiBase, sendHoursSignedEmail, sendServiceCertificateEmail } from '../email.js'
+import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail, setupInviteEmail, hasEmail, emailApiBase, sendHoursSignedEmail, sendServiceCertificateEmail } from '../email.js'
 import { emailAccountId } from '../accountIdEmail.js'
 import { getPaymentInstructions } from './settings.js'
 import { escapeHtml } from '../html.js'
 import { friendlyWhen } from '../when.js'
 import { ensureDigestUnsubToken } from '../digest.js'
 import { emailLang, et, emailDate, requestLang } from '../emailStrings.js'
+import { langOfEmail, langOfUser } from '../recipientLang.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { requireAuthOrSchoolBilling, forgetLimits } from '../limitedAccess.js'
 import { readSchoolHelperLevel } from '../../src/lib/limitedAccess.js'
@@ -1999,14 +2000,19 @@ router.post('/students/remind', limiter, requireDb, requireAuth('school', 'schoo
         body: `${schoolName || 'Your school'} asks for ${s.target} volunteer hours${deadline ? ` by ${deadline}` : ''}. You have ${s.hours} so far.`,
         link: '/opportunities',
       })
+      const lang = await langOfUser(s.id)
+      const t = (text, vars) => et(lang, text, vars)
+      const asks = { school: schoolName || t('Your school'), target: s.target, hours: s.hours, date: deadline }
       await sendEmail({
         to: s.email,
-        subject: `${s.remaining} volunteer hours to go`,
+        subject: t('{n} volunteer hours to go', { n: s.remaining }),
         html: `
-          <h2>${escapeHtml(`You have ${s.remaining} hours to go`)}</h2>
-          <p>${escapeHtml(`Hi ${s.name || 'there'}, ${schoolName || 'your school'} asks for ${s.target} volunteer hours${deadline ? ` by ${deadline}` : ''}. You have ${s.hours} so far.`)}</p>
-          <p>Find a task on <a href="${escapeHtml(site)}/opportunities">Opportunities</a>, or log hours you've already done on <a href="${escapeHtml(site)}/log">Log Hours</a>.</p>
-          ${emailFooterHtml()}
+          <h2>${escapeHtml(t('You have {n} hours to go', { n: s.remaining }))}</h2>
+          <p>${escapeHtml(emailHi(lang, s.name))} ${escapeHtml(deadline
+            ? t('{school} asks for {target} volunteer hours by {date}. You have {hours} so far.', asks)
+            : t('{school} asks for {target} volunteer hours. You have {hours} so far.', asks))}</p>
+          <p>${t('Find a task on {opps}, or log hours you’ve already done on {log}.', { opps: `<a href="${escapeHtml(site)}/opportunities">${t('Opportunities')}</a>`, log: `<a href="${escapeHtml(site)}/log">${t('Log Hours')}</a>` })}</p>
+          ${emailFooterHtml(lang)}
         `,
       })
       sent++
@@ -2292,7 +2298,7 @@ export async function tellStudentHoursReviewed({ userId, schoolId, approved, ent
         <p><strong>${escapeHtml(et(lang, 'Why:'))}</strong> ${escapeHtml(note)}</p>
         <p>${escapeHtml(et(lang, "These hours don't count for now. Fix the entry in VolunTrack (editing it sends it for review again), or talk with your adviser."))}</p>
         <p><a href="${escapeHtml(site)}/reports">${escapeHtml(et(lang, 'Open Reports'))}</a></p>
-        ${emailFooterHtml()}
+        ${emailFooterHtml(lang)}
       `,
     })
   } catch (error) {
@@ -2660,13 +2666,21 @@ export async function inviteStudentsToSchool(adviserId, { emails: raw = [], stud
     budget -= 1
     result.emailed += 1
     if (/@test\.com$/i.test(email)) continue
+    // Their own language if they have an account, else the adviser's (#1851).
+    const lang = await langOfEmail(email, await langOfUser(adviserId))
+    const t = (text, vars) => et(lang, text, vars)
+    const first = rosterByEmail.get(email)?.name ? escapeHtml(rosterByEmail.get(email).name.split(/\s+/)[0]) : ''
+    const school_ = escapeHtml(school.name)
+    const contactAt = school.student_contact_email ? `<a href="mailto:${escapeHtml(school.student_contact_email)}">${escapeHtml(school.student_contact_email)}</a>` : ''
     sendEmail({
       to: email,
       // Shows as "<school> via VolunTrack"; a reply reaches the adviser.
       fromName: school.name,
       replyTo: school.student_contact_email || school.adviser_email,
-      subject: `${school.name} invited you to VolunTrack`,
-      html: `<p>Hi${rosterByEmail.get(email)?.name ? ` ${escapeHtml(rosterByEmail.get(email).name.split(/\s+/)[0])}` : ''},</p><p>${escapeHtml(school.name)} uses VolunTrack to keep track of volunteer and service hours, and your adviser invited you to join.</p><p><a href="${joinLink}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">Join ${escapeHtml(school.name)}</a></p><p>It's free for students. If the button doesn't work, sign up and enter the school code <strong>${escapeHtml(school.pin)}</strong>. If you weren't expecting this, you can ignore it.</p><p>Questions about your hours or your school? Please email your school adviser or counselor${school.student_contact_email ? ` at <a href="mailto:${escapeHtml(school.student_contact_email)}">${escapeHtml(school.student_contact_email)}</a>` : ''}, not VolunTrack. Replying to this email reaches them too.</p>${emailFooterHtml()}`,
+      subject: t('{school} invited you to VolunTrack', { school: school.name }),
+      html: `<p>${first ? t('Hi {name},', { name: first }) : t('Hi,')}</p><p>${t('{school} uses VolunTrack to keep track of volunteer and service hours, and your adviser invited you to join.', { school: school_ })}</p><p><a href="${joinLink}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">${t('Join {school}', { school: school_ })}</a></p><p>${t('It’s free for students. If the button doesn’t work, sign up and enter the school code {code}. If you weren’t expecting this, you can ignore it.', { code: `<strong>${escapeHtml(school.pin)}</strong>` })}</p><p>${contactAt
+        ? t('Questions about your hours or your school? Please email your school adviser or counselor at {email}, not VolunTrack. Replying to this email reaches them too.', { email: contactAt })
+        : t('Questions about your hours or your school? Please email your school adviser or counselor, not VolunTrack. Replying to this email reaches them too.')}</p>${emailFooterHtml(lang)}`,
     }).catch((e) => console.error('class invite email failed:', e.message))
   }
   return result
@@ -2675,16 +2689,18 @@ export async function inviteStudentsToSchool(adviserId, { emails: raw = [], stud
 async function notifyStudentInvite(schoolId, userId) {
   try {
     const { rows } = await query(
-      'SELECT s.name AS school_name, u.email, u.name FROM schools s, users u WHERE s.id = $1 AND u.id = $2',
+      'SELECT s.name AS school_name, u.email, u.name, u.language FROM schools s, users u WHERE s.id = $1 AND u.id = $2',
       [schoolId, userId],
     )
     const row = rows[0]
     if (!row?.email) return
     const link = `${String(process.env.FRONTEND_URL || '').replace(/\/$/, '')}/settings`
+    const lang = emailLang(row.language)
+    const t = (text, vars) => et(lang, text, vars)
     await sendEmail({
       to: row.email,
-      subject: `${row.school_name} wants to add you on VolunTrack`,
-      html: `<p>Hi ${escapeHtml(row.name || 'there')},</p><p>${escapeHtml(row.school_name)} would like to add you to their school on VolunTrack. If you accept, they'll be able to see the hours you log and review them.</p><p>Open <a href="${link}">Settings → Join school</a> to accept or decline. Nothing is shared unless you accept.</p>${emailFooterHtml()}`,
+      subject: t('{school} wants to add you on VolunTrack', { school: row.school_name }),
+      html: `<p>${escapeHtml(emailHi(lang, row.name))}</p><p>${t('{school} would like to add you to their school on VolunTrack. If you accept, they’ll be able to see the hours you log and review them.', { school: escapeHtml(row.school_name) })}</p><p>${t('Open {link} to accept or decline. Nothing is shared unless you accept.', { link: `<a href="${link}">${t('Settings → Join school')}</a>` })}</p>${emailFooterHtml(lang)}`,
     })
   } catch (error) {
     console.error('student invite email failed:', error)
@@ -3375,7 +3391,7 @@ async function tellStudentReportReviewed({ userId, schoolId, status, notes, sent
         ${notes ? `<p><strong>${escapeHtml(et(lang, approved ? 'Note from your school:' : 'Why:'))}</strong> ${escapeHtml(notes)}</p>` : ''}
         ${approved ? '' : `<p>${escapeHtml(et(lang, 'Fix what they asked for, then send a new report from Reports.'))}</p>`}
         <p><a href="${escapeHtml(site)}/reports">${escapeHtml(et(lang, 'Open Reports'))}</a></p>
-        ${emailFooterHtml()}
+        ${emailFooterHtml(lang)}
       `,
     })
   } catch (error) {
@@ -4857,7 +4873,7 @@ router.post('/public-tasks/:id/signup', limiter, requireDb, requireAuth(), async
       if (waiverAgreement) waiverToken = await saveWaiverAgreement(client, signupId, rows[0].waiver_text, waiverAgreement, { under13: who[0]?.under_13 === true })
     }
     const askParent = () => {
-      if (waiverToken) sendWaiverParentEmail({ token: waiverToken, agreement: waiverAgreement, childName: who[0]?.name, taskId: req.params.id })
+      if (waiverToken) sendWaiverParentEmail({ token: waiverToken, agreement: waiverAgreement, childName: who[0]?.name, taskId: req.params.id, childId: req.auth?.sub })
     }
     // Shifts (#589): a task with shifts needs one picked, and its spots are
     // that shift's.
@@ -5315,29 +5331,32 @@ router.get('/badge/:code', badgeLimiter, requireDb, async (req, res) => {
 // a one-time link to /waiver/<token>, read the waiver and agree with their own
 // typed name. Nothing else about the volunteer is shown there.
 
-async function sendWaiverParentEmail({ token, agreement, childName, taskId }) {
+async function sendWaiverParentEmail({ token, agreement, childName, taskId, childId = null }) {
   try {
     if (!agreement?.parentEmail || /@test\.com$/i.test(agreement.parentEmail)) return
     const { rows } = await query(`SELECT title, to_char(date, 'YYYY-MM-DD') AS date, time, location, creator_name FROM public_tasks WHERE id = $1`, [taskId])
     const t = rows[0]
     if (!t) return
-    const child = childFirstName(childName) || 'Your child'
+    // The parent's own language if they have an account, else the child's (#1851).
+    const lang = await langOfEmail(agreement.parentEmail, await langOfUser(childId))
+    const tr = (text, vars) => et(lang, text, vars)
+    const child = childFirstName(childName) || tr('Your child')
     const link = `${frontendBase()}/waiver/${token}`
     await sendEmail({
       to: agreement.parentEmail,
-      subject: `${child} needs you to agree to a volunteer waiver`,
+      subject: tr('{child} needs you to agree to a volunteer waiver', { child }),
       html: taskEmailHtml({
-        lang: 'en',
-        heading: `${child} needs you to agree to a waiver`,
+        lang,
+        heading: tr('{child} needs you to agree to a waiver', { child }),
         lines: [
-          `Hi ${agreement.parentName},`,
-          `${childName || child} signed up to volunteer at this event on VolunTrack and named you as their parent or guardian. The organizer asks every volunteer to agree to a waiver, and because ${child} is under 18, they need you to agree too.`,
-          'Open the link to read the waiver. Nothing is recorded until you type your name and press Agree, and the link works once.',
-          `If you don't know ${child}, you can ignore this email.`,
+          emailHi(lang, agreement.parentName),
+          tr('{name} signed up to volunteer at this event on VolunTrack and named you as their parent or guardian. The organizer asks every volunteer to agree to a waiver, and because {child} is under 18, they need you to agree too.', { name: childName || child, child }),
+          tr('Open the link to read the waiver. Nothing is recorded until you type your name and press Agree, and the link works once.'),
+          tr('If you don’t know {child}, you can ignore this email.', { child }),
         ],
         task: t,
         link,
-        linkLabel: 'Read and agree',
+        linkLabel: tr('Read and agree'),
       }),
     })
   } catch (error) {
@@ -9707,10 +9726,11 @@ router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), req
       await settleSingleOpenInvoice('school', req.params.id).catch((e) => console.error('invoice settle failed:', e.message))
 
       if (school.contact_email) {
+        const lang = await langOfEmail(school.contact_email)
         await sendEmail({
           to: school.contact_email,
-          subject: 'Payment confirmed — VolunTrack',
-          html: `<p>Your payment confirmation has been verified. Your school's account is now unlocked — student uploads and management are available.</p>${emailFooterHtml()}`,
+          subject: et(lang, 'Payment confirmed — VolunTrack'),
+          html: `<p>${et(lang, 'Your payment confirmation has been verified. Your school’s account is now unlocked — student uploads and management are available.')}</p>${emailFooterHtml(lang)}`,
         })
       }
     } else {
@@ -9746,10 +9766,11 @@ router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), req
 
       emailSent = false
       if (school.contact_email) {
+        const lang = await langOfEmail(school.contact_email)
         const result = await sendEmail({
           to: school.contact_email,
-          subject: 'Payment confirmation rejected — VolunTrack',
-          html: `<p>${escapeHtml(rejectMsg)}</p>${emailFooterHtml()}`,
+          subject: et(lang, 'Payment confirmation rejected — VolunTrack'),
+          html: `<p>${escapeHtml(et(lang, 'Your payment confirmation could not be verified: {reason}. Please resubmit a valid bank confirmation number.', { reason }))}</p>${emailFooterHtml(lang)}`,
         })
         emailSent = result.sent
       }
@@ -9786,8 +9807,7 @@ router.post('/admin/invite', limiter, requireDb, requireAuth('admin'), async (re
     const link = `${process.env.FRONTEND_URL || ''}/school/register?token=${token}`
     const { sent: emailSent } = await sendEmail({
       to: email,
-      subject: 'You’re invited to set up your school on VolunTrack',
-      html: `<p>${escapeHtml(name)} has been invited to join VolunTrack. Click the link below to finish setting up your school account — choose your password and school code.</p><p><a href="${link}">${link}</a></p><p>This link expires in ${INVITE_TTL_DAYS} days.</p>${emailFooterHtml()}`,
+      ...setupInviteEmail({ kind: 'school', name: name, link, days: INVITE_TTL_DAYS, lang: await langOfEmail(email, await langOfUser(req.auth?.sub)) }),
     })
 
     return res.status(201).json({ ok: true, id, emailSent })
@@ -9831,8 +9851,7 @@ router.post('/admin/invite/:id/resend', limiter, requireDb, requireAuth('admin')
     const link = `${process.env.FRONTEND_URL || ''}/school/register?token=${token}`
     const { sent: emailSent } = await sendEmail({
       to: invite.email,
-      subject: 'You’re invited to set up your school on VolunTrack',
-      html: `<p>${escapeHtml(invite.name)} has been invited to join VolunTrack. Click the link below to finish setting up your school account — choose your password and school code.</p><p><a href="${link}">${link}</a></p><p>This link expires in ${INVITE_TTL_DAYS} days.</p>${emailFooterHtml()}`,
+      ...setupInviteEmail({ kind: 'school', name: invite.name, link, days: INVITE_TTL_DAYS, lang: await langOfEmail(invite.email, await langOfUser(req.auth?.sub)) }),
     })
 
     return res.json({ ok: true, emailSent })
@@ -9962,9 +9981,9 @@ router.post('/admin/notify-payment', limiter, requireDb, requireAuth('admin'), a
 
     const paymentInstructions = await getPaymentInstructions()
     const { rows: schools } = await query('SELECT id, name, account_code, contact_email, payment_due_date, price_amount, price_period FROM schools WHERE contact_email IS NOT NULL')
-    const results = await Promise.all(schools.map((s) => sendEmail({
+    const results = await Promise.all(schools.map(async (s) => sendEmail({
       to: s.contact_email,
-      ...paymentNoticeEmail({ entity: s, paymentInstructions, message, amount, billingPeriod }),
+      ...paymentNoticeEmail({ entity: s, paymentInstructions, message, amount, billingPeriod, lang: await langOfEmail(s.contact_email) }),
     })))
     const emailsSent = results.filter((r) => r.sent).length
 
@@ -9994,7 +10013,7 @@ router.post('/admin/notify-school/:schoolId', limiter, requireDb, requireAuth('a
     if (hasContactEmail) {
       const result = await sendEmail({
         to: rows[0].contact_email,
-        ...paymentNoticeEmail({ entity: rows[0], paymentInstructions: await getPaymentInstructions(), message, amount, billingPeriod }),
+        ...paymentNoticeEmail({ entity: rows[0], paymentInstructions: await getPaymentInstructions(), message, amount, billingPeriod, lang: await langOfEmail(rows[0].contact_email) }),
       })
       emailSent = result.sent
     }
