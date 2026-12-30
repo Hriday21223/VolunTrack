@@ -41,6 +41,7 @@ import ClubLeadersCard from '@/components/ClubLeadersCard.jsx'
 import { askParentComing } from '@/lib/parentComing.js'
 import YearEndPacketCard from '@/components/YearEndPacketCard.jsx'
 import ImpactMapCard from '@/components/ImpactMapCard.jsx'
+import SchoolExtras, { ImpactPageLinkCard } from '@/components/extras/SchoolExtras.jsx'
 import StudentProgressPanel from '@/components/StudentProgressPanel.jsx'
 import GraduationReportPanel from '@/components/GraduationReportPanel.jsx'
 import GradeRolloverCard from '@/components/GradeRolloverCard.jsx'
@@ -1230,6 +1231,9 @@ export default function SchoolDashboard() {
         {tab === 'pdfs' && reportTab === 'hours' && isSchoolAdmin && <ImpactReportCard scope="school" className="mt-4" />}
         {tab === 'pdfs' && reportTab === 'hours' && <div className="mt-4"><YearEndPacketCard kind="school" /></div>}
         {tab === 'pdfs' && reportTab === 'hours' && <div className="mt-4"><ImpactMapCard /></div>}
+        {tab === 'pdfs' && reportTab === 'hours' && <ImpactPageLinkCard />}
+        {/* Optional extras (#1838): quests, shoutouts, photo gallery. */}
+        {tab === 'students' && subTab === 'list' && (user?.role === 'school' || user?.role === 'school_staff') && <SchoolExtras />}
 
         {tab === 'setup' && setupTab === 'requirements' && user?.role === 'school' && (
           <RequirementsSettings scope="school" />

@@ -64,6 +64,7 @@ import UnsentBanner from '@/components/UnsentBanner.jsx'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
 
 import GoalPlannerCard from '@/components/GoalPlannerCard.jsx'
+import StudentExtras from '@/components/extras/StudentExtras.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // Standing reads at a glance: behind and overdue earn colour, on-track and
@@ -751,6 +752,8 @@ export default function Dashboard() {
       )}
 
       {dashTab === 'home' && user?.role === 'student' && user?.schoolId && <MyClubsCard />}
+      {/* Optional extras (#1838): each card checks its own switch. */}
+      {dashTab === 'home' && user?.role === 'student' && user?.id && <StudentExtras logs={logs} />}
 
       {dashTab === 'home' && termGoal && (
         <Card className="p-4 mb-4">

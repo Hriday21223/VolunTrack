@@ -13,7 +13,7 @@ import { sendPush, pushConfigured } from './push.js'
 // Which switch in Settings → Notifications covers each kind. Kinds not listed
 // (admin notices and the like) are bell-only.
 export const PUSH_GROUPS = {
-  hours: ['hours_approved', 'hours_rejected', 'report_approved', 'report_rejected', 'goal_reached', 'spotlight', 'reference_received', 'reference_declined',
+  hours: ['hours_approved', 'hours_rejected', 'report_approved', 'report_rejected', 'goal_reached', 'spotlight', 'shoutout', 'reference_received', 'reference_declined',
     // A supervisor's link expired, or they said it isn't them (#1659): about
     // the student's hours, so not muted with the reminders.
     'supervisor_link_expired', 'supervisor_wrong_person'],

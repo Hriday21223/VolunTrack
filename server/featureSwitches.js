@@ -30,6 +30,43 @@ export const SCOPES = ['school', 'org', 'organizer']
 // `await featureOnFor(req.auth, 'my_feature')` (server/featureAccess.js).
 // See CLAUDE.md → "Optional features".
 export const FEATURES = {
+  carbon_calculator: {
+    label: 'Carbon estimate',
+    description: 'Shows students a rough estimate of the carbon their Environmental hours helped save, with the formula.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  daily_checkin: {
+    label: 'Daily check-in',
+    description: 'Students can tap once a day to keep a light streak. No reminders and no pressure.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  journal: {
+    label: 'Private journal',
+    description: 'Students can write short reflections that only they can read.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  photo_gallery: {
+    label: 'Event photo gallery',
+    description: 'Schools and Task Makers share event photos. An adviser approves each one, only signed-in members of that school or event see them, and students can ask for a photo to come down.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+    risky: true,
+  },
+  public_impact_page: {
+    label: 'Public impact page',
+    description: 'A public page with your school’s total hours and causes. Never any student names.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  quests: {
+    label: 'Quests',
+    description: 'Set simple goals for students, like 5 hours of Environmental volunteering this month, and show their progress.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   // Sample entry so the system has something to resolve; hidden from the
   // settings cards. Leave it in place (tests use it).
   sample_switch: {
@@ -38,6 +75,12 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
     hidden: true,
+  },
+  shoutouts: {
+    label: 'Shoutouts',
+    description: 'Advisers and Task Makers can praise a student. Only that student and their parents see it.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
   },
 }
 // ─── end of registry ──────────────────────────────────────────────────────

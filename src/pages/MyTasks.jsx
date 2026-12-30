@@ -42,6 +42,7 @@ import TaskPeople from '@/components/TaskPeople.jsx'
 import { draftKey, draftHasContent, readDraft, writeDraft } from '@/lib/taskDraft.js'
 import { Link } from 'react-router-dom'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
+import OrganizerExtras from '@/components/extras/OrganizerExtras.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // The device's own date, as YYYY-MM-DD: a task is "past" once its day is.
 const localToday = () => {
@@ -840,6 +841,8 @@ export default function MyTasks() {
 
         {/* What an organizer needs at grant time. Every figure was already in
             the tasks and their signups; nothing could read it back out. */}
+        {/* Optional extras (#1838): shoutouts and event photos. */}
+        {view === 'stats' && <OrganizerExtras />}
         {view === 'stats' && <Card>
           <div className="flex items-center justify-between">
             <h3 className="font-semibold flex items-center gap-2"><BarChart3 className="w-4 h-4 text-brand-600" /> {tr('Impact report')}</h3>

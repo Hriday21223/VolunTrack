@@ -35,6 +35,7 @@ const KIND_LABELS = {
   supervisor_wrong_person: tr('Check your supervisor’s email'),
   friend_joined: tr('A friend joined'),
   parent_cheer: tr('Proud of you'),
+  shoutout: tr('Shoutout'),
   parent_ok_request: tr('Needs your OK'),
   parent_ok_given: tr('Your parent said yes'),
   parent_ok_declined: tr('Your parent said no'),

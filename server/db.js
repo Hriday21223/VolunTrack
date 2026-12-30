@@ -940,6 +940,71 @@ export async function initSchema() {
     `)
   } catch (error) { console.error('task_cohosts migration failed:', error.message) }
   try { await query(`CREATE INDEX IF NOT EXISTS idx_task_cohosts_user ON task_cohosts(user_id)`) } catch {}
+  // Optional extras from #1805 (#1838, server/routes/extras.js), each behind
+  // its own feature switch: school quests, daily check-ins, a student's
+  // private journal, shoutouts, and adviser-approved event photos.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS school_quests (
+        id           TEXT PRIMARY KEY,
+        school_id    TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        title        TEXT NOT NULL,
+        category     TEXT,
+        target_hours NUMERIC(6,1) NOT NULL,
+        starts_on    DATE NOT NULL,
+        ends_on      DATE NOT NULL,
+        created_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS idx_school_quests_school ON school_quests(school_id, ends_on)`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS daily_checkins (
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day        DATE NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, day)
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS journal_entries (
+        id         TEXT PRIMARY KEY,
+        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body       TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS idx_journal_entries_user ON journal_entries(user_id, created_at DESC)`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS shoutouts (
+        id         TEXT PRIMARY KEY,
+        student_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        sender_id  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        message    TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS idx_shoutouts_student ON shoutouts(student_id, created_at DESC)`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS gallery_photos (
+        id                   TEXT PRIMARY KEY,
+        school_id            TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        task_id              TEXT REFERENCES public_tasks(id) ON DELETE CASCADE,
+        uploaded_by          TEXT REFERENCES users(id) ON DELETE SET NULL,
+        caption              TEXT,
+        image_type           TEXT NOT NULL,
+        image_data           BYTEA NOT NULL,
+        status               TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','hidden')),
+        approved_by          TEXT REFERENCES users(id) ON DELETE SET NULL,
+        approved_at          TIMESTAMPTZ,
+        removal_requested_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        removal_note         TEXT,
+        removal_requested_at TIMESTAMPTZ,
+        created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS idx_gallery_photos_school ON gallery_photos(school_id, status, created_at DESC)`)
+  } catch (error) { console.error('extras migration failed:', error.message) }
   // Task cover photos (server/routes/taskPhotos.js): one per task, bytes kept
   // in Postgres like the branding logo — tenant buckets are private, per-school
   // and for proof documents, and organizers often have no school. The id is

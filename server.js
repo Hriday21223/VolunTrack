@@ -83,6 +83,7 @@ import storageRoutes from './server/routes/storage.js'
 import transcriptRoutes from './server/routes/transcript.js'
 import requirementsRoutes from './server/routes/requirements.js'
 import featureRoutes, { adminRouter as adminFeatureRoutes } from './server/routes/features.js'
+import extrasRoutes from './server/routes/extras.js'
 import { isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from './server/requirements.js'
 import referralRoutes from './server/routes/referral.js'
 import customerEmailRoutes from './server/routes/customerEmails.js'
@@ -330,6 +331,7 @@ app.use('/api/transcript', transcriptRoutes)
 app.use('/api/requirements', requirementsRoutes)
 app.use('/api/features', featureRoutes)
 app.use('/api/admin/features', adminFeatureRoutes)
+app.use('/api/extras', extrasRoutes)
 app.use('/api/referral', referralRoutes)
 app.use('/api/customer-emails', customerEmailRoutes)
 app.use('/api/stats', statsRoutes)
