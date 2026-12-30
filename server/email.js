@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer'
 import { paymentReference } from '../src/lib/paymentReference.js'
 import { escapeHtml } from './html.js'
 import { serviceRecordPdf, certificatePdf, twelveHour } from './serviceRecordPdf.js'
-import { et, emailLang, emailDate } from './emailStrings.js'
+import { et, emailLang, emailDate, DATE_LOCALES } from './emailStrings.js'
 import { takeEmailBudget, emailBudgetLimits } from './emailBudget.js'
 import { csvCell } from '../src/lib/csv.js'
 import { recordEmail, scrubSubject } from './emailLog.js'
@@ -219,13 +219,14 @@ const BILLING_PERIOD_LABELS = { monthly: '/ month', yearly: '/ year', one_time: 
 // paired with the customer's account code so they know what to put in the
 // transfer reference. Returns '' when the admin hasn't filled anything in, so
 // callers can drop it straight into a template array.
-export function paymentInstructionsHtml(instructions, accountCode) {
+export function paymentInstructionsHtml(instructions, accountCode, lang = 'en') {
   if (!instructions) return ''
+  const t = (text) => et(lang, text)
   const rows = [
-    ['Bank', instructions.bankName],
-    ['Account name', instructions.accountName],
-    ['Account number', instructions.accountNumber],
-    ['Routing number', instructions.routingNumber],
+    [t('Bank'), instructions.bankName],
+    [t('Account name'), instructions.accountName],
+    [t('Account number'), instructions.accountNumber],
+    [t('Routing number'), instructions.routingNumber],
     ['SWIFT/BIC', instructions.swift],
   ].filter(([, value]) => Boolean(value))
   // Checked before the reference row is added: that row falls back to the
@@ -234,9 +235,9 @@ export function paymentInstructionsHtml(instructions, accountCode) {
   if (rows.length === 0 && !instructions.notes && !instructions.reference) return ''
   // The customer's own Account ID, filled in (#1479).
   const ref = paymentReference(instructions.reference, accountCode)
-  rows.push(['Payment reference', ref.value, ref.note])
+  rows.push([t('Payment reference'), ref.value, ref.note])
   return [
-    `<h3 style="margin-bottom:4px">How to pay</h3>`,
+    `<h3 style="margin-bottom:4px">${t('How to pay')}</h3>`,
     rows.length ? `<table cellpadding="4" cellspacing="0">` : '',
     ...rows.map(([label, value, note]) => `<tr><td><strong>${escapeHtml(label)}</strong></td><td>${escapeHtml(String(value))}${note ? `<br><span style="font-size:12px;color:#6b7280">${escapeHtml(note)}</span>` : ''}</td></tr>`),
     rows.length ? `</table>` : '',
@@ -249,32 +250,39 @@ export function paymentInstructionsHtml(instructions, accountCode) {
 // from the admin, and (for schools, which have a self-service confirmation
 // flow) a link back to the dashboard where they submit their bank
 // confirmation number. Shared by school and organization notify routes.
-export function paymentNoticeHtml({ recipientName, entityLabel = 'school', accountCode, amount, billingPeriod, dueDate, message, includeDashboardLink = true, paymentInstructions }) {
+/** "/ month" etc. in the reader's language (#1851). */
+export function billingPeriodLabel(period, lang = 'en') {
+  return BILLING_PERIOD_LABELS[period] ? et(lang, BILLING_PERIOD_LABELS[period]) : ''
+}
+
+export function paymentNoticeHtml({ recipientName, entityLabel = 'school', accountCode, amount, billingPeriod, dueDate, message, includeDashboardLink = true, paymentInstructions, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const dashboardLink = `${process.env.FRONTEND_URL || ''}/school/dashboard/setup/billing`
-  const dueDateStr = dueDate ? new Date(dueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : null
-  const periodLabel = BILLING_PERIOD_LABELS[billingPeriod] || ''
+  const dueDateStr = dueDate ? new Date(dueDate).toLocaleDateString(DATE_LOCALES[emailLang(lang)], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : null
+  const periodLabel = billingPeriodLabel(billingPeriod, lang)
   return [
-    `<p>Hi ${escapeHtml(recipientName)},</p>`,
-    `<p>This is a payment notice for your ${entityLabel}'s VolunTrack account.</p>`,
+    `<p>${t('Hi {name},', { name: escapeHtml(recipientName) })}</p>`,
+    `<p>${entityLabel === 'organization' ? t('This is a payment notice for your organization’s VolunTrack account.') : t('This is a payment notice for your school’s VolunTrack account.')}</p>`,
     `<table cellpadding="4" cellspacing="0">`,
-    accountCode ? `<tr><td><strong>Account ID</strong></td><td>${escapeHtml(accountCode)}</td></tr>` : '',
-    amount ? `<tr><td><strong>Amount owed</strong></td><td>${escapeHtml(amount)}${periodLabel ? ' ' + escapeHtml(periodLabel) : ''}</td></tr>` : '',
-    dueDateStr ? `<tr><td><strong>Due date</strong></td><td>${dueDateStr}</td></tr>` : '',
+    accountCode ? `<tr><td><strong>${t('Account ID')}</strong></td><td>${escapeHtml(accountCode)}</td></tr>` : '',
+    amount ? `<tr><td><strong>${t('Amount owed')}</strong></td><td>${escapeHtml(amount)}${periodLabel ? ' ' + escapeHtml(periodLabel) : ''}</td></tr>` : '',
+    dueDateStr ? `<tr><td><strong>${t('Due date')}</strong></td><td>${dueDateStr}</td></tr>` : '',
     `</table>`,
     `<p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`,
-    paymentInstructionsHtml(paymentInstructions, accountCode),
-    includeDashboardLink ? `<p>Once payment is complete, submit your bank confirmation or reference number from your school dashboard: <a href="${dashboardLink}">${dashboardLink}</a></p>` : '',
-    emailFooterHtml(),
+    paymentInstructionsHtml(paymentInstructions, accountCode, lang),
+    includeDashboardLink ? `<p>${t('Once payment is complete, submit your bank confirmation or reference number from your school dashboard: {link}', { link: `<a href="${dashboardLink}">${dashboardLink}</a>` })}</p>` : '',
+    emailFooterHtml(lang),
   ].join('')
 }
 
 // The payment notice for one school or organization, shared by sending it and
 // by the admin's preview (#942), so the two can't drift apart. `entity` is the
 // row; an amount typed by the admin overrides its saved price.
-export function paymentNoticeEmail({ entity, entityLabel, includeDashboardLink, paymentInstructions, message, amount, billingPeriod }) {
+export function paymentNoticeEmail({ entity, entityLabel, includeDashboardLink, paymentInstructions, message, amount, billingPeriod, lang = 'en' }) {
   return {
-    subject: 'Payment notice from VolunTrack',
+    subject: et(lang, 'Payment notice from VolunTrack'),
     html: paymentNoticeHtml({
+      lang,
       recipientName: entity.name,
       entityLabel,
       includeDashboardLink,
@@ -288,17 +296,31 @@ export function paymentNoticeEmail({ entity, entityLabel, includeDashboardLink, 
   }
 }
 
+// The invite to set up a school or organization account (admin or an
+// organization sends it), in the invitee's language (#1851).
+export function setupInviteEmail({ kind, name, link, days, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
+  const org = kind === 'organization'
+  return {
+    subject: org ? t('You’re invited to set up your organization on VolunTrack') : t('You’re invited to set up your school on VolunTrack'),
+    html: `<p>${org
+      ? t('{name} has been invited to join VolunTrack. Click the link below to finish setting up your organization account — choose your password, then add your schools.', { name: escapeHtml(name) })
+      : t('{name} has been invited to join VolunTrack. Click the link below to finish setting up your school account — choose your password and school code.', { name: escapeHtml(name) })}</p><p><a href="${link}">${link}</a></p><p>${t('This link expires in {days} days.', { days })}</p>${emailFooterHtml(lang)}`,
+  }
+}
+
 // An admin announcement (#290) — deliberately not the payment template: no
 // amounts, bank details or "payment notice" wording.
-export function announcementHtml({ recipientName, title, message, dashboardPath, fromName }) {
+export function announcementHtml({ recipientName, title, message, dashboardPath, fromName, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const link = `${process.env.FRONTEND_URL || ''}${dashboardPath}`
   return [
-    `<p>Hi ${escapeHtml(recipientName)},</p>`,
-    fromName ? `<p style="color:#666;font-size:13px">A message from ${escapeHtml(fromName)}</p>` : '',
+    `<p>${recipientName ? t('Hi {name},', { name: escapeHtml(recipientName) }) : t('Hi there,')}</p>`,
+    fromName ? `<p style="color:#666;font-size:13px">${t('A message from {name}', { name: escapeHtml(fromName) })}</p>` : '',
     `<h2 style="margin-bottom:4px">${escapeHtml(title)}</h2>`,
     `<p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`,
-    `<p>You'll also see this on your dashboard: <a href="${link}">${link}</a></p>`,
-    emailFooterHtml(),
+    `<p>${t('You’ll also see this on your dashboard: {link}', { link: `<a href="${link}">${link}</a>` })}</p>`,
+    emailFooterHtml(lang),
   ].join('')
 }
 
@@ -875,46 +897,54 @@ export function backendUrl() {
 // parent account linked to their child. A new account gets a one-time link
 // to choose a password (#1099); an existing parent account is just told it
 // was linked.
-export async function sendParentAccountEmail({ to, childName, setupToken = null, days = 14 }) {
+export async function sendParentAccountEmail({ to, childName, setupToken = null, days = 14, language = null }) {
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
   const site = (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')
+  const child = `<strong>${escapeHtml(childName)}</strong>`
+  const first = escapeHtml(String(childName || '').split(' ')[0]) || t('your child')
+  const contact = t('add an emergency contact for {name}. Only a parent can, and organizers see it on the check-in list around the day of an event. After you sign in, find {where} on your dashboard.', { name: first, where: `<em>${t('Emergency contact')}</em>` })
   const body = setupToken
-    ? `<p>Thank you for approving <strong>${escapeHtml(childName)}</strong>'s VolunTrack account. We also made you a parent account, linked to theirs, so you can see the hours they log and OK the tasks they sign up for.</p>
-<p><a href="${site}/parent-setup?token=${setupToken}">Choose your password</a></p>
-<p>The link works once and expires in ${days} days. Your email to sign in is <strong>${escapeHtml(to)}</strong>. When you first sign in, you'll review our Terms and Privacy Policy. If the link has expired, use <em>Forgot password</em> on the sign-in page.</p>
-<p><strong>Next:</strong> add an emergency contact for ${escapeHtml(String(childName || '').split(' ')[0] || 'your child')}. Only a parent can, and organizers see it on the check-in list around the day of an event. After you sign in, find <em>Emergency contact</em> on your dashboard.</p>
-<p>Didn't approve a child's account? Ignore this email and contact us.</p>`
-    : `<p>Thank you for approving <strong>${escapeHtml(childName)}</strong>'s VolunTrack account. It is now linked to your VolunTrack parent account, so you can see the hours they log and OK the tasks they sign up for.</p>
-<p><a href="${site}/login">Sign in to VolunTrack</a></p>
-<p><strong>One more thing:</strong> add an emergency contact for ${escapeHtml(String(childName || '').split(' ')[0] || 'your child')}. Only a parent can, and organizers see it on the check-in list around the day of an event. After you sign in, find <em>Emergency contact</em> on your dashboard.</p>`
+    ? `<p>${t('Thank you for approving {child}’s VolunTrack account. We also made you a parent account, linked to theirs, so you can see the hours they log and OK the tasks they sign up for.', { child })}</p>
+<p><a href="${site}/parent-setup?token=${setupToken}">${t('Choose your password')}</a></p>
+<p>${t('The link works once and expires in {days} days. Your email to sign in is {email}. When you first sign in, you’ll review our Terms and Privacy Policy. If the link has expired, use {forgot} on the sign-in page.', { days, email: `<strong>${escapeHtml(to)}</strong>`, forgot: `<em>${t('Forgot password')}</em>` })}</p>
+<p><strong>${t('Next:')}</strong> ${contact}</p>
+<p>${t('Didn’t approve a child’s account? Ignore this email and contact us.')}</p>`
+    : `<p>${t('Thank you for approving {child}’s VolunTrack account. It is now linked to your VolunTrack parent account, so you can see the hours they log and OK the tasks they sign up for.', { child })}</p>
+<p><a href="${site}/login">${t('Sign in to VolunTrack')}</a></p>
+<p><strong>${t('One more thing:')}</strong> ${contact}</p>`
   return sendEmail({
     priority: 'high',
     to,
-    subject: setupToken ? 'Set up your VolunTrack parent account' : `${childName} is now linked to your VolunTrack account`,
-    html: `<p>Hello,</p>\n${body}\n${emailFooterHtml()}`,
+    subject: setupToken ? t('Set up your VolunTrack parent account') : t('{name} is now linked to your VolunTrack account', { name: childName }),
+    html: `<p>${t('Hello,')}</p>\n${body}\n${emailFooterHtml(lang)}`,
   })
 }
 
-export async function sendParentConsentEmail({ to, childName, childEmail, token, reminder = null }) {
+// Written in the child's language (the one they signed up in), since the
+// parent has no account yet (#1851).
+export async function sendParentConsentEmail({ to, childName, childEmail, token, reminder = null, language = null }) {
+  const lang = emailLang(language)
+  const t = (text, vars) => et(lang, text, vars)
   // The app's own page (#1376), so the parent sees our site, never the backend.
   const link = `${emailApiBase()}/parent-approval?token=${encodeURIComponent(token)}`
   const privacy = `${process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app'}/privacy`
   // A reminder (#1402, server/parentConsentReminders.js) says when the
   // request ends; the rest of the email is the same.
-  const ends = reminder ? new Date(reminder.endsOn).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Chicago' }) : ''
+  const ends = reminder ? new Date(reminder.endsOn).toLocaleDateString(DATE_LOCALES[lang], { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Chicago' }) : ''
+  const needs = t('{name} needs your permission to use VolunTrack', { name: childName })
   return sendEmail({
     priority: 'high',
     to,
-    subject: reminder
-      ? `${reminder.last ? 'Last reminder' : 'Reminder'}: ${childName} needs your permission to use VolunTrack`
-      : `${childName} needs your permission to use VolunTrack`,
-    html: `<p>Hello,</p>
-${reminder ? `<p><strong>${reminder.last ? 'This is the last reminder.' : 'A reminder:'}</strong> we haven't heard back yet. If nobody answers by ${escapeHtml(ends)}, the account is deleted.</p>
-` : ''}<p><strong>${escapeHtml(childName)}</strong> (${escapeHtml(childEmail)}) signed up for VolunTrack, a volunteer-hour tracker for students, and told us they are under 13. They gave this address as their parent or guardian.</p>
-<p>The account is locked and cannot be used until you approve it. If approved, VolunTrack stores the name, email, grade and volunteer hours your child enters, and shares those hours with their school if they link one. We show no ads and sell no data. Details are in our <a href="${privacy}">Privacy Policy</a>.</p>
-<p><a href="${link}">Review this request</a></p>
-<p>Once the account is open, each volunteer task your child signs up for also waits for your OK before the organizer sees it. If you link a VolunTrack parent account to theirs you'll answer on your dashboard; otherwise we'll email this address.</p>
-<p>If you decline, or do nothing for 14 days, the account and everything in it is deleted. If you don't know this child, decline or ignore this email.</p>
-${emailFooterHtml()}`,
+    subject: reminder ? `${reminder.last ? t('Last reminder') : t('Reminder')}: ${needs}` : needs,
+    html: `<p>${t('Hello,')}</p>
+${reminder ? `<p><strong>${reminder.last ? t('This is the last reminder.') : t('A reminder:')}</strong> ${t('we haven’t heard back yet. If nobody answers by {date}, the account is deleted.', { date: escapeHtml(ends) })}</p>
+` : ''}<p>${t('{child} signed up for VolunTrack, a volunteer-hour tracker for students, and told us they are under 13. They gave this address as their parent or guardian.', { child: `<strong>${escapeHtml(childName)}</strong> (${escapeHtml(childEmail)})` })}</p>
+<p>${t('The account is locked and cannot be used until you approve it. If approved, VolunTrack stores the name, email, grade and volunteer hours your child enters, and shares those hours with their school if they link one. We show no ads and sell no data. Details are in our {link}.', { link: `<a href="${privacy}">${t('Privacy Policy')}</a>` })}</p>
+<p><a href="${link}">${t('Review this request')}</a></p>
+<p>${t('Once the account is open, each volunteer task your child signs up for also waits for your OK before the organizer sees it. If you link a VolunTrack parent account to theirs you’ll answer on your dashboard; otherwise we’ll email this address.')}</p>
+<p>${t('If you decline, or do nothing for 14 days, the account and everything in it is deleted. If you don’t know this child, decline or ignore this email.')}</p>
+${emailFooterHtml(lang)}`,
   })
 }
 

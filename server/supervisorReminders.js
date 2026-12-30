@@ -16,6 +16,7 @@ import { query } from './db.js'
 import { sendEmail, emailFooterHtml, hasEmail } from './email.js'
 import { notify } from './notifications.js'
 import { et, emailLang } from './emailStrings.js'
+import { langOfEmail } from './recipientLang.js'
 import { escapeHtml } from './html.js'
 import { smsConfigured, sendSms, reminderText } from './sms.js'
 
@@ -48,6 +49,7 @@ const isTestAddress = (email) => /@test\.com$/i.test(String(email || ''))
 
 // Shown in every supervisor email (#1514): the wrong person can say so.
 export const NOT_ME_LINE = 'Not you, or you didn’t supervise this? Open the link and choose <strong>This isn’t me</strong>, and we’ll stop emailing you about it.'
+export const notMeLine = (lang) => et(lang, NOT_ME_LINE)
 
 export function wrongPersonEmailHtml({ lang, supervisorEmail, hours, activity, url }) {
   const t = (text, vars) => et(lang, text, vars)
@@ -99,15 +101,19 @@ export async function markWrongPerson(token) {
   return { status: 'wrong_person' }
 }
 
-export function reminderHtml({ supervisorName, studentName, hours, activity, loggedOn, verifyUrl, last, left = 0 }) {
-  const greeting = supervisorName ? `Hi ${escapeHtml(supervisorName)},` : 'Hi,'
+export function reminderHtml({ lang = 'en', supervisorName, studentName, hours, activity, loggedOn, verifyUrl, last, left = 0 }) {
+  const t = (text, vars) => et(lang, text, vars)
+  const greeting = supervisorName ? t('Hi {name},', { name: escapeHtml(supervisorName) }) : t('Hi,')
+  const vars = { student: `<strong>${escapeHtml(studentName)}</strong>`, hours: `<strong>${escapeHtml(String(hours))}</strong>`, activity: escapeHtml(activity), date: escapeHtml(loggedOn || '') }
   return `<p>${greeting}</p>
-    <p>A quick reminder: <strong>${escapeHtml(studentName)}</strong> is waiting for you to confirm <strong>${escapeHtml(String(hours))}</strong> volunteer hour(s) for “${escapeHtml(activity)}”${loggedOn ? `, logged on ${escapeHtml(loggedOn)}` : ''}.</p>
-    <p>It takes a few seconds and you don’t need an account. If these hours aren’t right, you can reject them on the same page.</p>
-    <p style="margin-top:24px"><a href="${verifyUrl}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Review these hours</a></p>
-    <p style="font-size:13px;color:#666">${NOT_ME_LINE}</p>
-    <p style="font-size:13px;color:#666">${last ? 'This is the last reminder we’ll send about these hours.' : `We’ll remind you once a week until these hours are confirmed or rejected (at most ${left} more ${left === 1 ? 'reminder' : 'reminders'}).`}</p>
-    ${emailFooterHtml()}`
+    <p>${loggedOn
+      ? t('A quick reminder: {student} is waiting for you to confirm {hours} volunteer hour(s) for “{activity}”, logged on {date}.', vars)
+      : t('A quick reminder: {student} is waiting for you to confirm {hours} volunteer hour(s) for “{activity}”.', vars)}</p>
+    <p>${t('It takes a few seconds and you don’t need an account. If these hours aren’t right, you can reject them on the same page.')}</p>
+    <p style="margin-top:24px"><a href="${verifyUrl}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">${t('Review these hours')}</a></p>
+    <p style="font-size:13px;color:#666">${notMeLine(lang)}</p>
+    <p style="font-size:13px;color:#666">${last ? t('This is the last reminder we’ll send about these hours.') : t('We’ll remind you once a week until these hours are confirmed or rejected (at most {n} more).', { n: left })}</p>
+    ${emailFooterHtml(lang)}`
 }
 
 // Expired-link notices (#1512): a student whose supervisor link expired
@@ -176,7 +182,8 @@ export async function runSupervisorReminders({ dryRun = false } = {}) {
   }
   const { rows } = await query(
     `SELECT id, token, supervisor_name, supervisor_email, supervisor_phone, texts_sent, student_name, activity, hours, reminders_sent,
-            to_char(created_at, 'Mon FMDD, YYYY') AS logged_on
+            to_char(created_at, 'Mon FMDD, YYYY') AS logged_on,
+            (SELECT u.language FROM users u WHERE u.id = student_user_id) AS student_language
        FROM supervisor_verifications
       WHERE status = 'pending'
         AND delivery = 'voluntrack'
@@ -207,10 +214,12 @@ export async function runSupervisorReminders({ dryRun = false } = {}) {
     if (rowCount === 0 || isTestAddress(r.supervisor_email)) { skipped += 1; continue }
     const last = r.reminders_sent + 1 >= MAX_REMINDERS
     try {
+      const lang = await langOfEmail(r.supervisor_email, r.student_language)
       const { sent: ok } = await sendEmail({
         to: r.supervisor_email,
-        subject: `Reminder: ${r.student_name} is waiting for you to confirm their volunteer hours`,
+        subject: et(lang, 'Reminder: {name} is waiting for you to confirm their volunteer hours', { name: r.student_name }),
         html: reminderHtml({
+          lang,
           supervisorName: r.supervisor_name,
           studentName: r.student_name,
           hours: Number(r.hours),

@@ -9,6 +9,7 @@
 // get email for.
 import crypto from 'node:crypto'
 import { emailApiBase } from './email.js'
+import { et } from './emailStrings.js'
 
 export const OPT_OUT_KINDS = ['school', 'organization']
 export const OPT_OUT_TABLE = { school: 'schools', organization: 'organizations' }
@@ -43,6 +44,7 @@ export function optOutOneClickUrl(kind, id) {
 }
 
 // The line at the end of a marketing email.
-export function optOutFooterHtml(kind, id) {
-  return `<p style="margin-top:16px;font-size:12px;color:#888">You got this because your ${kind === 'school' ? 'school' : 'organization'} uses VolunTrack. <a href="${optOutPageUrl(kind, id)}">Unsubscribe from these emails</a> (invoices and account emails still come).</p>`
+export function optOutFooterHtml(kind, id, lang = 'en') {
+  const t = (text) => et(lang, text)
+  return `<p style="margin-top:16px;font-size:12px;color:#888">${kind === 'school' ? t('You got this because your school uses VolunTrack.') : t('You got this because your organization uses VolunTrack.')} <a href="${optOutPageUrl(kind, id)}">${t('Unsubscribe from these emails')}</a> ${t('(invoices and account emails still come).')}</p>`
 }

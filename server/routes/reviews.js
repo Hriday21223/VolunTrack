@@ -8,6 +8,8 @@ import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { et, DATE_LOCALES } from '../emailStrings.js'
+import { langOfEmail, langOfUser } from '../recipientLang.js'
 
 const router = express.Router()
 
@@ -186,16 +188,21 @@ router.post('/mine/:id/consent', consentLimiter, requireDb, requireAuth(), async
       [choice, pinHash, expiresAt, req.params.id, name],
     )
 
-    const firstName = String(me[0]?.name || '').trim().split(/\s+/)[0] || 'Your child'
+    const myLang = await langOfUser(req.auth.sub)
     for (const to of sendTo) {
       if (child && /@test\.com$/i.test(to)) continue // fixtures are never emailed
+      // Each reader's own language; a parent without an account gets the child's (#1851).
+      const lang = child ? await langOfEmail(to, myLang) : myLang
+      const t = (text, vars) => et(lang, text, vars)
+      const firstName = escapeHtml(String(me[0]?.name || '').trim().split(/\s+/)[0] || t('Your child'))
+      const code = `<p style="font-size:24px;font-weight:600;letter-spacing:0.1em;">${pin}</p>`
       sendEmail({
         priority: 'high',
         to,
-        subject: child ? `${firstName} wants their VolunTrack review featured` : 'Confirm your VolunTrack review preference',
+        subject: child ? t('{name} wants their VolunTrack review featured', { name: firstName }) : t('Confirm your VolunTrack review preference'),
         html: child
-          ? `<p>${escapeHtml(firstName)} left a review of VolunTrack and would like it considered for the public reviews on our website. It would show as “VolunTrack Student”, never with their name, and only after our team approves it.</p><p>If you agree, give ${escapeHtml(firstName)} this code to enter in the app:</p><p style="font-size:24px;font-weight:600;letter-spacing:0.1em;">${pin}</p><p>It expires in 10 minutes. If you don't agree, don't share the code and nothing is published.</p>${emailFooterHtml()}`
-          : `<p>Enter this code to confirm you'd like us to <strong>feature your review on the site</strong>:</p><p style="font-size:24px;font-weight:600;letter-spacing:0.1em;">${pin}</p><p>It expires in 10 minutes. If you didn't request this, you can ignore this email.</p>${emailFooterHtml()}`,
+          ? `<p>${t('{name} left a review of VolunTrack and would like it considered for the public reviews on our website. It would show as “VolunTrack Student”, never with their name, and only after our team approves it.', { name: firstName })}</p><p>${t('If you agree, give {name} this code to enter in the app:', { name: firstName })}</p>${code}<p>${t('It expires in 10 minutes. If you don’t agree, don’t share the code and nothing is published.')}</p>${emailFooterHtml(lang)}`
+          : `<p>${t('Enter this code to confirm you’d like us to feature your review on the site:')}</p>${code}<p>${t('It expires in 10 minutes. If you didn’t request this, you can ignore this email.')}</p>${emailFooterHtml(lang)}`,
       }).catch(() => {})
     }
 
@@ -333,12 +340,13 @@ router.patch('/admin/:id/approve', adminLimiter, requireDb, requireAuth('admin')
     await query('UPDATE reviews SET approved = true, publish_at = $1, expires_at = $2 WHERE id = $3', [publishAt, expiresAt, req.params.id])
 
     if (!wasApproved && row.email) {
-      const publishAtStr = publishAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-      const expiresAtStr = expiresAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-      sendEmail({
-        to: row.email,
-        subject: 'Your VolunTrack review is scheduled',
-        html: `<p>Thanks for sharing your feedback — your review will appear on the VolunTrack site starting <strong>${escapeHtml(publishAtStr)}</strong> and will be removed on <strong>${escapeHtml(expiresAtStr)}</strong>. We appreciate you taking the time to write it.</p>${emailFooterHtml()}`,
+      langOfEmail(row.email).then((lang) => {
+        const day = (d) => `<strong>${escapeHtml(d.toLocaleDateString(DATE_LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }))}</strong>`
+        return sendEmail({
+          to: row.email,
+          subject: et(lang, 'Your VolunTrack review is scheduled'),
+          html: `<p>${et(lang, 'Thanks for sharing your feedback — your review will appear on the VolunTrack site starting {start} and will be removed on {end}. We appreciate you taking the time to write it.', { start: day(publishAt), end: day(expiresAt) })}</p>${emailFooterHtml(lang)}`,
+        })
       }).catch(() => {})
     }
 

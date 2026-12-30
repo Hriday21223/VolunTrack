@@ -7,6 +7,7 @@ import { uid } from '../ids.js'
 import { readEvent, EVENT_AUDIENCES } from '../schoolEvents.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { forLog } from '../email.js'
+import { requestAppLang, emailLang } from '../emailStrings.js'
 import {
   readRegistration, newTicket, newPin, ticketHash, pinHash, ticketFromScan, TICKET_RE,
   sendRegistrationEmail, pruneEventRegistrations, checkInWithPin, markCheckedIn, ROLES, joinWindow,
@@ -181,7 +182,7 @@ router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req
     if (!ev) return res.status(404).json({ error: 'Event not found.' })
     let people = []
     if (notify && new Date(ev.starts_at).getTime() + ev.duration_minutes * 60000 > Date.now()) {
-      const { rows } = await query('SELECT name, email FROM school_event_registrations WHERE event_id = $1', [ev.id])
+      const { rows } = await query('SELECT name, email, language FROM school_event_registrations WHERE event_id = $1', [ev.id])
       people = rows
     }
     await query('DELETE FROM school_events WHERE id = $1', [ev.id])
@@ -226,6 +227,7 @@ router.post('/one/:id/register', registerLimiter, requireDb, verifyTurnstile(), 
     const id = uid('ser')
     const ticket = newTicket()
     const pin = newPin()
+    const lang = requestAppLang(req) // the app's language, kept for their emails (#1851)
     // A spot, or the waitlist when the event is full (#1081). The event row is
     // locked so two people can't take the last spot at once.
     const client = await getPool().connect()
@@ -240,9 +242,9 @@ router.post('/one/:id/register', registerLimiter, requireDb, verifyTurnstile(), 
         if (c[0].n >= ev.capacity) status = 'waitlisted'
       }
       const ins = await client.query(
-        `INSERT INTO school_event_registrations (id, event_id, name, email, organization, role, ticket_hash, pin_hash, status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (event_id, email) DO NOTHING`,
-        [id, ev.id, g.name, g.email, g.organization, g.role, ticketHash(ticket), pinHash(id, pin), status],
+        `INSERT INTO school_event_registrations (id, event_id, name, email, organization, role, ticket_hash, pin_hash, status, language)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (event_id, email) DO NOTHING`,
+        [id, ev.id, g.name, g.email, g.organization, g.role, ticketHash(ticket), pinHash(id, pin), status, lang],
       )
       inserted = ins.rowCount
       if (inserted && status === 'waitlisted') {
@@ -260,10 +262,10 @@ router.post('/one/:id/register', registerLimiter, requireDb, verifyTurnstile(), 
     if (g.email.endsWith('@test.com')) {
       console.log(`[dev] event ${status} for ${forLog(g.email)}: ticket link /events/ticket?t=${forLog(ticket)} (PIN not logged)`)
     } else if (status === 'waitlisted') {
-      sendWaitlistEmail({ to: g.email, ev, name: g.name, ticket, position })
+      sendWaitlistEmail({ to: g.email, ev, name: g.name, ticket, position, lang })
         .catch((e) => console.error('waitlist email failed:', e.message))
     } else {
-      sendRegistrationEmail({ to: g.email, ev, name: g.name, ticket, pin })
+      sendRegistrationEmail({ to: g.email, ev, name: g.name, ticket, pin, lang })
         .catch((e) => console.error('event ticket email failed:', e.message))
     }
     if (status === 'waitlisted') {
@@ -380,7 +382,7 @@ router.post('/ticket/:ticket/cancel', limiter, requireDb, async (req, res) => {
       `DELETE FROM school_event_registrations r USING school_events e
         WHERE r.event_id = e.id AND r.ticket_hash = $1 AND r.checked_in_at IS NULL
           AND e.starts_at + make_interval(mins => e.duration_minutes) > now()
-        RETURNING r.status, r.name, r.email, e.*`,
+        RETURNING r.status, r.name, r.email, r.language AS reg_language, e.*`,
       [ticketHash(req.params.ticket)],
     )
     if (!rows[0]) return res.status(409).json({ error: 'This can’t be cancelled: it was cancelled already, you’re checked in, or the event is over.' })
@@ -388,7 +390,7 @@ router.post('/ticket/:ticket/cancel', limiter, requireDb, async (req, res) => {
     if (gone.status === 'confirmed') promoteWaitlist(gone.id).catch((e) => console.error('waitlist after cancel failed:', e.message))
     // A "you've cancelled" email (#1085).
     if (gone.email.endsWith('@test.com')) console.log(`[dev] cancelled email for ${gone.email} not sent (test address)`)
-    else sendCancelledEmail({ to: gone.email, ev: gone, name: gone.name, wasWaitlisted: gone.status === 'waitlisted' }).catch((e) => console.error('cancelled email failed:', e.message))
+    else sendCancelledEmail({ to: gone.email, ev: gone, name: gone.name, wasWaitlisted: gone.status === 'waitlisted', lang: emailLang(gone.reg_language) }).catch((e) => console.error('cancelled email failed:', e.message))
     return res.json({ ok: true })
   } catch (err) {
     console.error('cancel sign-up failed:', err)
@@ -461,7 +463,7 @@ router.post('/admin/:id/registrations/:rid/resend', limiter, requireDb, requireA
     const pin = newPin()
     const { rows } = await query(
       `UPDATE school_event_registrations SET ticket_hash = $3, pin_hash = $4, pin_fails = 0, pin_locked_until = NULL
-        WHERE id = $1 AND event_id = $2 AND status = 'confirmed' RETURNING name, email`,
+        WHERE id = $1 AND event_id = $2 AND status = 'confirmed' RETURNING name, email, language`,
       [req.params.rid, req.params.id, ticketHash(ticket), pinHash(req.params.rid, pin)],
     )
     if (!rows[0]) return res.status(404).json({ error: 'Not found.' })
@@ -469,7 +471,7 @@ router.post('/admin/:id/registrations/:rid/resend', limiter, requireDb, requireA
     if (rows[0].email.endsWith('@test.com')) {
       console.log(`[dev] event ticket re-sent for ${rows[0].email}: /events/ticket?t=${ticket} (PIN not logged)`)
     } else {
-      await sendRegistrationEmail({ to: rows[0].email, ev: evs[0], name: rows[0].name, ticket, pin })
+      await sendRegistrationEmail({ to: rows[0].email, ev: evs[0], name: rows[0].name, ticket, pin, lang: emailLang(rows[0].language) })
     }
     return res.json({ ok: true })
   } catch (err) {

@@ -5,9 +5,9 @@ import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { verifyTurnstile } from '../turnstile.js'
-import { sendEmail } from '../email.js'
+import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
-import { requestLang } from '../emailStrings.js'
+import { requestLang, et, emailLang } from '../emailStrings.js'
 import { createFeedbackIssue, setFeedbackIssueState, hasIssueFiling } from '../github.js'
 import { requireOwnerOk } from '../approvals.js'
 import { notifyAdmins, notifyAdminsWithArea } from '../adminNotify.js'
@@ -356,14 +356,16 @@ router.post('/admin/threads/:id/reply', limiter, requireDb, requireAuth('admin')
 
   try {
     const { rows } = await query(
-      'SELECT email, subject FROM contact_messages WHERE thread_id = $1 ORDER BY created_at ASC LIMIT 1',
+      'SELECT email, subject, language FROM contact_messages WHERE thread_id = $1 ORDER BY created_at ASC LIMIT 1',
       [req.params.id],
     )
     if (rows.length === 0) return res.status(404).json({ error: 'Thread not found.' })
     const { email, subject } = rows[0]
+    // The admin writes the reply itself; our sign-off is in the sender's language (#1851).
+    const lang = emailLang(rows[0].language)
 
-    const html = message.split('\n').map((line) => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')
-    const result = await sendEmail({ to: email, subject: `Re: ${topic || subject || 'Your message to VolunTrack'}`, html })
+    const html = message.split('\n').map((line) => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('') + emailFooterHtml(lang)
+    const result = await sendEmail({ to: email, subject: `Re: ${topic || subject || et(lang, 'Your message to VolunTrack')}`, html })
 
     const id = uid('cmsg')
     await query(

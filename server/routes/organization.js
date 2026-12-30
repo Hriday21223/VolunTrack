@@ -9,7 +9,7 @@ import { signupPlatform } from '../platform.js'
 import { hashPassword, signToken, requireAuth } from '../auth.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE, isValidDateString } from '../validate.js'
 import { verifyTurnstile } from '../turnstile.js'
-import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail } from '../email.js'
+import { sendEmail, sendWelcomeEmail, emailFooterHtml, paymentNoticeEmail, setupInviteEmail } from '../email.js'
 import { emailAccountId } from '../accountIdEmail.js'
 import { getPaymentInstructions } from './settings.js'
 import { escapeHtml } from '../html.js'
@@ -30,6 +30,7 @@ import { recordLogEvent } from '../logHistory.js'
 import { emitHours } from '../webhooks.js'
 import { notify } from '../notifications.js'
 import { emailLang, et } from '../emailStrings.js'
+import { langOfEmail, langOfUser } from '../recipientLang.js'
 import { claimCode, releaseCode, markCodeUser, CODE_REQUIRED_MESSAGE, CODE_REJECTED_MESSAGE } from '../registrationCodes.js'
 import { startTrial, trialDaysOfRegistrationCode } from '../trials.js'
 import { spendEventCode, releaseEventCode, recordEventCodeUse } from '../eventCodes.js'
@@ -223,8 +224,7 @@ router.post('/admin/invite', limiter, requireDb, requireAuth('admin'), async (re
     const link = `${process.env.FRONTEND_URL || ''}/organization/register?token=${token}`
     const { sent: emailSent } = await sendEmail({
       to: email,
-      subject: 'You’re invited to set up your organization on VolunTrack',
-      html: `<p>${escapeHtml(name)} has been invited to join VolunTrack. Click the link below to finish setting up your organization account — choose your password, then add your schools.</p><p><a href="${link}">${link}</a></p><p>This link expires in ${INVITE_TTL_DAYS} days.</p>${emailFooterHtml()}`,
+      ...setupInviteEmail({ kind: 'organization', name: name, link, days: INVITE_TTL_DAYS, lang: await langOfEmail(email, await langOfUser(req.auth?.sub)) }),
     })
 
     return res.status(201).json({ ok: true, id, emailSent })
@@ -267,8 +267,7 @@ router.post('/admin/invite/:id/resend', limiter, requireDb, requireAuth('admin')
     const link = `${process.env.FRONTEND_URL || ''}/organization/register?token=${token}`
     const { sent: emailSent } = await sendEmail({
       to: invite.email,
-      subject: 'You’re invited to set up your organization on VolunTrack',
-      html: `<p>${escapeHtml(invite.name)} has been invited to join VolunTrack. Click the link below to finish setting up your organization account — choose your password, then add your schools.</p><p><a href="${link}">${link}</a></p><p>This link expires in ${INVITE_TTL_DAYS} days.</p>${emailFooterHtml()}`,
+      ...setupInviteEmail({ kind: 'organization', name: invite.name, link, days: INVITE_TTL_DAYS, lang: await langOfEmail(invite.email, await langOfUser(req.auth?.sub)) }),
     })
 
     return res.json({ ok: true, emailSent })
@@ -370,8 +369,8 @@ router.patch('/admin/:id/payment', limiter, requireDb, requireAuth('admin'), req
   }
 })
 
-const orgNotice = (entity, paymentInstructions, { message, amount, billingPeriod }) => paymentNoticeEmail({
-  entity, entityLabel: 'organization', includeDashboardLink: false, paymentInstructions, message, amount, billingPeriod,
+const orgNotice = (entity, paymentInstructions, { message, amount, billingPeriod }, lang = 'en') => paymentNoticeEmail({
+  entity, entityLabel: 'organization', includeDashboardLink: false, paymentInstructions, message, amount, billingPeriod, lang,
 })
 
 // What the notice will look like (#942): nothing is saved or emailed.
@@ -415,7 +414,7 @@ router.post('/admin/notify-org/:organizationId', limiter, requireDb, requireAuth
     if (hasContactEmail) {
       const result = await sendEmail({
         to: rows[0].contact_email,
-        ...orgNotice(rows[0], await getPaymentInstructions(), req.body),
+        ...orgNotice(rows[0], await getPaymentInstructions(), req.body, await langOfEmail(rows[0].contact_email)),
       })
       emailSent = result.sent
     }
@@ -470,8 +469,7 @@ router.post('/invite-school', limiter, requireDb, requireAuth('org'), async (req
     const link = `${process.env.FRONTEND_URL || ''}/school/register?token=${token}`
     const { sent: emailSent } = await sendEmail({
       to: email,
-      subject: 'You’re invited to set up your school on VolunTrack',
-      html: `<p>${escapeHtml(name)} has been invited to join VolunTrack. Click the link below to finish setting up your school account — choose your password and school code.</p><p><a href="${link}">${link}</a></p><p>This link expires in ${INVITE_TTL_DAYS} days.</p>${emailFooterHtml()}`,
+      ...setupInviteEmail({ kind: 'school', name: name, link, days: INVITE_TTL_DAYS, lang: await langOfEmail(email, await langOfUser(req.auth?.sub)) }),
     })
 
     return res.status(201).json({ ok: true, id, emailSent })
@@ -725,17 +723,20 @@ router.post('/partners/:id/signoff-link', limiter, requireDb, requireAuth('org')
     const to = made.partner.contact_email
     if (to && validator.isEmail(to) && !/@test\.com$/i.test(to)) {
       const { rows: org } = await query('SELECT name FROM organizations WHERE id = $1', [orgId])
-      const orgName = org[0]?.name || 'A school district'
+      // The partner's own language if they have an account, else the organization's (#1851).
+      const lang = await langOfEmail(to, await langOfUser(req.auth.sub))
+      const t = (text, vars) => et(lang, text, vars)
+      const orgName = org[0]?.name || t('A school district')
       await sendEmail({
         to,
-        subject: `${orgName}: please confirm student volunteer hours at ${made.partner.name}`,
+        subject: t('{org}: please confirm student volunteer hours at {place}', { org: orgName, place: made.partner.name }),
         html: `
-          <h2>Confirm student volunteer hours</h2>
-          <p>Hi${made.partner.contact_name ? ` ${escapeHtml(made.partner.contact_name)}` : ''},</p>
-          <p>${escapeHtml(orgName)} lists ${escapeHtml(made.partner.name)} as a partner. Students logged hours there in VolunTrack${count ? ` (${count} ${count === 1 ? 'entry' : 'entries'} waiting)` : ''}. You can confirm them all with one signature, or send any back with a reason. No account needed.</p>
-          <p><a href="${escapeHtml(url)}">Review the hours</a></p>
-          <p style="color:#666;font-size:13px">The link works for ${LINK_DAYS} days. Please don't forward it.</p>
-          ${emailFooterHtml()}`,
+          <h2>${t('Confirm student volunteer hours')}</h2>
+          <p>${made.partner.contact_name ? t('Hi {name},', { name: escapeHtml(made.partner.contact_name) }) : t('Hi,')}</p>
+          <p>${t('{org} lists {place} as a partner. Students logged hours there in VolunTrack.', { org: escapeHtml(orgName), place: escapeHtml(made.partner.name) })}${count ? ` ${t('Entries waiting: {n}.', { n: count })}` : ''} ${t('You can confirm them all with one signature, or send any back with a reason. No account needed.')}</p>
+          <p><a href="${escapeHtml(url)}">${t('Review the hours')}</a></p>
+          <p style="color:#666;font-size:13px">${t('The link works for {days} days. Please don’t forward it.', { days: LINK_DAYS })}</p>
+          ${emailFooterHtml(lang)}`,
       }).then(() => { emailed = true }).catch((error) => console.error('partner signoff email failed:', error))
     }
     return res.json({ url, emailed, entries: count, expiresInDays: LINK_DAYS })

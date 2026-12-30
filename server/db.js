@@ -1907,6 +1907,8 @@ export async function initSchema() {
     `)
   } catch (error) { console.error('school_event_registrations failed:', error.message) }
   try { await query('CREATE INDEX IF NOT EXISTS idx_school_event_regs_event ON school_event_registrations(event_id)') } catch {}
+  // The language they signed up in, so their emails follow it (#1851).
+  try { await query('ALTER TABLE school_event_registrations ADD COLUMN IF NOT EXISTS language TEXT') } catch {}
   // A spot limit and a waitlist (#1081). capacity NULL = no limit.
   try { await query(`ALTER TABLE school_events ADD COLUMN IF NOT EXISTS capacity INTEGER`) } catch {}
   try { await query(`ALTER TABLE school_event_registrations ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'waitlisted'))`) } catch {}
@@ -2200,6 +2202,7 @@ export async function initSchema() {
       )
     `)
   } catch {}
+  try { await query('ALTER TABLE status_subscribers ADD COLUMN IF NOT EXISTS language TEXT') } catch {} // #1851
 
   // Parent weekly progress digest — opt-out flag + unguessable unsubscribe
   // token (lazily filled the first time a digest is sent for that parent),

@@ -10,6 +10,8 @@ import { getPaymentInstructions, getPromoOffer, countPromoRedemptions } from './
 import { promoAppliesTo, applyPromoAmount, promoLabel, promoRemaining, readCharges, invoiceCharges } from '../promo.js'
 import { markReferralEarned, earnedCredits } from './referral.js'
 import { escapeHtml } from '../html.js'
+import { et, emailLang, DATE_LOCALES } from '../emailStrings.js'
+import { langOfEmail } from '../recipientLang.js'
 import { stripeEnabled, checkoutParams, createCheckoutSession, verifyStripeSignature, paidCheckout, toCents } from '../stripe.js'
 import { emailMainAdmin } from '../adminPermissions.js'
 import { recordAudit, AUDIT } from '../audit.js'
@@ -51,30 +53,32 @@ const BILLING_PERIOD_LABELS = { monthly: '/ month', yearly: '/ year', one_time: 
 
 // Mirrors paymentNoticeHtml in server/routes/school.js, but for a single
 // numbered invoice rather than a free-text payment notice.
-function invoiceNoticeHtml({ entityType, entityName, accountCode, invoiceNumber, poNumber, amount, subtotal, discountLabel, billingPeriod, dueDate, description, paymentInstructions, charges, intro = null }) {
+function invoiceNoticeHtml({ entityType, entityName, accountCode, invoiceNumber, poNumber, amount, subtotal, discountLabel, billingPeriod, dueDate, description, paymentInstructions, charges, intro = null, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const dashboardLink = `${process.env.FRONTEND_URL || ''}${entityType === 'organization' ? '/organization/dashboard' : '/school/dashboard/setup/billing'}`
-  const dueDateStr = dueDate ? new Date(dueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : null
-  const periodLabel = BILLING_PERIOD_LABELS[billingPeriod] || ''
+  const dueDateStr = dueDate ? new Date(dueDate).toLocaleDateString(DATE_LOCALES[emailLang(lang)], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : null
+  const periodLabel = BILLING_PERIOD_LABELS[billingPeriod] ? t(BILLING_PERIOD_LABELS[billingPeriod]) : ''
+  const row = (label, value) => `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`
   return [
-    `<p>Hi ${escapeHtml(entityName)},</p>`,
-    `<p>${escapeHtml(intro || 'You have a new invoice from VolunTrack.')}</p>`,
+    `<p>${t('Hi {name},', { name: escapeHtml(entityName) })}</p>`,
+    `<p>${escapeHtml(intro || t('You have a new invoice from VolunTrack.'))}</p>`,
     `<table cellpadding="4" cellspacing="0">`,
-    `<tr><td><strong>Invoice</strong></td><td>${escapeHtml(invoiceNumber)}</td></tr>`,
-    accountCode ? `<tr><td><strong>Account ID</strong></td><td>${escapeHtml(accountCode)}</td></tr>` : '',
-    poNumber ? `<tr><td><strong>Purchase order</strong></td><td>${escapeHtml(poNumber)}</td></tr>` : '',
-    discountLabel ? `<tr><td><strong>Subtotal</strong></td><td>$${Number(subtotal).toFixed(2)}</td></tr>` : '',
-    discountLabel ? `<tr><td><strong>Discount</strong></td><td>−$${(Number(subtotal) - Number(charges?.priceTotal ?? amount)).toFixed(2)} (${escapeHtml(discountLabel)})</td></tr>` : '',
+    row(t('Invoice'), escapeHtml(invoiceNumber)),
+    accountCode ? row(t('Account ID'), escapeHtml(accountCode)) : '',
+    poNumber ? row(t('Purchase order'), escapeHtml(poNumber)) : '',
+    discountLabel ? row(t('Subtotal'), `$${Number(subtotal).toFixed(2)}`) : '',
+    discountLabel ? row(t('Discount'), `−$${(Number(subtotal) - Number(charges?.priceTotal ?? amount)).toFixed(2)} (${escapeHtml(discountLabel)})`) : '',
     // Fee lines and tax (#968).
-    charges && !discountLabel ? `<tr><td><strong>Price</strong></td><td>$${Number(charges.priceTotal).toFixed(2)}</td></tr>` : '',
-    ...(charges?.fees || []).map((f) => `<tr><td><strong>${escapeHtml(f.label)}</strong></td><td>$${Number(f.amount).toFixed(2)}</td></tr>`),
-    charges?.taxPercent ? `<tr><td><strong>Tax (${Number(charges.taxPercent)}%)</strong></td><td>$${Number(charges.taxAmount).toFixed(2)}</td></tr>` : '',
-    `<tr><td><strong>${discountLabel || charges ? 'Total due' : 'Amount'}</strong></td><td>$${Number(amount).toFixed(2)}${periodLabel ? ' ' + escapeHtml(periodLabel) : ''}</td></tr>`,
-    dueDateStr ? `<tr><td><strong>Due date</strong></td><td>${dueDateStr}</td></tr>` : '',
+    charges && !discountLabel ? row(t('Price'), `$${Number(charges.priceTotal).toFixed(2)}`) : '',
+    ...(charges?.fees || []).map((f) => row(escapeHtml(f.label), `$${Number(f.amount).toFixed(2)}`)),
+    charges?.taxPercent ? row(t('Tax ({n}%)', { n: Number(charges.taxPercent) }), `$${Number(charges.taxAmount).toFixed(2)}`) : '',
+    row(discountLabel || charges ? t('Total due') : t('Amount'), `$${Number(amount).toFixed(2)}${periodLabel ? ' ' + escapeHtml(periodLabel) : ''}`),
+    dueDateStr ? row(t('Due date'), dueDateStr) : '',
     `</table>`,
     description ? `<p>${escapeHtml(description).replace(/\n/g, '<br>')}</p>` : '',
-    paymentInstructionsHtml(paymentInstructions, accountCode),
-    `<p>View your account and submit payment confirmation from your dashboard: <a href="${dashboardLink}">${dashboardLink}</a></p>`,
-    emailFooterHtml(),
+    paymentInstructionsHtml(paymentInstructions, accountCode, lang),
+    `<p>${t('View your account and submit payment confirmation from your dashboard: {link}', { link: `<a href="${dashboardLink}">${dashboardLink}</a>` })}</p>`,
+    emailFooterHtml(lang),
   ].join('')
 }
 
@@ -250,10 +254,11 @@ function invoiceFailed(res, error, what) {
 }
 
 // The email for a priced invoice: sent as is, and shown in the preview.
-function invoiceEmail(p, invoiceNumber, paymentInstructions) {
+function invoiceEmail(p, invoiceNumber, paymentInstructions, lang = 'en') {
   return {
-    subject: `Invoice ${invoiceNumber} from VolunTrack`,
+    subject: et(lang, 'Invoice {number} from VolunTrack', { number: invoiceNumber }),
     html: invoiceNoticeHtml({
+      lang,
       entityType: p.entityType,
       entityName: p.entity.name,
       accountCode: p.entity.account_code,
@@ -343,7 +348,7 @@ router.post('/admin', limiter, requireDb, requireAuth('admin'), async (req, res)
     if (hasContactEmail) {
       const result = await sendEmail({
         to: entity.contact_email,
-        ...invoiceEmail(priced, invoiceNumber, await getPaymentInstructions()),
+        ...invoiceEmail(priced, invoiceNumber, await getPaymentInstructions(), await langOfEmail(entity.contact_email)),
       })
       emailSent = result.sent
     }
@@ -545,7 +550,8 @@ export async function sendInvoiceReminders({ dryRun = false } = {}) {
       [inv.id, stage, inv.contact_email],
     )
     if (!claimed[0]) continue
-    const dueText = new Date(`${inv.due_s}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+    const lang = await langOfEmail(inv.contact_email)
+    const dueText = new Date(`${inv.due_s}T12:00:00Z`).toLocaleDateString(DATE_LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
     if (/@test\.com$/i.test(inv.contact_email)) {
       console.log(`[invoice reminder] ${stage} ${inv.invoice_number} -> ${inv.contact_email} (test address, not emailed)`)
       await query(`UPDATE invoice_reminders SET status = 'logged' WHERE invoice_id = $1 AND stage = $2`, [inv.id, stage])
@@ -557,9 +563,9 @@ export async function sendInvoiceReminders({ dryRun = false } = {}) {
       entityType: inv.entity_type, entityName: inv.name, accountCode: inv.account_code, invoiceNumber: inv.invoice_number,
       poNumber: inv.po_number, amount: inv.amount, subtotal: inv.subtotal, discountLabel: inv.discount_label,
       billingPeriod: inv.billing_period, dueDate: inv.due_s, description: inv.description, paymentInstructions: instructions,
-      charges: inv.charges, intro: reminderIntro(stage, dueText),
+      charges: inv.charges, intro: reminderIntro(stage, dueText, lang), lang,
     })
-    const r = await sendEmail({ to: inv.contact_email, subject: reminderSubject(stage, inv.invoice_number), html }).catch(() => ({ sent: false }))
+    const r = await sendEmail({ to: inv.contact_email, subject: reminderSubject(stage, inv.invoice_number, lang), html }).catch(() => ({ sent: false }))
     if (r.sent) {
       await query(`UPDATE invoice_reminders SET status = 'sent' WHERE invoice_id = $1 AND stage = $2`, [inv.id, stage])
       out.sent++
@@ -571,7 +577,9 @@ export async function sendInvoiceReminders({ dryRun = false } = {}) {
   return out
 }
 
-const longDate = (d) => new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Chicago' })
+const longDate = (d, lang = 'en') => new Date(d).toLocaleDateString(DATE_LOCALES[emailLang(lang)], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Chicago' })
+// "Hi Lincoln High," in the customer's language (#1851).
+const hiTo = (lang, name) => (name ? et(lang, 'Hi {name},', { name: escapeHtml(name) }) : et(lang, 'Hi there,'))
 const isTestAddress = (email) => /@test\.com$/i.test(String(email || ''))
 
 /**
@@ -612,12 +620,15 @@ export async function expirePayAheadClaims({ dryRun = false } = {}) {
     const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${ENTITY_TABLES[first.entity_type]} WHERE id = $1`, [first.entity_id])
     if (!ent?.contact_email) continue
     const numbers = list.map((r) => r.invoice_number).join(', ')
-    const when = longDate(list.reduce((a, r) => (new Date(r.deadline) < new Date(a) ? r.deadline : a), list[0].deadline))
-    if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] warning ${numbers} (by ${when}) -> ${ent.contact_email} (test address, not emailed)`); continue }
+    const lang = await langOfEmail(ent.contact_email)
+    const t = (text, vars) => et(lang, text, vars)
+    const deadline = list.reduce((a, r) => (new Date(r.deadline) < new Date(a) ? r.deadline : a), list[0].deadline)
+    const when = longDate(deadline, lang)
+    if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] warning ${numbers} (by ${longDate(deadline)}) -> ${ent.contact_email} (test address, not emailed)`); continue }
     sendEmail({
       to: ent.contact_email,
-      subject: `Send your payment confirmation number by ${when}`,
-      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We haven’t received a bank confirmation number for your pay-ahead invoice${list.length === 1 ? '' : 's'} <strong>${escapeHtml(numbers)}</strong> yet.</p><p>Please pay and press <strong>I’ve paid this</strong> under the invoice on your dashboard by <strong>${escapeHtml(when)}</strong>. If we don’t have it by then, ${list.length === 1 ? 'the invoice is' : 'the invoices are'} cancelled. Your account is paused only if your current period isn’t paid.</p>${emailFooterHtml()}`,
+      subject: t('Send your payment confirmation number by {date}', { date: when }),
+      html: `<p>${hiTo(lang, ent.name)}</p><p>${t('We haven’t received a bank confirmation number for your pay-ahead invoices {numbers} yet.', { numbers: `<strong>${escapeHtml(numbers)}</strong>` })}</p><p>${t('Please pay and press {button} under the invoice on your dashboard by {date}. If we don’t have it by then, the invoices are cancelled. Your account is paused only if your current period isn’t paid.', { button: `<strong>${t('I’ve paid this')}</strong>`, date: `<strong>${escapeHtml(when)}</strong>` })}</p>${emailFooterHtml(lang)}`,
     }).catch(() => {})
   }
 
@@ -686,12 +697,15 @@ export async function expirePayAheadClaims({ dryRun = false } = {}) {
     ).catch(() => {})
     if (!ent?.contact_email) continue
     if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] cancelled ${numbers.join(', ')}${locked ? ', locked' : ', account still works'} -> ${ent.contact_email} (test address, not emailed)`); continue }
+    const lang = await langOfEmail(ent.contact_email)
+    const t = (text, vars) => et(lang, text, vars)
+    const org = kind === 'organization'
     sendEmail({
       to: ent.contact_email,
-      subject: `Your pay-ahead invoice${numbers.length === 1 ? ' was' : 's were'} cancelled${locked ? ' and your account is paused' : ''}`,
-      html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We didn’t receive a bank confirmation number for <strong>${escapeHtml(numbers.join(', '))}</strong> within ${CLAIM_DAYS} days, so ${numbers.length === 1 ? 'it was' : 'they were'} cancelled and the payment for your future period${numbers.length === 1 ? '' : 's'} wasn’t made.</p>${locked
-        ? `<p>Your account${kind === 'organization' ? ' and its schools are' : ' is'} paused until it’s paid. Nothing is lost. Sign in to pay, or reply to this email if you already paid.</p>`
-        : `<p>Your current period is paid, so your account${kind === 'organization' ? ' and its schools keep' : ' keeps'} working. You can pay ahead again any time from your dashboard.</p>`}${emailFooterHtml()}`,
+      subject: locked ? t('Your pay-ahead invoices were cancelled and your account is paused') : t('Your pay-ahead invoices were cancelled'),
+      html: `<p>${hiTo(lang, ent.name)}</p><p>${t('We didn’t receive a bank confirmation number for {numbers} within {days} days, so they were cancelled and the payment for your future periods wasn’t made.', { numbers: `<strong>${escapeHtml(numbers.join(', '))}</strong>`, days: CLAIM_DAYS })}</p>${locked
+        ? `<p>${org ? t('Your account and its schools are paused until it’s paid.') : t('Your account is paused until it’s paid.')} ${t('Nothing is lost. Sign in to pay, or reply to this email if you already paid.')}</p>`
+        : `<p>${org ? t('Your current period is paid, so your account and its schools keep working.') : t('Your current period is paid, so your account keeps working.')} ${t('You can pay ahead again any time from your dashboard.')}</p>`}${emailFooterHtml(lang)}`,
     }).catch(() => {})
   }
   return out
@@ -876,14 +890,16 @@ router.post('/admin/:id/reject-claim', limiter, requireDb, requireAuth('admin'),
     )
     const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${ENTITY_TABLES[inv.entity_type]} WHERE id = $1`, [inv.entity_id])
     if (ent?.contact_email) {
-      const subject = `We couldn't match your payment for invoice ${inv.invoice_number}`
+      const lang = await langOfEmail(ent.contact_email)
+      const t = (text, vars) => et(lang, text, vars)
+      const subject = t('We couldn’t match your payment for invoice {number}', { number: inv.invoice_number })
       if (/@test\.com$/i.test(ent.contact_email)) {
         console.log(`[invoice claim] not matched ${inv.invoice_number} -> ${ent.contact_email} (test address, not emailed)`)
       } else {
         sendEmail({
           to: ent.contact_email,
           subject,
-          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We couldn't find your payment for invoice <strong>${escapeHtml(inv.invoice_number)}</strong> with the confirmation number <strong>${escapeHtml(inv.claim_ref || '')}</strong>.</p>${r.note ? `<p>${escapeHtml(r.note)}</p>` : ''}<p>Please check the number and send it again from your dashboard, or reply to this email.</p>${emailFooterHtml()}`,
+          html: `<p>${hiTo(lang, ent.name)}</p><p>${t('We couldn’t find your payment for invoice {number} with the confirmation number {ref}.', { number: `<strong>${escapeHtml(inv.invoice_number)}</strong>`, ref: `<strong>${escapeHtml(inv.claim_ref || '')}</strong>` })}</p>${r.note ? `<p>${escapeHtml(r.note)}</p>` : ''}<p>${t('Please check the number and send it again from your dashboard, or reply to this email.')}</p>${emailFooterHtml(lang)}`,
         }).catch(() => {})
       }
     }
@@ -933,11 +949,11 @@ router.post('/admin/:id/pending', limiter, requireDb, requireAuth('admin'), asyn
       if (isTestAddress(ent.contact_email)) {
         console.log(`[invoice claim] pending ${numbers} -> ${ent.contact_email} (test address, not emailed)`)
       } else {
-        sendEmail({
+        langOfEmail(ent.contact_email).then((lang) => sendEmail({
           to: ent.contact_email,
-          subject: `Your payment for ${numbers} is pending at the bank`,
-          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We can see your payment (confirmation number <strong>${escapeHtml(marked[0].claim_ref || '')}</strong>) for <strong>${escapeHtml(numbers)}</strong>, but our bank still shows it as pending.</p><p>Your account keeps working while it clears. We’ll email you again once it’s received.</p>${emailFooterHtml()}`,
-        }).catch(() => {})
+          subject: et(lang, 'Your payment for {numbers} is pending at the bank', { numbers }),
+          html: `<p>${hiTo(lang, ent.name)}</p><p>${et(lang, 'We can see your payment (confirmation number {ref}) for {numbers}, but our bank still shows it as pending.', { ref: `<strong>${escapeHtml(marked[0].claim_ref || '')}</strong>`, numbers: `<strong>${escapeHtml(numbers)}</strong>` })}</p><p>${et(lang, 'Your account keeps working while it clears. We’ll email you again once it’s received.')}</p>${emailFooterHtml(lang)}`,
+        })).catch(() => {})
       }
     }
     return res.json({ ok: true, pending: marked.map((m) => m.invoice_number), unlocked: unlocked > 0 })
@@ -976,7 +992,9 @@ router.post('/admin/:id/confirm-claim', limiter, requireDb, requireAuth('admin')
     const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${ENTITY_TABLES[first.entity_type]} WHERE id = $1`, [first.entity_id])
     if (ent?.contact_email) {
       const numbers = paid.map((i) => i.invoice_number)
-      const subject = numbers.length === 1 ? `Payment received for invoice ${numbers[0]}` : `Payment received for ${numbers.length} invoices`
+      const lang = await langOfEmail(ent.contact_email)
+      const t = (text, vars) => et(lang, text, vars)
+      const subject = numbers.length === 1 ? t('Payment received for invoice {number}', { number: numbers[0] }) : t('Payment received for {n} invoices', { n: numbers.length })
       if (/@test\.com$/i.test(ent.contact_email)) {
         console.log(`[invoice claim] confirmed ${numbers.join(', ')} -> ${ent.contact_email} (test address, not emailed)`)
       } else {
@@ -984,7 +1002,9 @@ router.post('/admin/:id/confirm-claim', limiter, requireDb, requireAuth('admin')
         sendEmail({
           to: ent.contact_email,
           subject,
-          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We found your payment (confirmation number <strong>${escapeHtml(first.claim_ref || '')}</strong>) and marked ${numbers.length === 1 ? 'invoice' : 'these invoices'} <strong>${numbers.map(escapeHtml).join(', ')}</strong> paid${numbers.length > 1 ? ` ($${total.toFixed(2)} in all)` : ''}. Thank you!</p><p>The paid copy is on your dashboard.</p>${emailFooterHtml()}`,
+          html: `<p>${hiTo(lang, ent.name)}</p><p>${numbers.length === 1
+            ? t('We found your payment (confirmation number {ref}) and marked invoice {numbers} paid. Thank you!', { ref: `<strong>${escapeHtml(first.claim_ref || '')}</strong>`, numbers: `<strong>${escapeHtml(numbers[0])}</strong>` })
+            : t('We found your payment (confirmation number {ref}) and marked these invoices {numbers} paid ({total} in all). Thank you!', { ref: `<strong>${escapeHtml(first.claim_ref || '')}</strong>`, numbers: `<strong>${numbers.map(escapeHtml).join(', ')}</strong>`, total: `$${total.toFixed(2)}` })}</p><p>${t('The paid copy is on your dashboard.')}</p>${emailFooterHtml(lang)}`,
         }).catch(() => {})
       }
     }
@@ -1247,14 +1267,16 @@ router.get('/pay-ahead', limiter, requireDb, requireAuth('school', 'org'), async
   }
 })
 
-function payAheadEmailHtml(entityName, accountCode, created, instructions) {
-  const rows = created.map((i) => `<tr><td style="padding:4px 8px">${escapeHtml(i.invoiceNumber)}</td><td style="padding:4px 8px">${escapeHtml(shortDate(i.periodStart))} – ${escapeHtml(shortDate(i.periodEnd))}</td><td style="padding:4px 8px;text-align:right">$${Number(i.amount).toFixed(2)}${i.discountLabel ? `<br><span style="color:#059669;font-size:12px">${escapeHtml(i.discountLabel)}</span>` : ''}</td><td style="padding:4px 8px">Due ${escapeHtml(shortDate(i.dueDate))}</td></tr>`).join('')
-  return `<p>Hi ${escapeHtml(entityName)},</p>
-<p>Thank you for paying ahead. Here are your ${created.length} invoice${created.length === 1 ? '' : 's'}, one for each period. Each one is paid on its own; please don't combine them into one payment.</p>
-<p><strong>Please pay and send the bank confirmation number (I’ve paid this, on your dashboard) within ${CLAIM_DAYS} days.</strong> If we don’t have it by then, the invoices are cancelled. Your account is paused only if your current period isn’t paid.</p>
+function payAheadEmailHtml(entityName, accountCode, created, instructions, lang = 'en') {
+  const t = (text, vars) => et(lang, text, vars)
+  const day = (d) => escapeHtml(d ? new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString(DATE_LOCALES[emailLang(lang)], { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : shortDate(d))
+  const rows = created.map((i) => `<tr><td style="padding:4px 8px">${escapeHtml(i.invoiceNumber)}</td><td style="padding:4px 8px">${day(i.periodStart)} – ${day(i.periodEnd)}</td><td style="padding:4px 8px;text-align:right">$${Number(i.amount).toFixed(2)}${i.discountLabel ? `<br><span style="color:#059669;font-size:12px">${escapeHtml(i.discountLabel)}</span>` : ''}</td><td style="padding:4px 8px">${t('Due {date}', { date: day(i.dueDate) })}</td></tr>`).join('')
+  return `<p>${t('Hi {name},', { name: escapeHtml(entityName) })}</p>
+<p>${t('Thank you for paying ahead. Here are your invoices ({n}), one for each period. Each one is paid on its own; please don’t combine them into one payment.', { n: created.length })}</p>
+<p><strong>${t('Please pay and send the bank confirmation number (I’ve paid this, on your dashboard) within {days} days.', { days: CLAIM_DAYS })}</strong> ${t('If we don’t have it by then, the invoices are cancelled. Your account is paused only if your current period isn’t paid.')}</p>
 <table style="border-collapse:collapse;font-size:14px">${rows}</table>
-${paymentInstructionsHtml(instructions, accountCode)}
-${emailFooterHtml()}`
+${paymentInstructionsHtml(instructions, accountCode, lang)}
+${emailFooterHtml(lang)}`
 }
 
 // POST /api/invoices/pay-ahead { count } — one invoice per period.
@@ -1309,7 +1331,8 @@ router.post('/pay-ahead', limiter, requireDb, requireAuth('school', 'org'), asyn
   const total = created.reduce((s, i) => s + Number(i.amount), 0)
   try {
     if (to && !to.toLowerCase().endsWith('@test.com')) {
-      await sendEmail({ to, subject: `Your pay-ahead invoices from VolunTrack (${created.length})`, html: payAheadEmailHtml(name, acct.entity.account_code, created, await getPaymentInstructions()) })
+      const lang = await langOfEmail(to)
+      await sendEmail({ to, subject: et(lang, 'Your pay-ahead invoices from VolunTrack ({n})', { n: created.length }), html: payAheadEmailHtml(name, acct.entity.account_code, created, await getPaymentInstructions(), lang) })
     } else {
       console.log(`[pay ahead] ${created.length} invoice(s) for ${name}; email to ${to || 'nobody'} logged, not sent.`)
     }
@@ -1512,9 +1535,17 @@ async function paidInvoicesOf(entityType, entityId) {
   return rows
 }
 
-function refundLinesHtml(lines, total) {
-  if (!lines.length) return '<p>Nothing you paid is due back under our refund policy (the sign-up fee and periods already used aren’t refunded).</p>'
-  return `<ul>${lines.map((l) => `<li>${escapeHtml(lineText(l))}</li>`).join('')}</ul><p><strong>Refund: ${dollars(total)}</strong>, sent back the same way you paid.</p>`
+// One refund line in the customer's language (#1851); lineText() is the English one.
+function lineTextIn(l, lang = 'en') {
+  const money = (n) => `$${Number(n).toFixed(2)}`
+  if (l.notStarted) return et(lang, '{number}: period not started yet, {amount} back in full', { number: l.invoiceNumber, amount: money(l.refund) })
+  const base = l.paid - (l.fees || 0)
+  return et(lang, '{number}: {base} ÷ {months} months × {unused} months not used = {amount}', { number: l.invoiceNumber, base: money(base), months: l.months, unused: l.unused, amount: money(l.refund) })
+}
+
+function refundLinesHtml(lines, total, lang = 'en') {
+  if (!lines.length) return `<p>${et(lang, 'Nothing you paid is due back under our refund policy (the sign-up fee and periods already used aren’t refunded).')}</p>`
+  return `<ul>${lines.map((l) => `<li>${escapeHtml(lang === 'en' ? lineText(l) : lineTextIn(l, lang))}</li>`).join('')}</ul><p>${et(lang, '{refund}, sent back the same way you paid.', { refund: `<strong>${et(lang, 'Refund: {amount}', { amount: dollars(total) })}</strong>` })}</p>`
 }
 
 // GET /api/invoices/admin/:entityType/:entityId/refund-plan?cancelOn=YYYY-MM-DD
@@ -1563,18 +1594,21 @@ router.post('/admin/:entityType/:entityId/cancel', limiter, requireDb, requireAu
       [uid('pev'), entityType, entityId, plan.total, `${refundNumber}: asked them to confirm cancelling (asked on ${cancelOn})`],
     )
     const link = `${emailApiBase()}/api/invoices/refund/${token}`
-    const html = `<p>Hi ${escapeHtml(ent.name || 'there')},</p>
-<p>We heard that you’d like to cancel your VolunTrack plan. We’re sorry to see you go.</p>
-<p>Here is your refund under our <a href="${escapeHtml(process.env.FRONTEND_URL || emailApiBase())}/refunds">refund policy</a>, counted from ${escapeHtml(longDay(cancelOn))} (the month you asked in counts as used; a paid period that hasn’t started comes back in full; the sign-up fee isn’t refundable):</p>
-${refundLinesHtml(plan.lines, plan.total)}
-<p>To confirm the cancellation${plan.total > 0 ? ' and the refund' : ''}, press:</p>
-<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2f855a;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Confirm my cancellation</a></p>
-<p>Once you confirm, your account is locked and you’ll get a copy of every invoice you’ve paid and your refund statement. The link works for ${REFUND_LINK_DAYS} days. If you didn’t ask to cancel, just ignore this email and nothing changes.</p>
-${emailFooterHtml()}`
+    const lang = await langOfEmail(ent.contact_email)
+    const t = (text, vars) => et(lang, text, vars)
+    const cancelDay = new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(cancelOn)) ? `${cancelOn}T12:00:00Z` : cancelOn).toLocaleDateString(DATE_LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Chicago' })
+    const html = `<p>${hiTo(lang, ent.name)}</p>
+<p>${t('We heard that you’d like to cancel your VolunTrack plan. We’re sorry to see you go.')}</p>
+<p>${t('Here is your refund under our {policy}, counted from {date} (the month you asked in counts as used; a paid period that hasn’t started comes back in full; the sign-up fee isn’t refundable):', { policy: `<a href="${escapeHtml(process.env.FRONTEND_URL || emailApiBase())}/refunds">${t('refund policy')}</a>`, date: escapeHtml(cancelDay) })}</p>
+${refundLinesHtml(plan.lines, plan.total, lang)}
+<p>${plan.total > 0 ? t('To confirm the cancellation and the refund, press:') : t('To confirm the cancellation, press:')}</p>
+<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#2f855a;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">${t('Confirm my cancellation')}</a></p>
+<p>${t('Once you confirm, your account is locked and you’ll get a copy of every invoice you’ve paid and your refund statement. The link works for {days} days. If you didn’t ask to cancel, just ignore this email and nothing changes.', { days: REFUND_LINK_DAYS })}</p>
+${emailFooterHtml(lang)}`
     if (/@test\.com$/i.test(ent.contact_email)) {
       console.log(`[refund] ${refundNumber} confirm link for ${ent.contact_email} (test address, not emailed): ${link}`)
     } else {
-      sendEmail({ to: ent.contact_email, subject: 'We heard you’d like to cancel your VolunTrack plan', html }).catch((e) => console.error('refund start email failed:', e.message))
+      sendEmail({ to: ent.contact_email, subject: t('We heard you’d like to cancel your VolunTrack plan'), html }).catch((e) => console.error('refund start email failed:', e.message))
     }
     return res.status(201).json({ ok: true, id, refundNumber, total: plan.total, sentTo: ent.contact_email })
   } catch (error) {
@@ -1600,11 +1634,11 @@ router.post('/admin/refunds/:id/sent', limiter, requireDb, requireAuth('admin'),
     if (ent?.contact_email && Number(r.amount) > 0) {
       if (/@test\.com$/i.test(ent.contact_email)) console.log(`[refund] ${r.refund_number} sent -> ${ent.contact_email} (test address, not emailed)`)
       else {
-        sendEmail({
+        langOfEmail(ent.contact_email).then((lang) => sendEmail({
           to: ent.contact_email,
-          subject: `Your VolunTrack refund ${r.refund_number} has been sent`,
-          html: `<p>Hi ${escapeHtml(ent.name || 'there')},</p><p>We’ve sent your refund of <strong>${dollars(r.amount)}</strong> (${escapeHtml(r.refund_number)}) back the same way you paid. Your bank may take a few days to show it.</p><p>Thank you for using VolunTrack.</p>${emailFooterHtml()}`,
-        }).catch(() => {})
+          subject: et(lang, 'Your VolunTrack refund {number} has been sent', { number: r.refund_number }),
+          html: `<p>${hiTo(lang, ent.name)}</p><p>${et(lang, 'We’ve sent your refund of {amount} ({number}) back the same way you paid. Your bank may take a few days to show it.', { amount: `<strong>${dollars(r.amount)}</strong>`, number: escapeHtml(r.refund_number) })}</p><p>${et(lang, 'Thank you for using VolunTrack.')}</p>${emailFooterHtml(lang)}`,
+        })).catch(() => {})
       }
     }
     return res.json({ ok: true })
@@ -1702,16 +1736,18 @@ router.post('/refund/:token', refundLimiter, requireDb, async (req, res) => {
     if (paid.length) attachments.unshift({ name: 'voluntrack-paid-invoices.pdf', content: paidInvoicesPdf({ entityName: ent?.name, accountCode: ent?.account_code, invoices: paid }) })
     const amount = Number(r.amount)
     if (ent?.contact_email) {
-      const html = `<p>Hi ${escapeHtml(ent.name || 'there')},</p>
-<p>Your VolunTrack plan is cancelled and your account is now locked.</p>
-${amount > 0 ? `<p>Your refund of <strong>${dollars(amount)}</strong> (${escapeHtml(r.refund_number)}) goes back the same way you paid. <strong>Please wait 24–48 hours for your refund</strong>; your bank may take a few more days to show it.</p>` : '<p>Nothing is due back under our refund policy.</p>'}
-<p>Attached: ${paid.length ? `a copy of every invoice you’ve paid (${paid.length}) and ` : ''}your refund statement.</p>
-<p>Thank you for using VolunTrack. If you’d like to come back, just reply to this email.</p>
-${emailFooterHtml()}`
+      const lang = await langOfEmail(ent.contact_email)
+      const t = (text, vars) => et(lang, text, vars)
+      const html = `<p>${hiTo(lang, ent.name)}</p>
+<p>${t('Your VolunTrack plan is cancelled and your account is now locked.')}</p>
+${amount > 0 ? `<p>${t('Your refund of {amount} ({number}) goes back the same way you paid.', { amount: `<strong>${dollars(amount)}</strong>`, number: escapeHtml(r.refund_number) })} <strong>${t('Please wait 24–48 hours for your refund')}</strong>${t('; your bank may take a few more days to show it.')}</p>` : `<p>${t('Nothing is due back under our refund policy.')}</p>`}
+<p>${paid.length ? t('Attached: a copy of every invoice you’ve paid ({n}) and your refund statement.', { n: paid.length }) : t('Attached: your refund statement.')}</p>
+<p>${t('Thank you for using VolunTrack. If you’d like to come back, just reply to this email.')}</p>
+${emailFooterHtml(lang)}`
       if (/@test\.com$/i.test(ent.contact_email)) {
         console.log(`[refund] ${r.refund_number} confirmed -> ${ent.contact_email} (test address, not emailed; ${attachments.map((a) => a.name).join(', ')})`)
       } else {
-        sendEmail({ to: ent.contact_email, subject: `Your VolunTrack plan is cancelled${amount > 0 ? ` — refund ${dollars(amount)} on its way` : ''}`, html, attachments })
+        sendEmail({ to: ent.contact_email, subject: amount > 0 ? t('Your VolunTrack plan is cancelled — refund {amount} on its way', { amount: dollars(amount) }) : t('Your VolunTrack plan is cancelled'), html, attachments })
           .catch((e) => console.error('refund confirm email failed:', e.message))
       }
     }

@@ -105,7 +105,7 @@ const setupHash = (t) => createHash('sha256').update(`voluntrack-parent-setup:${
 async function linkParentAccount(child) {
   const email = String(child.parent_consent_email || '').trim().toLowerCase()
   if (!email || email === String(child.email || '').toLowerCase()) return
-  const { rows } = await query('SELECT id, role FROM users WHERE LOWER(email) = $1', [email])
+  const { rows } = await query('SELECT id, role, language FROM users WHERE LOWER(email) = $1', [email])
   let parentId = rows[0]?.id
   let setupToken = null
   if (!rows[0]) {
@@ -113,16 +113,17 @@ async function linkParentAccount(child) {
     parentId = uid('usr')
     const first = String(child.name || '').trim().split(/\s+/)[0] || 'Student'
     await query(
-      `INSERT INTO users (id, role, name, email, password_hash, setup_token_hash, setup_expires_at)
-       VALUES ($1, 'parent', $2, $3, NULL, $4, now() + make_interval(days => $5))`,
-      [parentId, `${first}'s parent`, email, setupHash(setupToken), SETUP_DAYS],
+      `INSERT INTO users (id, role, name, email, password_hash, setup_token_hash, setup_expires_at, language)
+       VALUES ($1, 'parent', $2, $3, NULL, $4, now() + make_interval(days => $5), $6)`,
+      // Starts in the child's language (#1851); they can change it in Settings.
+      [parentId, `${first}'s parent`, email, setupHash(setupToken), SETUP_DAYS, child.language || null],
     )
   } else if (rows[0].role !== 'parent') {
     return
   }
   await query('INSERT INTO parent_child_links (parent_id, child_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [parentId, child.id])
   if (!email.endsWith('@test.com')) {
-    await sendParentAccountEmail({ to: email, childName: child.name, setupToken, days: SETUP_DAYS }).catch((e) => console.error('parent account email failed:', e.message))
+    await sendParentAccountEmail({ to: email, childName: child.name, setupToken, days: SETUP_DAYS, language: rows[0]?.language || child.language }).catch((e) => console.error('parent account email failed:', e.message))
   }
 }
 

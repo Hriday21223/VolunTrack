@@ -11,6 +11,7 @@
 
 import { EMAIL_VI, EMAIL_ZH } from './emailStringsViZh.js'
 import { ACCOUNT_EMAIL_STRINGS } from './emailStringsAccount.js'
+import { EVERY_EMAIL_STRINGS } from './emailStringsEvery.js'
 import { EMAIL_HI, EMAIL_AR, EMAIL_PT, EMAIL_FR, EMAIL_BN, EMAIL_RU, EMAIL_JA } from './emailStringsMore.js'
 
 // Every language the app can be set to (#637, #834) also gets translated
@@ -358,13 +359,16 @@ const BASE_DICTIONARIES = {
 }
 // Newer emails keep their strings in their own file, merged in here.
 const DICTIONARIES = Object.fromEntries(
-  Object.entries(BASE_DICTIONARIES).map(([lang, dict]) => [lang, { ...dict, ...(ACCOUNT_EMAIL_STRINGS[lang] || {}) }]),
+  Object.entries(BASE_DICTIONARIES).map(([lang, dict]) => [lang, { ...dict, ...(ACCOUNT_EMAIL_STRINGS[lang] || {}), ...(EVERY_EMAIL_STRINGS[lang] || {}) }]),
 )
 
 /**
  * Translate one email string. `lang` is 'en' | 'es' (anything else → English).
  * Placeholders are {name}; values are inserted as given, so escape HTML first.
  */
+/** Every language's email dictionary (tests check new strings are in all of them). */
+export const EMAIL_DICTIONARIES = DICTIONARIES
+
 export function et(lang, text, vars) {
   const dict = DICTIONARIES[emailLang(lang)]
   let out = (dict && dict[text]) || text
