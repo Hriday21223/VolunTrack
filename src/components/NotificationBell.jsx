@@ -24,6 +24,7 @@ const GUTTER = 16
 // build doesn't know yet.
 const KIND_LABELS = {
   signup_approved: tr('Sign-up approved'),
+  event_rescheduled: tr('Event date changed'),
   signup_rejected: tr('Sign-up not accepted'),
   waitlist_spot: tr("You're off the waitlist"),
   new_task: tr('New task'),

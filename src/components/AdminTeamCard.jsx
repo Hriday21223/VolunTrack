@@ -38,6 +38,55 @@ function LendAccess({ admin, areas, maxDays, onLend, onEnd }) {
   )
 }
 
+// One student's data lent to a co-admin without the Student data area
+// (#1833, support agents): for a few hours, with a reason. The server checks
+// it on every request and audits each use.
+function StudentGrants({ admin }) {
+  const [grants, setGrants] = useState(null)
+  const [student, setStudent] = useState('')
+  const [hours, setHours] = useState(4)
+  const [reason, setReason] = useState('')
+  const [err, setErr] = useState('')
+  const load = useCallback(async () => {
+    const res = await fetch(`${base}/${admin.id}/student-grants`, { headers: headers() })
+    const d = await res.json().catch(() => ({}))
+    setGrants(res.ok ? d.grants || [] : [])
+  }, [admin.id])
+  useEffect(() => { load() }, [load])
+  if (admin.permissions == null || (admin.permissions || []).includes('student_data') || !grants) return null
+  const lend = async (e) => {
+    e.preventDefault(); setErr('')
+    const res = await fetch(`${base}/${admin.id}/student-grants`, { method: 'POST', headers: headers(), body: JSON.stringify({ student: student.trim(), hours, reason: reason.trim() }) })
+    const d = await res.json().catch(() => ({}))
+    if (!res.ok) { setErr(d.error || 'Could not save the access.'); return }
+    setStudent(''); setReason(''); load()
+  }
+  const end = async (id) => {
+    await fetch(`${base}/${admin.id}/student-grants/${encodeURIComponent(id)}`, { method: 'DELETE', headers: headers() })
+    load()
+  }
+  return (
+    <div className="mt-2 text-xs" data-testid={`student-grants-${admin.id}`}>
+      <p className="text-earth-400">No student data. To help with one student, lend that student for a few hours (recorded in the audit trail).</p>
+      {grants.map((g) => (
+        <p key={g.id} className="flex flex-wrap items-center gap-2 text-amber-300">
+          <span>{g.studentName || g.studentEmail || g.studentId} until {when(g.expiresAt)} · {g.reason}</span>
+          <button type="button" onClick={() => end(g.id)} className="text-earth-400 hover:text-earth-200 underline">End now</button>
+        </p>
+      ))}
+      <form onSubmit={lend} className="flex flex-wrap items-center gap-1.5 mt-1">
+        <input className="input py-0.5 text-xs w-44" placeholder="Student account ID or email" aria-label="Student" value={student} onChange={(e) => setStudent(e.target.value)} />
+        <select className="input py-0.5 text-xs w-auto" aria-label="For how long" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+          {[1, 4, 8, 24, 72].map((n) => <option key={n} value={n}>{n} hour{n === 1 ? '' : 's'}</option>)}
+        </select>
+        <input className="input py-0.5 text-xs w-48" placeholder="Why (e.g. help desk chat)" aria-label="Reason" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <button type="submit" disabled={!student.trim() || !reason.trim()} className="btn-ghost btn-sm py-0.5">Lend student</button>
+      </form>
+      {err && <p className="text-red-400" role="alert">{err}</p>}
+    </div>
+  )
+}
+
 // Admin → Users (#909), main admin only: invite more admins, remove them, and
 // read what every admin did. Other admins don't see this card.
 export default function AdminTeamCard() {
@@ -194,6 +243,7 @@ export default function AdminTeamCard() {
               <p className="text-xs text-earth-500">{a.email} · {a.twoStep ? 'Two-step on' : 'Two-step not set up yet'} · {a.hasPin ? 'Unlock PIN set' : 'No unlock PIN'}{a.main ? ' · Can use everything' : ''}</p>
               {!a.main && <Areas value={a.permissions || []} onChange={(p) => setPermissions(a.id, p)} />}
               {!a.main && <LendAccess admin={a} areas={team.areas || {}} maxDays={team.maxTempDays} onLend={lend} onEnd={endLend} />}
+              {!a.main && <StudentGrants admin={a} />}
             </div>
             {a.hasPin && <RemovePinButton id={a.id} label={a.name} />}
             {!a.main && (confirmRemove === a.id ? (
