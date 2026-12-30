@@ -31,6 +31,7 @@ import ClubPlanCard from '@/components/ClubPlanCard.jsx'
 import PlanSummaryCard from '@/components/PlanSummaryCard.jsx'
 import AdviserCalendarPanel from '@/components/AdviserCalendarPanel.jsx'
 import MessagesSafeguardingCard from '@/components/MessagesSafeguardingCard.jsx'
+import { BackgroundChecksCard, CarpoolApprovalsCard } from '@/components/EventExtras.jsx'
 import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
 import AnomalyFlagsCard from '@/components/AnomalyFlagsCard.jsx'
@@ -958,6 +959,7 @@ export default function SchoolDashboard() {
           <div className="space-y-4">
             <MessagesSafeguardingCard />
             <StudentChatsCard />
+            <CarpoolApprovalsCard />
             <SchoolAssistantCard />
             <Card>
               <h3 className="font-semibold mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-brand-600" />{' '}{tr('Send announcement')}</h3>
@@ -1302,6 +1304,7 @@ export default function SchoolDashboard() {
 
         {tab === 'setup' && setupTab === 'staff' && user?.role === 'school' && (
           <div className="space-y-4">
+            <BackgroundChecksCard />
             <Card>
               <h3 className="font-semibold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Add a school helper')}</h3>
               <p className="text-sm text-earth-500 mb-3">

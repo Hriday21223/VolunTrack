@@ -17,6 +17,8 @@ export default function EmergencyContactCard({ child }) {
   const [error, setError] = useState('')
   const first = String(child.name || '').split(' ')[0] || tr('your child')
   const url = `${apiUrl}/parent/children/${encodeURIComponent(child.id)}/emergency-contact`
+  // The child's school can switch emergency contacts off (#1839).
+  const hidden = child.emergencyContactsOn === false
 
   const save = async (e) => {
     e.preventDefault()
@@ -52,6 +54,7 @@ export default function EmergencyContactCard({ child }) {
     }
   }
 
+  if (hidden) return null
   return (
     <Card>
       <div className="flex items-start gap-3">
