@@ -45,6 +45,8 @@ export const AUDIT_LABELS = {
   'admin.invoices_exported': 'Downloaded the invoices',
   'requirements.changed': 'Changed hour requirements',
   'features.changed': 'Turned optional features on or off',
+  'mentor.changed': 'Changed mentors or mentor pairs',
+  'mentor.messages_read': 'Read a mentor pair’s messages',
   'roster.grades_advanced': 'Moved every student up a grade',
   'roster.grades_advance_undone': 'Undid moving students up a grade',
   'roster.connected': 'Connected Google Classroom',

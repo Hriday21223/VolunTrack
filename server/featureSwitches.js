@@ -30,6 +30,25 @@ export const SCOPES = ['school', 'org', 'organizer']
 // `await featureOnFor(req.auth, 'my_feature')` (server/featureAccess.js).
 // See CLAUDE.md → "Optional features".
 export const FEATURES = {
+  linkedin_text: {
+    label: 'LinkedIn volunteer text',
+    description: 'Students copy their approved hours as LinkedIn volunteer experience entries. Nothing is sent to LinkedIn.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  mentor_matching: {
+    label: 'Mentor matching',
+    description: 'The school pairs students with staff or adults it approved. The school can read every message, and contact details can’t be shared.',
+    scope: ['school'],
+    defaultOn: false,
+    risky: true,
+  },
+  micro_tasks: {
+    label: 'Short online tasks',
+    description: 'Online tasks with a time estimate. Volunteers send proof of what they did and the Task Maker approves the hours.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
   // Sample entry so the system has something to resolve; hidden from the
   // settings cards. Leave it in place (tests use it).
   sample_switch: {
@@ -38,6 +57,24 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
     hidden: true,
+  },
+  scholarship_finder: {
+    label: 'Scholarship finder',
+    description: 'Students browse a hand-picked list of scholarships that value service, filtered by hours, grade and state.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  task_budget: {
+    label: 'Budget, receipts and mileage',
+    description: 'Task Makers track event costs and miles, keep receipt pictures and export a CSV.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
+  travel_time: {
+    label: 'Travel time',
+    description: 'Type a starting place to open the drive time in a maps app. Nothing is saved.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
   },
 }
 // ─── end of registry ──────────────────────────────────────────────────────

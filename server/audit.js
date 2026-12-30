@@ -87,6 +87,10 @@ export const AUDIT = {
   // A school, organization, Task Maker or VolunTrack admin turned optional
   // features on or off (#1832, server/featureSwitches.js).
   FEATURES_CHANGED: 'features.changed',
+  // Mentor matching (#1837): a school approved or removed a mentor, paired
+  // or un-paired a student, or read a pair's messages.
+  MENTOR_CHANGED: 'mentor.changed',
+  MENTOR_MESSAGES_READ: 'mentor.messages_read',
   // A school moved its whole roster up a grade (or undid it): one write that
   // changes every student's record, so who did it and when is kept (#481).
   GRADES_ADVANCED: 'roster.grades_advanced',

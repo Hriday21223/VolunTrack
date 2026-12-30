@@ -78,6 +78,8 @@ import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
+import MentorMatchingCard from '@/components/MentorMatchingCard.jsx'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
 import Skeleton from '@/components/Skeleton.jsx'
 const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
@@ -936,6 +938,8 @@ export default function SchoolDashboard() {
             <MessagesSafeguardingCard />
             <StudentChatsCard />
             <SchoolAssistantCard />
+            <MentorMatchingCard />
+            <MentorChatCard />
             <Card>
               <h3 className="font-semibold mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-brand-600" />{' '}{tr('Send announcement')}</h3>
               <form onSubmit={handleSendMessage} className="space-y-3">
