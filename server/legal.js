@@ -23,11 +23,11 @@
 export const LEGAL_AUDIENCES = ['student', 'parent', 'organizer', 'school', 'org']
 
 export const LEGAL_VERSIONS = {
-  student: '2026-12-19',
-  parent: '2026-12-19',
-  organizer: '2026-12-19',
-  school: '2026-12-10',
-  org: '2026-12-19',
+  student: '2026-12-30',
+  parent: '2026-12-30',
+  organizer: '2026-12-30',
+  school: '2026-12-30',
+  org: '2026-12-30',
 }
 
 export const LEGAL_VERSION = Object.values(LEGAL_VERSIONS).sort().pop()
@@ -47,25 +47,18 @@ export function legalVersionFor(role) {
   return a ? LEGAL_VERSIONS[a] : LEGAL_VERSION
 }
 
-const EVENT_MESSAGES = "Events now have group messages in the app. Everyone in an event sees them, a volunteer's parents can read along, and they're deleted 30 days after the event. Keep them about the event and never share private details like a phone number or address."
-const LIVE_LOCATION = "Volunteers can now choose to share their location at an event while they're checked in, with its organizer and their own parents. It's off until they turn it on, an under-13 needs a parent's OK, it stops at check-out, and the location is never saved."
-const OWN_VERSION = "The Terms of Service and Privacy Policy now open at the version for your kind of account, with only the parts that apply to you. The full text for everyone is one tap away."
-const REFUND_CHANGES = [
-  "If you cancel part way through a monthly or yearly plan, we refund the months you haven’t used. The month you cancel in counts as used.",
-  "Periods you paid ahead for that haven’t started yet are refunded in full. The sign-up fee is never refunded.",
-  "To cancel, we email you a link to confirm. Once you confirm, your account is locked and the refund goes back the way you paid, usually within 24–48 hours and always within 30 days.",
-]
+const OPTIONAL_EXTRAS = "The Privacy Policy now explains the new optional features, like the daily check-in, journal, shoutouts, photo gallery, mentor messages, carpool board and extras on a Task Maker's page. Each one is off unless your school, organization or event host turns it on, and none of them shares your contact details."
 
 export const LEGAL_CHANGES_FOR = {
-  student: [EVENT_MESSAGES, LIVE_LOCATION],
-  parent: [EVENT_MESSAGES, LIVE_LOCATION],
-  organizer: [EVENT_MESSAGES, LIVE_LOCATION],
-  school: [...REFUND_CHANGES, OWN_VERSION],
-  org: [EVENT_MESSAGES],
+  student: [OPTIONAL_EXTRAS],
+  parent: [OPTIONAL_EXTRAS],
+  organizer: [OPTIONAL_EXTRAS],
+  school: [OPTIONAL_EXTRAS],
+  org: [OPTIONAL_EXTRAS],
 }
 
 // Everything that changed in the newest version, for admins and unknown roles.
-export const LEGAL_CHANGES = [EVENT_MESSAGES, LIVE_LOCATION]
+export const LEGAL_CHANGES = [OPTIONAL_EXTRAS]
 
 export function legalChangesFor(role) {
   const a = legalAudienceFor(role)
