@@ -12,6 +12,7 @@ import { useWhatsNewDot } from '@/hooks/useWhatsNewDot.js'
 import { visibleGroups, groupBadge, useAdminNav, loadAdminTabs } from '@/lib/adminNav.js'
 import { openQuickSearch, QUICK_SEARCH_SHORTCUT } from '@/lib/quickSearchOpen.js'
 import SchoolLogo from '@/components/SchoolLogo.jsx'
+import { userLimitedKind, LIMITED_SECTIONS, ALUMNI_HIDDEN_PAGES } from '@/lib/limitedAccess.js'
 
 // The sections of the school and organization dashboards, each its own menu
 // entry like a student's pages. The address picks the tab (dashboardTabs.js);
@@ -50,12 +51,19 @@ function menuFor(user, role, adminNav) {
     }))
     return [...groups, ...items.filter((i) => i.to !== '/admin')]
   }
-  if (role === 'org') return [...ORG_SECTIONS, ...items.filter((i) => i.to !== ORG_BASE)]
+  // Read-only and limited logins (#1833) keep only their sections.
+  const limited = userLimitedKind(user)
+  const keep = (list) => (limited && LIMITED_SECTIONS[limited] ? list.filter((i) => LIMITED_SECTIONS[limited].includes(i.label)) : list)
+  if (limited === 'alumni') return items.filter((i) => !ALUMNI_HIDDEN_PAGES.includes(i.to))
+  if (role === 'org') return [...keep(ORG_SECTIONS), ...items.filter((i) => i.to !== ORG_BASE)]
   if (role !== 'school' && role !== 'school_staff') return items
   const locked = Boolean(schoolLock(user))
   if (locked) return items
+  if (limited === 'school_billing') {
+    return [{ to: `${SCHOOL_BASE}/setup/billing`, section: `${SCHOOL_BASE}/setup`, home: true, label: 'Billing', icon: Receipt }, ...items.filter((i) => i.to !== SCHOOL_BASE)]
+  }
   return [
-    ...SCHOOL_SECTIONS.filter((i) => !i.mainAdminOnly || role === 'school'),
+    ...keep(SCHOOL_SECTIONS.filter((i) => !i.mainAdminOnly || role === 'school')),
     ...items.filter((i) => i.to !== SCHOOL_BASE),
   ]
 }

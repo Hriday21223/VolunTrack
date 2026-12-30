@@ -7,7 +7,7 @@ import { uid, generateToken } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
-import { emailMainAdmin, adminAccess } from '../adminPermissions.js'
+import { emailMainAdmin, adminAccess, canSeeStudentData, withoutStudentData } from '../adminPermissions.js'
 import { cleanSettings, takingChats, estimateMinutes } from '../helpDeskRules.js'
 import { escapeHtml } from '../html.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
@@ -920,6 +920,10 @@ router.get('/admin/chats/:id/person', ...admin, async (req, res) => {
     if (!found?.userId) return res.json({ person: null, matchedBy: null, notes: [] })
     const person = await accountSummary(found.userId)
     if (!person) return res.json({ person: null, matchedBy: null, notes: [] })
+    // No student data for a support agent without it (#1833).
+    if (!(await canSeeStudentData(req.auth.sub, person.id))) {
+      return res.json({ person: withoutStudentData(person), matchedBy: found.matchedBy, notes: [], notesHidden: true, me: req.auth.sub, isMain: await isMain(req) })
+    }
     return res.json({ person, matchedBy: found.matchedBy, notes: await listNotes(person.id), me: req.auth.sub, isMain: await isMain(req) })
   } catch (error) {
     console.error('help desk person failed:', error.message)
@@ -933,6 +937,7 @@ router.post('/admin/chats/:id/person/notes', sendLimiter, requireDb, requireAuth
     if (!(await canRead(req, chatId))) return res.status(404).json(json('Chat not found.'))
     const found = await chatPerson(chatId)
     if (!found?.userId) return res.status(400).json(json('This person has no account to add a note to.'))
+    if (!(await canSeeStudentData(req.auth.sub, found.userId))) return res.status(403).json(json('Notes about a student need the Student data area.'))
     const out = await addNote(found.userId, req.auth.sub, req.body?.body)
     if (out.error) return res.status(400).json(json(out.error))
     return res.status(201).json({ ok: true, notes: await listNotes(found.userId) })
@@ -948,6 +953,7 @@ router.delete('/admin/chats/:id/person/notes/:noteId', sendLimiter, requireDb, r
     if (!(await canRead(req, chatId))) return res.status(404).json(json('Chat not found.'))
     const found = await chatPerson(chatId)
     if (!found?.userId) return res.status(404).json(json('Note not found.'))
+    if (!(await canSeeStudentData(req.auth.sub, found.userId))) return res.status(403).json(json('Notes about a student need the Student data area.'))
     const ok = await deleteNote(found.userId, req.params.noteId, req.auth.sub, await isMain(req))
     if (!ok) return res.status(404).json(json('You can delete only your own notes.'))
     return res.json({ ok: true, notes: await listNotes(found.userId) })

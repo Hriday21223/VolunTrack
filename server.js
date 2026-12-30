@@ -34,6 +34,7 @@ import adminCustomersRoutes from './server/routes/adminCustomers.js'
 import adminApprovalsRoutes from './server/routes/adminApprovals.js'
 import { maintenanceGuard } from './server/maintenance.js'
 import { orgLockGuard } from './server/orgLock.js'
+import { limitedAccessGuard } from './server/limitedAccess.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
 import schoolChatRoutes from './server/routes/schoolChat.js'
@@ -256,6 +257,8 @@ app.use(authenticate)
 app.use(maintenanceGuard)
 // An unpaid organization can only pay and reach us (#1314).
 app.use(orgLockGuard)
+// Read-only and limited logins (#1833): fail-closed route list per kind.
+app.use(limitedAccessGuard)
 // What every admin does, for the main admin's activity log (#909).
 app.use(adminActivityLogger)
 // Which parts of the admin panel each admin may use (#911).

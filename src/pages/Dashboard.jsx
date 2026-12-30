@@ -30,6 +30,7 @@ import BarChart from '@/components/BarChart.jsx'
 import Toast from '@/components/Toast.jsx'
 import SpotlightTour from '@/components/SpotlightTour.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
+import { LimitedAccessNotice } from '@/components/LimitedAccess.jsx'
 import DeviceOnlyBanner from '@/components/DeviceOnlyBanner.jsx'
 import InstallAppCard from '@/components/InstallAppCard.jsx'
 import LeaderboardCard from '@/components/LeaderboardCard.jsx'
@@ -489,6 +490,7 @@ export default function Dashboard() {
 
       {/* Admin announcements (#290); renders nothing for a local-only account. */}
       <AnnouncementBanner />
+      <LimitedAccessNotice user={user} className="mb-4" />
       <DeviceOnlyBanner />
       {isNativeApp && dashTab === 'home' && (
         <NativeHomeHero

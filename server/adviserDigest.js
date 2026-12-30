@@ -238,6 +238,7 @@ export async function findOrgAccounts(week, { only = null } = {}) {
     `SELECT u.id, u.email, u.name, o.id AS org_id, o.name AS org_name
        FROM users u JOIN organizations o ON o.id = u.organization_id
       WHERE u.role = 'org' AND u.email IS NOT NULL AND NOT u.adviser_digest_opt_out
+        AND u.access_level IS DISTINCT FROM 'billing'
         AND LOWER(u.email) NOT LIKE '%@test.com'
         AND EXISTS (SELECT 1 FROM schools s WHERE s.organization_id = o.id)
         AND NOT EXISTS (SELECT 1 FROM adviser_digest_sends d WHERE d.user_id = u.id AND d.week_start = $1)

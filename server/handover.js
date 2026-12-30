@@ -185,7 +185,8 @@ export async function acceptHandover(req, token, { password } = {}) {
     const { rows: oldMain } = await client.query(
       isSchool
         ? `SELECT id, name, email FROM users WHERE school_id = $1 AND role = 'school'`
-        : `SELECT id, name, email FROM users WHERE organization_id = $1 AND role = 'org'`,
+        // Extra limited logins (#1833) aren't the main account and stay as they are.
+        : `SELECT id, name, email FROM users WHERE organization_id = $1 AND role = 'org' AND access_level IS NULL`,
       [targetId],
     )
 

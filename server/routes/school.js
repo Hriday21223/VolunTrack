@@ -30,6 +30,8 @@ import { friendlyWhen } from '../when.js'
 import { ensureDigestUnsubToken } from '../digest.js'
 import { emailLang, et, emailDate, requestLang } from '../emailStrings.js'
 import { recordAudit, AUDIT } from '../audit.js'
+import { requireAuthOrSchoolBilling, forgetLimits } from '../limitedAccess.js'
+import { readSchoolHelperLevel } from '../../src/lib/limitedAccess.js'
 import { policyForSchool } from '../policy.js'
 import { placeApproved, emailAllowedBySignIn, goalHoursFor, gradeKey, gradeLabel, awardFor, requirementShortfall, schoolGrades, gradeAllowed, isYoungGrade, currentTerm } from '../requirements.js'
 import { decryptSecret, hasEncryptionKey } from '../secrets.js'
@@ -704,7 +706,7 @@ router.get('/students', limiter, requireDb, requireAuth('school', 'school_staff'
     const { rows } = await query(
       `SELECT id, name, email, grade, created_at, (parental_consent_status = 'pending') AS consent_pending,
               (inactive_at IS NOT NULL) AS inactive, username, (auth_provider = 'sso') AS sso,
-              (avatar IS NOT NULL) AS has_avatar, (club_leader_at IS NOT NULL) AS club_leader FROM users
+              (avatar IS NOT NULL) AS has_avatar, (club_leader_at IS NOT NULL) AS club_leader, (graduated_at IS NOT NULL) AS graduated FROM users
        WHERE school_id = $1 AND role = 'student'
        ORDER BY created_at DESC`,
       [userRows[0].school_id],
@@ -815,6 +817,33 @@ router.put('/students/:id/club-leader', limiter, requireDb, requireAuth('school'
   } catch (error) {
     console.error('club leader failed:', error)
     return res.status(500).json({ error: 'Could not save the club leader.' })
+  }
+})
+
+// PUT /students/:id/graduated { graduated } (#1833): the school or a full
+// co-admin (within their scope) marks a student graduated. An alumni account
+// keeps read-only access to its own approved record (limitedAccessGuard):
+// no logging, no sign-ups, no messages. Undo puts it back. Audited.
+router.put('/students/:id/graduated', limiter, requireDb, requireAuth('school', 'school_staff'), requirePaidSchool, async (req, res) => {
+  if (typeof req.body?.graduated !== 'boolean') return res.status(400).json({ error: 'graduated must be true or false.' })
+  const graduated = req.body.graduated
+  try {
+    const { rows: [me] } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+    const { rows: [st] } = await query(
+      "SELECT id FROM users WHERE id = $1 AND role = 'student' AND school_id = $2",
+      [String(req.params.id), me?.school_id || null],
+    )
+    if (!st || !inScope(await clubScope(req.auth.sub), st.id)) return res.status(404).json({ error: 'Student not found.' })
+    await query(
+      'UPDATE users SET graduated_at = CASE WHEN $2 THEN COALESCE(graduated_at, now()) ELSE NULL END WHERE id = $1',
+      [st.id, graduated],
+    )
+    forgetLimits(st.id)
+    recordAudit(req, { action: AUDIT.STUDENT_GRADUATED_CHANGED, subjectUserId: st.id, schoolId: me.school_id, objectType: 'user', objectId: st.id, meta: { graduated } })
+    return res.json({ ok: true, graduated })
+  } catch (error) {
+    console.error('graduated change failed:', error)
+    return res.status(500).json({ error: 'Could not save that.' })
   }
 })
 
@@ -2448,7 +2477,7 @@ router.post('/invite-class/check', limiter, classInviteLimiter, requireDb, requi
 // GET /api/school/billing/plan (#1797): Setup → Billing's plan card. The
 // school's main account only, like the rest of Billing. Counts students, no
 // one's details, so nothing is audited.
-router.get('/billing/plan', limiter, requireDb, requireAuth('school'), async (req, res) => {
+router.get('/billing/plan', limiter, requireDb, requireAuthOrSchoolBilling('school'), async (req, res) => {
   try {
     const schoolId = await staffSchoolId(req)
     if (!schoolId) return res.status(404).json({ error: 'School not found.' })
@@ -2707,7 +2736,7 @@ router.get('/staff', limiter, requireDb, requireAuth('school', 'school_staff'), 
     if (userRows.length === 0 || !userRows[0].school_id) return res.status(404).json({ error: 'School not found.' })
 
     const { rows } = await query(
-      `SELECT id, name, email, created_at, club_scoped, scope_ranges, scope_grades FROM users
+      `SELECT id, name, email, created_at, club_scoped, scope_ranges, scope_grades, COALESCE(access_level, 'full') AS access_level FROM users
        WHERE school_id = $1 AND role = 'school_staff'
        ORDER BY created_at DESC`,
       [userRows[0].school_id],
@@ -2758,6 +2787,29 @@ router.put('/staff/:id/club-scope', limiter, requireDb, requireAuth('school'), r
   }
 })
 
+// PUT /staff/:id/access { access: 'full' | 'read_only' | 'billing' } (#1833):
+// the main account decides what a school helper can do. Read-only helpers
+// (counselors, teachers) view students' hours, reports and documents within
+// their scope; billing helpers see and pay invoices only. Audited.
+router.put('/staff/:id/access', limiter, requireDb, requireAuth('school'), requirePaidSchool, async (req, res) => {
+  const level = readSchoolHelperLevel(req.body?.access)
+  if (!level || req.body?.access === undefined) return res.status(400).json({ error: 'Pick what this helper can do.' })
+  try {
+    const { rows: me } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
+    const { rows } = await query(
+      `UPDATE users SET access_level = $3 WHERE id = $1 AND school_id = $2 AND role = 'school_staff' RETURNING id`,
+      [req.params.id, me[0]?.school_id, level === 'full' ? null : level],
+    )
+    if (!rows.length) return res.status(404).json({ error: 'School helper not found.' })
+    forgetLimits(req.params.id)
+    recordAudit(req, { action: AUDIT.ACCESS_LEVEL_CHANGED, schoolId: me[0]?.school_id, objectType: 'user', objectId: req.params.id, meta: { access: level } })
+    return res.json({ ok: true, access: level })
+  } catch (error) {
+    console.error('staff access change failed:', error)
+    return res.status(500).json({ error: 'Could not change that.' })
+  }
+})
+
 // GET|PUT /staff/me/caseload — a co-admin's own caseload (#972), asked once
 // after they join: "Are you a counselor?" It can only narrow what they see.
 router.get('/staff/me/caseload', limiter, requireDb, requireAuth('school_staff'), async (req, res) => {
@@ -2804,6 +2856,9 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
   if (!email || !validator.isEmail(email) || email.length > 254) return res.status(400).json({ error: 'Valid email required.' })
   if (!password || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' })
   if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
+  // Read-only (counselor / teacher) or billing-only helpers (#1833).
+  const level = readSchoolHelperLevel(req.body.access)
+  if (!level) return res.status(400).json({ error: 'Pick what this helper can do.' })
 
   try {
     const { rows: userRows } = await query('SELECT school_id FROM users WHERE id = $1', [req.auth.sub])
@@ -2829,9 +2884,9 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
     const hash = await hashPassword(password)
     const userId = uid('usr')
     await query(
-      `INSERT INTO users (id, role, name, email, password_hash, school_id)
-       VALUES ($1, 'school_staff', $2, $3, $4, $5)`,
-      [userId, name, email, hash, schoolId],
+      `INSERT INTO users (id, role, name, email, password_hash, school_id, access_level)
+       VALUES ($1, 'school_staff', $2, $3, $4, $5, $6)`,
+      [userId, name, email, hash, schoolId, level === 'full' ? null : level],
     )
     emailAccountId(userId) // #1502, not awaited
     // A new co-admin can read every student at this school from here on.
@@ -2841,6 +2896,7 @@ router.post('/staff', limiter, requireDb, requireAuth('school'), requirePaidScho
       schoolId,
       objectType: 'user',
       objectId: userId,
+      meta: { access: level },
     })
     return res.status(201).json({ ok: true })
   } catch (error) {
@@ -10148,6 +10204,8 @@ router.get('/reports/hours', limiter, requireDb, requireAuth('school', 'school_s
 
     const truncated = rows.length > REPORT_ROW_CAP
     const kept = truncated ? rows.slice(0, REPORT_ROW_CAP) : rows
+    // An auditor / district viewer (#1833) gets no student contact details.
+    if (req.limitedKind === 'district_viewer') for (const r of kept) r.student_email = null
 
     // Roll up per student. The LEFT JOIN yields one row per student even when
     // they have no logs, so guard on log_id rather than assuming a log exists.
