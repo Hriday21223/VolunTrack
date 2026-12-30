@@ -84,7 +84,7 @@ export async function runProgressWebhooks({ now = new Date() } = {}) {
         const pace = paceCheck({ hours: s.hours, target: s.target, deadline: p.deadline, now })
         const isBehind = Boolean(pace?.behind)
         const was = before.get(s.id)
-        const student = { id: s.id, name: s.name, email: s.email, grade: s.grade || null, schoolId }
+        const student = { id: s.id, name: s.name, grade: s.grade || null, schoolId }
         if (was && s.award && s.award !== was.award && s.hours > (was.hours ?? 0)) {
           awards += 1
           emitWebhook(owners, 'award.reached', { student, award: { level: s.award, previous: was.award || null, hours: s.hours } })

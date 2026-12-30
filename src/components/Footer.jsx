@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Instagram } from 'lucide-react'
 import { cn } from '@/utils/cn.js'
 import { OPERATOR_NAME, OPERATOR_LOCATION } from '@/lib/business.js'
+import { waitlistOpen } from '@/lib/waitlist.js'
 
 const LINKS = [
   { to: '/contact', label: 'Contact' },
@@ -23,6 +25,9 @@ const LINKS = [
 // tone is theme-aware for the legal/status pages that follow the app theme.
 export default function Footer({ tone = 'auto', className }) {
   const dark = tone === 'dark'
+  // Email waitlist link (#1805, feature email_waitlist), only while it's open.
+  const [waitlist, setWaitlist] = useState(false)
+  useEffect(() => { let live = true; waitlistOpen().then((v) => { if (live) setWaitlist(v) }); return () => { live = false } }, [])
   return (
     <footer
       className={cn(
@@ -59,6 +64,11 @@ export default function Footer({ tone = 'auto', className }) {
             <Instagram className="w-4 h-4" />
             @volunteertrackofficial
           </a>
+          {waitlist && (
+            <Link to="/waitlist" className={cn('transition-colors', dark ? 'hover:text-white' : 'hover:text-earth-900 dark:hover:text-white')}>
+              No Instagram? Get launch news by email
+            </Link>
+          )}
         </div>
       </div>
     </footer>

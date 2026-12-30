@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Search, X, BookOpen, School, Clock, Calendar, Trophy, FileText, MapPin, Users, CheckCircle, HelpCircle, Mail, ClipboardList, Phone, XCircle, Hand, ChevronDown, ShieldCheck, Zap, Building2, MessageSquare, Star, Bell, CreditCard, AlertTriangle, UserCheck, Link2, Lock, Terminal, Download, FileSignature } from 'lucide-react'
+import { Search, X, BookOpen, School, Clock, Calendar, Trophy, FileText, MapPin, Users, CheckCircle, HelpCircle, Mail, ClipboardList, Phone, XCircle, Hand, ChevronDown, ShieldCheck, Zap, Building2, MessageSquare, Star, Bell, CreditCard, AlertTriangle, UserCheck, Link2, Lock, Terminal, Download, FileSignature, PlayCircle } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
@@ -9,6 +9,8 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { tr } from '@/lib/i18n.js'
 import { FAQ_ITEMS } from '@/lib/faqItems.js'
 import HelpfulVote from '@/components/HelpfulVote.jsx'
+import VideoTutorials from '@/components/VideoTutorials.jsx'
+import { useFeature } from '@/lib/useFeature.js'
 
 const TABS = [
   { id: 'quickstart', label: tr('Quick Start'), icon: Zap },
@@ -22,6 +24,8 @@ const TABS = [
   // handbook; for everyone else it was a page they can never act on.
   { id: 'admin', label: tr('Admin'), icon: ShieldCheck, adminOnly: true },
   { id: 'faq', label: tr('FAQ'), icon: HelpCircle },
+  // Optional feature video_tutorials (#1805): only while it's on.
+  { id: 'videos', label: tr('Videos'), icon: PlayCircle, feature: 'video_tutorials' },
 ]
 
 
@@ -721,6 +725,7 @@ const PANELS = {
   organization: OrganizationHandbook,
   admin: AdminHandbook,
   faq: Faq,
+  videos: VideoTutorials,
 }
 
 // FAQPage + HowTo structured data, built from the same content rendered on
@@ -780,7 +785,8 @@ export default function Help() {
     if (v) p.set('q', v); else p.delete('q')
     return p
   }, { replace: true })
-  const Panel = (tab === 'admin' && user?.role !== 'admin' ? null : PANELS[tab]) || QuickStart
+  const videosOn = useFeature('video_tutorials')
+  const Panel = ((tab === 'admin' && user?.role !== 'admin') || (tab === 'videos' && !videosOn) ? null : PANELS[tab]) || QuickStart
 
   const content = (
     <div className="max-w-5xl mx-auto lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
@@ -789,7 +795,7 @@ export default function Help() {
         className="flex gap-1 overflow-x-auto pb-2 -mx-4 px-4 lg:mx-0 lg:px-0 lg:pb-0 lg:flex-col lg:overflow-visible lg:sticky lg:top-24 lg:self-start"
       >
         <p className="hidden lg:block px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-earth-500">{tr('Handbooks')}</p>
-        {TABS.filter((t) => !t.adminOnly || user?.role === 'admin').map((t) => (
+        {TABS.filter((t) => (!t.adminOnly || user?.role === 'admin') && (t.feature !== 'video_tutorials' || videosOn)).map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}

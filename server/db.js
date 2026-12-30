@@ -925,6 +925,27 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_logo_type TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_logo_id TEXT`) } catch {}
   try { await query(`CREATE INDEX IF NOT EXISTS idx_users_organizer_logo_id ON users(organizer_logo_id) WHERE organizer_logo_id IS NOT NULL`) } catch {}
+  // Page extras (#1840, part of #1805; server/organizerExtras.js): a goal bar
+  // the Task Maker fills in by hand ({ goal, raised, label }), outside https
+  // links for donations / merch / tickets ([{ kind, url }]) and sponsors.
+  // VolunTrack never handles money.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_fundraising JSONB`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_support_links JSONB`) } catch {}
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS organizer_sponsors (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name TEXT NOT NULL CHECK (char_length(name) <= 80),
+        url TEXT,
+        logo BYTEA,
+        logo_type TEXT,
+        logo_id TEXT UNIQUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS idx_organizer_sponsors_user ON organizer_sponsors(user_id, created_at)`)
+  } catch (error) { console.error('organizer_sponsors table failed:', error.message) }
   // Co-hosts (#440): up to 3 other Task Makers who help run one task —
   // approve sign-ups, take attendance, verify hours — without being able to
   // edit, cancel or hand it on. canManageTask() in routes/school.js decides.
@@ -2686,6 +2707,64 @@ export async function initSchema() {
     `)
   } catch {}
 
+  // Event extras (#1839, part of #1805; server/eventExtras.js,
+  // server/routes/eventExtras.js). Each is behind its own feature switch.
+  // Background checks: only the status, the date and who checked. Never a
+  // document, an ID number or a Social Security number.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS background_checks (
+        id           TEXT PRIMARY KEY,
+        school_id    TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        person_name  TEXT NOT NULL,
+        role         TEXT NOT NULL DEFAULT 'other',
+        status       TEXT NOT NULL,
+        checked_on   DATE,
+        checked_by   TEXT,
+        recorded_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS background_checks_school_idx ON background_checks (school_id)')
+  } catch {}
+  // Carpool board: one post per parent per event and school; an adviser of
+  // that school approves it before other parents see it.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS carpool_posts (
+        id           TEXT PRIMARY KEY,
+        task_id      TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+        school_id    TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        parent_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind         TEXT NOT NULL,
+        seats        INTEGER NOT NULL,
+        note         TEXT,
+        share_email  BOOLEAN NOT NULL DEFAULT false,
+        status       TEXT NOT NULL DEFAULT 'pending',
+        decided_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        decided_at   TIMESTAMPTZ,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS carpool_posts_school_idx ON carpool_posts (school_id, status)')
+    await query('CREATE INDEX IF NOT EXISTS carpool_posts_task_idx ON carpool_posts (task_id)')
+  } catch {}
+  // Postponed / rescheduled events: the latest change per event.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS task_reschedules (
+        task_id     TEXT PRIMARY KEY REFERENCES public_tasks(id) ON DELETE CASCADE,
+        state       TEXT NOT NULL,
+        old_date    DATE,
+        old_time    TEXT,
+        note        TEXT,
+        changed_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        changed_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+  } catch {}
+
   // Approval history (#638): one row each time an entry is approved, sent
   // back, reset by an edit, added by the school, or deleted. Kept after the
   // entry is deleted (log_id has no foreign key); gone with the student.
@@ -4120,6 +4199,48 @@ export async function initSchema() {
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
+  // Offline badge check-in (#1842, server/offlineCheckins.js): every scan id a
+  // kiosk sent for a task, so a scan sent twice counts once. Deleted with the task.
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS offline_checkin_scans (
+      task_id     TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+      client_id   TEXT NOT NULL,
+      scanned_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+      signup_id   TEXT,
+      scanned_at  TIMESTAMPTZ NOT NULL,
+      received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      result      TEXT,
+      PRIMARY KEY (task_id, client_id)
+    )`)
+  } catch (error) { console.error('offline_checkin_scans migration failed:', error.message) }
+  // Hours that look unusual (#1842, server/anomalyFlags.js): flags an adviser
+  // marked "Looks fine", by a hash of the flag, so they stop showing.
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS anomaly_flag_reviews (
+      school_id   TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+      flag_key    TEXT NOT NULL,
+      reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (school_id, flag_key)
+    )`)
+  } catch (error) { console.error('anomaly_flag_reviews migration failed:', error.message) }
+  // Data retention (#1842, server/dataRetention.js): years to keep notes and
+  // messages about students who left or graduated. NULL = keep (the default).
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS retention_years SMALLINT`) } catch {}
+  // Email waitlist for launch news (#1805, server/routes/waitlist.js): just an
+  // address and when it was left. No name, no IP. The unsubscribe link is
+  // signed (HMAC of the id), so nothing secret is stored; leaving deletes the row.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS waitlist_signups (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        language TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+  } catch (error) { console.error('waitlist_signups table failed:', error) }
+  try { await query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_waitlist_email ON waitlist_signups (lower(email))`) } catch {}
 
   // Answers to the extra questions a tenant added to the Log Hours form. Kept
   // on the log rather than in a side table: they describe this entry, travel
