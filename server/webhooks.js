@@ -29,6 +29,7 @@ import { uid } from './ids.js'
 import { encryptSecret, decryptSecret, hasEncryptionKey } from './secrets.js'
 import { sendEmail, emailFooterHtml } from './email.js'
 import { escapeHtml } from './html.js'
+import { et, emailLang } from './emailStrings.js'
 
 // hours.updated / hours.deleted, award.reached, student.behind_pace and
 // deadline.approaching since #1386.
@@ -267,15 +268,17 @@ export async function runDueDeliveries(limit = 50) {
 }
 
 async function tellOwnerDisabled(e) {
-  const { rows } = await query('SELECT email, name FROM users WHERE id = $1', [e.created_by])
+  const { rows } = await query('SELECT email, name, language FROM users WHERE id = $1', [e.created_by])
   const to = rows[0]?.email
   if (!to || /@test\.com$/i.test(to)) return
+  const lang = emailLang(rows[0].language)
+  const t = (text, vars) => et(lang, text, vars)
   await sendEmail({
     to,
-    subject: 'A VolunTrack webhook was turned off',
-    html: `<p>Hi${rows[0].name ? ` ${escapeHtml(rows[0].name.split(/\s+/)[0])}` : ''},</p>
-<p>Deliveries to <strong>${escapeHtml(e.url)}</strong> have failed for 3 days, so we turned this webhook off. Fix the address or the server behind it, then turn it back on in VolunTrack under Settings → Webhooks, where you can also see each attempt and resend.</p>
-${emailFooterHtml()}`,
+    subject: t('A VolunTrack webhook was turned off'),
+    html: `<p>${rows[0].name ? t('Hi {name},', { name: escapeHtml(rows[0].name.split(/\s+/)[0]) }) : t('Hi,')}</p>
+<p>${t('Deliveries to {url} have failed for 3 days, so we turned this webhook off. Fix the address or the server behind it, then turn it back on in VolunTrack under Settings → Webhooks, where you can also see each attempt and resend.', { url: `<strong>${escapeHtml(e.url)}</strong>` })}</p>
+${emailFooterHtml(lang)}`,
   })
 }
 

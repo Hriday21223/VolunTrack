@@ -6,9 +6,9 @@ import { requireAuth } from '../auth.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { uid, generateToken } from '../ids.js'
 import { sendEmail, emailFooterHtml, hasEmail, emailHealthSnapshot, refreshEmailHealth } from '../email.js'
-import { et } from '../emailStrings.js'
 import { languageForEmail } from '../adminEmailLang.js'
 import { escapeHtml } from '../html.js'
+import { et, emailLang, requestAppLang } from '../emailStrings.js'
 import { hasIssueFiling, createIncidentIssue, closeIncidentIssue, parseIncidentMarker, parseFeedbackMarker } from '../github.js'
 import authRouter from './auth.js'
 import phoneApprovalRouter from './phoneApproval.js'
@@ -121,18 +121,26 @@ async function notifyIncident({ service, detail, source, skipAdmin = false, publ
   }
 
   if (!hasDatabase() || !published) return
-  await notifySubscribers({ service, bodyHtml })
+  const detailHtml = detail ? `<p>${escapeHtml(detail)}</p>` : ''
+  await notifySubscribers({
+    service,
+    bodyFor: (lang) => `<p>${source === 'admin'
+      ? et(lang, '{service} was flagged by an admin at {when}.', { service: `<strong>${safeService}</strong>`, when })
+      : et(lang, '{service} was flagged automatically at {when}.', { service: `<strong>${safeService}</strong>`, when })}</p>${detailHtml}`,
+  })
 }
 
-async function notifySubscribers({ service, bodyHtml }) {
+// Each subscriber in the language they subscribed in (#1851).
+async function notifySubscribers({ service, bodyFor }) {
   try {
-    const { rows } = await query('SELECT email, token FROM status_subscribers WHERE confirmed = true')
+    const { rows } = await query('SELECT email, token, language FROM status_subscribers WHERE confirmed = true')
     rows.forEach((sub) => {
+      const lang = emailLang(sub.language)
       const unsubscribeUrl = `${frontendUrl()}/status?unsubscribe=${sub.token}`
       sendEmail({
         to: sub.email,
-        subject: `VolunTrack incident: ${service}`,
-        html: `${bodyHtml}<p style="margin-top:16px;font-size:12px;color:#888"><a href="${unsubscribeUrl}">Unsubscribe from status updates</a></p>${emailFooterHtml()}`,
+        subject: et(lang, 'VolunTrack incident: {service}', { service }),
+        html: `${bodyFor(lang)}<p style="margin-top:16px;font-size:12px;color:#888"><a href="${unsubscribeUrl}">${et(lang, 'Unsubscribe from status updates')}</a></p>${emailFooterHtml(lang)}`,
       }).catch(() => {})
     })
   } catch (error) {
@@ -739,9 +747,11 @@ router.patch('/incidents/:id/visibility', limiter, requireDb, requireAuth('admin
         [req.params.id],
       )
       if (rowCount) {
-        const bodyHtml = `<p><strong>${escapeHtml(inc.service)}</strong> is having problems, and we're looking into it.</p>`
-          + (inc.source !== 'github' && inc.detail ? `<p>${escapeHtml(inc.detail)}</p>` : '')
-        notifySubscribers({ service: inc.service, bodyHtml }).catch(() => {})
+        const detailHtml = inc.source !== 'github' && inc.detail ? `<p>${escapeHtml(inc.detail)}</p>` : ''
+        notifySubscribers({
+          service: inc.service,
+          bodyFor: (lang) => `<p>${et(lang, '{service} is having problems, and we’re looking into it.', { service: `<strong>${escapeHtml(inc.service)}</strong>` })}</p>${detailHtml}`,
+        }).catch(() => {})
       }
     }
     return res.json({ ok: true, published })
@@ -794,13 +804,16 @@ router.post('/subscribe', limiter, requireDb, async (req, res) => {
   try {
     const { rows } = await query('SELECT id, token, confirmed FROM status_subscribers WHERE email = $1', [email])
     let token = rows[0]?.token
+    const lang = requestAppLang(req) // kept, so their updates come in it (#1851)
 
     if (rows.length === 0) {
       token = generateToken()
       await query(
-        'INSERT INTO status_subscribers (id, email, token, confirmed) VALUES ($1, $2, $3, false)',
-        [uid('sub'), email, token],
+        'INSERT INTO status_subscribers (id, email, token, confirmed, language) VALUES ($1, $2, $3, false, $4)',
+        [uid('sub'), email, token, lang],
       )
+    } else if (!rows[0].confirmed) {
+      await query('UPDATE status_subscribers SET language = $2 WHERE id = $1', [rows[0].id, lang])
     } else if (rows[0].confirmed) {
       // Already subscribed — no-op, and don't re-send an email.
       return res.json({ ok: true, alreadySubscribed: true })
@@ -809,11 +822,11 @@ router.post('/subscribe', limiter, requireDb, async (req, res) => {
     const confirmUrl = `${frontendUrl()}/status?confirm=${token}`
     await sendEmail({
       to: email,
-      subject: 'Confirm your VolunTrack status subscription',
-      html: `<p>Click below to confirm you want email updates when VolunTrack has an incident.</p>`
-        + `<p><a href="${confirmUrl}">Confirm subscription</a></p>`
-        + `<p style="font-size:12px;color:#888">If you didn't request this, you can ignore this email.</p>`
-        + emailFooterHtml(),
+      subject: et(lang, 'Confirm your VolunTrack status subscription'),
+      html: `<p>${et(lang, 'Click below to confirm you want email updates when VolunTrack has an incident.')}</p>`
+        + `<p><a href="${confirmUrl}">${et(lang, 'Confirm subscription')}</a></p>`
+        + `<p style="font-size:12px;color:#888">${et(lang, 'If you didn’t request this, you can ignore this email.')}</p>`
+        + emailFooterHtml(lang),
     })
     return res.json({ ok: true })
   } catch (error) {

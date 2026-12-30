@@ -24,7 +24,7 @@ export function reminderDue(requestedAt, sent, ttlDays, now = Date.now()) {
 
 export async function runParentConsentReminders({ ttlDays, dryRun = false }) {
   const { rows } = await query(
-    `SELECT id, name, email, parent_consent_email, parent_consent_token,
+    `SELECT id, name, email, language, parent_consent_email, parent_consent_token,
             parent_consent_requested_at, COALESCE(parent_consent_reminders, 0) AS reminders
        FROM users
       WHERE parental_consent_status = 'pending'
@@ -56,7 +56,7 @@ export async function runParentConsentReminders({ ttlDays, dryRun = false }) {
     }
     const endsOn = new Date(new Date(row.parent_consent_requested_at).getTime() + ttlDays * DAY)
     const result = await sendParentConsentEmail({
-      to, childName: row.name, childEmail: row.email, token: row.parent_consent_token,
+      to, childName: row.name, childEmail: row.email, token: row.parent_consent_token, language: row.language,
       reminder: { last: stage === REMINDER_DAYS.length, endsOn },
     }).catch((error) => ({ sent: false, error: error.message }))
     if (result?.sent) {

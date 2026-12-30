@@ -18,6 +18,8 @@ import { hashPassword, verifyPassword, endSessions } from './auth.js'
 import { uid } from './ids.js'
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from './validate.js'
 import { sendEmail, emailFooterHtml } from './email.js'
+import { et, requestLang } from './emailStrings.js'
+import { langOfEmail, langOfUser } from './recipientLang.js'
 import { escapeHtml } from './html.js'
 import { recordAudit, AUDIT } from './audit.js'
 import { notify } from './notifications.js'
@@ -40,38 +42,43 @@ const button = (href, label) =>
 
 // The invite spells out the login itself — which email, where the password
 // comes from, where to sign in — so the new person isn't left guessing.
-function handoverInviteHtml({ name, email, place, kind, from, hasAccount, link }) {
-  const what = kind === 'school' ? 'school' : 'organization'
-  return `<p>Hi ${escapeHtml(name)},</p>
-    <p>${escapeHtml(from)} invited you to become the main admin of <strong>${escapeHtml(place)}</strong> on VolunTrack, the ${what}’s volunteer-hours account.</p>
-    <p><strong>Your login</strong><br>
-      Email: ${escapeHtml(email)}<br>
-      Password: ${hasAccount ? 'the one you already use for VolunTrack' : 'you choose it when you accept'}</p>
-    <p><strong>How to start</strong></p>
+function handoverInviteHtml({ name, email, place, kind, from, hasAccount, link, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
+  const vars = { from: escapeHtml(from), place: `<strong>${escapeHtml(place)}</strong>` }
+  const site = `<a href="${frontendBase()}/login">${escapeHtml(frontendBase().replace(/^https?:\/\//, ''))}/login</a>`
+  return `<p>${t('Hi {name},', { name: escapeHtml(name) })}</p>
+    <p>${kind === 'school'
+      ? t('{from} invited you to become the main admin of {place} on VolunTrack, the school’s volunteer-hours account.', vars)
+      : t('{from} invited you to become the main admin of {place} on VolunTrack, the organization’s volunteer-hours account.', vars)}</p>
+    <p><strong>${t('Your login')}</strong><br>
+      ${t('Email: {email}', { email: escapeHtml(email) })}<br>
+      ${hasAccount ? t('Password: the one you already use for VolunTrack') : t('Password: you choose it when you accept')}</p>
+    <p><strong>${t('How to start')}</strong></p>
     <ol>
-      <li>Press <strong>Accept</strong> below${hasAccount ? '' : ' and choose your password'}.</li>
-      <li>Sign in at <a href="${frontendBase()}/login">${escapeHtml(frontendBase().replace(/^https?:\/\//, ''))}/login</a> with ${escapeHtml(email)}.</li>
-      <li>Set up two-step sign-in in Settings within 3 weeks. Main admins need it.</li>
+      <li>${hasAccount ? t('Press Accept below.') : t('Press Accept below and choose your password.')}</li>
+      <li>${t('Sign in at {site} with {email}.', { site, email: escapeHtml(email) })}</li>
+      <li>${t('Set up two-step sign-in in Settings within 3 weeks. Main admins need it.')}</li>
     </ol>
-    ${button(link, 'Accept')}
-    <p style="font-size:13px;color:#666">If the button doesn’t work, copy this link into your browser:<br>${escapeHtml(link)}</p>
-    <p style="font-size:13px;color:#666">The link works once and expires in ${HANDOVER_DAYS} days. If you weren’t expecting this, ignore it and nothing changes.</p>${emailFooterHtml()}`
+    ${button(link, t('Accept'))}
+    <p style="font-size:13px;color:#666">${t('If the button doesn’t work, copy this link into your browser:')}<br>${escapeHtml(link)}</p>
+    <p style="font-size:13px;color:#666">${t('The link works once and expires in {days} days. If you weren’t expecting this, ignore it and nothing changes.', { days: HANDOVER_DAYS })}</p>${emailFooterHtml(lang)}`
 }
 
 // Sent to the new main admin once they accept: where to sign in, with what.
-function handoverWelcomeHtml({ name, email, place, kind, hadAccount }) {
+function handoverWelcomeHtml({ name, email, place, kind, hadAccount, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const next = kind === 'school'
-    ? 'Your school’s students, hours and settings are all under <strong>School dashboard</strong>. The previous main admin is now a school helper; you can remove them under School setup → School helpers.'
-    : 'Your schools, invites and requirements are on the <strong>District</strong> dashboard.'
-  return `<p>Hi ${escapeHtml(name)},</p>
-    <p>You’re now the main admin of <strong>${escapeHtml(place)}</strong> on VolunTrack.</p>
-    <p><strong>Your login</strong><br>
-      Email: ${escapeHtml(email)}<br>
-      Password: ${hadAccount ? 'the one you already use for VolunTrack' : 'the one you chose when you accepted'}</p>
-    ${button(`${frontendBase()}/login`, 'Sign in')}
+    ? t('Your school’s students, hours and settings are all under {dash}. The previous main admin is now a school helper; you can remove them under School setup → School helpers.', { dash: `<strong>${t('School dashboard')}</strong>` })
+    : t('Your schools, invites and requirements are on the {dash} dashboard.', { dash: `<strong>${t('District')}</strong>` })
+  return `<p>${t('Hi {name},', { name: escapeHtml(name) })}</p>
+    <p>${t('You’re now the main admin of {place} on VolunTrack.', { place: `<strong>${escapeHtml(place)}</strong>` })}</p>
+    <p><strong>${t('Your login')}</strong><br>
+      ${t('Email: {email}', { email: escapeHtml(email) })}<br>
+      ${hadAccount ? t('Password: the one you already use for VolunTrack') : t('Password: the one you chose when you accepted')}</p>
+    ${button(`${frontendBase()}/login`, t('Sign in'))}
     <p>${next}</p>
-    <p>Set up two-step sign-in in Settings within 3 weeks. Main admins need it.</p>
-    <p style="font-size:13px;color:#666">Forgot the password? Use “Forgot password” on the sign-in page.</p>${emailFooterHtml()}`
+    <p>${t('Set up two-step sign-in in Settings within 3 weeks. Main admins need it.')}</p>
+    <p style="font-size:13px;color:#666">${t('Forgot the password? Use “Forgot password” on the sign-in page.')}</p>${emailFooterHtml(lang)}`
 }
 
 export class HandoverError extends Error {
@@ -127,14 +134,16 @@ export async function createHandoverInvite(req, { kind, targetId, name, email })
 
   const link = `${frontendBase()}/handover?token=${token}`
   const { rows: inviter } = await query('SELECT name, role FROM users WHERE id = $1', [req.auth?.sub || null])
+  // Their own language if they have an account, else the inviter's (#1851).
+  const lang = await langOfEmail(cleanEmail, await langOfUser(req.auth?.sub, requestLang(req)))
   const from = inviter[0]?.role === 'admin'
-    ? 'The VolunTrack team'
-    : inviter[0]?.name ? `${inviter[0].name}${inviter[0].role === 'org' && kind === 'school' ? ' (your organization)' : ''}` : 'Someone'
+    ? et(lang, 'The VolunTrack team')
+    : inviter[0]?.name ? (inviter[0].role === 'org' && kind === 'school' ? et(lang, '{name} (your organization)', { name: inviter[0].name }) : inviter[0].name) : et(lang, 'Someone')
   const hasAccount = Boolean(existing[0])
   const { sent: emailSent } = isTestAddress(cleanEmail) ? { sent: false } : await sendEmail({
     to: cleanEmail,
-    subject: `You’re invited to take over ${place} on VolunTrack`,
-    html: handoverInviteHtml({ name: cleanName, email: cleanEmail, place, kind, from, hasAccount, link }),
+    subject: et(lang, 'You’re invited to take over {place} on VolunTrack', { place }),
+    html: handoverInviteHtml({ name: cleanName, email: cleanEmail, place, kind, from, hasAccount, link, lang }),
   })
 
   recordAudit(req, {
@@ -249,24 +258,26 @@ export async function acceptHandover(req, token, { password } = {}) {
   if (!hadAccount) emailAccountId(newUserId) // #1502: a brand-new account; not awaited
   const place = (await targetName(invite.kind, targetId)) || ''
   if (!isTestAddress(invite.email)) {
-    sendEmail({
+    langOfEmail(invite.email).then((lang) => sendEmail({
       to: invite.email,
-      subject: `You’re now the main admin of ${place} on VolunTrack`,
-      html: handoverWelcomeHtml({ name: invite.name, email: invite.email, place, kind: invite.kind, hadAccount }),
-    }).catch((error) => console.error('handover welcome email failed:', error))
+      subject: et(lang, 'You’re now the main admin of {place} on VolunTrack', { place }),
+      html: handoverWelcomeHtml({ name: invite.name, email: invite.email, place, kind: invite.kind, hadAccount, lang }),
+    })).catch((error) => console.error('handover welcome email failed:', error))
   }
   for (const u of stepping) {
     await endSessions(u.id)
     if (isTestAddress(u.email)) continue
+    const lang = await langOfUser(u.id)
+    const t = (text, vars) => et(lang, text, vars)
     sendEmail({
       to: u.email,
-      subject: `${place} has a new main admin on VolunTrack`,
-      html: `<p>Hi ${escapeHtml(u.name || 'there')},</p>
-        <p>${escapeHtml(invite.name)} (${escapeHtml(invite.email)}) is now the main admin of <strong>${escapeHtml(place)}</strong> on VolunTrack.</p>
+      subject: t('{place} has a new main admin on VolunTrack', { place }),
+      html: `<p>${u.name ? t('Hi {name},', { name: escapeHtml(u.name) }) : t('Hi,')}</p>
+        <p>${t('{who} is now the main admin of {place} on VolunTrack.', { who: `${escapeHtml(invite.name)} (${escapeHtml(invite.email)})`, place: `<strong>${escapeHtml(place)}</strong>` })}</p>
         <p>${isSchool
-          ? 'Your account stays on as a school helper, so you can still sign in and help with the changeover until the new admin removes it.'
-          : 'Your account is no longer linked to the organization.'} You’ve been signed out on every device.</p>
-        <p>If this wasn’t expected, reply to this email.</p>${emailFooterHtml()}`,
+          ? t('Your account stays on as a school helper, so you can still sign in and help with the changeover until the new admin removes it.')
+          : t('Your account is no longer linked to the organization.')} ${t('You’ve been signed out on every device.')}</p>
+        <p>${t('If this wasn’t expected, reply to this email.')}</p>${emailFooterHtml(lang)}`,
     }).catch((error) => console.error('handover notice email failed:', error))
   }
   // VolunTrack's own admins hear about every change of hands: a bell for each

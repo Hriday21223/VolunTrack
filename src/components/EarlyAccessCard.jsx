@@ -12,6 +12,7 @@ const TYPES = [
   { id: 'student', label: 'Students', page: 'student' },
   { id: 'parent', label: 'Parents', page: 'parent' },
   { id: 'volunteer', label: 'Task Makers', page: 'task-maker' },
+  { id: 'club', label: 'Free clubs', page: '' },
 ]
 const rolesOf = (forRole) => (forRole ? String(forRole).split(',') : [])
 const labelOf = (forRole) => {

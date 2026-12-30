@@ -403,7 +403,7 @@ router.post('/register', authLimiter, requireDb, async (req, res) => {
           WHERE id = $3`,
         [parentEmail, token, id, turns13],
       )
-      await sendParentConsentEmail({ to: parentEmail, childName: user.name, childEmail: user.email, token })
+      await sendParentConsentEmail({ to: parentEmail, childName: user.name, childEmail: user.email, token, language: requestLang(req) })
       // No session and no welcome email: nothing is usable until the parent approves.
       return res.status(201).json({ pendingParentalConsent: true })
     }
@@ -430,7 +430,7 @@ async function resendParentConsent(row) {
   if (Date.now() - last < 60 * 60 * 1000) return false
   try {
     await query('UPDATE users SET parent_consent_sent_at = now() WHERE id = $1', [row.id])
-    await sendParentConsentEmail({ to: row.parent_consent_email, childName: row.name, childEmail: row.email, token: row.parent_consent_token })
+    await sendParentConsentEmail({ to: row.parent_consent_email, childName: row.name, childEmail: row.email, token: row.parent_consent_token, language: row.language })
     return true
   } catch (error) {
     console.error('parent consent resend failed:', error.message)

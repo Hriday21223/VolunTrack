@@ -16,7 +16,7 @@ export const MAX_USES = 5000
 // Each code is for one kind of account (owner's wish, Dec 22, 2026): a
 // student code can't make a parent account. NULL (codes made before this)
 // works for any of them.
-export const CODE_ROLES = ['student', 'parent', 'volunteer']
+export const CODE_ROLES = ['student', 'parent', 'volunteer', 'club']
 
 // A code can be for more than one kind (owner's wish, Dec 23, 2026), e.g.
 // students and parents but not Task Makers: stored comma-separated

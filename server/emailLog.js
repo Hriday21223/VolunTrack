@@ -5,6 +5,7 @@
 // outcome are stored, never the email itself.
 import { query, hasDatabase } from './db.js'
 import { uid } from './ids.js'
+import { et, EMAIL_LANGUAGES } from './emailStrings.js'
 
 export const KEEP_DAYS = 30
 const MAX_SUBJECT = 200
@@ -109,9 +110,10 @@ export async function supervisorRequestEmailState(address, since) {
   try {
     const { rows } = await query(
       `SELECT status FROM email_log
-        WHERE to_email = $1 AND subject = $2 AND created_at >= $3::timestamptz - interval '1 minute'
+        WHERE to_email = $1 AND subject = ANY($2::text[]) AND created_at >= $3::timestamptz - interval '1 minute'
         ORDER BY created_at ASC LIMIT 1`,
-      [String(address).trim().toLowerCase(), SUPERVISOR_REQUEST_SUBJECT, since],
+      // The subject is in the supervisor's language (#1851), so any of them.
+      [String(address).trim().toLowerCase(), [...new Set(EMAIL_LANGUAGES.map((l) => et(l, SUPERVISOR_REQUEST_SUBJECT)))], since],
     )
     return supervisorEmailState(rows[0]?.status)
   } catch {

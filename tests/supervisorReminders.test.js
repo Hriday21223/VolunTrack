@@ -11,8 +11,8 @@ test('a reminder every 7 days, and the last one fits before giving up', () => {
 })
 
 test('says how many more reminders, or that it is the last', () => {
-  assert.match(reminderHtml({ ...base, last: false, left: 3 }), /once a week .*at most 3 more reminders/)
-  assert.match(reminderHtml({ ...base, last: false, left: 1 }), /at most 1 more reminder\)/)
+  assert.match(reminderHtml({ ...base, last: false, left: 3 }), /once a week .*at most 3 more\)/)
+  assert.match(reminderHtml({ ...base, last: false, left: 1 }), /at most 1 more\)/)
   assert.match(reminderHtml({ ...base, last: true }), /last reminder/)
 })
 

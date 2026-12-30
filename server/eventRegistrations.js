@@ -4,6 +4,7 @@ import validator from 'validator'
 import { query, getPool } from './db.js'
 import { sendEmail, emailFooterHtml } from './email.js'
 import { escapeHtml } from './html.js'
+import { et, emailLang, DATE_LOCALES } from './emailStrings.js'
 
 // Sign-up and check-in for our own events for schools (#1071), instead of an
 // outside RSVP site. Signing up emails a ticket (a QR code, also on the
@@ -91,9 +92,9 @@ export function ticketLink(ticket) {
   return `${siteUrl()}/events/ticket?t=${ticket}`
 }
 
-function whenText(ev) {
+function whenText(ev, lang = 'en') {
   try {
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(DATE_LOCALES[emailLang(lang)], {
       timeZone: ev.time_zone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
     }).format(new Date(ev.starts_at))
   } catch {
@@ -129,40 +130,43 @@ export function calendarParts(ev, link) {
 // The confirmation. In person: ticket link + QR picture, and the PIN on its
 // own line. Online (#1073): only the personal join page, which counts down
 // and shows the meeting link when it's time; the meeting link itself is
-// never emailed.
-export function registrationEmail({ ev, name, ticket, pin }) {
+// never emailed. Written in the language the person signed up in (#1851).
+export function registrationEmail({ ev, name, ticket, pin, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const link = ticketLink(ticket)
   const online = ev.mode === 'online'
   const first = escapeHtml(String(name).split(' ')[0])
+  const title = `<strong>${escapeHtml(ev.title)}</strong>`
+  const when = escapeHtml(whenText(ev, lang))
   const button = (label) => `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#3f8344;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${label}</a></p>`
   const { google } = calendarParts(ev, link)
   // Calendar, and cancel (the link opens the ticket page with a Cancel
   // button: nothing is cancelled by just opening it, so mail scanners can't).
-  const extras = `<p><a href="${escapeHtml(google)}">Add to Google Calendar</a> · or open the attached <strong>event.ics</strong> for Apple Calendar or Outlook.</p>
-<p>Can’t make it? <a href="${escapeHtml(`${link}&cancel=1`)}">Cancel my spot</a>, so someone on the waitlist can have it.</p>`
+  const extras = `<p><a href="${escapeHtml(google)}">${t('Add to Google Calendar')}</a> · ${t('or open the attached {file} for Apple Calendar or Outlook.', { file: '<strong>event.ics</strong>' })}</p>
+<p>${t('Can’t make it?')} <a href="${escapeHtml(`${link}&cancel=1`)}">${t('Cancel my spot')}</a>${t(', so someone on the waitlist can have it.')}</p>`
   const html = online
-    ? `<p>Hi ${first},</p>
-<p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} (online).</p>
-<p>Here is your own join page. It counts down to the start, and the button to join appears ${JOIN_OPENS_MINUTES} minutes before.</p>
-${button('Open my join page')}
-<p>Keep this email: the link is just for you.</p>
+    ? `<p>${t('Hi {name},', { name: first })}</p>
+<p>${t('You’re signed up for {title} on {when} (online).', { title, when })}</p>
+<p>${t('Here is your own join page. It counts down to the start, and the button to join appears {n} minutes before.', { n: JOIN_OPENS_MINUTES })}</p>
+${button(t('Open my join page'))}
+<p>${t('Keep this email: the link is just for you.')}</p>
 ${extras}
-${emailFooterHtml('en')}`
-    : `<p>Hi ${first},</p>
-<p>You’re signed up for <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} at ${escapeHtml(ev.place || '')}.</p>
-<p><strong>Your ticket:</strong> show this QR code when you arrive.</p>
-<p style="text-align:center;margin:16px 0"><a href="${escapeHtml(link)}"><img src="${escapeHtml(ticketQrUrl(ticket))}" width="220" height="220" alt="Your ticket QR code" style="display:inline-block;width:220px;height:220px;border:8px solid #ffffff;border-radius:8px;background:#ffffff"></a></p>
-<p style="font-size:13px;color:#555">No picture? Your email app may be hiding images: open your <a href="${escapeHtml(link)}">ticket page</a>, or the attached <strong>ticket-qr.png</strong>.</p>
-<p><strong>Your check-in PIN: <span style="font-family:monospace;font-size:18px;letter-spacing:2px">${pin}</span></strong><br>If you can’t show the QR code, tell us your name and this PIN. Keep it to yourself.</p>
+${emailFooterHtml(lang)}`
+    : `<p>${t('Hi {name},', { name: first })}</p>
+<p>${t('You’re signed up for {title} on {when} at {place}.', { title, when, place: escapeHtml(ev.place || '') })}</p>
+<p><strong>${t('Your ticket:')}</strong> ${t('show this QR code when you arrive.')}</p>
+<p style="text-align:center;margin:16px 0"><a href="${escapeHtml(link)}"><img src="${escapeHtml(ticketQrUrl(ticket))}" width="220" height="220" alt="${escapeHtml(t('Your ticket QR code'))}" style="display:inline-block;width:220px;height:220px;border:8px solid #ffffff;border-radius:8px;background:#ffffff"></a></p>
+<p style="font-size:13px;color:#555">${t('No picture? Your email app may be hiding images: open your {page}, or the attached {file}.', { page: `<a href="${escapeHtml(link)}">${t('ticket page')}</a>`, file: '<strong>ticket-qr.png</strong>' })}</p>
+<p><strong>${t('Your check-in PIN:')} <span style="font-family:monospace;font-size:18px;letter-spacing:2px">${pin}</span></strong><br>${t('If you can’t show the QR code, tell us your name and this PIN. Keep it to yourself.')}</p>
 ${extras}
-${emailFooterHtml('en')}`
-  return { subject: online ? `Your join link: ${ev.title}` : `Your ticket: ${ev.title}`, html, link }
+${emailFooterHtml(lang)}`
+  return { subject: online ? t('Your join link: {title}', { title: ev.title }) : t('Your ticket: {title}', { title: ev.title }), html, link }
 }
 
-export async function sendRegistrationEmail({ to, ev, name, ticket, pin, fromWaitlist = false }) {
-  const { subject, html: body, link } = registrationEmail({ ev, name, ticket, pin })
+export async function sendRegistrationEmail({ to, ev, name, ticket, pin, fromWaitlist = false, lang = 'en' }) {
+  const { subject, html: body, link } = registrationEmail({ ev, name, ticket, pin, lang })
   // Off the waitlist (#1081): say so first.
-  const html = fromWaitlist ? `<p><strong>Good news: a spot opened up and it’s yours.</strong></p>\n${body}` : body
+  const html = fromWaitlist ? `<p><strong>${et(lang, 'Good news: a spot opened up and it’s yours.')}</strong></p>\n${body}` : body
   const ics = { name: 'event.ics', content: calendarParts(ev, link).ics }
   if (ev.mode === 'online') return sendEmail({ to, subject, html, priority: 'high', attachments: [ics] })
   const png = await ticketQrPng(ticket)
@@ -171,19 +175,20 @@ export async function sendRegistrationEmail({ to, ev, name, ticket, pin, fromWai
 
 // Waitlist (#1081): told their place and given their ticket link, which shows
 // the place and lets them leave. No QR or PIN until they get a spot.
-export function waitlistEmail({ ev, name, ticket, position }) {
+export function waitlistEmail({ ev, name, ticket, position, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const link = ticketLink(ticket)
   const first = escapeHtml(String(name).split(' ')[0])
-  const html = `<p>Hi ${first},</p>
-<p><strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} is full, so you’re on the waitlist (number ${position}).</p>
-<p>If a spot opens, we’ll email you right away with your ${ev.mode === 'online' ? 'join page' : 'ticket and check-in PIN'}.</p>
-<p><a href="${escapeHtml(link)}">See your place on the waitlist</a>. You can leave it there too.</p>
-${emailFooterHtml('en')}`
-  return { subject: `You’re on the waitlist: ${ev.title}`, html }
+  const html = `<p>${t('Hi {name},', { name: first })}</p>
+<p>${t('{title} on {when} is full, so you’re on the waitlist (number {n}).', { title: `<strong>${escapeHtml(ev.title)}</strong>`, when: escapeHtml(whenText(ev, lang)), n: position })}</p>
+<p>${ev.mode === 'online' ? t('If a spot opens, we’ll email you right away with your join page.') : t('If a spot opens, we’ll email you right away with your ticket and check-in PIN.')}</p>
+<p><a href="${escapeHtml(link)}">${t('See your place on the waitlist')}</a>. ${t('You can leave it there too.')}</p>
+${emailFooterHtml(lang)}`
+  return { subject: t('You’re on the waitlist: {title}', { title: ev.title }), html }
 }
 
-export async function sendWaitlistEmail({ to, ev, name, ticket, position }) {
-  const { subject, html } = waitlistEmail({ ev, name, ticket, position })
+export async function sendWaitlistEmail({ to, ev, name, ticket, position, lang = 'en' }) {
+  const { subject, html } = waitlistEmail({ ev, name, ticket, position, lang })
   return sendEmail({ to, subject, html, priority: 'high' })
 }
 
@@ -203,7 +208,7 @@ export async function promoteWaitlist(eventId) {
     let free = ev.capacity == null ? Infinity : ev.capacity - c[0].n
     while (free > 0) {
       const { rows: next } = await client.query(
-        `SELECT id, name, email FROM school_event_registrations WHERE event_id = $1 AND status = 'waitlisted' ORDER BY created_at, id LIMIT 1`,
+        `SELECT id, name, email, language FROM school_event_registrations WHERE event_id = $1 AND status = 'waitlisted' ORDER BY created_at, id LIMIT 1`,
         [eventId],
       )
       if (!next[0]) break
@@ -227,7 +232,7 @@ export async function promoteWaitlist(eventId) {
     if (p.email.endsWith('@test.com')) {
       console.log(`[dev] waitlist spot for ${p.email}: ticket link /events/ticket?t=${p.ticket} (PIN not logged)`)
     } else {
-      sendRegistrationEmail({ to: p.email, ev, name: p.name, ticket: p.ticket, pin: p.pin, fromWaitlist: true })
+      sendRegistrationEmail({ to: p.email, ev, name: p.name, ticket: p.ticket, pin: p.pin, fromWaitlist: true, lang: emailLang(p.language) })
         .catch((e) => console.error('waitlist ticket email failed:', e.message))
     }
   }
@@ -235,32 +240,35 @@ export async function promoteWaitlist(eventId) {
 }
 
 // (#1085) The person cancelled their spot or left the waitlist.
-export function cancelledEmail({ ev, name, wasWaitlisted }) {
+export function cancelledEmail({ ev, name, wasWaitlisted, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const first = escapeHtml(String(name).split(' ')[0])
   const page = `${siteUrl()}/events?id=${encodeURIComponent(ev.id)}`
-  const html = `<p>Hi ${first},</p>
-<p>${wasWaitlisted ? 'You’ve left the waitlist for' : 'You’ve cancelled your spot at'} <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))}. Your ${ev.mode === 'online' ? 'join page' : 'ticket'} no longer works.</p>
-<p>Changed your mind? <a href="${escapeHtml(page)}">Sign up again</a> while there’s room.</p>
-<p>If you didn’t cancel this, reply to this email and we’ll sort it out.</p>
-${emailFooterHtml('en')}`
-  return { subject: `${wasWaitlisted ? 'You left the waitlist' : 'Your spot is cancelled'}: ${ev.title}`, html }
+  const vars = { title: `<strong>${escapeHtml(ev.title)}</strong>`, when: escapeHtml(whenText(ev, lang)) }
+  const html = `<p>${t('Hi {name},', { name: first })}</p>
+<p>${wasWaitlisted ? t('You’ve left the waitlist for {title} on {when}.', vars) : t('You’ve cancelled your spot at {title} on {when}.', vars)} ${ev.mode === 'online' ? t('Your join page no longer works.') : t('Your ticket no longer works.')}</p>
+<p>${t('Changed your mind?')} <a href="${escapeHtml(page)}">${t('Sign up again')}</a> ${t('while there’s room.')}</p>
+<p>${t('If you didn’t cancel this, reply to this email and we’ll sort it out.')}</p>
+${emailFooterHtml(lang)}`
+  return { subject: wasWaitlisted ? t('You left the waitlist: {title}', { title: ev.title }) : t('Your spot is cancelled: {title}', { title: ev.title }), html }
 }
 
-export async function sendCancelledEmail({ to, ev, name, wasWaitlisted }) {
-  const { subject, html } = cancelledEmail({ ev, name, wasWaitlisted })
+export async function sendCancelledEmail({ to, ev, name, wasWaitlisted, lang = 'en' }) {
+  const { subject, html } = cancelledEmail({ ev, name, wasWaitlisted, lang })
   return sendEmail({ to, subject, html })
 }
 
 // (#1085) We cancelled the event: one email per person who signed up,
 // with the admin's note if they wrote one.
-export function eventCancelledEmail({ ev, name, note }) {
+export function eventCancelledEmail({ ev, name, note, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const first = escapeHtml(String(name).split(' ')[0])
-  const html = `<p>Hi ${first},</p>
-<p>We’re sorry: <strong>${escapeHtml(ev.title)}</strong> on ${escapeHtml(whenText(ev))} is <strong>cancelled</strong>. Your ${ev.mode === 'online' ? 'join page' : 'ticket'} no longer works, and you don’t need to do anything.</p>
+  const html = `<p>${t('Hi {name},', { name: first })}</p>
+<p>${t('We’re sorry: {title} on {when} is cancelled.', { title: `<strong>${escapeHtml(ev.title)}</strong>`, when: escapeHtml(whenText(ev, lang)) })} ${ev.mode === 'online' ? t('Your join page no longer works.') : t('Your ticket no longer works.')} ${t('You don’t need to do anything.')}</p>
 ${note ? `<p>${escapeHtml(note).replace(/\n/g, '<br>')}</p>` : ''}
-<p>See our <a href="${escapeHtml(`${siteUrl()}/events`)}">other events</a>, or reply to this email with any questions.</p>
-${emailFooterHtml('en')}`
-  return { subject: `Cancelled: ${ev.title}`, html }
+<p>${t('See our {link}, or reply to this email with any questions.', { link: `<a href="${escapeHtml(`${siteUrl()}/events`)}">${t('other events')}</a>` })}</p>
+${emailFooterHtml(lang)}`
+  return { subject: t('Cancelled: {title}', { title: ev.title }), html }
 }
 
 // Sends after the admin's request has been answered, a few at a time, so a
@@ -270,7 +278,7 @@ export function sendEventCancelledEmails({ ev, people, note }) {
     for (let i = 0; i < people.length; i += 5) {
       await Promise.all(people.slice(i, i + 5).map(async (p) => {
         if (p.email.endsWith('@test.com')) { console.log(`[dev] event cancelled email for ${p.email} not sent (test address)`); return }
-        const { subject, html } = eventCancelledEmail({ ev, name: p.name, note })
+        const { subject, html } = eventCancelledEmail({ ev, name: p.name, note, lang: emailLang(p.language) })
         await sendEmail({ to: p.email, subject, html }).catch((e) => console.error('event cancelled email failed:', e.message))
       }))
     }

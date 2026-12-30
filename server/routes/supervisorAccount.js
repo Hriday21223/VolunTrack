@@ -16,6 +16,8 @@ import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { generateNumericCode } from '../ids.js'
 import { emailFooterHtml, sendEmail, hasEmail } from '../email.js'
+import { et } from '../emailStrings.js'
+import { langOfEmail } from '../recipientLang.js'
 import { addressKey } from '../addressKey.js'
 import {
   supervisorEmail, supervisorCodeHash, newOpaqueToken, tokenHash, looksLikeToken, supervisorRequestOut,
@@ -62,7 +64,11 @@ router.post('/send-code', codeLimiter, async (req, res) => {
   const email = supervisorEmail(req.body?.email)
   if (!email) return res.status(400).json({ error: 'Enter your email address.' })
   try {
-    const { rows: known } = await query('SELECT 1 FROM supervisor_verifications WHERE lower(supervisor_email) = $1 LIMIT 1', [email])
+    const { rows: known } = await query(
+      `SELECT (SELECT u.language FROM users u WHERE u.id = v.student_user_id) AS student_language
+         FROM supervisor_verifications v WHERE lower(v.supervisor_email) = $1 ORDER BY v.created_at DESC LIMIT 1`,
+      [email],
+    )
     if (known.length === 0) return res.json(SAME_ANSWER)
     const code = generateNumericCode(6)
     // Once a minute per address: the WHERE refuses a resend inside the minute.
@@ -78,13 +84,15 @@ router.post('/send-code', codeLimiter, async (req, res) => {
       if (!isProd) console.log(`[supervisor account code] ${email}: ${code}`)
       return res.json(SAME_ANSWER)
     }
+    // Their own language if they have an account, else their latest student's (#1851).
+    const lang = await langOfEmail(email, known[0].student_language)
     const sent = await sendEmail({
       to: email,
-      subject: `${code} is your VolunTrack code`,
-      html: `<p>Your code to see the volunteer hours students asked you to confirm is:</p>
+      subject: et(lang, '{code} is your VolunTrack code', { code }),
+      html: `<p>${et(lang, 'Your code to see the volunteer hours students asked you to confirm is:')}</p>
         <p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p>
-        <p>It works for ${SUPERVISOR_CODE_MINUTES} minutes. If you didn’t ask for it, ignore this email: nobody can see your requests without it.</p>
-        ${emailFooterHtml()}`,
+        <p>${et(lang, 'It works for {minutes} minutes. If you didn’t ask for it, ignore this email: nobody can see your requests without it.', { minutes: SUPERVISOR_CODE_MINUTES })}</p>
+        ${emailFooterHtml(lang)}`,
     })
     if (!sent.sent) await query('DELETE FROM supervisor_account_codes WHERE email = $1', [email])
     return res.json(SAME_ANSWER)

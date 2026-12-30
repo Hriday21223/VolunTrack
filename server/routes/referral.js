@@ -6,6 +6,8 @@ import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { et } from '../emailStrings.js'
+import { langOfEmail } from '../recipientLang.js'
 import { optOutFooterHtml, optOutOneClickUrl } from '../customerOptOut.js'
 import { getPromoOffer } from './settings.js'
 import { isPromoLive, promoLabel } from '../promo.js'
@@ -226,16 +228,17 @@ router.delete('/admin/:id', limiter, requireDb, requireAuth('admin'), async (req
   }
 })
 
-function inviteEmailHtml({ name, code, offer, registerUrl }) {
+function inviteEmailHtml({ name, code, offer, registerUrl, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   return [
-    `<p>Hi ${escapeHtml(name)},</p>`,
-    `<p>${escapeHtml(offer.headline)} — invite another school or organization to VolunTrack and you <strong>both</strong> get ${offer.percentOff}% off.</p>`,
+    `<p>${t('Hi {name},', { name: escapeHtml(name) })}</p>`,
+    `<p>${escapeHtml(offer.headline)} — ${t('invite another school or organization to VolunTrack and you both get {n}% off.', { n: offer.percentOff })}</p>`,
     offer.details ? `<p>${escapeHtml(offer.details).replace(/\n/g, '<br>')}</p>` : '',
-    `<p>Your referral code:</p>`,
+    `<p>${t('Your referral code:')}</p>`,
     `<p style="font-family:monospace;font-size:20px;font-weight:bold;letter-spacing:2px">${escapeHtml(code)}</p>`,
-    `<p>Pass it on. When they enter it while registering at <a href="${registerUrl}">${registerUrl}</a>, they get ${offer.percentOff}% off their first invoice — and ${offer.percentOff}% comes off your next one.</p>`,
-    offer.endsAt ? `<p>This offer ends ${escapeHtml(offer.endsAt)}.</p>` : '',
-    emailFooterHtml(),
+    `<p>${t('Pass it on. When they enter it while registering at {link}, they get {n}% off their first invoice — and {n}% comes off your next one.', { link: `<a href="${registerUrl}">${registerUrl}</a>`, n: offer.percentOff })}</p>`,
+    offer.endsAt ? `<p>${t('This offer ends {date}.', { date: escapeHtml(offer.endsAt) })}</p>` : '',
+    emailFooterHtml(lang),
   ].join('')
 }
 
@@ -297,10 +300,11 @@ router.post('/admin/send-invites', blastLimiter, requireDb, requireAuth('admin')
     const failed = []
     for (const recipient of willSend) {
       try {
+        const lang = await langOfEmail(recipient.email)
         const result = await sendEmail({
           to: recipient.email,
-          subject: `${offer.headline} — your VolunTrack referral code`,
-          html: inviteEmailHtml({ name: recipient.name, code: recipient.code, offer, registerUrl }) + optOutFooterHtml(recipient.entityType, recipient.entityId),
+          subject: `${offer.headline} — ${et(lang, 'your VolunTrack referral code')}`,
+          html: inviteEmailHtml({ name: recipient.name, code: recipient.code, offer, registerUrl, lang }) + optOutFooterHtml(recipient.entityType, recipient.entityId, lang),
           unsubscribeUrl: optOutOneClickUrl(recipient.entityType, recipient.entityId),
         })
         if (!result.sent) { failed.push({ name: recipient.name, reason: 'Email was not sent.' }); continue }

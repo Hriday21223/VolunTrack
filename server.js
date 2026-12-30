@@ -122,8 +122,10 @@ import checkinHelperRoutes from './server/routes/checkinHelpers.js'
 import partnerVerificationRoutes from './server/routes/partnerVerification.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
+import { et, requestLang } from './server/emailStrings.js'
+import { langOfEmail } from './server/recipientLang.js'
 import { supervisorRequestEmailState, SUPERVISOR_REQUEST_SUBJECT } from './server/emailLog.js'
-import { linkExpired, LINK_DAYS, LINK_EXPIRED_MESSAGE, markWrongPerson, NOT_ME_LINE } from './server/supervisorReminders.js'
+import { linkExpired, LINK_DAYS, LINK_EXPIRED_MESSAGE, markWrongPerson, notMeLine } from './server/supervisorReminders.js'
 import { loadEmailOverrides } from './server/emailSettings.js'
 import { isLocalDatabaseUrl } from './server/localDb.js'
 import { seedMonitor } from './server/monitor.js'
@@ -588,10 +590,11 @@ app.post('/api/send-reset-email', emailLimiter, async (req, res) => {
     })
   }
 
+  const lang = await langOfEmail(sendTo, requestLang(req))
   const subject = type === 'pin'
-    ? 'VolunTrack PIN recovery code'
-    : 'VolunTrack password recovery code'
-  const html = `<p>Your VolunTrack recovery code is <strong>${escapeHtml(code)}</strong>.</p><p>It expires in 15 minutes.</p>${emailFooterHtml()}`
+    ? et(lang, 'VolunTrack PIN recovery code')
+    : et(lang, 'VolunTrack password recovery code')
+  const html = `<p>${et(lang, 'Your VolunTrack recovery code is {code}.', { code: `<strong>${escapeHtml(code)}</strong>` })}</p><p>${et(lang, 'It expires in 15 minutes.')}</p>${emailFooterHtml(lang)}`
 
   // Through sendEmail (#775): Brevo first, SMTP only as the local fallback —
   // Render's free plan blocks SMTP, so a direct SMTP send could never arrive.
@@ -816,30 +819,33 @@ app.post('/api/notify-supervisor', emailLimiter, requireAuth(), async (req, res)
   const safeSupervisorName = supervisorName ? escapeHtml(supervisorName) : ''
   const safeSignupUrl = escapeHtml(appUrl)
   const safeVerifyUrl = verifyUrl ? escapeHtml(verifyUrl) : null
-  const greeting = safeSupervisorName ? `Hi ${safeSupervisorName},` : 'Hi,'
+  // The supervisor's own language if they have an account, else the student's (#1851).
+  const lang = await langOfEmail(supervisorEmail, requestLang(req))
+  const t = (text, vars) => et(lang, text, vars)
+  const greeting = safeSupervisorName ? t('Hi {name},', { name: safeSupervisorName }) : t('Hi,')
 
   const html = `
     <p>${greeting}</p>
-    <p><strong>${safeStudent}</strong> logged <strong>${hoursNum}</strong> hour(s) for "${safeActivity}" and listed you as their supervisor on VolunTrack.</p>
+    <p>${t('{student} logged {hours} hour(s) for “{activity}” and listed you as their supervisor on VolunTrack.', { student: `<strong>${safeStudent}</strong>`, hours: `<strong>${hoursNum}</strong>`, activity: safeActivity })}</p>
     ${safeVerifyUrl ? `
     <p style="margin-top:24px">
-      <a href="${safeVerifyUrl}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Review these hours</a>
+      <a href="${safeVerifyUrl}" style="display:inline-block;padding:10px 20px;background:#3f8344;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">${t('Review these hours')}</a>
     </p>` : ''}
     ${safeInboxUrl ? `
     <p style="margin-top:16px;padding:12px;background:#f1f7f1;border-radius:8px">
-      You have <strong>${inbox.count}</strong> requests waiting from students.
-      <a href="${safeInboxUrl}" style="color:#3f8344;font-weight:600">Review them all at once</a> and sign just once.
+      ${t('You have {n} requests waiting from students.', { n: `<strong>${inbox.count}</strong>` })}
+      <a href="${safeInboxUrl}" style="color:#3f8344;font-weight:600">${t('Review them all at once and sign just once.')}</a>
     </p>` : ''}
     <p style="margin-top:16px">
-      <a href="${safeSignupUrl}" style="color:#3f8344;font-weight:600">Or sign up for your own VolunTrack account</a>
+      <a href="${safeSignupUrl}" style="color:#3f8344;font-weight:600">${t('Or sign up for your own VolunTrack account')}</a>
     </p>
-    ${safeVerifyUrl ? `<p style="font-size:13px;color:#666">${NOT_ME_LINE}</p>` : ''}
-    ${emailFooterHtml()}`
+    ${safeVerifyUrl ? `<p style="font-size:13px;color:#666">${notMeLine(lang)}</p>` : ''}
+    ${emailFooterHtml(lang)}`
 
   try {
     // Through sendEmail (#775): Brevo first. Render blocks SMTP, so a direct
     // SMTP send never reached the supervisor in production.
-    const sentMail = await sendEmail({ to: supervisorEmail, subject: SUPERVISOR_REQUEST_SUBJECT, html })
+    const sentMail = await sendEmail({ to: supervisorEmail, subject: et(lang, SUPERVISOR_REQUEST_SUBJECT), html })
     if (!sentMail.sent) throw new Error(sentMail.error || 'Email not sent')
     // The text (#609): same link, after the email went. Stored on the request
     // so the reminders can text too, and cleared after 30 days.
@@ -1055,17 +1061,20 @@ async function decideVerification(token, action, signature, actorSub = null, ski
   if (row.student_email) {
     // Through sendEmail (#775), so it goes out on Brevo in production.
     if (hasEmail() && !row.student_email.endsWith('@test.com')) {
-      const verb = newStatus === 'approved' ? 'approved' : 'rejected'
-      const who = row.supervisor_name ? escapeHtml(row.supervisor_name) : 'Your supervisor'
-      const safeActivity = escapeHtml(row.activity)
-      sendEmail({
-        to: row.student_email,
-        subject: `Your supervisor ${verb} your VolunTrack hours`,
-        html: `<p><strong>${who}</strong> ${verb} the <strong>${row.hours}</strong> hour(s) you logged for "${safeActivity}".</p>${reason ? `<p>They wrote: &ldquo;<em>${escapeHtml(reason)}</em>&rdquo;</p>` : ''}${kindNote ? `<p>They wrote: &ldquo;<em>${escapeHtml(kindNote)}</em>&rdquo;</p><p>It's saved under Kind words on your Reports page.</p>` : ''}${emailFooterHtml()}`,
+      const approvedNow = newStatus === 'approved'
+      langOfEmail(row.student_email).then((lang) => {
+        const t = (text, vars) => et(lang, text, vars)
+        const vars = { who: `<strong>${row.supervisor_name ? escapeHtml(row.supervisor_name) : t('Your supervisor')}</strong>`, hours: `<strong>${escapeHtml(String(row.hours))}</strong>`, activity: escapeHtml(row.activity) }
+        const wrote = (text) => `<p>${t('They wrote: {text}', { text: `&ldquo;<em>${escapeHtml(text)}</em>&rdquo;` })}</p>`
+        return sendEmail({
+          to: row.student_email,
+          subject: approvedNow ? t('Your supervisor approved your VolunTrack hours') : t('Your supervisor rejected your VolunTrack hours'),
+          html: `<p>${approvedNow ? t('{who} approved the {hours} hour(s) you logged for “{activity}”.', vars) : t('{who} rejected the {hours} hour(s) you logged for “{activity}”.', vars)}</p>${reason ? wrote(reason) : ''}${kindNote ? `${wrote(kindNote)}<p>${t('It’s saved under Kind words on your Reports page.')}</p>` : ''}${emailFooterHtml(lang)}`,
+        })
       }).catch((error) => console.error('Student outcome email failed:', error))
     }
   }
-  return { status: newStatus, withdrawToken, receipt: withdrawToken ? { email: row.supervisor_email, studentName: row.student_name, activity: row.activity, hours: Number(row.hours) } : null }
+  return { status: newStatus, withdrawToken, receipt: withdrawToken ? { email: row.supervisor_email, studentEmail: row.student_email, studentName: row.student_name, activity: row.activity, hours: Number(row.hours) } : null }
 }
 
 // The receipt a supervisor gets after approving (#1780), one email for one
@@ -1074,17 +1083,19 @@ async function decideVerification(token, action, signature, actorSub = null, ski
 async function sendSignoffReceipt(email, items) {
   if (!email || !items.length) return
   const base = frontendBase()
-  const lines = items.map((i) => `<li style="margin-bottom:8px"><strong>${escapeHtml(i.studentName)}</strong>: ${escapeHtml(String(i.hours))} hour(s) for “${escapeHtml(i.activity)}” · <a href="${escapeHtml(`${base}/verify-hours?withdraw=${i.withdrawToken}`)}" style="color:#3f8344">Withdraw this approval</a></li>`).join('')
+  const lang = await langOfEmail(email, await langOfEmail(items[0].studentEmail))
+  const t = (text, vars) => et(lang, text, vars)
+  const lines = items.map((i) => `<li style="margin-bottom:8px"><strong>${escapeHtml(i.studentName)}</strong>: ${t('{hours} hour(s) for “{activity}”', { hours: escapeHtml(String(i.hours)), activity: escapeHtml(i.activity) })} · <a href="${escapeHtml(`${base}/verify-hours?withdraw=${i.withdrawToken}`)}" style="color:#3f8344">${t('Withdraw this approval')}</a></li>`).join('')
   if (/@test\.com$/i.test(email) || !hasEmail()) {
     console.log(`[signoff receipt] ${email}: ${items.map((i) => `${base}/verify-hours?withdraw=${i.withdrawToken}`).join(' ')}`)
     return
   }
   await sendEmail({
     to: email,
-    subject: items.length === 1 ? 'You approved volunteer hours on VolunTrack' : `You approved ${items.length} volunteer hour entries on VolunTrack`,
-    html: `<p>Thanks for confirming these hours:</p><ul>${lines}</ul>
-      <p>If you didn’t sign this, or something was wrong, use the link within ${WITHDRAW_DAYS} days to withdraw your approval. The hours will stop counting and the student will be told.</p>
-      ${emailFooterHtml()}`,
+    subject: items.length === 1 ? t('You approved volunteer hours on VolunTrack') : t('You approved {n} volunteer hour entries on VolunTrack', { n: items.length }),
+    html: `<p>${t('Thanks for confirming these hours:')}</p><ul>${lines}</ul>
+      <p>${t('If you didn’t sign this, or something was wrong, use the link within {days} days to withdraw your approval. The hours will stop counting and the student will be told.', { days: WITHDRAW_DAYS })}</p>
+      ${emailFooterHtml(lang)}`,
   }).catch((error) => console.error('signoff receipt failed:', error.message))
 }
 
@@ -1109,7 +1120,7 @@ app.post('/api/verify-hours/:token/send-code', signoffCodeLimiter, async (req, r
         WHERE token = $1 AND status = 'pending' AND delivery = 'student' AND email_confirmed_at IS NULL
           AND created_at > now() - make_interval(days => $3)
           AND (email_code_sent_at IS NULL OR email_code_sent_at < now() - make_interval(secs => $4))
-        RETURNING supervisor_email, student_name`,
+        RETURNING supervisor_email, student_name, student_email`,
       [token, codeHash(token, code), LINK_DAYS, CODE_RESEND_SECONDS],
     )
     if (!row) {
@@ -1121,13 +1132,14 @@ app.post('/api/verify-hours/:token/send-code', signoffCodeLimiter, async (req, r
     if (/@test\.com$/i.test(row.supervisor_email) || !hasEmail()) {
       if (!isProd) console.log(`[signoff code] ${row.supervisor_email}: ${code}`)
     } else {
+      const lang = await langOfEmail(row.supervisor_email, await langOfEmail(row.student_email))
       const sent = await sendEmail({
         to: row.supervisor_email,
-        subject: `${code} is your VolunTrack code`,
-        html: `<p>Your code to confirm ${escapeHtml(row.student_name)}’s volunteer hours is:</p>
+        subject: et(lang, '{code} is your VolunTrack code', { code }),
+        html: `<p>${et(lang, 'Your code to confirm {name}’s volunteer hours is:', { name: escapeHtml(row.student_name) })}</p>
           <p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p>
-          <p>It works for ${CODE_MINUTES} minutes. If you didn’t ask for it, someone may be trying to sign in your name: ignore this email and the hours stay unapproved.</p>
-          ${emailFooterHtml()}`,
+          <p>${et(lang, 'It works for {minutes} minutes. If you didn’t ask for it, someone may be trying to sign in your name: ignore this email and the hours stay unapproved.', { minutes: CODE_MINUTES })}</p>
+          ${emailFooterHtml(lang)}`,
       })
       if (!sent.sent) {
         await query('UPDATE supervisor_verifications SET email_code_hash = NULL, email_code_sent_at = NULL WHERE token = $1', [token])
@@ -1211,11 +1223,11 @@ app.post('/api/verify-hours/withdraw/:token', withdrawLimiter, async (req, res) 
       })
     }
     if (row.student_email && hasEmail() && !/@test\.com$/i.test(row.student_email)) {
-      sendEmail({
+      langOfEmail(row.student_email).then((lang) => sendEmail({
         to: row.student_email,
-        subject: 'Your supervisor withdrew an approval on VolunTrack',
-        html: `<p><strong>${escapeHtml(who)}</strong> withdrew their approval of the <strong>${escapeHtml(String(Number(row.hours)))}</strong> hour(s) you logged for “${escapeHtml(row.activity)}”, so they no longer count.</p>${reason ? `<p>They wrote: &ldquo;<em>${escapeHtml(reason)}</em>&rdquo;</p>` : ''}<p>If this is a mistake, talk to your supervisor, then edit the entry and send a new link.</p>${emailFooterHtml()}`,
-      }).catch((error) => console.error('withdraw email failed:', error.message))
+        subject: et(lang, 'Your supervisor withdrew an approval on VolunTrack'),
+        html: `<p>${et(lang, '{who} withdrew their approval of the {hours} hour(s) you logged for “{activity}”, so they no longer count.', { who: `<strong>${escapeHtml(row.signer_name || row.supervisor_name || et(lang, 'Your supervisor'))}</strong>`, hours: `<strong>${escapeHtml(String(Number(row.hours)))}</strong>`, activity: escapeHtml(row.activity) })}</p>${reason ? `<p>${et(lang, 'They wrote: {text}', { text: `&ldquo;<em>${escapeHtml(reason)}</em>&rdquo;` })}</p>` : ''}<p>${et(lang, 'If this is a mistake, talk to your supervisor, then edit the entry and send a new link.')}</p>${emailFooterHtml(lang)}`,
+      })).catch((error) => console.error('withdraw email failed:', error.message))
     }
     return res.json({ status: 'withdrawn' })
   } catch (error) {

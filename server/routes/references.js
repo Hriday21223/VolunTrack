@@ -8,6 +8,8 @@ import { requireAuth } from '../auth.js'
 import { uid, generateToken } from '../ids.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
 import { escapeHtml } from '../html.js'
+import { et, requestLang } from '../emailStrings.js'
+import { langOfEmail, langOfUser } from '../recipientLang.js'
 import { notify } from '../notifications.js'
 
 // References (#593): a student asks someone who saw them volunteer — a
@@ -125,18 +127,24 @@ router.post('/', studentLimiter, requireDb, requireAuth('student', 'volunteer'),
     )
     const link = `${site()}/reference/${token}`
     if (!/@test\.com$/i.test(email)) {
-      const studentName = student.name || 'A student'
+      // Their own language if they have an account, else the student's (#1851).
+      const lang = await langOfEmail(email, await langOfUser(req.auth.sub, requestLang(req)))
+      const t = (text, vars) => et(lang, text, vars)
+      const studentName = student.name || t('A student')
+      const who = escapeHtml(studentName)
       sendEmail({
         to: email,
-        subject: `${studentName} asked you for a volunteer reference`,
+        subject: t('{name} asked you for a volunteer reference', { name: studentName }),
         html: `
-          <p>Hi ${escapeHtml(name)},</p>
-          <p>${escapeHtml(studentName)} volunteered${organization ? ` with ${escapeHtml(organization)}` : ''} and logs their hours on VolunTrack. They asked if you would write a short reference about their volunteering, for things like college and scholarship applications.</p>
+          <p>${t('Hi {name},', { name: escapeHtml(name) })}</p>
+          <p>${organization
+            ? t('{name} volunteered with {org} and logs their hours on VolunTrack. They asked if you would write a short reference about their volunteering, for things like college and scholarship applications.', { name: who, org: escapeHtml(organization) })
+            : t('{name} volunteered and logs their hours on VolunTrack. They asked if you would write a short reference about their volunteering, for things like college and scholarship applications.', { name: who })}</p>
           ${message ? `<blockquote style="margin:12px 0;padding:8px 12px;border-left:3px solid #2e7d32;color:#444">${escapeHtml(message).replace(/\n/g, '<br>')}</blockquote>` : ''}
-          <p><a href="${link}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">Write the reference</a></p>
-          <p>It takes a few minutes and you don't need an account. You can also decline from the same page. The link works for ${KEEP_OPEN_DAYS} days.</p>
-          <p style="font-size:12px;color:#888">If you don't know ${escapeHtml(studentName)}, you can ignore this email.</p>
-          ${emailFooterHtml()}
+          <p><a href="${link}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">${t('Write the reference')}</a></p>
+          <p>${t('It takes a few minutes and you don’t need an account. You can also decline from the same page. The link works for {days} days.', { days: KEEP_OPEN_DAYS })}</p>
+          <p style="font-size:12px;color:#888">${t('If you don’t know {name}, you can ignore this email.', { name: who })}</p>
+          ${emailFooterHtml(lang)}
         `,
       }).catch((e) => console.error('reference request email failed:', e.message))
     }

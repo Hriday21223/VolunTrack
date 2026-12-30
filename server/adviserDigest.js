@@ -12,6 +12,7 @@ import { query } from './db.js'
 import { schoolActiveSql } from './schoolActive.js'
 import { sendEmail, emailFooterHtml, emailApiBase } from './email.js'
 import { escapeHtml } from './html.js'
+import { et, emailLang } from './emailStrings.js'
 import { ensureDigestUnsubToken } from './digest.js'
 import { schoolProgress } from './routes/school.js'
 import { policyForSchool } from './policy.js'
@@ -92,37 +93,41 @@ export async function schoolSummary(schoolId, scope = null) {
   }
 }
 
-export function renderAdviserEmail({ name, schoolName, summary: s, unsubToken }) {
+export function renderAdviserEmail({ name, schoolName, summary: s, unsubToken, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const site = frontendUrl()
   const todo = []
-  if (s.pendingDocs) todo.push(`${s.pendingDocs} document${s.pendingDocs === 1 ? '' : 's'} waiting for your review`)
-  if (s.pendingTransfers) todo.push(`${s.pendingTransfers} transfer request${s.pendingTransfers === 1 ? '' : 's'} to accept or decline`)
-  if (s.offList) todo.push(`${s.offList} entr${s.offList === 1 ? 'y' : 'ies'} from places not on your approved list, to check`)
+  if (s.pendingDocs) todo.push(t('Documents waiting for your review: {n}', { n: s.pendingDocs }))
+  if (s.pendingTransfers) todo.push(t('Transfer requests to accept or decline: {n}', { n: s.pendingTransfers }))
+  if (s.offList) todo.push(t('Entries from places not on your approved list, to check: {n}', { n: s.offList }))
   const subject = todo.length
-    ? `${schoolName}: ${todo[0]}${todo.length > 1 ? ' and more' : ''}`
-    : `${schoolName}: your week on VolunTrack`
+    ? `${schoolName}: ${todo[0]}${todo.length > 1 ? t(' and more') : ''}`
+    : t('{school}: your week on VolunTrack', { school: schoolName })
 
   const lines = [
-    `<p>${name ? `Hi ${escapeHtml(name)},` : 'Hi there,'}</p>`,
-    `<p>${s.scoped ? `Here's your students at ${escapeHtml(schoolName)} this week.` : `Here's ${escapeHtml(schoolName)} this week.`}</p>`,
+    `<p>${name ? t('Hi {name},', { name: escapeHtml(name) }) : t('Hi there,')}</p>`,
+    `<p>${s.scoped ? t('Here’s your students at {school} this week.', { school: escapeHtml(schoolName) }) : t('Here’s {school} this week.', { school: escapeHtml(schoolName) })}</p>`,
     '<ul>',
-    ...todo.map((t) => `<li><strong>${escapeHtml(t)}</strong></li>`),
-    `<li>${s.weekStudents} student${s.weekStudents === 1 ? '' : 's'} logged ${s.weekHours} hour${s.weekHours === 1 ? '' : 's'} in the past 7 days.</li>`,
+    ...todo.map((x) => `<li><strong>${escapeHtml(x)}</strong></li>`),
+    `<li>${t('Students who logged hours in the past 7 days: {students}. Hours logged: {hours}.', { students: s.weekStudents, hours: s.weekHours })}</li>`,
     s.withGoal
-      ? `<li>${s.behind} of ${s.withGoal} student${s.withGoal === 1 ? ' is' : 's are'} still short of your hour requirement${s.deadline ? ` (due ${escapeHtml(String(s.deadline).slice(0, 10))})` : ''}.</li>`
-      : '<li>You haven\'t set an hour requirement yet, so we can\'t tell who is behind. You can set one under School setup → Requirements.</li>',
+      ? `<li>${s.deadline
+        ? t('{behind} of {total} students are still short of your hour requirement (due {date}).', { behind: s.behind, total: s.withGoal, date: escapeHtml(String(s.deadline).slice(0, 10)) })
+        : t('{behind} of {total} students are still short of your hour requirement.', { behind: s.behind, total: s.withGoal })}</li>`
+      : `<li>${t('You haven’t set an hour requirement yet, so we can’t tell who is behind. You can set one under School setup → Requirements.')}</li>`,
     s.finished
-      ? `<li>🎉 ${s.finished} student${s.finished === 1 ? '' : 's'} met your hour requirement this week.</li>`
+      ? `<li>🎉 ${t('Students who met your hour requirement this week: {n}.', { n: s.finished })}</li>`
       : '',
     '</ul>',
   ]
-  if (s.behind) lines.push('<p>You can send the students who are behind a reminder from the Students tab.</p>')
+  if (s.behind) lines.push(`<p>${t('You can send the students who are behind a reminder from the Students tab.')}</p>`)
   const button = (href, label) => `<a href="${href}" style="display:inline-block;margin:4px 8px 4px 0;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">${escapeHtml(label)}</a>`
+  const stop = `<a href="${emailApiBase()}/api/adviser-digest/unsubscribe/${unsubToken}">${t('Stop these emails')}</a>`
   const html = [
     ...lines,
-    `<p>${button(`${site}/school/dashboard/students/progress`, 'Open your dashboard')}${s.offList ? button(`${site}/school/dashboard/students/review`, 'Hours to check') : ''}</p>`,
-    `<p style="font-size:12px;color:#888">You get this every Monday as an adviser at ${escapeHtml(schoolName)}. <a href="${emailApiBase()}/api/adviser-digest/unsubscribe/${unsubToken}">Stop these emails</a> or turn them off in Settings.</p>`,
-    emailFooterHtml('en'),
+    `<p>${button(`${site}/school/dashboard/students/progress`, t('Open your dashboard'))}${s.offList ? button(`${site}/school/dashboard/students/review`, t('Hours to check')) : ''}</p>`,
+    `<p style="font-size:12px;color:#888">${t('You get this every Monday as an adviser at {school}. {stop} or turn them off in Settings.', { school: escapeHtml(schoolName), stop })}</p>`,
+    emailFooterHtml(lang),
   ].join('')
   return { subject, html }
 }
@@ -136,7 +141,7 @@ export async function findAdvisers(week, { only = null } = {}) {
     onlyClause = `AND u.id = ANY($${params.length})`
   }
   const { rows } = await query(
-    `SELECT u.id, u.email, u.name, s.id AS school_id, s.name AS school_name
+    `SELECT u.id, u.email, u.name, u.language, s.id AS school_id, s.name AS school_name
        FROM users u JOIN schools s ON s.id = u.school_id
       WHERE u.role IN ('school', 'school_staff') AND u.email IS NOT NULL
         AND NOT u.adviser_digest_opt_out
@@ -206,26 +211,29 @@ export async function orgSummary(orgId) {
   }
 }
 
-export function renderOrgEmail({ name, orgName, summary: s, unsubToken }) {
+export function renderOrgEmail({ name, orgName, summary: s, unsubToken, lang = 'en' }) {
+  const t = (text, vars) => et(lang, text, vars)
   const site = frontendUrl()
-  const subject = `${orgName}: ${s.weekHours} hours logged across your schools this week`
+  const subject = t('{org}: {hours} hours logged across your schools this week', { org: orgName, hours: s.weekHours })
+  const cell = 'padding:6px 8px;border-top:1px solid #eee'
   const rows = s.schools.map((sch) => `<tr>
-      <td style="padding:6px 8px;border-top:1px solid #eee">${escapeHtml(sch.name)}</td>
-      <td style="padding:6px 8px;border-top:1px solid #eee;text-align:right">${sch.weekHours}</td>
-      <td style="padding:6px 8px;border-top:1px solid #eee;text-align:right">${sch.withGoal ? `${sch.behind} of ${sch.withGoal}` : '—'}</td>
-      <td style="padding:6px 8px;border-top:1px solid #eee;text-align:right">${sch.waiting}</td>
+      <td style="${cell}">${escapeHtml(sch.name)}</td>
+      <td style="${cell};text-align:right">${sch.weekHours}</td>
+      <td style="${cell};text-align:right">${sch.withGoal ? t('{behind} of {total}', { behind: sch.behind, total: sch.withGoal }) : '—'}</td>
+      <td style="${cell};text-align:right">${sch.waiting}</td>
     </tr>`).join('')
+  const stop = `<a href="${emailApiBase()}/api/adviser-digest/unsubscribe/${unsubToken}">${t('Stop these emails')}</a>`
   const html = [
-    `<p>${name ? `Hi ${escapeHtml(name)},` : 'Hi there,'}</p>`,
-    `<p>Here's ${escapeHtml(orgName)} this week: <strong>${s.weekHours} hours</strong> logged in the past 7 days, <strong>${s.behind}</strong> student${s.behind === 1 ? '' : 's'} still short of their requirement, and <strong>${s.waiting}</strong> entr${s.waiting === 1 ? 'y' : 'ies'} waiting for review.</p>`,
+    `<p>${name ? t('Hi {name},', { name: escapeHtml(name) }) : t('Hi there,')}</p>`,
+    `<p>${t('Here’s {org} this week: {hours} hours logged in the past 7 days. Students still short of their requirement: {behind}. Entries waiting for review: {waiting}.', { org: escapeHtml(orgName), hours: `<strong>${s.weekHours}</strong>`, behind: `<strong>${s.behind}</strong>`, waiting: `<strong>${s.waiting}</strong>` })}</p>`,
     `<table style="border-collapse:collapse;font-size:14px;width:100%;max-width:560px">
-      <tr style="text-align:left;color:#555"><th style="padding:6px 8px">School</th><th style="padding:6px 8px;text-align:right">Hours this week</th><th style="padding:6px 8px;text-align:right">Behind</th><th style="padding:6px 8px;text-align:right">Waiting for review</th></tr>
+      <tr style="text-align:left;color:#555"><th style="padding:6px 8px">${t('School')}</th><th style="padding:6px 8px;text-align:right">${t('Hours this week')}</th><th style="padding:6px 8px;text-align:right">${t('Behind')}</th><th style="padding:6px 8px;text-align:right">${t('Waiting for review')}</th></tr>
       ${rows}
     </table>`,
-    '<p style="font-size:12px;color:#888">Counts only: no student names are in this email. "Behind" counts students short of their school\'s hour requirement.</p>',
-    `<p><a href="${site}/organization/dashboard/hours" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">Open your dashboard</a></p>`,
-    `<p style="font-size:12px;color:#888">You get this every Monday for ${escapeHtml(orgName)}. <a href="${emailApiBase()}/api/adviser-digest/unsubscribe/${unsubToken}">Stop these emails</a> or turn them off in Settings.</p>`,
-    emailFooterHtml('en'),
+    `<p style="font-size:12px;color:#888">${t('Counts only: no student names are in this email. “Behind” counts students short of their school’s hour requirement.')}</p>`,
+    `<p><a href="${site}/organization/dashboard/hours" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2e7d32;color:#ffffff;text-decoration:none;font-weight:600">${t('Open your dashboard')}</a></p>`,
+    `<p style="font-size:12px;color:#888">${t('You get this every Monday for {org}. {stop} or turn them off in Settings.', { org: escapeHtml(orgName), stop })}</p>`,
+    emailFooterHtml(lang),
   ].join('')
   return { subject, html }
 }
@@ -235,7 +243,7 @@ export async function findOrgAccounts(week, { only = null } = {}) {
   let onlyClause = ''
   if (only) { params.push(only); onlyClause = `AND u.id = ANY($${params.length})` }
   const { rows } = await query(
-    `SELECT u.id, u.email, u.name, o.id AS org_id, o.name AS org_name
+    `SELECT u.id, u.email, u.name, u.language, o.id AS org_id, o.name AS org_name
        FROM users u JOIN organizations o ON o.id = u.organization_id
       WHERE u.role = 'org' AND u.email IS NOT NULL AND NOT u.adviser_digest_opt_out
         AND u.access_level IS DISTINCT FROM 'billing'
@@ -260,7 +268,7 @@ async function runOrgDigest(week, { dryRun, only }) {
       const summary = await orgSummary(o.org_id)
       if (summary.schools.length === 0) continue
       const unsubToken = await ensureDigestUnsubToken(o.id)
-      const { subject, html } = renderOrgEmail({ name: o.name, orgName: o.org_name, summary, unsubToken })
+      const { subject, html } = renderOrgEmail({ name: o.name, orgName: o.org_name, summary, unsubToken, lang: emailLang(o.language) })
       const result = await sendEmail({ priority: 'low', to: o.email, subject, html, unsubscribeUrl: `${emailApiBase()}/api/adviser-digest/unsubscribe/${unsubToken}` }).catch(() => ({ sent: false }))
       sent += 1
       if (result.sent === true) emailed += 1
@@ -296,7 +304,7 @@ export async function runAdviserDigest({ dryRun = false, only = null, now = new 
           summary = await summaries.get(a.school_id)
         }
         const unsubToken = await ensureDigestUnsubToken(a.id)
-        const { subject, html } = renderAdviserEmail({ name: a.name, schoolName: a.school_name, summary, unsubToken })
+        const { subject, html } = renderAdviserEmail({ name: a.name, schoolName: a.school_name, summary, unsubToken, lang: emailLang(a.language) })
         const unsubscribeUrl = `${emailApiBase()}/api/adviser-digest/unsubscribe/${unsubToken}`
         const result = await sendEmail({ priority: 'low', to: a.email, subject, html, unsubscribeUrl }).catch(() => ({ sent: false }))
         return { status: 'sent', emailed: result.sent === true }
