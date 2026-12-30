@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
+import { saveSignedOutReason, reasonFromResponse } from '@/lib/signedOutReason.js'
 import { keys, read, write, remove } from '@/lib/storage.js'
 import {
   findUserByEmail, verifyPassword, createUser, updateUser as persistUser,
@@ -65,6 +66,8 @@ export function AuthProvider({ children }) {
       // a new principal, #550). Sign out here too rather than show a
       // dashboard whose every request now fails.
       if (r.status === 401) {
+        const body = await r.json().catch(() => null)
+        saveSignedOutReason(reasonFromResponse(body))
         remove(SESSION_KEY)
         localStorage.removeItem('voluntrack:auth_token')
         clearUserData()

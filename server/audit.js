@@ -77,6 +77,22 @@ export const AUDIT = {
   STUDENT_REACTIVATED: 'student.reactivated',
   // A school or club adviser made a student a club leader, or stopped (#1801).
   CLUB_LEADER_CHANGED: 'student.club_leader_changed',
+  // Read-only and limited logins (#1833): a school helper's or organization
+  // login's access changed, a student was marked graduated (alumni), and a
+  // co-admin was lent one student's data for a while, or used it.
+  ACCESS_LEVEL_CHANGED: 'staff.access_changed',
+  STUDENT_GRADUATED_CHANGED: 'student.graduated_changed',
+  STUDENT_DATA_GRANTED: 'admin.student_data_granted',
+  STUDENT_DATA_GRANT_ENDED: 'admin.student_data_grant_ended',
+  STUDENT_DATA_VIEWED: 'admin.student_data_viewed',
+  // Event check-in helper links (#1801): made, turned off, and used (actor =
+  // the organizer who made the link).
+  CHECKIN_HELPER_CREATED: 'checkin_helper.created',
+  CHECKIN_HELPER_REVOKED: 'checkin_helper.revoked',
+  CHECKIN_HELPER_USED: 'checkin_helper.used',
+  // A VolunTrack admin verified a partner nonprofit, or removed it (#1801).
+  PARTNER_VERIFIED: 'partner.verified',
+  PARTNER_UNVERIFIED: 'partner.unverified',
   // An admin downloaded every account, or every invoice, as a CSV (#1160).
   USERS_EXPORTED: 'admin.users_exported',
   INVOICES_EXPORTED: 'admin.invoices_exported',
@@ -87,6 +103,15 @@ export const AUDIT = {
   // A school, organization, Task Maker or VolunTrack admin turned optional
   // features on or off (#1832, server/featureSwitches.js).
   FEATURES_CHANGED: 'features.changed',
+  // Hours that look unusual (#1842): an adviser read the flags, or marked one
+  // fine; and a school's data retention choice, preview and delete run.
+  ANOMALY_FLAGS_READ: 'student.anomaly_flags_read',
+  ANOMALY_FLAG_REVIEWED: 'student.anomaly_flag_reviewed',
+  RETENTION_CHANGED: 'retention.changed',
+  RETENTION_PREVIEWED: 'retention.previewed',
+  RETENTION_RUN: 'retention.run',
+  // The admin downloaded the email waitlist (#1805): a list of addresses.
+  WAITLIST_EXPORTED: 'admin.waitlist_exported',
   // A school moved its whole roster up a grade (or undid it): one write that
   // changes every student's record, so who did it and when is kept (#481).
   GRADES_ADVANCED: 'roster.grades_advanced',
@@ -113,6 +138,10 @@ export const AUDIT = {
   // Students' emergency phone numbers shown to an event organizer (#639).
   EMERGENCY_CONTACTS_READ: 'emergency_contact.read',
   EMERGENCY_CONTACT_CHANGED: 'emergency_contact.changed',
+  // A school changed an adult's background-check status, or an adviser
+  // approved or turned down a parent's carpool post (#1839).
+  BACKGROUND_CHECK_CHANGED: 'background_check.changed',
+  CARPOOL_DECIDED: 'carpool.decided',
   // A linked parent looked at which volunteer tasks their child signed up
   // for — where a minor will be, and when.
   CHILD_TASKS_READ: 'child.tasks_read',

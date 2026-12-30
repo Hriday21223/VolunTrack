@@ -138,6 +138,17 @@ export const BADGES = [
     target: { metric: 'friendsInvited', value: 5, unit: ' friends' },
   },
   {
+    // Ambassadors (#1805): recognition only, never money or prizes.
+    id: 'invite-10',
+    title: tr('VolunTrack Ambassador'),
+    description: tr('Ten friends joined VolunTrack with your invite link.'),
+    icon: 'Award',
+    color: 'amber',
+    inviteOnly: true,
+    isEarned: ({ friendsInvited }) => friendsInvited >= 10,
+    target: { metric: 'friendsInvited', value: 10, unit: ' friends' },
+  },
+  {
     // Earned from the dashboard's first-week checklist (#1457), not from
     // logs: FirstWeekCard calls earnBadge() when every step is done.
     id: 'first-week',

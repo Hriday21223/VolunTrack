@@ -40,12 +40,12 @@ const CONTACT_LABELS = {
 }
 
 export function VerifiedBadge({ kind }) {
-  if (kind !== 'organization' && kind !== 'school') return null
-  const label = kind === 'organization' ? tr('Verified organization') : tr('Verified school')
+  if (kind !== 'organization' && kind !== 'school' && kind !== 'partner') return null
+  const label = kind === 'organization' ? tr('Verified organization') : kind === 'partner' ? tr('Verified partner') : tr('Verified school')
   return (
     <span
       className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300"
-      title={tr('VolunTrack set up this account with the school or organization itself.')}
+      title={kind === 'partner' ? tr('Our team reviewed this nonprofit and verified it.') : tr('VolunTrack set up this account with the school or organization itself.')}
     >
       <BadgeCheck className="w-3.5 h-3.5" /> {label}
     </span>

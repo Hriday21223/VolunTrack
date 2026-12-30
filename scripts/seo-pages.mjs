@@ -12,6 +12,9 @@ export const DISALLOWED_PATHS = [
   '/forgot-password',
   // A tablet running a task's kiosk from the organizer's QR (#1197).
   '/kiosk-device/',
+  // A check-in helper's one-event link and the optional supervisor sign-in (#1801).
+  '/checkin-helper',
+  '/supervisor$',
   // An event's check-in code, now open without signing in (#1199).
   '/checkin/',
   '/school-chat',
@@ -41,6 +44,8 @@ export const DISALLOWED_PATHS = [
   '/parent-setup',
   '/parent-approval',
   '/email-preferences',
+  // Email waitlist for launch news and its leave link (#1805).
+  '/waitlist',
   '/s/',
   '/sign-certificate/',
   // The emailed link for a sign-up without an account (its token is the credential).

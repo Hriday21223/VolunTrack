@@ -34,6 +34,7 @@ import adminCustomersRoutes from './server/routes/adminCustomers.js'
 import adminApprovalsRoutes from './server/routes/adminApprovals.js'
 import { maintenanceGuard } from './server/maintenance.js'
 import { orgLockGuard } from './server/orgLock.js'
+import { limitedAccessGuard } from './server/limitedAccess.js'
 import emailEventsRoutes from './server/routes/emailEvents.js'
 import helpDeskRoutes from './server/routes/helpDesk.js'
 import schoolChatRoutes from './server/routes/schoolChat.js'
@@ -83,6 +84,10 @@ import storageRoutes from './server/routes/storage.js'
 import transcriptRoutes from './server/routes/transcript.js'
 import requirementsRoutes from './server/routes/requirements.js'
 import featureRoutes, { adminRouter as adminFeatureRoutes } from './server/routes/features.js'
+import eventExtrasRoutes from './server/routes/eventExtras.js'
+import safetyRoutes from './server/routes/safety.js'
+import waitlistRoutes, { adminRouter as adminWaitlistRoutes } from './server/routes/waitlist.js'
+import growthRoutes from './server/routes/growth.js'
 import { isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from './server/requirements.js'
 import referralRoutes from './server/routes/referral.js'
 import customerEmailRoutes from './server/routes/customerEmails.js'
@@ -110,6 +115,9 @@ import taskPhotoRoutes from './server/routes/taskPhotos.js'
 import organizerProfileRoutes from './server/routes/organizerProfile.js'
 import organizerExtrasRoutes from './server/routes/organizerExtras.js'
 import weatherRoutes from './server/routes/weather.js'
+import supervisorAccountRoutes, { setSupervisorDeps } from './server/routes/supervisorAccount.js'
+import checkinHelperRoutes from './server/routes/checkinHelpers.js'
+import partnerVerificationRoutes from './server/routes/partnerVerification.js'
 import { escapeHtml } from './server/html.js'
 import { emailFooterHtml, sendEmail, hasEmail } from './server/email.js'
 import { supervisorRequestEmailState, SUPERVISOR_REQUEST_SUBJECT } from './server/emailLog.js'
@@ -253,6 +261,8 @@ app.use(authenticate)
 app.use(maintenanceGuard)
 // An unpaid organization can only pay and reach us (#1314).
 app.use(orgLockGuard)
+// Read-only and limited logins (#1833): fail-closed route list per kind.
+app.use(limitedAccessGuard)
 // What every admin does, for the main admin's activity log (#909).
 app.use(adminActivityLogger)
 // Which parts of the admin panel each admin may use (#911).
@@ -311,6 +321,10 @@ app.use('/api/reminders', remindersRoutes)
 app.use('/api/push', pushRoutes)
 app.use('/api/roster-sync', rosterSyncRoutes)
 app.use('/api/api-keys', apiKeysRoutes)
+// Helper account types (#1801): guest supervisors, check-in helpers, verified partners.
+app.use('/api/supervisor-account', supervisorAccountRoutes)
+app.use('/api/checkin-helpers', checkinHelperRoutes)
+app.use('/api/partner-verification', partnerVerificationRoutes)
 app.use('/api/webhooks', webhooksRoutes)
 app.use('/api/goals', goalsRoutes)
 app.use('/api/reports', reportsRoutes)
@@ -325,6 +339,11 @@ app.use('/api/requirements', requirementsRoutes)
 app.use('/api/features', featureRoutes)
 app.use('/api/organizer-extras', organizerExtrasRoutes)
 app.use('/api/admin/features', adminFeatureRoutes)
+app.use('/api/event-extras', eventExtrasRoutes)
+app.use('/api/safety', safetyRoutes)
+app.use('/api/waitlist', waitlistRoutes)
+app.use('/api/admin/waitlist', adminWaitlistRoutes)
+app.use('/api/growth', growthRoutes)
 app.use('/api/referral', referralRoutes)
 app.use('/api/customer-emails', customerEmailRoutes)
 app.use('/api/stats', statsRoutes)
@@ -1321,6 +1340,9 @@ app.post('/api/supervisor-inbox/:token', inboxLimiter, async (req, res) => {
     return res.status(500).json({ error: 'Could not save your decisions.' })
   }
 })
+
+// The supervisor account (#1801) decides through the same helpers as the inbox.
+setSupervisorDeps({ pendingForSupervisor, decideVerification, sendSignoffReceipt })
 
 // 404 handler for unknown routes
 app.use((_req, res) => {

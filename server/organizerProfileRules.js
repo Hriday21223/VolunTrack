@@ -34,9 +34,12 @@ export function cleanContactPrefs(raw) {
 // (signed up with a code our team issued, and paying), or a school on the
 // paid school plan (same), or a school whose organization pays. Free clubs
 // prove only an email, and individual Task Makers have no check at all, so
-// they get none. Returns 'organization' | 'school' | null.
-export function verifiedKind({ role, orgPaid = false, schoolPlan = null, schoolPaid = false, schoolOrgPaid = false } = {}) {
+// they get none, unless a VolunTrack admin reviewed and verified them as a
+// partner nonprofit (#1801, users.verified_partner_at): 'partner'.
+// Returns 'organization' | 'school' | 'partner' | null.
+export function verifiedKind({ role, orgPaid = false, schoolPlan = null, schoolPaid = false, schoolOrgPaid = false, verifiedPartner = false } = {}) {
   if (role === 'org') return orgPaid ? 'organization' : null
+  if (role === 'volunteer') return verifiedPartner ? 'partner' : null
   if (role === 'school' || role === 'school_staff') {
     if (schoolOrgPaid) return 'school'
     if (schoolPlan === 'school' && schoolPaid) return 'school'

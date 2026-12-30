@@ -5,6 +5,7 @@ import { cn } from '@/utils/cn.js'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { revealChange } from '@/lib/motion.js'
 import ChoiceButtons from '@/components/ChoiceButtons.jsx'
+import { useFeature } from '@/lib/useFeature.js'
 
 const SIZE_LABELS = {
   default: () => tr('Default'),
@@ -40,11 +41,14 @@ function Switch({ checked, onChange, label, className }) {
 // screens, next to the language picker.
 export default function AccessibilitySettings({ compact = false, className = '' }) {
   const prefs = useDisplayPrefs()
-  const { textSize, highContrast, easyFont } = prefs
+  const { textSize, highContrast, easyFont, bigButtons } = prefs
+  // Big buttons is an optional feature (#1805): shown only while it's on.
+  const bigButtonsOn = useFeature('big_buttons')
   // Changing how the app looks reveals the new look in a circle from the tap (#1396).
   const setTextSize = (v) => revealChange(() => prefs.setTextSize(v))
   const setHighContrast = (v) => revealChange(() => prefs.setHighContrast(v))
   const setEasyFont = (v) => revealChange(() => prefs.setEasyFont(v))
+  const setBigButtons = (v) => revealChange(() => prefs.setBigButtons(v))
 
   if (compact) {
     return (
@@ -122,6 +126,16 @@ export default function AccessibilitySettings({ compact = false, className = '' 
         </div>
         <Switch checked={easyFont} onChange={setEasyFont} label={tr('Easy-read font')} className="mt-0.5" />
       </div>
+
+      {bigButtonsOn && (
+        <div className="flex items-start justify-between gap-4 mt-4" data-testid="big-buttons-setting">
+          <div className="min-w-0">
+            <div className="font-medium text-sm">{tr('Big buttons')}</div>
+            <p className="hint">{tr('Makes buttons, fields and tabs larger and easier to tap.')}</p>
+          </div>
+          <Switch checked={bigButtons} onChange={setBigButtons} label={tr('Big buttons')} className="mt-0.5" />
+        </div>
+      )}
     </div>
   )
 }

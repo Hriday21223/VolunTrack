@@ -16,8 +16,9 @@ import { readDecision, readNewHours, decideHours, addHours, WriteError } from '.
 import {
   schoolIdsFor, pageSize, isDate, listStudents, getStudent, listHours, progress, progressSummary,
   impact, schoolTotals, schoolsFor, listEvents, ownsEvent, eventSignups, SAMPLE,
-  listRemovals, syncedAt, REMOVALS_DAYS,
+  listRemovals, syncedAt, REMOVALS_DAYS, approvedHoursByStudent,
 } from '../apiV1Data.js'
+import { hoursReport } from '../helperRoles.js'
 import { dropPrototypeKeys } from '../inputSafety.js'
 import { addressKey } from '../addressKey.js'
 
@@ -295,6 +296,21 @@ router.get('/reports/impact', forSchools, requireScope('reports:read'), wrap(asy
   const data = await impact(ids, period, range)
   if (req.apiKey.ownerType === 'organization' && !sc.one) data.schools = await schoolTotals(ids, period, range)
   return res.json({ data })
+}))
+
+// GET /v1/reports/hours?from=&to=&schoolId= (#1801) — per student, approved
+// hours and entries by student id, as CSV-like JSON: { columns, rows, totals }.
+// No names or emails: match rows to your own records by studentId or
+// studentIdNumber. Audited like every read of students' records.
+router.get('/reports/hours', forSchools, requireScope('reports:read'), wrap(async (req, res) => {
+  if (badDates(req, res)) return
+  const range = { from: req.query.from ? String(req.query.from) : null, to: req.query.to ? String(req.query.to) : null }
+  if (isTest(req)) return res.json({ data: { ...range, ...hoursReport(SAMPLE.hoursReport) } })
+  const sc = await scope(req, res)
+  if (!sc) return
+  const data = hoursReport(await approvedHoursByStudent(sc.ids, { schoolId: sc.one, ...range }))
+  audit(req, AUDIT.API_HOURS_READ, { count: data.rows.length, what: 'hours_report' })
+  return res.json({ data: { ...range, ...data } })
 }))
 
 // GET /v1/events?from=&to=&limit=&cursor= — the organizer's own events.

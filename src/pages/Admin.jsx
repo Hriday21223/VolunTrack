@@ -50,6 +50,7 @@ import TestAccountsCard from '@/components/TestAccountsCard.jsx'
 import AdminTeamCard from '@/components/AdminTeamCard.jsx'
 import AdminAccessPanel from '@/components/AdminAccessPanel.jsx'
 import FindUserCard from '@/components/FindUserCard.jsx'
+import AdminVerifiedPartners from '@/components/AdminVerifiedPartners.jsx'
 import AdminSearch from '@/components/AdminSearch.jsx'
 import AdminTodayPanel from '@/components/AdminTodayPanel.jsx'
 import AdminPayPanel from '@/components/AdminPayPanel.jsx'
@@ -68,6 +69,7 @@ import InboxThreadState from '@/components/InboxThreadState.jsx'
 import MaintenanceSwitchCard from '@/components/MaintenanceSwitchCard.jsx'
 import EarlyAccessCard from '@/components/EarlyAccessCard.jsx'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
+import WaitlistAdminCard from '@/components/WaitlistAdminCard.jsx'
 import OwnerOkSettingsCard from '@/components/OwnerOkSettingsCard.jsx'
 import PayAheadDiscountButton from '@/components/PayAheadDiscountButton.jsx'
 import OwnerApprovalsCard from '@/components/OwnerApprovalsCard.jsx'
@@ -2734,6 +2736,7 @@ export default function Admin() {
           <MaintenanceSwitchCard />
           <EarlyAccessCard />
           <FeatureSwitchesCard tenant="admin" />
+          <WaitlistAdminCard />
         </div>
       ) : tab === 'owner-ok' ? (
         <OwnerOkSettingsCard />
@@ -3168,6 +3171,7 @@ export default function Admin() {
       ) : tab === 'people' ? (
         <div className="space-y-6">
           <FindUserCard />
+          <AdminVerifiedPartners />
         </div>
       ) : tab === 'admin-team' ? (
         <div className="space-y-6">
