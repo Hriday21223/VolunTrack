@@ -960,3 +960,14 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
 /* High contrast: a picked choice button is told apart by more than colour. */
 html[data-contrast='high'] .choice-button { border-color: var(--hc-border); }
 html[data-contrast='high'] .choice-button:has(:checked) { border-width: 3px; border-color: var(--hc-focus); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Quick tooltips for buttons with a title (src/lib/quickTooltips.js). */
+.quick-tooltip {
+  position: fixed; z-index: 10000; pointer-events: none; max-width: 16rem;
+  padding: 0.3rem 0.55rem; border-radius: 0.45rem; font-size: 0.75rem; line-height: 1.3;
+  background: #f4f4f2; color: #1c1f1d; box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  opacity: 0; transform: translateY(-2px); transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+.quick-tooltip[data-open="true"] { opacity: 1; transform: none; }
+html[data-contrast="high"] .quick-tooltip { background: #fff; color: #000; outline: 2px solid #000; }
+@media (prefers-reduced-motion: reduce) { .quick-tooltip { transition: none; } }
