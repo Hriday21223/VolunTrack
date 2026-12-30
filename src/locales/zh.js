@@ -3172,6 +3172,7 @@ export default {
   "Students (name, email, grade)": "学生（姓名、邮箱、年级）",
   "Hours logged": "记录的时长",
   "Progress toward the requirement": "达成要求的进度",
+  "VolunTrack is invite-only until launch. Your early-access code is in your invite.": "VolunTrack 在正式上线前仅限受邀使用。你的抢先体验码在邀请中。",
   "Impact report numbers": "影响力报告数据",
   "Your events, sign-ups and attendance": "你的活动、报名和出勤",
   "Revoke “{name}”? Anything using it stops working at once.": "撤销“{name}”？所有使用它的地方会立即停止工作。",

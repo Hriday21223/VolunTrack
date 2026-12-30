@@ -3215,6 +3215,7 @@ export default {
   "Edit when you are free": "Sửa thời gian bạn rảnh",
   "When are you usually free?": "Bạn thường rảnh khi nào?",
   "Tick the times that work for you. \"When I'm free\" then shows only events that start then. Only you see this.": "Đánh dấu những khung giờ phù hợp với bạn. \"Khi tôi rảnh\" sẽ chỉ hiện các sự kiện bắt đầu vào lúc đó. Chỉ bạn thấy điều này.",
+  "VolunTrack is invite-only until launch. Your early-access code is in your invite.": "VolunTrack chỉ dành cho người được mời cho đến khi ra mắt. Mã truy cập sớm nằm trong lời mời của bạn.",
   "Morning is before noon, afternoon noon to 5 PM, evening after 5 PM.": "Buổi sáng là trước 12 giờ trưa, buổi chiều từ 12 giờ đến 5 giờ chiều, buổi tối sau 5 giờ chiều.",
   "Could not save when you are free.": "Không thể lưu thời gian bạn rảnh.",
   "Total so far: {n} hours": "Tổng đến giờ: {n} giờ",

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { Mail, Lock, User as UserIcon, ArrowRight, School, Hash, Tag } from 'lucide-react'
+import { Mail, Lock, User as UserIcon, ArrowRight, School, Hash, Tag, Ticket } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
 import Turnstile from '@/components/Turnstile.jsx'
@@ -37,7 +37,14 @@ export default function SchoolRegister() {
   // (#817 clubs, #1692 schools with a registration code).
   const needsCode = !inviteToken
   // ?email= comes from Settings → Wrong kind of account? (a teacher who first made a student account).
-  const [form, setForm] = useState(() => ({ name: '', email: inviteToken ? '' : (searchParams.get('email') || '').slice(0, 254), password: '', pin: '', referralCode: '', registrationCode: inviteToken ? '' : (searchParams.get('code') || '').slice(0, 24) }))
+  const [form, setForm] = useState(() => ({ name: '', email: inviteToken ? '' : (searchParams.get('email') || '').slice(0, 254), password: '', pin: '', referralCode: '', registrationCode: inviteToken ? '' : (searchParams.get('code') || '').slice(0, 24), earlyAccessCode: (searchParams.get('early') || '').trim().slice(0, 24) }))
+  // Free clubs need an early-access code while that's on (Dec 30, 2026).
+  const [earlyOn, setEarlyOn] = useState(false)
+  useEffect(() => {
+    let live = true
+    fetch(`${import.meta.env.VITE_API_URL || '/api'}/settings/early-access`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (live && d?.on) setEarlyOn(true) }).catch(() => {})
+    return () => { live = false }
+  }, [])
   // Typed twice so a typo doesn't lock them out (#831). Never sent.
   const [confirmPw, setConfirmPw] = useState('')
   const [busy, setBusy] = useState(false)
@@ -211,6 +218,16 @@ export default function SchoolRegister() {
           <form onSubmit={onSubmit} className="space-y-4">
             {!inviteToken && !isClub && (
               <RegistrationCodeField value={form.registrationCode} onChange={(v) => setForm((f) => ({ ...f, registrationCode: v }))} />
+            )}
+            {!inviteToken && isClub && earlyOn && (
+              <div>
+                <label className="label">{tr('Early-access code')}</label>
+                <div className="relative">
+                  <Ticket className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-earth-400" />
+                  <input type="text" className="input pl-9" placeholder={tr('From your invite')} value={form.earlyAccessCode} onChange={onChange('earlyAccessCode')} autoCapitalize="characters" spellCheck={false} required />
+                </div>
+                <p className="text-xs text-earth-500 mt-1">{tr('VolunTrack is invite-only until launch. Your early-access code is in your invite.')}</p>
+              </div>
             )}
             <div>
               <label className="label">{isClub ? tr('Club or school name') : tr('School name')}</label>
