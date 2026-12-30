@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { takeSignedOutReason } from '@/lib/signedOutReason.js'
 import SocialSignIn from '@/components/SocialSignIn.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff, Building2, KeyRound } from 'lucide-react'
@@ -53,7 +54,13 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   // In the apps the sign-in panel rises once the opening logo animation is over (#1669).
   const introDone = useIntroDone()
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState(() => {
+    const why = takeSignedOutReason()
+    if (why === 'paused') return tr('Your account was paused, so you were signed out. If you think this is a mistake, contact us from the Contact page.')
+    if (why === 'inactive') return tr('Your account is inactive, so you were signed out. Nothing in it was deleted. Contact us from the Contact page to make it active again.')
+    if (why === 'ended') return tr('You were signed out. Please sign in again.')
+    return ''
+  })
   // An inactive student's sign-in answer carries a token for messaging their
   // school (#1174), kept for this tab only.
   const [canMessageSchool, setCanMessageSchool] = useState(false)
