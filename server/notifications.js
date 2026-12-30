@@ -35,6 +35,8 @@ export const NOTIFICATION_KINDS = new Set([
   'supervisor_wrong_person',
   'friend_joined',
   'parent_cheer',
+  // To a student: an adviser or Task Maker praised them (#1838).
+  'shoutout',
   'family_goal',
   'child_checked_in',
   'child_checked_out',

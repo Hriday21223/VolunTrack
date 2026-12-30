@@ -58,12 +58,24 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
+  carbon_calculator: {
+    label: 'Carbon estimate',
+    description: 'Shows students a rough estimate of the carbon their Environmental hours helped save, with the formula.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   carpool: {
     label: 'Carpool board',
     description: 'Parents at your school offer or ask for a ride to one event. An adviser approves every post first; students never see it.',
     scope: ['school', 'org'],
     defaultOn: false,
     risky: true,
+  },
+  daily_checkin: {
+    label: 'Daily check-in',
+    description: 'Students can tap once a day to keep a light streak. No reminders and no pressure.',
+    scope: ['school', 'org'],
+    defaultOn: false,
   },
   data_retention: {
     label: 'Delete old student data',
@@ -103,6 +115,12 @@ export const FEATURES = {
     scope: ['organizer'],
     defaultOn: false,
   },
+  journal: {
+    label: 'Private journal',
+    description: 'Students can write short reflections that only they can read.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   linkedin_text: {
     label: 'LinkedIn volunteer text',
     description: 'Students copy their approved hours as LinkedIn volunteer experience entries. Nothing is sent to LinkedIn.',
@@ -134,6 +152,25 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
+  photo_gallery: {
+    label: 'Event photo gallery',
+    description: 'Schools and Task Makers share event photos. An adviser approves each one, only signed-in members of that school or event see them, and students can ask for a photo to come down.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+    risky: true,
+  },
+  public_impact_page: {
+    label: 'Public impact page',
+    description: 'A public page with your school’s total hours and causes. Never any student names.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  quests: {
+    label: 'Quests',
+    description: 'Set simple goals for students, like 5 hours of Environmental volunteering this month, and show their progress.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   read_aloud: {
     label: 'Read aloud',
     description: 'Adds a Read aloud button to key pages. The device reads the page out loud with its own voice; nothing is sent anywhere.',
@@ -159,6 +196,12 @@ export const FEATURES = {
     label: 'Scholarship finder',
     description: 'Students browse a hand-picked list of scholarships that value service, filtered by hours, grade and state.',
     scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  shoutouts: {
+    label: 'Shoutouts',
+    description: 'Advisers and Task Makers can praise a student. Only that student and their parents see it.',
+    scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
   sponsors: {
