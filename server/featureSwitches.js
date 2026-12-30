@@ -36,12 +36,43 @@ export const FEATURES = {
     scope: ['school', 'org'],
     defaultOn: false,
   },
+  background_checks: {
+    label: 'Background-check status',
+    description: 'Keep a list of the adults who help at events and whether their background check is done: only the status, the date and who checked. Never documents or ID numbers.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
+  carpool: {
+    label: 'Carpool board',
+    description: 'Parents at your school offer or ask for a ride to one event. An adviser approves every post first; students never see it.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+    risky: true,
+  },
   data_retention: {
     label: 'Delete old student data',
     description: 'Choose how long notes and messages about students who left or graduated are kept, see what would be deleted and when, and delete it only when you press the button.',
     scope: ['school'],
     defaultOn: false,
     risky: true,
+  },
+  emergency_contacts: {
+    label: 'Emergency contacts',
+    description: "Parents add a phone number for their child that the event's organizer sees on the check-in list on the day of the event.",
+    scope: ['school', 'org'],
+    defaultOn: true,
+  },
+  event_map: {
+    label: 'Event map',
+    description: "Show a small map of where an event is. It shows the event's address only, never where anyone is.",
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+  },
+  event_reschedule: {
+    label: 'Postpone or reschedule events',
+    description: 'A Task Maker marks an event postponed or moves it to a new day, and everyone signed up and their parents get a notice in the app.',
+    scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
   },
   offline_checkin: {
     label: 'Offline badge check-in',

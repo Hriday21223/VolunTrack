@@ -64,6 +64,7 @@ import { readWaiverText, readWaiverAgreement, saveWaiverAgreement, hashWaiverTok
 import { readShifts, saveShifts, chooseShift, capacityFor, taskShifts, SHIFTS_JSON_SQL, shiftText } from '../taskShifts.js'
 import { readMeetingUrl, readTimeZone, taskJoinWindow } from '../taskJoin.js'
 import { emergencyContactsFor } from '../emergencyContacts.js'
+import { usersWithSchoolFeature } from '../eventExtras.js'
 import { recordLogEvent } from '../logHistory.js'
 
 // Minimum stay for hours to be approved automatically (#668): null, or 15–480 minutes.
@@ -8248,8 +8249,11 @@ router.get('/public-tasks/:id/checkin', limiter, requireDb, kioskDevice, require
       [task.id],
     )
     // Students' emergency contacts (#639), only around the day of the event.
+    // Only for students whose school keeps emergency contacts switched on (#1839).
+    const studentIds = people.filter((p) => p.role === 'student').map((p) => p.id)
+    const contactsOn = task.around_today ? await usersWithSchoolFeature(studentIds, 'emergency_contacts') : new Set()
     const contacts = task.around_today
-      ? await emergencyContactsFor(people.filter((p) => p.role === 'student').map((p) => p.id)).catch(() => new Map())
+      ? await emergencyContactsFor(studentIds.filter((id) => contactsOn.has(id))).catch(() => new Map())
       : new Map()
     if (contacts.size > 0) {
       recordAudit(req, { action: AUDIT.EMERGENCY_CONTACTS_READ, objectType: 'public_task', objectId: task.id, meta: { shown: contacts.size } })

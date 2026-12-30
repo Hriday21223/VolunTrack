@@ -73,6 +73,8 @@ export const AUDIT_LABELS = {
   'email.provider_changed': 'Changed an email provider key',
   'emergency_contact.read': 'Saw students’ emergency contacts',
   'emergency_contact.changed': 'Changed an emergency contact',
+  'background_check.changed': 'Changed a background-check status',
+  'carpool.decided': 'Approved or turned down a carpool post',
   'child.tasks_read': 'A parent looked at their child’s tasks',
   'portfolio.changed': 'Changed a portfolio',
 }
