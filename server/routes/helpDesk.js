@@ -11,7 +11,9 @@ import { emailMainAdmin, adminAccess, canSeeStudentData, withoutStudentData } fr
 import { cleanSettings, takingChats, estimateMinutes } from '../helpDeskRules.js'
 import { escapeHtml } from '../html.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
-import { sendEmail } from '../email.js'
+import { sendEmail, emailFooterHtml } from '../email.js'
+import { et, emailLang } from '../emailStrings.js'
+import { etn } from '../adminEmailLang.js'
 import { accountSummary, listNotes, addNote, deleteNote } from '../adminUserInfo.js'
 import { countWaitingForOwner } from '../approvals.js'
 import { notifyAdmins } from '../adminNotify.js'
@@ -126,10 +128,10 @@ function tellAdmins(name, first) {
   if (Date.now() - lastAdminEmail < ADMIN_EMAIL_EVERY_MS) return
   lastAdminEmail = Date.now()
   const link = `${process.env.FRONTEND_URL || ''}/admin/help-desk`
-  emailMainAdmin(
-    'Someone is waiting in the VolunTrack help desk',
-    `<p><strong>${escapeHtml(name)}</strong> asked to talk to a person:</p><blockquote>${escapeHtml(first.slice(0, 300))}</blockquote><p><a href="${escapeHtml(link)}">Open the help desk</a></p>`,
-  ).catch(() => {})
+  emailMainAdmin((lang) => ({
+    subject: et(lang, 'Someone is waiting in the VolunTrack help desk'),
+    html: `<p>${et(lang, '{name} asked to talk to a person:', { name: `<strong>${escapeHtml(name)}</strong>` })}</p><blockquote>${escapeHtml(first.slice(0, 300))}</blockquote><p><a href="${escapeHtml(link)}">${et(lang, 'Open the help desk')}</a></p>`,
+  })).catch(() => {})
 }
 
 // The text and picture of a new message, or { error }.
@@ -843,21 +845,21 @@ router.put('/admin/attention/email', sendLimiter, requireDb, requireAuth('admin'
   }
 })
 
-function attentionEmail(c) {
+export function attentionEmail(c, lang = 'en') {
   const site = process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app'
   const lines = []
-  if (c.inbox) lines.push([`${c.inbox} message${c.inbox === 1 ? '' : 's'} waiting for a reply`, '/admin/inbox'])
-  if (c.feedback) lines.push([`${c.feedback} bug report${c.feedback === 1 ? '' : 's'} or request${c.feedback === 1 ? '' : 's'} to review`, '/admin/feedback'])
-  if (c.helpLine) lines.push([`${c.helpLine} ${c.helpLine === 1 ? 'person' : 'people'} waiting in the help line`, '/admin/help-desk'])
-  if (c.approvals) lines.push([`${c.approvals} co-admin request${c.approvals === 1 ? '' : 's'} waiting for your OK`, '/admin'])
+  if (c.inbox) lines.push([etn(lang, c.inbox, '{n} message waiting for a reply', '{n} messages waiting for a reply'), '/admin/inbox'])
+  if (c.feedback) lines.push([etn(lang, c.feedback, '{n} bug report or request to review', '{n} bug reports or requests to review'), '/admin/feedback'])
+  if (c.helpLine) lines.push([etn(lang, c.helpLine, '{n} person waiting in the help line', '{n} people waiting in the help line'), '/admin/help-desk'])
+  if (c.approvals) lines.push([etn(lang, c.approvals, '{n} co-admin request waiting for your OK', '{n} co-admin requests waiting for your OK'), '/admin'])
   // Tasks (#1267): each one due today or overdue, by name.
-  for (const t of c.tasks || []) lines.push([`Task${t.dueOn < c.today ? ' (overdue)' : ' due today'}: ${t.title}`, '/admin/tasks'])
+  for (const t of c.tasks || []) lines.push([et(lang, t.dueOn < c.today ? 'Task (overdue): {title}' : 'Task due today: {title}', { title: t.title }), '/admin/tasks'])
   const total = (c.inbox || 0) + (c.feedback || 0) + (c.helpLine || 0) + (c.approvals || 0) + (c.tasks?.length || 0)
   return {
-    subject: `VolunTrack: ${total} thing${total === 1 ? '' : 's'} need${total === 1 ? 's' : ''} you today`,
-    html: `<p>Good morning! Here's what's waiting in the VolunTrack admin panel:</p><ul>${
+    subject: etn(lang, total, 'VolunTrack: {n} thing needs you today', 'VolunTrack: {n} things need you today'),
+    html: `<p>${et(lang, 'Good morning! Here’s what’s waiting in the VolunTrack admin panel:')}</p><ul>${
       lines.map(([text, path]) => `<li><a href="${escapeHtml(site + path)}">${escapeHtml(text)}</a></li>`).join('')
-    }</ul><p style="color:#666;font-size:13px">You get this each morning when something is waiting. Turn it off on the admin panel's "Needs attention" bar.</p>`,
+    }</ul><p style="color:#666;font-size:13px">${et(lang, 'You get this each morning when something is waiting. Turn it off on the admin panel’s “Needs attention” bar.')}</p>${emailFooterHtml(lang)}`,
   }
 }
 
@@ -870,7 +872,7 @@ router.post('/internal/attention-email', cronLimiter(), requireCronKey, requireD
   const dryRun = req.body?.dryRun === true
   try {
     const { rows: admins } = await query(
-      `SELECT id, email FROM users WHERE role = 'admin' AND NOT attention_email_opt_out AND email NOT ILIKE '%@test.com'`,
+      `SELECT id, email, language FROM users WHERE role = 'admin' AND NOT attention_email_opt_out AND email NOT ILIKE '%@test.com'`,
     )
     const plan = []
     for (const a of admins) {
@@ -887,7 +889,7 @@ router.post('/internal/attention-email', cronLimiter(), requireCronKey, requireD
     if (!claim.rowCount) return res.json({ ok: true, sent: 0, reason: 'already sent today' })
     let sent = 0
     for (const { a, c } of plan) {
-      const r = await sendEmail({ to: a.email, ...attentionEmail(c) }).catch((e) => { console.error('attention email failed:', e.message); return null })
+      const r = await sendEmail({ to: a.email, ...attentionEmail(c, emailLang(a.language)) }).catch((e) => { console.error('attention email failed:', e.message); return null })
       if (r?.sent) sent += 1
     }
     // Nothing went out (no email provider?): give the day back for a re-run.

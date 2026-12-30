@@ -12,6 +12,8 @@ import { markReferralEarned, earnedCredits } from './referral.js'
 import { escapeHtml } from '../html.js'
 import { stripeEnabled, checkoutParams, createCheckoutSession, verifyStripeSignature, paidCheckout, toCents } from '../stripe.js'
 import { emailMainAdmin } from '../adminPermissions.js'
+import { et } from '../emailStrings.js'
+import { etn } from '../adminEmailLang.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { csvCell } from '../../src/lib/csv.js'
 import { requireOwnerOk } from '../approvals.js'
@@ -634,10 +636,10 @@ export async function expirePayAheadClaims({ dryRun = false } = {}) {
   out.pendingReminders = pending.length
   if (pending.length && !dryRun) {
     await query(`UPDATE invoices SET pending_alerted_at = now() WHERE id = ANY($1)`, [pending.map((r) => r.id)])
-    emailMainAdmin(
-      `Still pending at the bank: ${pending.length} payment${pending.length === 1 ? '' : 's'}`,
-      `<p>These payments were marked pending and their accounts are working meanwhile. Check the bank, then press <strong>Yes, it’s paid</strong> or <strong>Not matched</strong> in Payment history:</p><ul>${pending.map((r) => `<li>${escapeHtml(r.name || '')} · ${escapeHtml(r.invoice_number)} · pending since ${escapeHtml(longDate(r.payment_pending_at))}</li>`).join('')}</ul>`,
-    ).catch(() => {})
+    emailMainAdmin((lang) => ({
+      subject: etn(lang, pending.length, 'Still pending at the bank: {n} payment', 'Still pending at the bank: {n} payments'),
+      html: `<p>${et(lang, 'These payments were marked pending and their accounts are working meanwhile. Check the bank, then press {yes} or {no} in Payment history:', { yes: `<strong>${et(lang, 'Yes, it’s paid')}</strong>`, no: `<strong>${et(lang, 'Not matched')}</strong>` })}</p><ul>${pending.map((r) => `<li>${escapeHtml(r.name || '')} · ${escapeHtml(r.invoice_number)} · ${et(lang, 'pending since {date}', { date: escapeHtml(longDate(r.payment_pending_at)) })}</li>`).join('')}</ul>`,
+    })).catch(() => {})
   }
 
   // 2) Time's up.
@@ -680,10 +682,14 @@ export async function expirePayAheadClaims({ dryRun = false } = {}) {
     out.expiredAccounts++
     out.expiredInvoices += voided.length
     const { rows: [ent] } = await query(`SELECT name, contact_email FROM ${table} WHERE id = $1`, [entityId])
-    emailMainAdmin(
-      `Pay-ahead not paid: ${ent?.name || entityId}${locked ? ' is locked' : ' (invoices cancelled)'}`,
-      `<p>${escapeHtml(ent?.name || entityId)} (${kind}) didn’t send a bank confirmation number for ${escapeHtml(numbers.join(', '))} within ${CLAIM_DAYS} days. The invoice${numbers.length === 1 ? ' was' : 's were'} cancelled${locked ? ` and the account is now unpaid${kind === 'organization' ? ', so its schools are locked too' : ''}` : '. Its current period is paid, so the account keeps working'}.</p>`,
-    ).catch(() => {})
+    emailMainAdmin((lang) => ({
+      subject: et(lang, locked ? 'Pay-ahead not paid: {name} is locked' : 'Pay-ahead not paid: {name} (invoices cancelled)', { name: ent?.name || entityId }),
+      html: `<p>${et(lang, '{name} ({kind}) didn’t send a bank confirmation number for {invoices} within {n} days.', { name: escapeHtml(ent?.name || entityId), kind: et(lang, kind), invoices: escapeHtml(numbers.join(', ')), n: CLAIM_DAYS })} ${et(lang, !locked
+        ? (numbers.length === 1 ? 'The invoice was cancelled. Its current period is paid, so the account keeps working.' : 'The invoices were cancelled. Its current period is paid, so the account keeps working.')
+        : kind === 'organization'
+          ? (numbers.length === 1 ? 'The invoice was cancelled and the account is now unpaid, so its schools are locked too.' : 'The invoices were cancelled and the account is now unpaid, so its schools are locked too.')
+          : (numbers.length === 1 ? 'The invoice was cancelled and the account is now unpaid.' : 'The invoices were cancelled and the account is now unpaid.'))}</p>`,
+    })).catch(() => {})
     if (!ent?.contact_email) continue
     if (isTestAddress(ent.contact_email)) { console.log(`[pay ahead] cancelled ${numbers.join(', ')}${locked ? ', locked' : ', account still works'} -> ${ent.contact_email} (test address, not emailed)`); continue }
     sendEmail({
@@ -834,10 +840,16 @@ router.post('/claim', limiter, requireDb, requireAuthOrSchoolBilling('school', '
     }
     const total = rows.reduce((n, r) => n + Number(r.amount), 0)
     const list = rows.map((r) => escapeHtml(r.invoice_number)).join(', ')
-    emailMainAdmin(
-      `${ent?.name || 'A customer'} says they paid ${rows.length === 1 ? `invoice ${rows[0].invoice_number}` : `${rows.length} invoices`}`,
-      `<p>${escapeHtml(ent?.name || 'A customer')} says they paid ${list} ($${total.toFixed(2)}${rows.length > 1 ? ' in one payment' : ''}).</p><p>Bank confirmation / reference: <strong>${escapeHtml(claim.reference)}</strong><br>They say they paid on <strong>${escapeHtml(claim.paidOn)} at ${escapeHtml(claim.paidTime)}</strong> (their time).</p><p>Match it with the deposit, then mark ${rows.length === 1 ? 'it' : 'them'} paid in Admin → ${entityType === 'organization' ? 'Organizations' : 'Schools'} → Payment history.</p>`,
-    )
+    emailMainAdmin((lang) => {
+      const who = ent?.name || et(lang, 'A customer')
+      const where = `Admin → ${entityType === 'organization' ? 'Organizations' : 'Schools'} → Payment history`
+      return {
+        subject: rows.length === 1
+          ? et(lang, '{name} says they paid invoice {invoice}', { name: who, invoice: rows[0].invoice_number })
+          : et(lang, '{name} says they paid {n} invoices', { name: who, n: rows.length }),
+        html: `<p>${et(lang, rows.length > 1 ? '{name} says they paid {invoices} ({amount} in one payment).' : '{name} says they paid {invoices} ({amount}).', { name: escapeHtml(who), invoices: list, amount: `$${total.toFixed(2)}` })}</p><p>${et(lang, 'Bank confirmation / reference: {ref}', { ref: `<strong>${escapeHtml(claim.reference)}</strong>` })}<br>${et(lang, 'They say they paid on {date} at {time} (their time).', { date: `<strong>${escapeHtml(claim.paidOn)}`, time: `${escapeHtml(claim.paidTime)}</strong>` })}</p><p>${et(lang, rows.length === 1 ? 'Match it with the deposit, then mark it paid in {where}.' : 'Match it with the deposit, then mark them paid in {where}.', { where })}</p>`,
+      }
+    })
     return res.json({ ok: true, count: rows.length })
   } catch (error) {
     console.error('invoice claim failed:', error)
@@ -1087,12 +1099,15 @@ router.post('/renewal', limiter, requireDb, requireAuth('school', 'org'), async 
       [acct.row.id],
     )
     const kind = acct.entityType === 'organization' ? 'organization' : 'school'
-    emailMainAdmin(
-      stop ? `${acct.row.name} stopped renewing` : `${acct.row.name} will keep its plan`,
-      `<p>The ${kind} <strong>${escapeHtml(acct.row.name)}</strong> (${escapeHtml(acct.row.account_code || '')}) ${stop
-        ? `pressed <strong>Stop renewing</strong>. Paid through: ${escapeHtml(acct.row.paid_through || 'not set')}. Don’t send invoices for later periods; when it ends, close it with Cancel plan in Payment history.`
-        : 'pressed <strong>Keep my plan</strong>, so it renews as usual.'}</p>`,
-    ).catch(() => {})
+    emailMainAdmin((lang) => {
+      const vars = { kind: et(lang, kind), name: `<strong>${escapeHtml(acct.row.name)}</strong>`, code: escapeHtml(acct.row.account_code || '') }
+      return {
+        subject: et(lang, stop ? '{name} stopped renewing' : '{name} will keep its plan', { name: acct.row.name }),
+        html: `<p>${stop
+          ? et(lang, 'The {kind} {name} ({code}) pressed {button}. Paid through: {date}. Don’t send invoices for later periods; when it ends, close it with Cancel plan in Payment history.', { ...vars, button: '<strong>Stop renewing</strong>', date: escapeHtml(acct.row.paid_through || et(lang, 'not set')) })
+          : et(lang, 'The {kind} {name} ({code}) pressed {button}, so it renews as usual.', { ...vars, button: '<strong>Keep my plan</strong>' })}</p>`,
+      }
+    }).catch(() => {})
     return res.json({ stoppedAt: rows[0]?.renewal_stopped_at || null, paidThrough: acct.row.paid_through })
   } catch (error) {
     console.error('renewal change failed:', error)
@@ -1313,10 +1328,10 @@ router.post('/pay-ahead', limiter, requireDb, requireAuth('school', 'org'), asyn
     } else {
       console.log(`[pay ahead] ${created.length} invoice(s) for ${name}; email to ${to || 'nobody'} logged, not sent.`)
     }
-    await emailMainAdmin(
-      `${name} paid ahead: ${created.length} invoice${created.length === 1 ? '' : 's'}`,
-      `<p>${escapeHtml(name)} chose to pay ahead. ${created.length} separate invoice${created.length === 1 ? '' : 's'} (${created.map((i) => escapeHtml(i.invoiceNumber)).join(', ')}), $${total.toFixed(2)} in all, each due at the start of its period.</p>`,
-    )
+    await emailMainAdmin((lang) => ({
+      subject: etn(lang, created.length, '{name} paid ahead: {n} invoice', '{name} paid ahead: {n} invoices', { name }),
+      html: `<p>${etn(lang, created.length, '{name} chose to pay ahead. {n} separate invoice ({invoices}), {amount} in all, each due at the start of its period.', '{name} chose to pay ahead. {n} separate invoices ({invoices}), {amount} in all, each due at the start of its period.', { name: escapeHtml(name), invoices: created.map((i) => escapeHtml(i.invoiceNumber)).join(', '), amount: `$${total.toFixed(2)}` })}</p>`,
+    }))
   } catch (e) {
     console.error('pay-ahead emails failed:', e.message)
   }
@@ -1464,14 +1479,20 @@ export async function handleStripeWebhook(req, res) {
     if (problem) {
       // JSON.stringify keeps a line break in the webhook's values from forging a log line.
       console.error('card payment needs attention:', JSON.stringify({ invoiceId: paid.invoiceId, problem }))
-      emailMainAdmin('A card payment needs a look', `<p>A card payment came in for ${label}, but ${problem}. Check it in the Stripe dashboard (checkout ${escapeHtml(paid.sessionId)}) and refund it if needed.</p>`)
+      emailMainAdmin((lang) => ({
+        subject: et(lang, 'A card payment needs a look'),
+        html: `<p>${et(lang, 'A card payment came in for {name}, but {problem}. Check it in the Stripe dashboard (checkout {session}) and refund it if needed.', { name: label, problem: et(lang, problem), session: escapeHtml(paid.sessionId) })}</p>`,
+      }))
       return res.json({ received: true })
     }
     if (invoice.status === 'paid') return res.json({ received: true }) // a repeat of this same payment
 
     const done = await markInvoicePaid(invoice.id, { via: 'card', cardSessionId: paid.sessionId })
     if (done) {
-      emailMainAdmin(`${name || 'A customer'} paid invoice ${invoice.invoice_number} by card`, `<p>${label} paid ${usd(paid.amountCents)} by card. The invoice is marked paid and the account is unlocked.</p>`)
+      emailMainAdmin((lang) => ({
+        subject: et(lang, '{name} paid invoice {invoice} by card', { name: name || et(lang, 'A customer'), invoice: invoice.invoice_number }),
+        html: `<p>${et(lang, '{name} paid {amount} by card. The invoice is marked paid and the account is unlocked.', { name: label, amount: usd(paid.amountCents) })}</p>`,
+      }))
     }
     return res.json({ received: true })
   } catch (error) {
@@ -1715,10 +1736,10 @@ ${emailFooterHtml()}`
           .catch((e) => console.error('refund confirm email failed:', e.message))
       }
     }
-    emailMainAdmin(
-      `${ent?.name || 'A customer'} confirmed cancelling${amount > 0 ? ` — send refund ${dollars(amount)}` : ''}`,
-      `<p><strong>${escapeHtml(ent?.name || '')}</strong> confirmed cancelling their plan (${escapeHtml(r.refund_number)}). Their account is locked.</p>${amount > 0 ? `<p>Send <strong>${dollars(amount)}</strong> back the same way they paid within 24–48 hours, then press <em>Refund sent</em> in Payment history.</p>` : ''}`,
-    ).catch(() => {})
+    emailMainAdmin((lang) => ({
+      subject: et(lang, amount > 0 ? '{name} confirmed cancelling — send refund {amount}' : '{name} confirmed cancelling', { name: ent?.name || et(lang, 'A customer'), amount: dollars(amount) }),
+      html: `<p>${et(lang, '{name} confirmed cancelling their plan ({refund}). Their account is locked.', { name: `<strong>${escapeHtml(ent?.name || '')}</strong>`, refund: escapeHtml(r.refund_number) })}</p>${amount > 0 ? `<p>${et(lang, 'Send {amount} back the same way they paid within 24–48 hours, then press {button} in Payment history.', { amount: `<strong>${dollars(amount)}</strong>`, button: '<em>Refund sent</em>' })}</p>` : ''}`,
+    })).catch(() => {})
     return res.type('html').send(refundPage(`<p><strong>Your plan is cancelled.</strong></p>${amount > 0 ? `<p>Your refund of ${dollars(amount)} goes back the same way you paid. Please wait 24–48 hours for it to be sent.</p>` : ''}<p>We’ve emailed you a copy of every invoice you’ve paid and your refund statement. Your account is now locked.</p>`))
   } catch (error) {
     console.error('confirm cancellation failed:', error)

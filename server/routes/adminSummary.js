@@ -3,6 +3,7 @@ import { query, hasDatabase } from '../db.js'
 import { requireCronKey, cronLimiter } from '../cronAuth.js'
 import { sendEmail } from '../email.js'
 import { weeklySummary, weeklySummaryEmail } from '../weeklySummary.js'
+import { languageForEmail } from '../adminEmailLang.js'
 import { runInactiveAccounts } from '../inactiveAccounts.js'
 import { runLifecycleEmails } from '../lifecycleEmails.js'
 
@@ -32,7 +33,7 @@ router.post('/internal/weekly', cronLimiter(), requireCronKey, requireDb, async 
       [WEEK_KEY, week],
     )
     if (!claim.rowCount) return res.json({ ok: true, sent: 0, reason: 'already sent this week' })
-    const r = await sendEmail({ to, ...weeklySummaryEmail(summary) }).catch((e) => { console.error('weekly summary email failed:', e.message); return null })
+    const r = await sendEmail({ to, ...weeklySummaryEmail(summary, undefined, await languageForEmail(to)) }).catch((e) => { console.error('weekly summary email failed:', e.message); return null })
     if (!r?.sent) {
       await query('DELETE FROM site_settings WHERE key = $1 AND value = $2', [WEEK_KEY, week]).catch(() => {})
       return res.json({ ok: true, sent: 0, reason: 'email not sent' })

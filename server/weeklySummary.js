@@ -1,6 +1,9 @@
 import { query } from './db.js'
 import { escapeHtml } from './html.js'
 import { goalsForMonth } from './adminGoals.js'
+import { et } from './emailStrings.js'
+import { etn } from './adminEmailLang.js'
+import { emailFooterHtml } from './email.js'
 
 // The main admin's Monday email (#1160): one look at how the past week went.
 // Counts and totals only, never a person's name or email. Admin accounts and
@@ -79,48 +82,52 @@ export async function weeklySummary() {
   }
 }
 
-const ROLE_NAMES = { student: ['student', 'students'], volunteer: ['Volunteer Task Maker', 'Volunteer Task Makers'], parent: ['parent', 'parents'], school: ['school', 'schools'], school_staff: ['school co-admin', 'school co-admins'], org: ['organization', 'organizations'] }
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+// English keys for "{n} student" / "{n} students" and so on, translated by et().
+const ROLE_NAMES = { student: ['{n} student', '{n} students'], volunteer: ['{n} Volunteer Task Maker', '{n} Volunteer Task Makers'], parent: ['{n} parent', '{n} parents'], school: ['{n} school', '{n} schools'], school_staff: ['{n} school co-admin', '{n} school co-admins'], org: ['{n} organization', '{n} organizations'] }
 const money = (n) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
-export function weeklySummaryEmail(s, site = process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app') {
-  const link = (path, text) => `<a href="${escapeHtml(site + path)}">${escapeHtml(text)}</a>`
-  const roles = s.signups.byRole.map((r) => (ROLE_NAMES[r.role] ? plural(r.n, ...ROLE_NAMES[r.role]) : `${r.n} ${r.role}`)).join(', ')
+/** The Monday email, in `lang` (the main admin's users.language). Pure, for tests. */
+export function weeklySummaryEmail(s, site = process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app', lang = 'en') {
+  const t = (key, vars) => et(lang, key, vars)
+  const tn = (n, one, many, vars) => etn(lang, n, one, many, vars)
+  const link = (path, text) => `<a href="${escapeHtml(site + path)}">${escapeHtml(t(text))}</a>`
+  const roles = s.signups.byRole.map((r) => (ROLE_NAMES[r.role] ? tn(r.n, ...ROLE_NAMES[r.role]) : `${r.n} ${r.role}`)).join(', ')
+  const none = t('None')
   const rows = [
-    ['New sign-ups', s.signups.total ? `${s.signups.total} (${roles})` : 'None', link('/admin/signup-stats', 'Sign-up stats')],
-    ['Hours logged', `${s.hours.hours} hours in ${plural(s.hours.entries, 'entry', 'entries')} by ${plural(s.hours.people, 'person', 'people')}`, ''],
-    ['Help desk chats', `${s.chats.started} started; ${s.chats.still_open} still open${s.chats.waiting ? `, ${s.chats.waiting} waiting for someone` : ''}`, link('/admin/help-desk', 'Help desk')],
-    ['App errors', s.errors.groups ? `${plural(s.errors.groups, 'kind')} seen (${s.errors.newGroups} new)` : 'None', link('/admin/incidents', 'Incidents')],
-    ['Unpaid invoices', s.unpaid.count ? `${s.unpaid.count} for ${money(s.unpaid.total)}${s.unpaid.overdue ? ` (${s.unpaid.overdue} past due)` : ''}` : 'None', link('/admin/schools', 'Schools')],
+    ['New sign-ups', s.signups.total ? `${s.signups.total} (${roles})` : none, link('/admin/signup-stats', 'Sign-up stats')],
+    ['Hours logged', t('{hours} hours in {entries} by {people}', { hours: s.hours.hours, entries: tn(s.hours.entries, '{n} entry', '{n} entries'), people: tn(s.hours.people, '{n} person', '{n} people') }), ''],
+    ['Help desk chats', `${t('{started} started; {open} still open', { started: s.chats.started, open: s.chats.still_open })}${s.chats.waiting ? t(', {n} waiting for someone', { n: s.chats.waiting }) : ''}`, link('/admin/help-desk', 'Help desk')],
+    ['App errors', s.errors.groups ? t('{kinds} seen ({n} new)', { kinds: tn(s.errors.groups, '{n} kind', '{n} kinds'), n: s.errors.newGroups }) : none, link('/admin/incidents', 'Incidents')],
+    ['Unpaid invoices', s.unpaid.count ? `${t('{n} for {amount}', { n: s.unpaid.count, amount: money(s.unpaid.total) })}${s.unpaid.overdue ? t(' ({n} past due)', { n: s.unpaid.overdue }) : ''}` : none, link('/admin/schools', 'Schools')],
   ]
   const cell = 'padding:6px 12px 6px 0;vertical-align:top;border-bottom:1px solid #eee'
   // Your team (#1235): one line per co-admin.
-  const team = (s.team || []).map((t) => {
+  const team = (s.team || []).map((m) => {
     const did = [
-      plural(t.actions, 'change'),
-      t.inboxReplies && plural(t.inboxReplies, 'Inbox reply', 'Inbox replies'),
-      t.helpChats && `helped in ${plural(t.helpChats, 'chat')}`,
-      t.approvalsAsked && `asked for your OK ${t.approvalsAsked === 1 ? 'once' : `${t.approvalsAsked} times`}${t.approvalsDeclined ? ` (${t.approvalsDeclined} declined)` : ''}`,
-      t.refused && `refused ${t.refused === 1 ? 'once' : `${t.refused} times`} for a part they can't use`,
+      tn(m.actions, '{n} change', '{n} changes'),
+      m.inboxReplies && tn(m.inboxReplies, '{n} Inbox reply', '{n} Inbox replies'),
+      m.helpChats && tn(m.helpChats, 'helped in {n} chat', 'helped in {n} chats'),
+      m.approvalsAsked && `${tn(m.approvalsAsked, 'asked for your OK once', 'asked for your OK {n} times')}${m.approvalsDeclined ? t(' ({n} declined)', { n: m.approvalsDeclined }) : ''}`,
+      m.refused && tn(m.refused, 'refused once for a part they can’t use', 'refused {n} times for a part they can’t use'),
     ].filter(Boolean).join(', ')
-    return [t.name, t.actions || t.helpChats || t.approvalsAsked ? did : 'Nothing this week']
+    return [m.name, m.actions || m.helpChats || m.approvalsAsked ? did : t('Nothing this week')]
   })
-  const teamHtml = team.length ? `<h3 style="font-size:15px;margin:20px 0 6px">Your team</h3>
+  const teamHtml = team.length ? `<h3 style="font-size:15px;margin:20px 0 6px">${t('Your team')}</h3>
 <table style="border-collapse:collapse;font-size:14px">${team.map(([k, v]) =>
     `<tr><td style="${cell};font-weight:600">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td></tr>`).join('')}</table>
-<p style="color:#666;font-size:13px">${link('/admin/admin-team', 'What admins did')} has every step.</p>` : ''
+<p style="color:#666;font-size:13px">${t('{link} has every step.', { link: link('/admin/admin-team', 'What admins did') })}</p>` : ''
   // This month's goals (#1270), when the main admin has set some.
-  const goalsHtml = (s.goals || []).length ? `<h3 style="font-size:15px;margin:20px 0 6px">This month's goals</h3>
+  const goalsHtml = (s.goals || []).length ? `<h3 style="font-size:15px;margin:20px 0 6px">${t('This month’s goals')}</h3>
 <table style="border-collapse:collapse;font-size:14px">${s.goals.map((g) =>
-    `<tr><td style="${cell};font-weight:600">${escapeHtml(g.label)}</td><td style="${cell}">${escapeHtml(`${g.done.toLocaleString('en-US')} of ${g.target.toLocaleString('en-US')} (${g.percent}%)`)}</td></tr>`).join('')}</table>
-<p style="color:#666;font-size:13px">${link('/admin/today', 'Today')} shows them as they move.</p>` : ''
+    `<tr><td style="${cell};font-weight:600">${escapeHtml(t(g.label))}</td><td style="${cell}">${escapeHtml(t('{done} of {target} ({percent}%)', { done: g.done.toLocaleString('en-US'), target: g.target.toLocaleString('en-US'), percent: g.percent }))}</td></tr>`).join('')}</table>
+<p style="color:#666;font-size:13px">${t('{link} shows them as they move.', { link: link('/admin/today', 'Today') })}</p>` : ''
   return {
-    subject: `VolunTrack this week: ${plural(s.signups.total, 'sign-up')}, ${s.hours.hours} hours logged`,
-    html: `<p>Here's how VolunTrack's past 7 days went.</p>
+    subject: t('VolunTrack this week: {signups}, {hours} hours logged', { signups: tn(s.signups.total, '{n} sign-up', '{n} sign-ups'), hours: s.hours.hours }),
+    html: `<p>${t('Here’s how VolunTrack’s past 7 days went.')}</p>
 <table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v, l]) =>
-      `<tr><td style="${cell};font-weight:600">${escapeHtml(k)}</td><td style="${cell}">${escapeHtml(v)}</td><td style="${cell}">${l}</td></tr>`).join('')}</table>
+      `<tr><td style="${cell};font-weight:600">${escapeHtml(t(k))}</td><td style="${cell}">${escapeHtml(v)}</td><td style="${cell}">${l}</td></tr>`).join('')}</table>
 ${goalsHtml}
 ${teamHtml}
-<p style="color:#666;font-size:13px">Test accounts and admins are left out of sign-ups and hours. This goes to the main admin every Monday.</p>`,
+<p style="color:#666;font-size:13px">${t('Test accounts and admins are left out of sign-ups and hours. This goes to the main admin every Monday.')}</p>${emailFooterHtml(lang)}`,
   }
 }
