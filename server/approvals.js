@@ -3,6 +3,7 @@ import { query } from './db.js'
 import { uid } from './ids.js'
 import { adminAccess, emailMainAdmin } from './adminPermissions.js'
 import { escapeHtml } from './html.js'
+import { et } from './emailStrings.js'
 import { notifyMainAdmin, notifyAdmins } from './adminNotify.js'
 import validator from 'validator'
 import { readCouponRequest } from './coupons.js'
@@ -378,12 +379,15 @@ async function runApproved(req, res, next, approvalId) {
 function tellOwner(requesterId, label, description) {
   query('SELECT name FROM users WHERE id = $1', [requesterId]).then(({ rows: [u] }) => {
     const site = process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app'
-    return emailMainAdmin(
-      `VolunTrack: ${u?.name || 'A co-admin'} needs your OK (${label})`,
-      `<p>${escapeHtml(u?.name || 'A co-admin')} asked to do something only happens with your OK:</p>
+    return emailMainAdmin((lang) => {
+      const who = u?.name || et(lang, 'A co-admin')
+      return {
+        subject: et(lang, 'VolunTrack: {name} needs your OK ({action})', { name: who, action: label }),
+        html: `<p>${et(lang, '{name} asked to do something that only happens with your OK:', { name: escapeHtml(who) })}</p>
 <p><strong>${escapeHtml(description)}</strong></p>
-<p><a href="${escapeHtml(site)}/admin">Open the admin panel</a> to approve or decline it. It expires in ${EXPIRE_DAYS} days.</p>`,
-    )
+<p>${et(lang, '{link} to approve or decline it. It expires in {n} days.', { link: `<a href="${escapeHtml(site)}/admin">${et(lang, 'Open the admin panel')}</a>`, n: EXPIRE_DAYS })}</p>`,
+      }
+    })
   }).catch((e) => console.error('approval email failed:', e.message))
 }
 
