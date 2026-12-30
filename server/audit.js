@@ -103,6 +103,10 @@ export const AUDIT = {
   // A school, organization, Task Maker or VolunTrack admin turned optional
   // features on or off (#1832, server/featureSwitches.js).
   FEATURES_CHANGED: 'features.changed',
+  // Mentor matching (#1837): a school approved or removed a mentor, paired
+  // or un-paired a student, or read a pair's messages.
+  MENTOR_CHANGED: 'mentor.changed',
+  MENTOR_MESSAGES_READ: 'mentor.messages_read',
   // Hours that look unusual (#1842): an adviser read the flags, or marked one
   // fine; and a school's data retention choice, preview and delete run.
   ANOMALY_FLAGS_READ: 'student.anomaly_flags_read',
@@ -123,6 +127,9 @@ export const AUDIT = {
   // A public API key was made or revoked (#622). Never the key itself.
   INTEGRATION_ACCESS_GRANTED: 'api_key.created',
   INTEGRATION_ACCESS_REVOKED: 'api_key.revoked',
+  // A webhook address was added, changed or removed (#1840): where students'
+  // hours and names get sent changed. Never the signing secret.
+  WEBHOOK_CHANGED: 'webhook.changed',
   // Students' records read through an API key (#622): actor = who made the key.
   API_STUDENTS_READ: 'api.students_read',
   API_HOURS_READ: 'api.hours_read',

@@ -47,6 +47,7 @@ import { userLimitedKind } from '@/lib/limitedAccess.js'
 import { askParentComing } from '@/lib/parentComing.js'
 import YearEndPacketCard from '@/components/YearEndPacketCard.jsx'
 import ImpactMapCard from '@/components/ImpactMapCard.jsx'
+import SchoolExtras, { ImpactPageLinkCard } from '@/components/extras/SchoolExtras.jsx'
 import StudentProgressPanel from '@/components/StudentProgressPanel.jsx'
 import GraduationReportPanel from '@/components/GraduationReportPanel.jsx'
 import GradeRolloverCard from '@/components/GradeRolloverCard.jsx'
@@ -84,6 +85,8 @@ import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
+import MentorMatchingCard from '@/components/MentorMatchingCard.jsx'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
 import Skeleton from '@/components/Skeleton.jsx'
 import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
@@ -961,6 +964,8 @@ export default function SchoolDashboard() {
             <StudentChatsCard />
             <CarpoolApprovalsCard />
             <SchoolAssistantCard />
+            <MentorMatchingCard />
+            <MentorChatCard />
             <Card>
               <h3 className="font-semibold mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-brand-600" />{' '}{tr('Send announcement')}</h3>
               <form onSubmit={handleSendMessage} className="space-y-3">
@@ -1257,6 +1262,9 @@ export default function SchoolDashboard() {
         {tab === 'pdfs' && reportTab === 'hours' && isSchoolAdmin && <ImpactReportCard scope="school" className="mt-4" />}
         {tab === 'pdfs' && reportTab === 'hours' && <div className="mt-4"><YearEndPacketCard kind="school" /></div>}
         {tab === 'pdfs' && reportTab === 'hours' && <div className="mt-4"><ImpactMapCard /></div>}
+        {tab === 'pdfs' && reportTab === 'hours' && <ImpactPageLinkCard />}
+        {/* Optional extras (#1838): quests, shoutouts, photo gallery. */}
+        {tab === 'students' && subTab === 'list' && (user?.role === 'school' || user?.role === 'school_staff') && <SchoolExtras />}
 
         {tab === 'setup' && setupTab === 'requirements' && user?.role === 'school' && (
           <RequirementsSettings scope="school" />

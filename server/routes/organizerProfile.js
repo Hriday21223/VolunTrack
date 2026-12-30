@@ -10,6 +10,7 @@ import { SPOTS_USED_SQL } from '../spots.js'
 import { parseImage } from './helpDesk.js'
 import { randomBytes } from 'crypto'
 import { cleanMission, cleanContactPrefs, verifiedKind, MAX_LOGO_BYTES } from '../organizerProfileRules.js'
+import { extrasFor } from './organizerExtras.js'
 
 // Organizer profiles: anyone who posts volunteer tasks can describe
 // themselves in Settings (About, an optional https website, causes), and
@@ -217,7 +218,7 @@ router.get('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
     if (rows.length === 0) return res.status(404).json(NOT_FOUND)
     const org = rows[0]
 
-    const [tasks, stats, follow] = await Promise.all([
+    const [tasks, stats, follow, extras] = await Promise.all([
       // Same exclusions as GET /public-tasks: open, not past (one day of
       // slack for time zones). Suspension and blocks were checked above.
       query(
@@ -242,6 +243,9 @@ router.get('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
         [id],
       ),
       query('SELECT 1 FROM organizer_follows WHERE user_id = $1 AND organizer_id = $2', [viewer, id]),
+      // Goal bar, support links and sponsors (#1840), each only when its
+      // switch is on for this Task Maker.
+      extrasFor(id).catch((error) => { console.error('organizer extras failed:', error.message); return null }),
     ])
     const s = stats.rows[0]
     const enough = s.rating_count >= 3
@@ -255,6 +259,7 @@ router.get('/:id', limiter, requireDb, requireAuth(), async (req, res) => {
         hoursGiven: Math.round(Number(s.hours_given) * 10) / 10,
         isMe: org.id === viewer,
         iFollow: follow.rows.length > 0,
+        extras,
       },
       tasks: tasks.rows,
     })

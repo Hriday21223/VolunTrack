@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Globe, Copy, CheckCircle2, RefreshCw, ExternalLink, Linkedin } from 'lucide-react'
+import { Globe, Copy, CheckCircle2, RefreshCw, ExternalLink, Linkedin, IdCard } from 'lucide-react'
 import { linkedinAddUrl } from '@/lib/linkedin.js'
 import Card from '@/components/Card.jsx'
 import { tr } from '@/lib/i18n.js'
 import Skeleton from '@/components/Skeleton.jsx'
+import { useFeature } from '@/lib/useFeature.js'
 import {
   hasServerSession, getMyPortfolio, saveMyPortfolio, resetMyPortfolioLink, portfolioUrl,
 } from '@/lib/portfolio.js'
@@ -28,6 +29,8 @@ export default function PortfolioCard() {
   const [copied, setCopied] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const signedIn = hasServerSession()
+  const cardOn = useFeature('volunteer_card')
+  const [cardBusy, setCardBusy] = useState(false)
 
   useEffect(() => {
     if (!signedIn) return
@@ -72,6 +75,18 @@ export default function PortfolioCard() {
     } catch {
       setError(tr('Could not copy. Select the link and copy it yourself.'))
     }
+  }
+
+  // Printable volunteer card (#1840): only what the public page shows.
+  const printCard = async () => {
+    setCardBusy(true)
+    setError('')
+    try {
+      const { downloadVolunteerCard } = await import('@/lib/volunteerCard.js')
+      await downloadVolunteerCard({ slug: state.slug, path: state.path })
+    } catch (e) {
+      setError(e.message || tr('Could not make your card.'))
+    } finally { setCardBusy(false) }
   }
 
   const enabled = Boolean(state?.enabled)
@@ -127,6 +142,11 @@ export default function PortfolioCard() {
                 >
                   <Linkedin className="w-4 h-4" aria-hidden="true" /> {tr('Add to LinkedIn')}
                 </a>
+                {cardOn && (
+                  <button type="button" onClick={printCard} disabled={cardBusy} className="btn-secondary inline-flex items-center gap-2 text-sm">
+                    <IdCard className="w-4 h-4" aria-hidden="true" /> {cardBusy ? tr('Making your card…') : tr('Print a volunteer card')}
+                  </button>
+                )}
               </div>
               <p className="text-xs text-earth-500 dark:text-earth-400">{tr('Adds your verified hours to your LinkedIn profile under Licenses & certifications, with a link to this page. LinkedIn is for ages 16 and up.')}</p>
             </div>

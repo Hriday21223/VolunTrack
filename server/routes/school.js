@@ -3873,7 +3873,7 @@ router.get('/public-tasks', limiter, requireDb, authenticate, async (req, res) =
                t.creator_name, t.latitude, t.longitude, ${distExpr}, t.created_at,
                -- Verified partner nonprofit badge (#1801): only whether, never who decided.
                COALESCE((SELECT vu.verified_partner_at IS NOT NULL FROM users vu WHERE vu.id = t.created_by), false) AS organizer_verified,
-               t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.cover_photo_id, (t.meeting_url IS NOT NULL) AS has_meeting_link,
+               t.min_age, t.young_need_parent, t.min_stay_minutes, t.is_online, t.wheelchair_accessible, t.accessibility_note, t.is_outdoor, t.cover_photo_id, (t.meeting_url IS NOT NULL) AS has_meeting_link, t.micro_minutes,
                ${userId ? PROVABLY_TOO_YOUNG_SQL('t', '$1') : 'false'} AS my_too_young,
                ${userId ? `COALESCE(t.organization_id IS NOT NULL AND t.organization_id = (SELECT s.organization_id FROM users mu JOIN schools s ON s.id = mu.school_id WHERE mu.id = $1), false)` : 'false'} AS for_my_schools,
                ${userId ? `COALESCE(t.service_school_id IS NOT NULL AND t.service_school_id = (SELECT su.school_id FROM users su WHERE su.id = $1), false)` : 'false'} AS school_service_day,
