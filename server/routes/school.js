@@ -82,6 +82,7 @@ import { classifyRoster, ROSTER_CHECK_MAX } from '../rosterCheck.js'
 import { readRanges } from '../nameRange.js'
 import { normalizePolicy } from '../requirements.js'
 import { legalVersionFor } from '../legal.js'
+import { earlyAccessProblem, spendEarlyAccess, giveBackEarlyAccess } from '../earlyAccess.js'
 import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode, SIGNUP_CODE_TTL_MINUTES } from '../signupCodes.js'
 import { publicFetch } from '../publicHost.js'
 import { noteSignIn, sessionClaims } from '../signInAlerts.js'
@@ -205,6 +206,12 @@ router.post('/register/send-code', limiter, requireDb, verifyTurnstile(), async 
   try {
     if ((await query('SELECT 1 FROM schools WHERE pin = $1', [pin])).rowCount > 0) return res.status(409).json({ error: 'That school code is already taken.' })
     if ((await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])).rowCount > 0) return res.status(409).json({ error: 'That email is already used. Sign in, or enter a different email.' })
+    // Free clubs are invite-only while early access is on, like students
+    // (owner, Dec 30, 2026). Checked here, spent at /register/club.
+    if (isClub) {
+      const early = await earlyAccessProblem(req.body?.earlyAccessCode, 'club')
+      if (early) return res.status(early.status).json({ error: early.error, earlyAccess: true })
+    }
     // A school customer has talked to us, so no "finish signing up" nudge.
     const issued = await issueSignupCode(email, requestLang(req), { kind: 'club', nudge: isClub })
     if (!issued.ok) return res.status(issued.status).json({ error: issued.error })
@@ -290,6 +297,7 @@ async function registerSchool(req, res, { club }) {
 
   let eventCode = null
   let claimedCodeId = null
+  let earlyId = null
   try {
     let invite = null
     if (inviteToken) {
@@ -313,6 +321,13 @@ async function registerSchool(req, res, { club }) {
     if (emailCheck) {
       const codeProblem = await spendSignupCode(email, req.body.emailCode)
       if (codeProblem) return res.status(codeProblem.status).json({ error: codeProblem.error })
+    }
+
+    // A free club spends its early-access code (while that's on) only now.
+    if (club) {
+      const early = await spendEarlyAccess(req.body?.earlyAccessCode, 'club')
+      if (early.problem) return res.status(early.problem.status).json({ error: early.problem.error, earlyAccess: true })
+      earlyId = early.id
     }
 
     // Spent only now, once every other check has passed, so a taken email or
@@ -378,6 +393,7 @@ async function registerSchool(req, res, { club }) {
   } catch (error) {
     await releaseCode(claimedCodeId).catch((e) => console.error('registration code release failed:', e.message))
     await releaseEventCode(eventCode?.id).catch(() => {})
+    if (earlyId) await giveBackEarlyAccess(earlyId).catch(() => {})
     console.error('school register failed:', error)
     return res.status(500).json({ error: 'Could not register school.' })
   }
