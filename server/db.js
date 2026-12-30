@@ -925,6 +925,27 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_logo_type TEXT`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_logo_id TEXT`) } catch {}
   try { await query(`CREATE INDEX IF NOT EXISTS idx_users_organizer_logo_id ON users(organizer_logo_id) WHERE organizer_logo_id IS NOT NULL`) } catch {}
+  // Page extras (#1840, part of #1805; server/organizerExtras.js): a goal bar
+  // the Task Maker fills in by hand ({ goal, raised, label }), outside https
+  // links for donations / merch / tickets ([{ kind, url }]) and sponsors.
+  // VolunTrack never handles money.
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_fundraising JSONB`) } catch {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_support_links JSONB`) } catch {}
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS organizer_sponsors (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name TEXT NOT NULL CHECK (char_length(name) <= 80),
+        url TEXT,
+        logo BYTEA,
+        logo_type TEXT,
+        logo_id TEXT UNIQUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`CREATE INDEX IF NOT EXISTS idx_organizer_sponsors_user ON organizer_sponsors(user_id, created_at)`)
+  } catch (error) { console.error('organizer_sponsors table failed:', error.message) }
   // Co-hosts (#440): up to 3 other Task Makers who help run one task —
   // approve sign-ups, take attendance, verify hours — without being able to
   // edit, cancel or hand it on. canManageTask() in routes/school.js decides.

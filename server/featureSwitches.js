@@ -97,6 +97,12 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
+  fundraising_goal: {
+    label: 'Fundraising goal bar',
+    description: 'Show a goal and the amount raised (typed in by hand) on your Task Maker page. VolunTrack never takes money.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
   offline_checkin: {
     label: 'Offline badge check-in',
     description: 'On the event kiosk, scan volunteers’ badges even with no signal. Scans wait on the device and are sent when it is back online.',
@@ -115,6 +121,12 @@ export const FEATURES = {
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
   },
+  reflection_prompts: {
+    label: 'Reflection prompts',
+    description: 'Give students question ideas for “What did you learn?” when they log hours.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   // Sample entry so the system has something to resolve; hidden from the
   // settings cards. Leave it in place (tests use it).
   sample_switch: {
@@ -124,10 +136,28 @@ export const FEATURES = {
     defaultOn: false,
     hidden: true,
   },
+  sponsors: {
+    label: 'Sponsors',
+    description: 'List your sponsors with a name, link and logo on your Task Maker page.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
+  support_links: {
+    label: 'Donate, merch and ticket links',
+    description: 'Show buttons that open your own donation, merch or ticket page. VolunTrack never takes money.',
+    scope: ['organizer'],
+    defaultOn: false,
+  },
   video_tutorials: {
     label: 'Video tutorials',
     description: 'Adds a Videos section to Help with short how-to videos. Videos play from youtube-nocookie.com only when someone presses play.',
     scope: ['school', 'org', 'organizer'],
+    defaultOn: false,
+  },
+  volunteer_card: {
+    label: 'Printable volunteer card',
+    description: 'Let students print a card with a QR code that opens their verified portfolio.',
+    scope: ['school', 'org'],
     defaultOn: false,
   },
 }
