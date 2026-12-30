@@ -5756,4 +5756,12 @@ export default {
   "Open {name}": "Открыть {name}",
   "Available": "Свободно",
   "Already taken": "Уже занято",
+  "Family reports": "Отчёты семьи",
+  "Flyer": "Листовка",
+  "My documents": "Мои документы",
+  "Organizer": "Организатор",
+  "Review": "Проверка",
+  "Setup": "Настройка",
+  "Sign ups": "Записи",
+  "Welcome": "Добро пожаловать",
 }

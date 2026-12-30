@@ -5756,4 +5756,12 @@ export default {
   "Open {name}": "{name} を開く",
   "Available": "使えます",
   "Already taken": "すでに使われています",
+  "Family reports": "家族のレポート",
+  "Flyer": "チラシ",
+  "My documents": "マイドキュメント",
+  "Organizer": "主催者",
+  "Review": "確認",
+  "Setup": "セットアップ",
+  "Sign ups": "申し込み",
+  "Welcome": "ようこそ",
 }

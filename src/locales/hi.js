@@ -5756,4 +5756,12 @@ export default {
   "Open {name}": "{name} खोलें",
   "Available": "उपलब्ध",
   "Already taken": "पहले से लिया हुआ",
+  "Family reports": "परिवार की रिपोर्ट",
+  "Flyer": "पर्चा",
+  "My documents": "मेरे दस्तावेज़",
+  "Organizer": "आयोजक",
+  "Review": "समीक्षा",
+  "Setup": "सेटअप",
+  "Sign ups": "साइन अप",
+  "Welcome": "स्वागत",
 }

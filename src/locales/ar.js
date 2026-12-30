@@ -5756,4 +5756,12 @@ export default {
   "Open {name}": "فتح {name}",
   "Available": "متاح",
   "Already taken": "مستخدم بالفعل",
+  "Family reports": "تقارير العائلة",
+  "Flyer": "نشرة",
+  "My documents": "مستنداتي",
+  "Organizer": "المنظِّم",
+  "Review": "مراجعة",
+  "Setup": "الإعداد",
+  "Sign ups": "التسجيلات",
+  "Welcome": "مرحبًا",
 }
