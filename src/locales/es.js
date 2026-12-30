@@ -3278,6 +3278,7 @@ export default {
   "your child": "tu hijo o hija",
   "Could not save the emergency contact.": "No se pudo guardar el contacto de emergencia.",
   "Could not remove the emergency contact.": "No se pudo quitar el contacto de emergencia.",
+  "VolunTrack is invite-only until launch. Your early-access code is in your invite.": "VolunTrack es solo con invitación hasta el lanzamiento. Tu código de acceso anticipado está en tu invitación.",
   "Emergency contact for {name}’s events": "Contacto de emergencia para los eventos de {name}",
   "The Task Maker of an event {name} signed up for sees this on their check-in list, only around the day of the event. It isn’t shown anywhere else.": "El organizador de un evento al que {name} se inscribió lo ve en su lista de registro, solo alrededor del día del evento. No se muestra en ningún otro lugar.",
   "Change": "Cambiar",
