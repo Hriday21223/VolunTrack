@@ -24,6 +24,7 @@ const GUTTER = 16
 // build doesn't know yet.
 const KIND_LABELS = {
   signup_approved: tr('Sign-up approved'),
+  event_rescheduled: tr('Event date changed'),
   signup_rejected: tr('Sign-up not accepted'),
   waitlist_spot: tr("You're off the waitlist"),
   new_task: tr('New task'),
@@ -35,6 +36,7 @@ const KIND_LABELS = {
   supervisor_wrong_person: tr('Check your supervisor’s email'),
   friend_joined: tr('A friend joined'),
   parent_cheer: tr('Proud of you'),
+  shoutout: tr('Shoutout'),
   parent_ok_request: tr('Needs your OK'),
   parent_ok_given: tr('Your parent said yes'),
   parent_ok_declined: tr('Your parent said no'),

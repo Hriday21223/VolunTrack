@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import PreviewStudentView from '@/components/PreviewStudentView.jsx'
 import { Bell, Users, AlertTriangle, RefreshCw, Mail, Download, FileSpreadsheet, Calendar as CalIcon, CalendarClock, MapPin, CheckCircle2, Undo2, Search, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -10,6 +11,7 @@ import SpotlightTour from '@/components/SpotlightTour.jsx'
 import AnnouncementBanner from '@/components/AnnouncementBanner.jsx'
 import InstallAppCard from '@/components/InstallAppCard.jsx'
 import EmergencyContactCard from '@/components/EmergencyContactCard.jsx'
+import { CarpoolBoard } from '@/components/EventExtras.jsx'
 import { ParentWeeklyGoal } from '@/components/WeeklyFamilyGoal.jsx'
 import { fmtClock, fmtDate, fmtHours, fromNow } from '@/utils/date.js'
 import { goalPace, paceSummary, paceStanding } from '@/lib/pace.js'
@@ -31,6 +33,7 @@ import { useQueryParam, useSetQuery, scrollToWhenReady } from '@/lib/useQueryPar
 import DisabledHint from '@/components/DisabledHint.jsx'
 import EventChatButton from '@/components/EventChatButton.jsx'
 import ChildLocation from '@/components/ChildLocation.jsx'
+import { ChildShoutouts } from '@/components/extras/OrganizerExtras.jsx'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -117,6 +120,7 @@ export default function ParentDashboard() {
       <PreviewStudentView who="child" />
 
       <TaskApprovals onDecided={loadData} />
+      <MentorChatCard />
 
       {loading ? (
         <Card><p className="text-center text-earth-400 py-8">{tr('Loading…')}</p></Card>
@@ -160,6 +164,7 @@ export default function ParentDashboard() {
             </div>
           ))}
 
+          <CarpoolBoard />
           <MakeChildAccount onCreated={() => loadData({ quiet: true })} />
           <CalendarFeedCard parent />
           {digest && <NotificationChoices digest={digest} busy={digestBusy} onChange={setDigestEnabled} />}
@@ -396,6 +401,7 @@ function ChildCard({ child, owner = false, highlight = false }) {
 
       <ChildLocation childId={child.id} childName={firstName} />
       <ChildTasks tasks={child.tasks} />
+      <ChildShoutouts childId={child.id} />
 
       {logs.length === 0 ? (
         <p className="text-sm text-earth-500 dark:text-earth-400">{linkedOn ? tr('No hours logged since you linked on {date}.', { date: linkedOn }) : tr('No hours logged yet.')}</p>

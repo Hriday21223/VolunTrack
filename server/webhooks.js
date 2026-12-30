@@ -339,9 +339,27 @@ export function startWebhookWorker() {
  * at once. Fire-and-forget: call without await; never throws.
  * `owners` is a list of { ownerType, ownerId }.
  */
+// Student contact details never go to a webhook (#1840): students are often
+// minors and the receiving system (Zapier and the like) is outside our
+// control. Ids, name and grade are enough to match a record; a school that
+// needs more reads it through the audited API. Applied to every payload, so
+// a new event can't leak them by accident.
+const CONTACT_FIELDS = ['email', 'phone', 'parentEmail', 'parentPhone', 'address', 'emergencyContact']
+export function scrubContact(value, depth = 0) {
+  if (depth > 6 || value == null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((v) => scrubContact(v, depth + 1))
+  const out = {}
+  for (const [k, v] of Object.entries(value)) {
+    if (CONTACT_FIELDS.includes(k)) continue
+    out[k] = scrubContact(v, depth + 1)
+  }
+  return out
+}
+
 export async function emitWebhook(owners, event, data) {
   try {
     if (!hasDatabase() || !owners?.length) return
+    data = scrubContact(data)
     const clauses = owners.map((_, i) => `(owner_type = $${i * 2 + 2} AND owner_id = $${i * 2 + 3})`).join(' OR ')
     const params = [event, ...owners.flatMap((o) => [o.ownerType, o.ownerId])]
     const { rows } = await query(`SELECT id FROM webhook_endpoints WHERE active AND $1 = ANY(events) AND (${clauses})`, params)
@@ -435,12 +453,12 @@ export async function emitHours(event, logId) {
 export async function emitStudent(event, userId, schoolId) {
   try {
     const { rows } = await query(
-      `SELECT id, name, email, grade FROM users WHERE id = $1 AND role = 'student'
+      `SELECT id, name, grade FROM users WHERE id = $1 AND role = 'student'
           AND (parental_consent_status IS NULL OR parental_consent_status <> 'pending') AND email NOT ILIKE '%@test.com'`,
       [userId],
     )
     if (!rows[0]) return
-    emitWebhook(await schoolOwners(schoolId), event, { student: { id: rows[0].id, name: rows[0].name, email: rows[0].email, grade: rows[0].grade || null, schoolId } })
+    emitWebhook(await schoolOwners(schoolId), event, { student: { id: rows[0].id, name: rows[0].name, grade: rows[0].grade || null, schoolId } })
   } catch (error) {
     console.error('webhook student event failed:', error.message)
   }

@@ -1,6 +1,8 @@
 import { query, hasDatabase } from './db.js'
 import { uid } from './ids.js'
-import { sendEmail } from './email.js'
+import { sendEmail, emailFooterHtml } from './email.js'
+import { et, emailLang, DATE_LOCALES } from './emailStrings.js'
+import { languageForUser, etn } from './adminEmailLang.js'
 import { escapeHtml } from './html.js'
 import { adminAccess, emailMainAdmin } from './adminPermissions.js'
 import { notifyMainAdmin, notifyAdmins } from './adminNotify.js'
@@ -37,8 +39,8 @@ export function readLeave(body, today) {
   return { startsOn, endsOn, reason, days: dayNum(endsOn) - dayNum(startsOn) + 1, ...(halfDay ? { halfDay: true } : {}) }
 }
 
-export const dayLabel = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
-export const rangeLabel = (a, b) => (String(a).slice(0, 10) === String(b).slice(0, 10) ? dayLabel(a) : `${dayLabel(a)} – ${dayLabel(b)}`)
+export const dayLabel = (d, lang = 'en') => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString(DATE_LOCALES[emailLang(lang)], { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+export const rangeLabel = (a, b, lang = 'en') => (String(a).slice(0, 10) === String(b).slice(0, 10) ? dayLabel(a, lang) : `${dayLabel(a, lang)} – ${dayLabel(b, lang)}`)
 
 export async function chicagoToday() {
   const { rows: [r] } = await query(`SELECT to_char(${TODAY}, 'YYYY-MM-DD') AS d`)
@@ -109,20 +111,29 @@ export async function requestLeave(adminId, body, site) {
   const { rows: [row] } = await query(`${SELECT} WHERE l.id = $1`, [id])
   if (!isMain) {
     notifyMainAdmin({ kind: 'admin_time_off', title: `${row.name || 'A co-admin'} asked for time off`, body: `${rangeLabel(r.startsOn, r.endsOn)}: ${r.reason}`, link: '/admin/today' })
-    emailMainAdmin(`${row.name || 'A co-admin'} asked for time off: ${rangeLabel(r.startsOn, r.endsOn)}`,
-      `<p><strong>${escapeHtml(row.name || 'A co-admin')}</strong> asked for ${r.days} day${r.days === 1 ? '' : 's'} off, ${escapeHtml(rangeLabel(r.startsOn, r.endsOn))}.</p>
-<p>Reason: ${escapeHtml(r.reason)}</p>
-<p><a href="${escapeHtml(site)}/admin">Approve or decline it in the admin panel</a> (Time off, at the top).</p>`)
+    emailMainAdmin((lang) => {
+      const who = row.name || et(lang, 'A co-admin')
+      const when = rangeLabel(r.startsOn, r.endsOn, lang)
+      return {
+        subject: et(lang, '{name} asked for time off: {when}', { name: who, when }),
+        html: `<p>${etn(lang, r.days, '{name} asked for {n} day off, {when}.', '{name} asked for {n} days off, {when}.', { name: `<strong>${escapeHtml(who)}</strong>`, when: escapeHtml(when) })}</p>
+<p>${et(lang, 'Reason: {reason}', { reason: escapeHtml(r.reason) })}</p>
+<p>${et(lang, '{link} (Time off, at the top).', { link: `<a href="${escapeHtml(site)}/admin">${et(lang, 'Approve or decline it in the admin panel')}</a>` })}</p>`,
+      }
+    })
   }
   applyLeave().catch(() => {})
   return { leave: leaveJson(row) }
 }
 
-async function tell(row, subject, html) {
+// Emails the admin who asked, in their own language: build(lang) => { subject, html }.
+async function tell(row, build) {
   const { rows: [u] } = await query('SELECT email FROM users WHERE id = $1', [row.admin_id])
   const to = String(u?.email || '')
   if (!to || to.toLowerCase().endsWith('@test.com')) return
-  await sendEmail({ to, subject, html }).catch((e) => console.error('time off email failed:', e.message))
+  const lang = await languageForUser(row.admin_id)
+  const { subject, html } = build(lang)
+  await sendEmail({ to, subject, html: `${html}${emailFooterHtml(lang)}` }).catch((e) => console.error('time off email failed:', e.message))
 }
 
 /** Main admin decides a pending request. → { leave } or { error, status } */
@@ -137,10 +148,18 @@ export async function decideLeave(id, deciderId, approve, note = '') {
   const { rows: [row] } = await query(`${SELECT} WHERE l.id = $1`, [id])
   const when = rangeLabel(row.starts_s, row.ends_s)
   notifyAdmins([row.admin_id], { kind: 'admin_time_off', title: approve ? 'Your time off is approved' : 'Your time off wasn’t approved', body: cleanNote && !approve ? `${when} — ${cleanNote}` : when, link: '/admin/today' })
-  tell(row, approve ? `Your time off is approved: ${when}` : `Your time-off request wasn’t approved: ${when}`,
-    approve
-      ? `<p>Your time off for ${escapeHtml(when)} is approved. VolunTrack sets you to away for those days, so you won’t be given Inbox conversations or help chats, and turns it off after your last day.</p>`
-      : `<p>Your request for ${escapeHtml(when)} wasn’t approved.${cleanNote ? ` Note: ${escapeHtml(cleanNote)}` : ''}</p><p>You can ask for other days in the admin panel.</p>`)
+  tell(row, (lang) => {
+    const w = escapeHtml(rangeLabel(row.starts_s, row.ends_s, lang))
+    return approve
+      ? {
+        subject: et(lang, 'Your time off is approved: {when}', { when: rangeLabel(row.starts_s, row.ends_s, lang) }),
+        html: `<p>${et(lang, 'Your time off for {when} is approved. VolunTrack sets you to away for those days, so you won’t be given Inbox conversations or help chats, and turns it off after your last day.', { when: w })}</p>`,
+      }
+      : {
+        subject: et(lang, 'Your time-off request wasn’t approved: {when}', { when: rangeLabel(row.starts_s, row.ends_s, lang) }),
+        html: `<p>${et(lang, 'Your request for {when} wasn’t approved.', { when: w })}${cleanNote ? ` ${et(lang, 'Note: {note}', { note: escapeHtml(cleanNote) })}` : ''}</p><p>${et(lang, 'You can ask for other days in the admin panel.')}</p>`,
+      }
+  })
   if (approve) applyLeave().catch(() => {})
   return { leave: leaveJson(row) }
 }

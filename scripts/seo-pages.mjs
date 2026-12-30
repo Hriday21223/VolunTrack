@@ -44,6 +44,8 @@ export const DISALLOWED_PATHS = [
   '/parent-setup',
   '/parent-approval',
   '/email-preferences',
+  // Email waitlist for launch news and its leave link (#1805).
+  '/waitlist',
   '/s/',
   '/sign-certificate/',
   // The emailed link for a sign-up without an account (its token is the credential).

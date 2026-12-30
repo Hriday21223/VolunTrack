@@ -19,6 +19,7 @@ import { WAITLIST_POSITION_SQL, decideParentOk } from './school.js'
 import { notify } from '../notifications.js'
 import { cleanParentAlerts, readParentAlertsPatch } from '../parentAlertPrefs.js'
 import { cleanPhone, saveEmergencyContact, deleteEmergencyContact, emergencyContactsFor } from '../emergencyContacts.js'
+import { usersWithSchoolFeature } from '../eventExtras.js'
 import bcrypt from '../bcrypt.js'
 import { latestUsDate, checkSignupAge, turns13On } from '../ageRules.js'
 
@@ -306,10 +307,12 @@ router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, r
     // All children's policies, emergency contacts and link locks in a few
     // set-based queries, not a round of queries per child (#1821).
     const childIds = rows.map((r) => r.id)
-    const [policies, contacts, locks] = await Promise.all([
+    const [policies, contacts, locks, contactsOn] = await Promise.all([
       policiesForUsers(childIds).catch(() => new Map()),
       emergencyContactsFor(childIds).catch(() => new Map()),
       under13Locks(childIds, req.auth.sub).catch(() => new Map()),
+      // Each child's school may switch emergency contacts off (#1839).
+      usersWithSchoolFeature(childIds, 'emergency_contacts'),
     ])
     const children = rows.map(({ weekly_goal: weeklyGoal, linked_at: linkedAt, history_shared: historyShared, ...row }) => {
       // A parent sees only what was logged from this moment on (#298); the
@@ -333,7 +336,7 @@ router.get('/children', limiter, requireDb, requireAuth('parent'), async (req, r
       }
     })
 
-    return res.json({ children: children.map((c) => ({ ...c, emergencyContact: contacts.get(c.id) || null, lockedUntil: locks.has(c.id) ? locks.get(c.id) : null })) })
+    return res.json({ children: children.map((c) => ({ ...c, emergencyContact: contactsOn.has(c.id) ? contacts.get(c.id) || null : null, emergencyContactsOn: contactsOn.has(c.id), lockedUntil: locks.has(c.id) ? locks.get(c.id) : null })) })
   } catch (error) {
     console.error('parent children fetch failed:', error)
     return res.status(500).json({ error: 'Could not fetch children.' })
@@ -613,6 +616,7 @@ function lockedMessage(until) {
 router.put('/children/:childId/emergency-contact', limiter, requireDb, requireAuth('parent'), async (req, res) => {
   try {
     if (!(await isLinkedParent(req.auth.sub, req.params.childId))) return res.status(404).json({ error: 'That child isn’t linked to your account.' })
+    if (!(await usersWithSchoolFeature([req.params.childId], 'emergency_contacts')).has(req.params.childId)) return res.status(403).json({ error: 'This feature is turned off.', featureOff: 'emergency_contacts' })
     const phone = cleanPhone(req.body?.phone)
     if (!phone) return res.status(400).json({ error: 'Enter a phone number, like (214) 555-0123.' })
     const name = String(req.body?.name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || null

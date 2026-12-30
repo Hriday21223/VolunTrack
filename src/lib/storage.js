@@ -11,6 +11,7 @@ export const keys = {
   textSize:     `${NS}text-size`,    // 'default' | 'large' | 'xlarge' — this device only
   contrast:     `${NS}contrast`,     // 'normal' | 'high' — this device only
   font:         `${NS}font`,         // 'default' | 'easy' — this device only (#553)
+  bigButtons:   `${NS}big-buttons`,  // true | false — this device only (#1805, feature big_buttons)
   reminders:    `${NS}reminders`,
   fired:        `${NS}fired-reminders`, // dedupe list of reminder ids that already fired this cycle
   reviews:      `${NS}reviews`,          // list of review submissions

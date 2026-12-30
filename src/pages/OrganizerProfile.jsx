@@ -6,6 +6,7 @@ import Card from '@/components/Card.jsx'
 import Toast from '@/components/Toast.jsx'
 import { categoryColor } from '@/lib/categories.js'
 import OrganizerHeader from '@/components/OrganizerHeader.jsx'
+import OrganizerExtrasView from '@/components/OrganizerExtrasView.jsx'
 import { isNativeApp } from '@/lib/platform.js'
 import { fmtClock, fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
@@ -134,6 +135,8 @@ export default function OrganizerProfile() {
                 </div>
               </dl>
             </Card>
+
+            <OrganizerExtrasView extras={org.extras} />
 
             <Card>
               <h3 className="font-display font-semibold mb-2">{tr('Upcoming tasks')}</h3>

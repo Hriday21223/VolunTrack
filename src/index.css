@@ -487,6 +487,17 @@ html.native-app .help-fab.native-hide { display: none; }
 html[data-text-size='large']  { font-size: 112.5%; }
 html[data-text-size='xlarge'] { font-size: 125%; }
 
+/* Big buttons (#1805, optional feature big_buttons; set by BigButtonsMode in
+   the app layouts, never before the switch is known to be on): every button,
+   field and tab is at least 48px tall with more room, the size the WCAG and
+   Apple/Google guidelines recommend for easy tapping. */
+html[data-buttons='big'] :is(.btn, button, [role='button'], [role='tab'], select, .input, input[type='text'], input[type='email'], input[type='number'], input[type='date'], input[type='search'], input[type='password']) {
+  min-height: 3rem;
+}
+html[data-buttons='big'] :is(.btn, button[class*='px-']) { padding-left: 1.25rem; padding-right: 1.25rem; font-size: max(1rem, 1em); }
+html[data-buttons='big'] :is(input[type='checkbox'], input[type='radio']) { width: 1.5rem; height: 1.5rem; }
+html[data-buttons='big'] button[role='switch'] { min-height: 0; transform: scale(1.3); transform-origin: left center; margin-right: 0.5rem; }
+
 /* High contrast. Rather than touching hundreds of components, the muted and
    status colour utilities are remapped to a palette held in custom
    properties. The palette depends on the surface underneath: most of the app
@@ -949,3 +960,14 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
 /* High contrast: a picked choice button is told apart by more than colour. */
 html[data-contrast='high'] .choice-button { border-color: var(--hc-border); }
 html[data-contrast='high'] .choice-button:has(:checked) { border-width: 3px; border-color: var(--hc-focus); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Quick tooltips for buttons with a title (src/lib/quickTooltips.js). */
+.quick-tooltip {
+  position: fixed; z-index: 10000; pointer-events: none; max-width: 16rem;
+  padding: 0.3rem 0.55rem; border-radius: 0.45rem; font-size: 0.75rem; line-height: 1.3;
+  background: #f4f4f2; color: #1c1f1d; box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  opacity: 0; transform: translateY(-2px); transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+.quick-tooltip[data-open="true"] { opacity: 1; transform: none; }
+html[data-contrast="high"] .quick-tooltip { background: #fff; color: #000; outline: 2px solid #000; }
+@media (prefers-reduced-motion: reduce) { .quick-tooltip { transition: none; } }

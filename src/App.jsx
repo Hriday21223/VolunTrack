@@ -28,6 +28,7 @@ import SigninApprovalPrompt from '@/components/SigninApprovalPrompt.jsx'
 import WebsiteOnlyNotice, { WebsiteOnlyPage } from '@/components/WebsiteOnlyNotice.jsx'
 import AwayLock from '@/components/AwayLock.jsx'
 import HelpAssistant from '@/components/HelpAssistant.jsx'
+import BigButtonsMode from '@/components/BigButtonsMode.jsx'
 import TestAccountBanner from '@/components/TestAccountBanner.jsx'
 const AppWelcome = lazy(() => import('@/pages/AppWelcome.jsx'))
 const Login = lazy(() => import('@/pages/Login.jsx'))
@@ -110,7 +111,9 @@ const AdminInvite = lazy(() => import('@/pages/AdminInvite.jsx'))
 const ParentSetup = lazy(() => import('@/pages/ParentSetup.jsx'))
 const ParentApproval = lazy(() => import('@/pages/ParentApproval.jsx'))
 const EmailPreferences = lazy(() => import('@/pages/EmailPreferences.jsx'))
+const Waitlist = lazy(() => import('@/pages/Waitlist.jsx'))
 const SchoolPage = lazy(() => import('@/pages/SchoolPage.jsx'))
+const PublicImpact = lazy(() => import('@/pages/PublicImpact.jsx'))
 const VerifyTranscript = lazy(() => import('@/pages/VerifyTranscript.jsx'))
 const Portfolio = lazy(() => import('@/pages/Portfolio.jsx'))
 const YearShare = lazy(() => import('@/pages/YearShare.jsx'))
@@ -267,7 +270,9 @@ function Shell() {
           <Route path="/parent-setup" element={<ParentSetup />} />
           <Route path="/parent-approval" element={<ParentApproval />} />
           <Route path="/email-preferences" element={<EmailPreferences />} />
+          <Route path="/waitlist" element={<Waitlist />} />
           <Route path="/s/:code" element={<SchoolPage />} />
+          <Route path="/impact/:code" element={<PublicImpact />} />
           <Route path="/verify-transcript" element={<VerifyTranscript />} />
           {/* A student's opt-in public volunteer portfolio — open to anyone with the link. */}
           <Route path="/p/:slug"        element={<Portfolio />} />
@@ -323,6 +328,7 @@ function Shell() {
       <TestAccountBanner />
       <ReminderToasts />
       <HelpAssistant />
+      <BigButtonsMode />
     </>
   )
 }

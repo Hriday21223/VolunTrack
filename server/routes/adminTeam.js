@@ -8,7 +8,9 @@ import { uid, generateToken } from '../ids.js'
 import { requireAuth, hashPassword, endSessions } from '../auth.js'
 import { isWeakPassword } from '../validate.js'
 import { recordAudit, AUDIT } from '../audit.js'
-import { sendEmail } from '../email.js'
+import { sendEmail, emailFooterHtml } from '../email.js'
+import { et, emailLang } from '../emailStrings.js'
+import { languageForUser } from '../adminEmailLang.js'
 import { emailAccountId } from '../accountIdEmail.js'
 import { escapeHtml } from '../html.js'
 import { activityLabel } from '../adminActivity.js'
@@ -126,14 +128,17 @@ router.post('/invite', limiter, requireDb, requireAuth('admin'), requireMainAdmi
     const link = `${siteUrl()}/admin-invite?token=${token}`
     let emailSent = false
     if (!email.endsWith('@test.com')) {
+      // They have no account yet: the language picked on the invite form,
+      // else the inviting admin's own.
+      const lang = req.body?.language ? emailLang(req.body.language) : await languageForUser(req.auth.sub)
       const r = await sendEmail({
         to: email,
         priority: 'high',
-        subject: 'You’ve been added to the VolunTrack admin team',
-        html: `<p>Hi ${escapeHtml(name.split(' ')[0])},</p>
-<p>You’ve been invited to help run VolunTrack as an admin. Open this link to choose your password. It works once and expires in ${INVITE_DAYS} days.</p>
-<p><a href="${link}">Set up my admin account</a></p>
-<p>The first time you sign in, you’ll set up two-step sign-in with an authenticator app. Admins can see every school’s account, so please keep your login to yourself.</p>`,
+        subject: et(lang, 'You’ve been added to the VolunTrack admin team'),
+        html: `<p>${et(lang, 'Hi {name},', { name: escapeHtml(name.split(' ')[0]) })}</p>
+<p>${et(lang, 'You’ve been invited to help run VolunTrack as an admin. Open this link to choose your password. It works once and expires in {n} days.', { n: INVITE_DAYS })}</p>
+<p><a href="${link}">${et(lang, 'Set up my admin account')}</a></p>
+<p>${et(lang, 'The first time you sign in, you’ll set up two-step sign-in with an authenticator app. Admins can see every school’s account, so please keep your login to yourself.')}</p>${emailFooterHtml(lang)}`,
       }).catch(() => ({ sent: false }))
       emailSent = Boolean(r?.sent)
     }
@@ -177,19 +182,21 @@ router.get('/unlock-pin', limiter, requireDb, requireAuth('admin'), requireMainA
 router.delete('/unlock-pin/:userId', limiter, requireDb, requireAuth('admin'), requireMainAdmin, async (req, res) => {
   try {
     const { rows } = await query(
-      'UPDATE users SET unlock_pin_hash = NULL WHERE id = $1 AND unlock_pin_hash IS NOT NULL RETURNING id, name, email',
+      'UPDATE users SET unlock_pin_hash = NULL WHERE id = $1 AND unlock_pin_hash IS NOT NULL RETURNING id, name, email, language',
       [req.params.userId],
     )
     const u = rows[0]
     if (!u) return res.status(404).json({ error: 'That account has no unlock PIN.' })
     recordAudit(req, { action: AUDIT.UNLOCK_PIN_REMOVED, subjectUserId: u.id })
     if (u.id !== req.auth.sub && u.email && !String(u.email).toLowerCase().endsWith('@test.com')) {
+      const lang = emailLang(u.language)
+      const first = String(u.name || '').split(' ')[0]
       sendEmail({
         to: u.email,
-        subject: 'Your VolunTrack unlock PIN was removed',
-        html: `<p>Hi ${escapeHtml(String(u.name || '').split(' ')[0] || 'there')},</p>
-<p>A VolunTrack admin removed the unlock PIN on your account, usually because it was forgotten. Your password still works. To set a new PIN, open <a href="${siteUrl()}/settings">Settings</a> and find <strong>Unlock PIN</strong>.</p>
-<p>If you didn’t ask for this, reply to this email.</p>`,
+        subject: et(lang, 'Your VolunTrack unlock PIN was removed'),
+        html: `<p>${first ? et(lang, 'Hi {name},', { name: escapeHtml(first) }) : et(lang, 'Hi there,')}</p>
+<p>${et(lang, 'A VolunTrack admin removed the unlock PIN on your account, usually because it was forgotten. Your password still works. To set a new PIN, open {settings} and find {pin}.', { settings: `<a href="${siteUrl()}/settings">${et(lang, 'Settings')}</a>`, pin: `<strong>${et(lang, 'Unlock PIN')}</strong>` })}</p>
+<p>${et(lang, 'If you didn’t ask for this, reply to this email.')}</p>${emailFooterHtml(lang)}`,
       }).catch(() => {})
     }
     return res.json({ ok: true })
@@ -210,8 +217,10 @@ router.delete('/:userId', limiter, requireDb, requireAuth('admin'), requireMainA
     await endSessions(target.id)
     forgetAdminAccess(target.id)
     recordAudit(req, { action: AUDIT.ADMIN_REMOVED, subjectUserId: target.id })
-    emailMainAdmin(`${target.email} was removed from the admin team`,
-      `<p><strong>${escapeHtml(target.email)}</strong> is no longer an admin and was signed out everywhere. Their past actions stay in What admins did.</p>`)
+    emailMainAdmin((lang) => ({
+      subject: et(lang, '{email} was removed from the admin team', { email: target.email }),
+      html: `<p>${et(lang, '{email} is no longer an admin and was signed out everywhere. Their past actions stay in What admins did.', { email: `<strong>${escapeHtml(target.email)}</strong>` })}</p>`,
+    }))
     return res.json({ ok: true })
   } catch (error) {
     console.error('admin remove failed:', error)
@@ -452,9 +461,11 @@ router.post('/invite/:token', inviteLimiter, requireDb, async (req, res) => {
     )
     recordAudit({ auth: { sub: id, role: 'admin' }, headers: req.headers, ip: req.ip }, { action: AUDIT.ADMIN_ADDED, subjectUserId: id })
     emailAccountId(id) // #1502, not awaited
-    const areas = (cleanPermissions(invite.permissions) || []).map((a) => AREAS[a]).join(', ') || 'nothing yet'
-    emailMainAdmin(`${invite.name} joined the VolunTrack admin team`,
-      `<p><strong>${escapeHtml(invite.name)}</strong> (${escapeHtml(invite.email)}) accepted your invite and is now an admin. They can use: ${escapeHtml(areas)}.</p><p>They’ll set up two-step sign-in the first time they sign in. Change their access or remove them in Customers → Users → Admin team.</p>`)
+    const areas = (cleanPermissions(invite.permissions) || []).map((a) => AREAS[a]).join(', ')
+    emailMainAdmin((lang) => ({
+      subject: et(lang, '{name} joined the VolunTrack admin team', { name: invite.name }),
+      html: `<p>${et(lang, '{name} ({email}) accepted your invite and is now an admin. They can use: {areas}.', { name: `<strong>${escapeHtml(invite.name)}</strong>`, email: escapeHtml(invite.email), areas: escapeHtml(areas || et(lang, 'nothing yet')) })}</p><p>${et(lang, 'They’ll set up two-step sign-in the first time they sign in. Change their access or remove them in Customers → Users → Admin team.')}</p>`,
+    }))
     return res.json({ ok: true, email: invite.email })
   } catch (error) {
     console.error('admin invite accept failed:', error)

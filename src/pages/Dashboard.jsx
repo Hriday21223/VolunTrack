@@ -65,6 +65,9 @@ import UnsentBanner from '@/components/UnsentBanner.jsx'
 import { usePullRefresh } from '@/lib/pullRefresh.js'
 
 import GoalPlannerCard from '@/components/GoalPlannerCard.jsx'
+import StudentExtras from '@/components/extras/StudentExtras.jsx'
+import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
+import AmbassadorCard from '@/components/AmbassadorCard.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 // Standing reads at a glance: behind and overdue earn colour, on-track and
@@ -725,6 +728,10 @@ export default function Dashboard() {
 
       {dashTab === 'home' && user?.role === 'student' && <VolunteerWithReminder />}
 
+      {/* Optional features (#1805): getting-started list for Task Makers, ambassadors for students. */}
+      {dashTab === 'home' && user?.role === 'volunteer' && <OnboardingChecklist user={user} />}
+      {dashTab === 'home' && user?.role === 'student' && !isYoungStudent(user) && <AmbassadorCard />}
+
       {/* First-week checklist (#1457): new students only. */}
       {dashTab === 'home' && user?.role === 'student' && !isYoungStudent(user) && isNewAccount(user?.createdAt) && !requirements.loading && (
         <FirstWeekCard user={user} schoolGoalHours={Number(requirements.goalHours) || 0} />
@@ -753,6 +760,8 @@ export default function Dashboard() {
       )}
 
       {dashTab === 'home' && user?.role === 'student' && user?.schoolId && <MyClubsCard />}
+      {/* Optional extras (#1838): each card checks its own switch. */}
+      {dashTab === 'home' && user?.role === 'student' && user?.id && <StudentExtras logs={logs} />}
 
       {dashTab === 'home' && termGoal && (
         <Card className="p-4 mb-4">

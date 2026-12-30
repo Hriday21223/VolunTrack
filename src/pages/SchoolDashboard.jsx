@@ -31,8 +31,11 @@ import ClubPlanCard from '@/components/ClubPlanCard.jsx'
 import PlanSummaryCard from '@/components/PlanSummaryCard.jsx'
 import AdviserCalendarPanel from '@/components/AdviserCalendarPanel.jsx'
 import MessagesSafeguardingCard from '@/components/MessagesSafeguardingCard.jsx'
+import { BackgroundChecksCard, CarpoolApprovalsCard } from '@/components/EventExtras.jsx'
 import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
+import AnomalyFlagsCard from '@/components/AnomalyFlagsCard.jsx'
+import DataRetentionCard from '@/components/DataRetentionCard.jsx'
 import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HoursReportPanel from '@/components/HoursReportPanel.jsx'
@@ -44,6 +47,7 @@ import { userLimitedKind } from '@/lib/limitedAccess.js'
 import { askParentComing } from '@/lib/parentComing.js'
 import YearEndPacketCard from '@/components/YearEndPacketCard.jsx'
 import ImpactMapCard from '@/components/ImpactMapCard.jsx'
+import SchoolExtras, { ImpactPageLinkCard } from '@/components/extras/SchoolExtras.jsx'
 import StudentProgressPanel from '@/components/StudentProgressPanel.jsx'
 import GraduationReportPanel from '@/components/GraduationReportPanel.jsx'
 import GradeRolloverCard from '@/components/GradeRolloverCard.jsx'
@@ -81,8 +85,12 @@ import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import StudentChatsCard from '@/components/StudentChatsCard.jsx'
 import SchoolAssistantCard from '@/components/SchoolAssistantCard.jsx'
+import MentorMatchingCard from '@/components/MentorMatchingCard.jsx'
+import MentorChatCard from '@/components/MentorChatCard.jsx'
 import { DOCUMENT_ACCEPT, documentType } from '@/lib/documentTypes.js'
 import Skeleton from '@/components/Skeleton.jsx'
+import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
+import SchoolAmbassadorsCard from '@/components/SchoolAmbassadorsCard.jsx'
 const DocumentPreview = lazy(() => import('@/components/DocumentPreview.jsx'))
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
@@ -782,6 +790,9 @@ export default function SchoolDashboard() {
         <LimitedAccessNotice user={user} />
         {isSchoolAdmin && user?.schoolLimited && <PendingLimitedNotice />}
         {isSchoolAdmin && <TrialEndingNotice info={schoolInfo} />}
+        {/* Optional features (#1805). */}
+        {isSchoolAdmin && <OnboardingChecklist user={user} />}
+        {isSchoolAdmin && tab === 'students' && <SchoolAmbassadorsCard />}
         {/* Asked once after a co-admin joins (#972). */}
         {user?.role === 'school_staff' && user?.caseloadAsked === false && (
           <CaseloadPrompt gradeOptions={schoolInfo?.grades} onDone={() => { refreshUser?.(); loadData() }} />
@@ -951,7 +962,10 @@ export default function SchoolDashboard() {
           <div className="space-y-4">
             <MessagesSafeguardingCard />
             <StudentChatsCard />
+            <CarpoolApprovalsCard />
             <SchoolAssistantCard />
+            <MentorMatchingCard />
+            <MentorChatCard />
             <Card>
               <h3 className="font-semibold mb-3 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-brand-600" />{' '}{tr('Send announcement')}</h3>
               <form onSubmit={handleSendMessage} className="space-y-3">
@@ -1090,6 +1104,7 @@ export default function SchoolDashboard() {
               </TabLink>
             </div>
 
+            {subTab === 'review' && <AnomalyFlagsCard />}
             {subTab === 'review' && (
               <HoursReviewPanel onSetPlaces={user?.role === 'school' ? () => { setTab('setup'); setSetupTab('requirements') } : null} />
             )}
@@ -1247,12 +1262,15 @@ export default function SchoolDashboard() {
         {tab === 'pdfs' && reportTab === 'hours' && isSchoolAdmin && <ImpactReportCard scope="school" className="mt-4" />}
         {tab === 'pdfs' && reportTab === 'hours' && <div className="mt-4"><YearEndPacketCard kind="school" /></div>}
         {tab === 'pdfs' && reportTab === 'hours' && <div className="mt-4"><ImpactMapCard /></div>}
+        {tab === 'pdfs' && reportTab === 'hours' && <ImpactPageLinkCard />}
+        {/* Optional extras (#1838): quests, shoutouts, photo gallery. */}
+        {tab === 'students' && subTab === 'list' && (user?.role === 'school' || user?.role === 'school_staff') && <SchoolExtras />}
 
         {tab === 'setup' && setupTab === 'requirements' && user?.role === 'school' && (
           <RequirementsSettings scope="school" />
         )}
         {tab === 'setup' && setupTab === 'requirements' && (user?.role === 'school' || user?.role === 'school_staff') && (
-          <div className="mt-4"><FeatureSwitchesCard tenant="school" /></div>
+          <div className="mt-4"><FeatureSwitchesCard tenant="school" /><DataRetentionCard /></div>
         )}
 
         {tab === 'setup' && setupTab === 'sso' && user?.role === 'school' && (
@@ -1294,6 +1312,7 @@ export default function SchoolDashboard() {
 
         {tab === 'setup' && setupTab === 'staff' && user?.role === 'school' && (
           <div className="space-y-4">
+            <BackgroundChecksCard />
             <Card>
               <h3 className="font-semibold mb-1 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Add a school helper')}</h3>
               <p className="text-sm text-earth-500 mb-3">

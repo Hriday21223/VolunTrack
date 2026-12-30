@@ -103,6 +103,19 @@ export const AUDIT = {
   // A school, organization, Task Maker or VolunTrack admin turned optional
   // features on or off (#1832, server/featureSwitches.js).
   FEATURES_CHANGED: 'features.changed',
+  // Mentor matching (#1837): a school approved or removed a mentor, paired
+  // or un-paired a student, or read a pair's messages.
+  MENTOR_CHANGED: 'mentor.changed',
+  MENTOR_MESSAGES_READ: 'mentor.messages_read',
+  // Hours that look unusual (#1842): an adviser read the flags, or marked one
+  // fine; and a school's data retention choice, preview and delete run.
+  ANOMALY_FLAGS_READ: 'student.anomaly_flags_read',
+  ANOMALY_FLAG_REVIEWED: 'student.anomaly_flag_reviewed',
+  RETENTION_CHANGED: 'retention.changed',
+  RETENTION_PREVIEWED: 'retention.previewed',
+  RETENTION_RUN: 'retention.run',
+  // The admin downloaded the email waitlist (#1805): a list of addresses.
+  WAITLIST_EXPORTED: 'admin.waitlist_exported',
   // A school moved its whole roster up a grade (or undid it): one write that
   // changes every student's record, so who did it and when is kept (#481).
   GRADES_ADVANCED: 'roster.grades_advanced',
@@ -114,6 +127,9 @@ export const AUDIT = {
   // A public API key was made or revoked (#622). Never the key itself.
   INTEGRATION_ACCESS_GRANTED: 'api_key.created',
   INTEGRATION_ACCESS_REVOKED: 'api_key.revoked',
+  // A webhook address was added, changed or removed (#1840): where students'
+  // hours and names get sent changed. Never the signing secret.
+  WEBHOOK_CHANGED: 'webhook.changed',
   // Students' records read through an API key (#622): actor = who made the key.
   API_STUDENTS_READ: 'api.students_read',
   API_HOURS_READ: 'api.hours_read',
@@ -126,6 +142,10 @@ export const AUDIT = {
   // Students' emergency phone numbers shown to an event organizer (#639).
   EMERGENCY_CONTACTS_READ: 'emergency_contact.read',
   EMERGENCY_CONTACT_CHANGED: 'emergency_contact.changed',
+  // A school changed an adult's background-check status, or an adviser
+  // approved or turned down a parent's carpool post (#1839).
+  BACKGROUND_CHECK_CHANGED: 'background_check.changed',
+  CARPOOL_DECIDED: 'carpool.decided',
   // A linked parent looked at which volunteer tasks their child signed up
   // for — where a minor will be, and when.
   CHILD_TASKS_READ: 'child.tasks_read',

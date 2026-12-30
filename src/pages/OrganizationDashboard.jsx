@@ -44,6 +44,7 @@ import { fmtDate } from '@/utils/date.js'
 import { tr } from '@/lib/i18n.js'
 
 import EmbedWidgetCard from '@/components/EmbedWidgetCard.jsx'
+import OnboardingChecklist from '@/components/OnboardingChecklist.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 const TAB_TITLES = {
@@ -443,6 +444,7 @@ export default function OrganizationDashboard() {
       <AnnouncementBanner />
       <LimitedAccessNotice user={user} className="mb-4" />
       {limited && <PendingLimitedNotice className="mb-4" />}
+      <OnboardingChecklist user={user} className="mb-4" />
       <div ref={tabSlideRef}>
       {tab === 'requirements' && <OrgRequirements schools={schools} onSchoolsChange={loadSchools} />}
       {tab === 'requirements' && <div className="mt-6"><OwnStorageCard /></div>}

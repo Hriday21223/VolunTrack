@@ -11,6 +11,7 @@ import { tr } from '@/lib/i18n.js'
 import { useSchoolLook, schoolAppName } from '@/lib/schoolLook.js'
 import { runPullRefresh } from '@/lib/pullRefresh.js'
 import SchoolLogo from '@/components/SchoolLogo.jsx'
+import ReadAloudButton from '@/components/ReadAloudButton.jsx'
 
 const PULL_TRIGGER = 72
 
@@ -143,6 +144,7 @@ export default function NativeAppLayout({ title, action, children }) {
           {title && <h1 className="native-large-title font-display text-[2.125rem] font-bold leading-tight tracking-tight truncate">{title}</h1>}
         </div>
         {action && <div className="native-title-action min-w-0 max-w-full">{action}</div>}
+        <ReadAloudButton className="native-title-action" />
       </div>
       <main id="main" key={`${title}:${refreshKey}`} className="app-page-enter px-4 pt-1 pb-32 w-full">
         <OfflineBanner />

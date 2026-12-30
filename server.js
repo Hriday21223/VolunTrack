@@ -84,6 +84,11 @@ import storageRoutes from './server/routes/storage.js'
 import transcriptRoutes from './server/routes/transcript.js'
 import requirementsRoutes from './server/routes/requirements.js'
 import featureRoutes, { adminRouter as adminFeatureRoutes } from './server/routes/features.js'
+import engagementRoutes from './server/routes/engagement.js'
+import eventExtrasRoutes from './server/routes/eventExtras.js'
+import safetyRoutes from './server/routes/safety.js'
+import waitlistRoutes, { adminRouter as adminWaitlistRoutes } from './server/routes/waitlist.js'
+import growthRoutes from './server/routes/growth.js'
 import { isOwnEmail, OWN_EMAIL_AS_SUPERVISOR } from './server/requirements.js'
 import referralRoutes from './server/routes/referral.js'
 import customerEmailRoutes from './server/routes/customerEmails.js'
@@ -108,7 +113,9 @@ import clubRoutes from './server/routes/clubs.js'
 import shiftRoutes from './server/routes/shifts.js'
 import interestsRoutes from './server/routes/interests.js'
 import taskPhotoRoutes from './server/routes/taskPhotos.js'
+import extrasRoutes from './server/routes/extras.js'
 import organizerProfileRoutes from './server/routes/organizerProfile.js'
+import organizerExtrasRoutes from './server/routes/organizerExtras.js'
 import weatherRoutes from './server/routes/weather.js'
 import supervisorAccountRoutes, { setSupervisorDeps } from './server/routes/supervisorAccount.js'
 import checkinHelperRoutes from './server/routes/checkinHelpers.js'
@@ -334,7 +341,14 @@ app.use('/api/storage', storageRoutes)
 app.use('/api/transcript', transcriptRoutes)
 app.use('/api/requirements', requirementsRoutes)
 app.use('/api/features', featureRoutes)
+app.use('/api/organizer-extras', organizerExtrasRoutes)
 app.use('/api/admin/features', adminFeatureRoutes)
+app.use('/api/engagement', engagementRoutes)
+app.use('/api/event-extras', eventExtrasRoutes)
+app.use('/api/safety', safetyRoutes)
+app.use('/api/waitlist', waitlistRoutes)
+app.use('/api/admin/waitlist', adminWaitlistRoutes)
+app.use('/api/growth', growthRoutes)
 app.use('/api/referral', referralRoutes)
 app.use('/api/customer-emails', customerEmailRoutes)
 app.use('/api/stats', statsRoutes)
@@ -359,6 +373,7 @@ app.use('/api/clubs', clubRoutes)
 app.use('/api/shifts', shiftRoutes)
 app.use('/api/interests', interestsRoutes)
 app.use('/api/task-photos', taskPhotoRoutes)
+app.use('/api/extras', extrasRoutes)
 app.use('/api/weather', weatherRoutes)
 
 // In-memory ring buffer of the most recently generated recovery codes. In

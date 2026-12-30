@@ -1,5 +1,6 @@
 import { query, hasDatabase } from './db.js'
-import { sendEmail } from './email.js'
+import { sendEmail, emailFooterHtml } from './email.js'
+import { et, emailLang, DATE_LOCALES } from './emailStrings.js'
 import { escapeHtml } from './html.js'
 import { icsText, icsFold } from './ics.js'
 import { notifyAdmins } from './adminNotify.js'
@@ -18,12 +19,13 @@ const site = () => (process.env.FRONTEND_URL || 'https://volunteer-track-two.ver
 const stamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
 /** "Tue, Dec 15, 10:00 – 11:00 AM CT" (or across two days, both in full). */
-export function whenText(startsAt, endsAt) {
+export function whenText(startsAt, endsAt, lang = 'en') {
   const s = new Date(startsAt)
   const e = new Date(endsAt)
-  const day = (d) => d.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' })
-  const time = (d) => d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
-  const zone = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'short' }).formatToParts(s).find((p) => p.type === 'timeZoneName')?.value || 'CT'
+  const loc = DATE_LOCALES[emailLang(lang)]
+  const day = (d) => d.toLocaleDateString(loc, { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' })
+  const time = (d) => d.toLocaleTimeString(loc, { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+  const zone = new Intl.DateTimeFormat(loc, { timeZone: TZ, timeZoneName: 'short' }).formatToParts(s).find((p) => p.type === 'timeZoneName')?.value || 'CT'
   return day(s) === day(e) ? `${day(s)}, ${time(s)} – ${time(e)} ${zone}` : `${day(s)}, ${time(s)} – ${day(e)}, ${time(e)} ${zone}`
 }
 
@@ -44,38 +46,39 @@ export function meetingIcs(m, cancelled = false) {
 }
 
 const SUBJECT = {
-  invite: (m) => `Meeting: ${m.title}, ${whenText(m.startsAt, m.endsAt)}`,
-  changed: (m) => `Changed: ${m.title}, now ${whenText(m.startsAt, m.endsAt)}`,
-  removed: (m) => `You’re no longer in: ${m.title}`,
-  cancelled: (m) => `Cancelled: ${m.title}, ${whenText(m.startsAt, m.endsAt)}`,
-  day: (m) => `Tomorrow: ${m.title}, ${whenText(m.startsAt, m.endsAt)}`,
-  soon: (m) => `In ${SOON_MINUTES} minutes: ${m.title}`,
+  invite: 'Meeting: {title}, {when}',
+  changed: 'Changed: {title}, now {when}',
+  removed: 'You’re no longer in: {title}',
+  cancelled: 'Cancelled: {title}, {when}',
+  day: 'Tomorrow: {title}, {when}',
+  soon: 'In {n} minutes: {title}',
+}
+const LEAD = {
+  invite: '{by} added you to a meeting.',
+  changed: '{by} changed this meeting. Here’s how it looks now.',
+  removed: '{by} took you off this meeting, so you don’t need to go.',
+  cancelled: '{by} cancelled this meeting.',
+  day: 'A reminder: you have this meeting tomorrow.',
+  soon: 'Your meeting starts in {n} minutes.',
 }
 
-/** The email for one kind of notice. Pure, for tests. */
-export function meetingEmail(kind, m, byName = '') {
+/** The email for one kind of notice, in `lang`. Pure, for tests. */
+export function meetingEmail(kind, m, byName = '', lang = 'en') {
   const who = (m.attendees || []).map((a) => a.name).join(', ')
-  const by = escapeHtml(byName || 'An admin')
-  const lead = {
-    invite: `${by} added you to a meeting.`,
-    changed: `${by} changed this meeting. Here’s how it looks now.`,
-    removed: `${by} took you off this meeting, so you don’t need to go.`,
-    cancelled: `${by} cancelled this meeting.`,
-    day: 'A reminder: you have this meeting tomorrow.',
-    soon: `Your meeting starts in ${SOON_MINUTES} minutes.`,
-  }[kind]
+  const when = whenText(m.startsAt, m.endsAt, lang)
+  const lead = et(lang, LEAD[kind], { by: escapeHtml(byName || et(lang, 'An admin')), n: SOON_MINUTES })
   const gone = kind === 'removed' || kind === 'cancelled'
   const link = m.link && !gone
-    ? `<p><a href="${escapeHtml(m.link)}" style="display:inline-block;background:#3f8344;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Join the call</a></p>`
+    ? `<p><a href="${escapeHtml(m.link)}" style="display:inline-block;background:#3f8344;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${et(lang, 'Join the call')}</a></p>`
     : ''
   const html = `<p>${lead}</p>
 <p style="font-size:16px"><strong>${escapeHtml(m.title)}</strong><br>
-${escapeHtml(whenText(m.startsAt, m.endsAt))}${m.withName ? `<br>With ${escapeHtml(m.withName)}` : ''}${!gone && who ? `<br>Who: ${escapeHtml(who)}` : ''}</p>
+${escapeHtml(when)}${m.withName ? `<br>${et(lang, 'With {name}', { name: escapeHtml(m.withName) })}` : ''}${!gone && who ? `<br>${et(lang, 'Who: {names}', { names: escapeHtml(who) })}` : ''}</p>
 ${m.notes && !gone ? `<p>${escapeHtml(m.notes)}</p>` : ''}
 ${link}
-<p><a href="${escapeHtml(site())}/admin/calendar">Open the admin calendar</a>${gone ? '' : ' · the attached <strong>meeting.ics</strong> adds it to your calendar in your own time zone'}.</p>
-<p style="color:#6b7280;font-size:12px">You get these because you’re a VolunTrack admin. Turn them off on the Calendar tab.</p>`
-  return { subject: SUBJECT[kind](m), html }
+<p><a href="${escapeHtml(site())}/admin/calendar">${et(lang, 'Open the admin calendar')}</a>${gone ? '' : ` · ${et(lang, 'the attached {file} adds it to your calendar in your own time zone', { file: '<strong>meeting.ics</strong>' })}`}.</p>
+<p style="color:#6b7280;font-size:12px">${et(lang, 'You get these because you’re a VolunTrack admin. Turn them off on the Calendar tab.')}</p>`
+  return { subject: et(lang, SUBJECT[kind], { title: m.title, when, n: SOON_MINUTES }), html }
 }
 
 /**
@@ -93,16 +96,18 @@ export function notifyMeeting(kind, m, to, byId = null) {
   }
   ;(async () => {
     const { rows } = await query(
-      `SELECT id, email, COALESCE(name, email) AS name, meeting_email_opt_out FROM users WHERE id = ANY($1) OR id = $2`,
+      `SELECT id, email, COALESCE(name, email) AS name, meeting_email_opt_out, language FROM users WHERE id = ANY($1) OR id = $2`,
       [to, byId || ''],
     )
     const byName = rows.find((r) => r.id === byId)?.name || ''
-    const { subject, html } = meetingEmail(kind, m, byName)
     const attachments = [{ name: 'meeting.ics', content: meetingIcs(m, kind === 'cancelled' || kind === 'removed') }]
     for (const r of rows) {
       if (!to.includes(r.id) || r.id === byId || r.meeting_email_opt_out || !r.email) continue
+      // Each admin reads it in their own language (users.language).
+      const lang = emailLang(r.language)
+      const { subject, html } = meetingEmail(kind, m, byName, lang)
       if (r.email.toLowerCase().endsWith('@test.com')) { console.log(`[meeting email] ${kind} → ${r.email}: ${subject}`); continue }
-      await sendEmail({ to: r.email, subject, html, attachments }).catch((e) => console.error('meeting email failed:', e.message))
+      await sendEmail({ to: r.email, subject, html: `${html}${emailFooterHtml(lang)}`, attachments }).catch((e) => console.error('meeting email failed:', e.message))
     }
   })().catch((e) => console.error('meeting email failed:', e.message))
 }

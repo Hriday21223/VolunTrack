@@ -3,6 +3,7 @@ import { paymentReference } from '../src/lib/paymentReference.js'
 import { escapeHtml } from './html.js'
 import { serviceRecordPdf, certificatePdf, twelveHour } from './serviceRecordPdf.js'
 import { et, emailLang, emailDate, DATE_LOCALES } from './emailStrings.js'
+import { languageForEmail, etn } from './adminEmailLang.js'
 import { takeEmailBudget, emailBudgetLimits } from './emailBudget.js'
 import { csvCell } from '../src/lib/csv.js'
 import { recordEmail, scrubSubject } from './emailLog.js'
@@ -765,45 +766,47 @@ ${emailFooterHtml(lang)}`,
 }
 
 // Tells the admin (ADMIN_EMAIL) a free trial ended, so a locked school gets a
-// follow-up (#897). English, like the other admin emails.
+// follow-up (#897). In the main admin's own language (users.language).
 export async function sendAdminTrialEndedEmail({ accountName, entity, backToClub, contactEmail }) {
   const to = process.env.ADMIN_EMAIL
   if (!to) return { sent: false }
-  const name = escapeHtml(accountName || (entity === 'organization' ? 'An organization' : 'A school'))
+  const lang = await languageForEmail(to)
+  const fallback = et(lang, entity === 'organization' ? 'An organization' : 'A school')
   const what = backToClub
-    ? 'went back to the free club plan (50 students or fewer).'
+    ? '{name}’s free trial ended, and it went back to the free club plan (50 students or fewer).'
     : entity === 'organization'
-      ? 'is now unpaid.'
-      : 'is now locked until you mark it paid.'
+      ? '{name}’s free trial ended, and it is now unpaid.'
+      : '{name}’s free trial ended, and it is now locked until you mark it paid.'
   return sendEmail({
     to,
-    subject: `Free trial ended: ${accountName || 'a ' + entity}${backToClub ? ' (back to free club)' : ' (unpaid)'}`,
-    html: `<p><strong>${name}</strong>'s free trial ended, and it ${what}</p>
-${contactEmail ? `<p>Contact: ${escapeHtml(contactEmail)}</p>` : ''}
-<p><a href="${appLink()}/admin/${entity === 'organization' ? 'organizations' : 'schools'}">Open the admin panel</a></p>`,
+    subject: et(lang, backToClub ? 'Free trial ended: {name} (back to free club)' : 'Free trial ended: {name} (unpaid)', { name: accountName || fallback }),
+    html: `<p>${et(lang, what, { name: `<strong>${escapeHtml(accountName || fallback)}</strong>` })}</p>
+${contactEmail ? `<p>${et(lang, 'Contact: {email}', { email: escapeHtml(contactEmail) })}</p>` : ''}
+<p><a href="${appLink()}/admin/${entity === 'organization' ? 'organizations' : 'schools'}">${et(lang, 'Open the admin panel')}</a></p>${emailFooterHtml(lang)}`,
   })
 }
 
 // Daily note to the admin (ADMIN_EMAIL) listing app errors seen since the
 // last one (#938): crashes in people's browsers and apps otherwise wait in
-// Admin → Incidents until someone opens it. English, like the other admin
-// emails. `errors` rows come from client_errors (no user identity in them).
+// Admin → Incidents until someone opens it. In the main admin's own language.
+// `errors` rows come from client_errors (no user identity in them).
 export async function sendAdminAppErrorsEmail({ errors, total }) {
   const to = process.env.ADMIN_EMAIL
   if (!to || !errors.length) return { sent: false }
+  const lang = await languageForEmail(to)
   const fresh = errors.filter((e) => e.isNew).length
   const rows = errors.map((e) => `<tr>
-<td style="padding:6px 8px;border-top:1px solid #ddd;vertical-align:top">${e.isNew ? '<strong>New</strong>' : 'Again'}</td>
-<td style="padding:6px 8px;border-top:1px solid #ddd;vertical-align:top">${escapeHtml(String(e.message).slice(0, 200))}<br><span style="color:#666">${escapeHtml(e.path || 'unknown page')} · ${Number(e.count)} time${Number(e.count) === 1 ? '' : 's'} in all</span></td>
+<td style="padding:6px 8px;border-top:1px solid #ddd;vertical-align:top">${e.isNew ? `<strong>${et(lang, 'New')}</strong>` : et(lang, 'Again')}</td>
+<td style="padding:6px 8px;border-top:1px solid #ddd;vertical-align:top">${escapeHtml(String(e.message).slice(0, 200))}<br><span style="color:#666">${escapeHtml(e.path || et(lang, 'unknown page'))} · ${etn(lang, Number(e.count), '{n} time in all', '{n} times in all')}</span></td>
 </tr>`).join('')
-  const more = total > errors.length ? `<p>…and ${total - errors.length} more.</p>` : ''
+  const more = total > errors.length ? `<p>${et(lang, '…and {n} more.', { n: total - errors.length })}</p>` : ''
   return sendEmail({
     to,
-    subject: `VolunTrack app errors: ${total} since yesterday${fresh ? ` (${fresh} new)` : ''}`,
-    html: `<p>These errors happened in people's browsers or the app since the last note. Nobody's name or email is in them.</p>
+    subject: et(lang, fresh ? 'VolunTrack app errors: {total} since yesterday ({n} new)' : 'VolunTrack app errors: {total} since yesterday', { total, n: fresh }),
+    html: `<p>${et(lang, 'These errors happened in people’s browsers or the app since the last note. Nobody’s name or email is in them.')}</p>
 <table style="border-collapse:collapse;font-size:14px">${rows}</table>
 ${more}
-<p><a href="${appLink()}/admin/incidents">Open System → Incidents</a> to see the details, and clear an error there once it's fixed.</p>`,
+<p>${et(lang, '{link} to see the details, and clear an error there once it’s fixed.', { link: `<a href="${appLink()}/admin/incidents">${et(lang, 'Open System → Incidents')}</a>` })}</p>${emailFooterHtml(lang)}`,
   })
 }
 
