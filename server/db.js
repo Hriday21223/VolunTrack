@@ -4090,6 +4090,34 @@ export async function initSchema() {
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
+  // Offline badge check-in (#1842, server/offlineCheckins.js): every scan id a
+  // kiosk sent for a task, so a scan sent twice counts once. Deleted with the task.
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS offline_checkin_scans (
+      task_id     TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+      client_id   TEXT NOT NULL,
+      scanned_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+      signup_id   TEXT,
+      scanned_at  TIMESTAMPTZ NOT NULL,
+      received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      result      TEXT,
+      PRIMARY KEY (task_id, client_id)
+    )`)
+  } catch (error) { console.error('offline_checkin_scans migration failed:', error.message) }
+  // Hours that look unusual (#1842, server/anomalyFlags.js): flags an adviser
+  // marked "Looks fine", by a hash of the flag, so they stop showing.
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS anomaly_flag_reviews (
+      school_id   TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+      flag_key    TEXT NOT NULL,
+      reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (school_id, flag_key)
+    )`)
+  } catch (error) { console.error('anomaly_flag_reviews migration failed:', error.message) }
+  // Data retention (#1842, server/dataRetention.js): years to keep notes and
+  // messages about students who left or graduated. NULL = keep (the default).
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS retention_years SMALLINT`) } catch {}
 
   // Answers to the extra questions a tenant added to the Log Hours form. Kept
   // on the log rather than in a side table: they describe this entry, travel

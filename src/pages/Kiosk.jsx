@@ -7,6 +7,7 @@ import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import { tr } from '@/lib/i18n.js'
 import CheckinJob from '@/components/CheckinJob.jsx'
 import KioskLockBar from '@/components/KioskLockBar.jsx'
+import OfflineBadgeScanner from '@/components/OfflineBadgeScanner.jsx'
 import { hasJobs } from '@/lib/checkinJobs.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -280,6 +281,8 @@ export default function Kiosk({ device = false }) {
       <KioskLockBar />
       {error && <p role="alert" className="text-red-300 mb-4">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-yellow-400/15 text-yellow-100 p-3 mb-4">{notice}</p>}
+      {/* Badge scans that work without signal (#1842): the organizer's own device only. */}
+      {!device && <OfflineBadgeScanner taskId={taskId} onSynced={load} />}
       <p className="text-white/70 mb-4">{tr('Tap your name, then enter the 6-digit PIN from your approval email.')}</p>
       <div className="grid lg:grid-cols-[1fr_260px] gap-6 items-start">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

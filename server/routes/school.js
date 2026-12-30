@@ -83,6 +83,8 @@ import { issueSignupCode, useSignupCode as spendSignupCode, hasPendingSignupCode
 import { publicFetch } from '../publicHost.js'
 import { noteSignIn, sessionClaims } from '../signInAlerts.js'
 import { requireOwnerOk } from '../approvals.js'
+import { requireFeature } from '../featureAccess.js'
+import { readScans, decideScan } from '../offlineCheckins.js'
 import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
 import { DOCUMENT_MIME_TYPES } from '../../src/lib/documentTypes.js'
 const router = express.Router()
@@ -96,7 +98,7 @@ const CLOSED_OUT_GUARDED = [
   '/public-tasks/:id/kiosk', '/public-tasks/:id/kiosk/:signupId', '/public-tasks/:id/kiosk-walkin', '/public-tasks/:id/kiosk-quick',
   '/public-tasks/:id/walkins', '/public-tasks/:id/paper-attendance',
   '/public-tasks/:id/log-hours', '/public-tasks/:id/log-hours-batch', '/public-tasks/:id/logs',
-  '/public-tasks/:id/attendance/:userId', '/public-tasks/:id/entries-to-sign',
+  '/public-tasks/:id/attendance/:userId', '/public-tasks/:id/entries-to-sign', '/public-tasks/:id/offline-checkins',
 ]
 router.all(CLOSED_OUT_GUARDED, async (req, res, next) => {
   try {
@@ -8085,6 +8087,81 @@ router.post('/public-tasks/:id/kiosk/:signupId', limiter, requireDb, kioskDevice
   } catch (error) {
     console.error('kiosk check-in failed:', error)
     return res.status(500).json({ error: 'Could not check you in.' })
+  }
+})
+
+// POST /public-tasks/:id/offline-checkins { scans: [{ id, code, at }] }
+// (#1842): badge scans the organizer's kiosk made, maybe with no signal, sent
+// now. Organizer or co-host on their own signed-in device only (a kiosk
+// device code can't check anyone in without a PIN). Each scan id is kept per
+// task, so a scan sent twice counts once; each scan checks the volunteer in
+// or out at the time it was made. → { results: [{ id, result, name? }] }
+router.post('/public-tasks/:id/offline-checkins', limiter, requireDb, requireAuth(), requireFeature('offline_checkin'), async (req, res) => {
+  try {
+    const { rows } = await query(
+      `SELECT id, title, created_by, status, date, min_stay_minutes, is_online,
+              date BETWEEN CURRENT_DATE - 2 AND CURRENT_DATE + 1 AS near,
+              (date - 1)::timestamp AS earliest
+         FROM public_tasks WHERE id = $1`,
+      [req.params.id],
+    )
+    const task = rows[0]
+    if (!task) return res.status(404).json({ error: 'Task not found.' })
+    if (refuseTaskAccess(res, await canManageTask(task.id, req.auth.sub), "Only the task's organizer or a co-host can check volunteers in.")) return
+    if (task.status === 'cancelled') return res.status(400).json({ error: 'This task was cancelled.' })
+    if (task.is_online) return res.status(400).json({ error: 'An online task has no kiosk.' })
+    if (!task.near) return res.status(400).json({ error: 'Scans can only be sent around the day of the task.' })
+    const read = readScans(req.body?.scans, { earliest: new Date(task.earliest).getTime() })
+    if (read.error) return res.status(400).json({ error: read.error })
+    const results = [...read.rejected]
+    for (const scan of read.scans) {
+      // Claim the scan id first: a second copy of the same scan stops here.
+      const { rows: claimed } = await query(
+        `INSERT INTO offline_checkin_scans (task_id, client_id, scanned_by, scanned_at)
+         VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING client_id`,
+        [task.id, scan.id, req.auth.sub, scan.at],
+      )
+      if (claimed.length === 0) {
+        const { rows: prev } = await query('SELECT result FROM offline_checkin_scans WHERE task_id = $1 AND client_id = $2', [task.id, scan.id])
+        results.push({ id: scan.id, result: 'duplicate', earlier: prev[0]?.result || null })
+        continue
+      }
+      const { rows: sr } = await query(
+        `SELECT s.id, s.user_id, s.checked_in_at, s.checked_out_at, u.name
+           FROM public_task_signups s JOIN users u ON u.id = s.user_id
+          WHERE s.task_id = $1 AND s.badge_code = $2 AND s.status = 'approved'`,
+        [task.id, scan.code],
+      )
+      const signup = sr[0]
+      let result
+      if (!signup) {
+        result = 'unknown_badge'
+      } else {
+        result = decideScan(signup, scan.at)
+        if (result === 'check_in') {
+          const { rows: done } = await query(
+            `UPDATE public_task_signups SET checked_in_at = $2, checkin_method = 'offline_scan', attendance_status = 'present', attendance_marked_at = now()
+              WHERE id = $1 AND checked_in_at IS NULL RETURNING checked_in_at`,
+            [signup.id, scan.at],
+          )
+          if (done.length > 0) tellParentsOfAttendance(signup.user_id, task, 'in')
+          else result = 'repeat'
+        } else if (result === 'check_out') {
+          const { rows: out } = await query(
+            'UPDATE public_task_signups SET checked_out_at = $2 WHERE id = $1 AND checked_out_at IS NULL AND checked_in_at <= $2 RETURNING checked_in_at, checked_out_at',
+            [signup.id, scan.at],
+          )
+          if (out.length === 0) result = 'already_done'
+          else await logCheckout(task, signup.user_id, out[0].checked_in_at, out[0].checked_out_at, 'Checked in and out with their badge at the event kiosk')
+        }
+      }
+      await query('UPDATE offline_checkin_scans SET result = $3, signup_id = $4 WHERE task_id = $1 AND client_id = $2', [task.id, scan.id, result, signup?.id || null])
+      results.push({ id: scan.id, result, ...(signup ? { name: displayName(signup.name) } : {}) })
+    }
+    return res.json({ results })
+  } catch (error) {
+    console.error('offline check-ins failed:', error)
+    return res.status(500).json({ error: 'Could not send the scans. They stay on this device and are tried again.' })
   }
 })
 
