@@ -3315,6 +3315,36 @@ export async function initSchema() {
   // Club leaders (#1801): a student their school or club adviser lets post
   // events from My Tasks (src/lib/clubLeader.js). NULL = not a club leader.
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS club_leader_at TIMESTAMPTZ') } catch {}
+  // Read-only and limited logins (#1801, #1833, src/lib/limitedAccess.js):
+  // access_level limits a school helper (read_only | billing) or an extra
+  // organization login (district_viewer | billing); NULL = full access as
+  // before. graduated_at makes a student alumni (read-only).
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS access_level TEXT') } catch {}
+  try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS graduated_at TIMESTAMPTZ') } catch {}
+  // A co-admin without the Student data area may see one student's data
+  // only while the main admin lends it (support agents, #1833).
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_student_grants (
+        id         TEXT PRIMARY KEY,
+        admin_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        student_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        reason     TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL,
+        granted_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_student_grants ON admin_student_grants(admin_id, student_id, expires_at)')
+    // Student data became its own admin area (#1833). Once, every co-admin
+    // with a list of areas gets it, so nobody loses what they had.
+    const { rowCount: firstTime } = await query(
+      "INSERT INTO site_settings (key, value) VALUES ('area_student_data_split', 'done') ON CONFLICT (key) DO NOTHING")
+    if (firstTime) {
+      await query("UPDATE users SET admin_permissions = array_append(admin_permissions, 'student_data') WHERE admin_permissions IS NOT NULL AND NOT admin_permissions @> ARRAY['student_data']")
+      await query("UPDATE admin_invites SET permissions = array_append(permissions, 'student_data') WHERE permissions IS NOT NULL AND NOT permissions @> ARRAY['student_data']")
+    }
+  } catch (error) { console.error('student data grants migration failed:', error.message) }
   // Helper account types (#1801, server/helperRoles.js).
   // Verified partner nonprofits: only the decision, who and when (no documents).
   try { await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS verified_partner_at TIMESTAMPTZ') } catch {}
@@ -4090,6 +4120,34 @@ export async function initSchema() {
   try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE organizations ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS feature_switches JSONB`) } catch {}
+  // Offline badge check-in (#1842, server/offlineCheckins.js): every scan id a
+  // kiosk sent for a task, so a scan sent twice counts once. Deleted with the task.
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS offline_checkin_scans (
+      task_id     TEXT NOT NULL REFERENCES public_tasks(id) ON DELETE CASCADE,
+      client_id   TEXT NOT NULL,
+      scanned_by  TEXT REFERENCES users(id) ON DELETE SET NULL,
+      signup_id   TEXT,
+      scanned_at  TIMESTAMPTZ NOT NULL,
+      received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      result      TEXT,
+      PRIMARY KEY (task_id, client_id)
+    )`)
+  } catch (error) { console.error('offline_checkin_scans migration failed:', error.message) }
+  // Hours that look unusual (#1842, server/anomalyFlags.js): flags an adviser
+  // marked "Looks fine", by a hash of the flag, so they stop showing.
+  try {
+    await query(`CREATE TABLE IF NOT EXISTS anomaly_flag_reviews (
+      school_id   TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+      flag_key    TEXT NOT NULL,
+      reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (school_id, flag_key)
+    )`)
+  } catch (error) { console.error('anomaly_flag_reviews migration failed:', error.message) }
+  // Data retention (#1842, server/dataRetention.js): years to keep notes and
+  // messages about students who left or graduated. NULL = keep (the default).
+  try { await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS retention_years SMALLINT`) } catch {}
   // Email waitlist for launch news (#1805, server/routes/waitlist.js): just an
   // address and when it was left. No name, no IP. The unsubscribe link is
   // signed (HMAC of the id), so nothing secret is stored; leaving deletes the row.

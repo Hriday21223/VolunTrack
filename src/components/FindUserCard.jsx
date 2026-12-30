@@ -225,7 +225,7 @@ export default function FindUserCard() {
               ['Last active', (user.lastActive || user.lastSeen) ? fmtDate(user.lastActive || user.lastSeen) : 'Not recorded'],
               ['Signs in with', SIGN_IN[user.signInWith] || user.signInWith],
               ['Signed up on', PLATFORM[user.signupPlatform] || 'Unknown'],
-              ['Hours', `${user.hours} (${user.entries} ${user.entries === 1 ? 'entry' : 'entries'})`],
+              ['Hours', user.studentDataHidden ? 'Hidden: student data needs the Student data area, or the main admin can lend you this student' : `${user.hours} (${user.entries} ${user.entries === 1 ? 'entry' : 'entries'})`],
               ['Two-step sign-in', hasTwoStep ? twoStepParts.join(', ') : 'Off'],
               ['Under 13', user.under13 ? `Yes${user.parentalConsent ? ` (parent: ${user.parentalConsent})` : ''}` : null],
               ['Posting', user.postingSuspended ? 'Suspended' : null],

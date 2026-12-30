@@ -2,6 +2,7 @@ import express from 'express'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { requireAuth } from '../auth.js'
+import { requireAuthOrSchoolBilling } from '../limitedAccess.js'
 import { uid, generateUpgradeCode } from '../ids.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { readCouponRequest, hashCoupon, couponHint, couponLabel } from '../coupons.js'
@@ -98,7 +99,7 @@ router.post('/admin/:id/void', limiter, requireDb, requireAuth('admin'), async (
 })
 
 // GET /api/coupons/mine — the caller's used coupons, for the billing card.
-router.get('/mine', limiter, requireDb, requireAuth('school', 'org'), async (req, res) => {
+router.get('/mine', limiter, requireDb, requireAuthOrSchoolBilling('school', 'org'), async (req, res) => {
   try {
     const me = await callerEntity(req)
     if (!me) return res.json({ coupons: [] })

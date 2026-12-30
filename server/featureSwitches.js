@@ -40,11 +40,24 @@ export const FEATURES = {
     scope: ['school', 'org'],
     defaultOn: false,
   },
+  anomaly_flags: {
+    label: 'Hours that look unusual',
+    description: 'Flags likely duplicate entries, overlapping check-ins, very long days and many sign-offs by one unconfirmed supervisor for an adviser to look at. Nothing is rejected automatically.',
+    scope: ['school', 'org'],
+    defaultOn: false,
+  },
   big_buttons: {
     label: 'Big buttons',
     description: 'Adds a Big buttons choice next to Text size in Settings, which makes buttons and other controls larger and easier to tap.',
     scope: ['school', 'org', 'organizer'],
     defaultOn: false,
+  },
+  data_retention: {
+    label: 'Delete old student data',
+    description: 'Choose how long notes and messages about students who left or graduated are kept, see what would be deleted and when, and delete it only when you press the button.',
+    scope: ['school'],
+    defaultOn: false,
+    risky: true,
   },
   email_waitlist: {
     label: 'Email waitlist',
@@ -52,6 +65,12 @@ export const FEATURES = {
     scope: ['school'],
     defaultOn: true,
     adminOnly: true,
+  },
+  offline_checkin: {
+    label: 'Offline badge check-in',
+    description: 'On the event kiosk, scan volunteers’ badges even with no signal. Scans wait on the device and are sent when it is back online.',
+    scope: ['organizer', 'school', 'org'],
+    defaultOn: false,
   },
   onboarding_checklist: {
     label: 'Getting-started checklist',

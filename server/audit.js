@@ -77,6 +77,14 @@ export const AUDIT = {
   STUDENT_REACTIVATED: 'student.reactivated',
   // A school or club adviser made a student a club leader, or stopped (#1801).
   CLUB_LEADER_CHANGED: 'student.club_leader_changed',
+  // Read-only and limited logins (#1833): a school helper's or organization
+  // login's access changed, a student was marked graduated (alumni), and a
+  // co-admin was lent one student's data for a while, or used it.
+  ACCESS_LEVEL_CHANGED: 'staff.access_changed',
+  STUDENT_GRADUATED_CHANGED: 'student.graduated_changed',
+  STUDENT_DATA_GRANTED: 'admin.student_data_granted',
+  STUDENT_DATA_GRANT_ENDED: 'admin.student_data_grant_ended',
+  STUDENT_DATA_VIEWED: 'admin.student_data_viewed',
   // Event check-in helper links (#1801): made, turned off, and used (actor =
   // the organizer who made the link).
   CHECKIN_HELPER_CREATED: 'checkin_helper.created',
@@ -95,6 +103,13 @@ export const AUDIT = {
   // A school, organization, Task Maker or VolunTrack admin turned optional
   // features on or off (#1832, server/featureSwitches.js).
   FEATURES_CHANGED: 'features.changed',
+  // Hours that look unusual (#1842): an adviser read the flags, or marked one
+  // fine; and a school's data retention choice, preview and delete run.
+  ANOMALY_FLAGS_READ: 'student.anomaly_flags_read',
+  ANOMALY_FLAG_REVIEWED: 'student.anomaly_flag_reviewed',
+  RETENTION_CHANGED: 'retention.changed',
+  RETENTION_PREVIEWED: 'retention.previewed',
+  RETENTION_RUN: 'retention.run',
   // The admin downloaded the email waitlist (#1805): a list of addresses.
   WAITLIST_EXPORTED: 'admin.waitlist_exported',
   // A school moved its whole roster up a grade (or undid it): one write that

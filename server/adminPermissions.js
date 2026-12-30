@@ -3,6 +3,7 @@ import { sendEmail } from './email.js'
 import { escapeHtml } from './html.js'
 import { MAX_SHIFT_HOURS, IDLE_MINUTES } from './adminPay.js'
 import { isMainAdminEmail } from './mainAdmin.js'
+import { recordAudit, AUDIT } from './audit.js'
 
 // What each admin may use (#911). The main admin (ADMIN_EMAIL) can use
 // everything and is never limited. Other admins have users.admin_permissions:
@@ -24,13 +25,20 @@ export const AREAS = {
   test_accounts: 'Sign in as a test account',
   api: 'API',
   blueprint: 'Blueprint',
+  // #1833: a student's hours, admin notes, account history and the audit
+  // trail. Without it, Find a user still finds and helps a student's account
+  // (reset, two-step, pause) but shows none of their data, unless the main
+  // admin lends that one student for a while (admin_student_grants).
+  student_data: 'Student data (hours, notes, account history, audit trail)',
 }
 export const AREA_IDS = Object.keys(AREAS)
 
 // Ready-made sets of areas for a co-admin (#1235), offered when inviting or
 // editing one. Only a shortcut: the ticks saved are what count.
 export const PRESETS = [
-  { id: 'support', label: 'Support', areas: ['inbox', 'users', 'reviews', 'reports'] },
+  { id: 'support', label: 'Support', areas: ['inbox', 'users', 'reviews', 'reports', 'student_data'] },
+  // Help desk and account lookup, no student data by default (#1833).
+  { id: 'support_agent', label: 'Support agent', areas: ['inbox', 'users'] },
   { id: 'billing', label: 'Billing', areas: ['schools', 'invites'] },
   { id: 'events', label: 'Events', areas: ['events', 'announcements'] },
   { id: 'tech', label: 'Tech', areas: ['incidents', 'api', 'blueprint'] },
@@ -142,6 +150,54 @@ export async function isCheckedIn(userId) {
 }
 export function forgetCheckIn(userId) { checkInCache.delete(userId) }
 
+// Admin paths that show one person's own data (#1833). Besides their area,
+// they need Student data when the person is a student, or a lent grant for
+// that student. `/audit` needs it outright unless it's about one person.
+const STUDENT_DATA_PATHS = [
+  /^\/admin\/users\/([^/]+)\/(history|notes(\/[^/]+)?|merge(\/preview)?|merges)$/,
+]
+export const STUDENT_DATA_REFUSED = 'This shows a student’s data, which your access doesn’t include. Ask the main admin to lend you this student for a while.'
+
+/** { id } (id may be null) when the path shows one person's data, else null. */
+export function studentDataTarget(apiPath, q = {}) {
+  for (const re of STUDENT_DATA_PATHS) {
+    const m = re.exec(apiPath)
+    if (m && !['lists', 'export', 'merges'].includes(m[1])) return { id: decodeURIComponent(m[1]) }
+  }
+  if (/^\/audit\/?$/.test(apiPath)) return { id: q?.personId ? String(q.personId) : null }
+  return null
+}
+
+/**
+ * May this admin (who lacks the Student data area) see this person's data?
+ * Yes for someone who isn't a student, or while a grant for them lasts.
+ * { ok, grant } — grant is the grant id that allowed it, for the audit trail.
+ */
+export async function studentDataAllowed(adminId, personId) {
+  if (!personId) return { ok: false }
+  const { rows: [u] } = await query('SELECT role FROM users WHERE id = $1', [personId])
+  if (!u) return { ok: true } // the route answers 404
+  if (u.role !== 'student') return { ok: true }
+  const { rows: [g] } = await query(
+    'SELECT id FROM admin_student_grants WHERE admin_id = $1 AND student_id = $2 AND expires_at > now() ORDER BY expires_at DESC LIMIT 1',
+    [adminId, personId],
+  )
+  return g ? { ok: true, grant: g.id } : { ok: false }
+}
+
+/** For routes that show an account summary: may this admin see the person's data? */
+export async function canSeeStudentData(adminId, personId) {
+  const { permissions } = await adminAccess(adminId)
+  if (permissions.includes('student_data')) return true
+  return (await studentDataAllowed(adminId, personId)).ok
+}
+
+/** An account summary without a student's data (hours, entries, grade). */
+export function withoutStudentData(summary) {
+  if (!summary || summary.role !== 'student') return summary
+  return { ...summary, hours: null, entries: null, grade: null, studentDataHidden: true }
+}
+
 export function areaForPath(apiPath) {
   for (const [re, area] of RULES) if (re.test(apiPath)) return area
   return null
@@ -229,6 +285,15 @@ export async function adminPermissionGuard(req, res, next) {
     if (area && !permissions.includes(area)) {
       noteRefused(req.auth.sub, area)
       return res.status(403).json({ error: 'You don’t have access to this part of the admin panel.', area })
+    }
+    const target = studentDataTarget(apiPath, req.query)
+    if (target && !permissions.includes('student_data')) {
+      const seen = await studentDataAllowed(req.auth.sub, target.id)
+      if (!seen.ok) {
+        noteRefused(req.auth.sub, 'student_data')
+        return res.status(403).json({ error: STUDENT_DATA_REFUSED, area: 'student_data', needsStudentGrant: true })
+      }
+      if (seen.grant) recordAudit(req, { action: AUDIT.STUDENT_DATA_VIEWED, subjectUserId: target.id, meta: { grant: seen.grant, path: apiPath } })
     }
     if (isMain || await isCheckedIn(req.auth.sub)) return next()
     return res.status(403).json({ error: CHECK_IN_FIRST, needsCheckIn: true })

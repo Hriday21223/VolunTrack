@@ -21,6 +21,8 @@ import { activeOrgChallenge, scoreboard, METRICS } from '../orgChallenge.js'
 import { schoolProgress } from './school.js'
 import { readOrgProfile, monthRange, rosterStatus } from '../orgDistrict.js'
 import { recordAudit, AUDIT } from '../audit.js'
+import { forgetLimits } from '../limitedAccess.js'
+import { readOrgHelperLevel } from '../../src/lib/limitedAccess.js'
 import { listPartners, addPartners, updatePartner, removePartner, PartnerError, MAX_PARTNERS, forgetPartnerPlaces } from '../partners.js'
 import { setStudentUsername } from '../usernames.js'
 import { createSignoffLink, partnerForToken, entriesForPartner, shortName, LINK_DAYS, partnerReport } from '../partnerSignoff.js'
@@ -585,6 +587,8 @@ router.get('/schools', limiter, requireDb, requireAuth('org'), async (req, res) 
        ORDER BY s.created_at DESC`,
       [userRows[0].organization_id, schoolYearStart()],
     )
+    // A limited login (#1833) doesn't get the schools' join codes.
+    if (req.limitedKind) for (const r of rows) delete r.pin
     return res.json({ schools: rows })
   } catch (error) {
     console.error('organization schools list failed:', error)
@@ -975,6 +979,107 @@ const profileOut = (o) => ({
   createdAt: o.created_at,
 })
 const PROFILE_COLS = 'name, contact_email, account_code, profile_about, profile_website, profile_phone, profile_address, created_at'
+
+// ---------------------------------------------------------------------------
+// Extra logins (#1801, #1833): the organization's main account adds read-only
+// logins for an auditor / district viewer (district reports only, no student
+// contact details) or a billing admin (invoices and plan only). They are
+// 'org' accounts with users.access_level set; limitedAccessGuard keeps each
+// to its routes. Only the main account (access_level NULL) manages them.
+// ---------------------------------------------------------------------------
+const MAX_ORG_HELPERS = 10
+
+async function mainOrgId(req) {
+  const { rows } = await query('SELECT organization_id, access_level FROM users WHERE id = $1', [req.auth.sub])
+  if (!rows[0]?.organization_id || rows[0].access_level) return null
+  return rows[0].organization_id
+}
+
+router.get('/helpers', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  try {
+    const orgId = await mainOrgId(req)
+    if (!orgId) return res.status(403).json({ error: 'Only your organization’s main account can do this.' })
+    const { rows } = await query(
+      `SELECT id, name, email, access_level, created_at FROM users
+        WHERE organization_id = $1 AND role = 'org' AND access_level IS NOT NULL ORDER BY created_at DESC`,
+      [orgId],
+    )
+    return res.json({ helpers: rows, max: MAX_ORG_HELPERS })
+  } catch (error) {
+    console.error('org helpers list failed:', error)
+    return res.status(500).json({ error: 'Could not load the logins.' })
+  }
+})
+
+router.post('/helpers', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  const name = String(req.body?.name || '').trim()
+  const email = String(req.body?.email || '').trim().toLowerCase()
+  const password = req.body?.password
+  const level = readOrgHelperLevel(req.body?.access)
+  if (!name || name.length > 100) return res.status(400).json({ error: 'Name is required.' })
+  if (!email || !validator.isEmail(email) || email.length > 254) return res.status(400).json({ error: 'Valid email required.' })
+  if (!password || String(password).length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' })
+  if (isWeakPassword(password)) return res.status(400).json({ error: WEAK_PASSWORD_MESSAGE })
+  if (!level) return res.status(400).json({ error: 'Pick what this login can do.' })
+  try {
+    const orgId = await mainOrgId(req)
+    if (!orgId) return res.status(403).json({ error: 'Only your organization’s main account can do this.' })
+    const { rows: count } = await query(
+      `SELECT COUNT(*)::int AS n FROM users WHERE organization_id = $1 AND role = 'org' AND access_level IS NOT NULL`, [orgId])
+    if (count[0].n >= MAX_ORG_HELPERS) return res.status(409).json({ error: `You can add up to ${MAX_ORG_HELPERS} logins.` })
+    const taken = await query('SELECT 1 FROM users WHERE email_key(email) = email_key($1)', [email])
+    if (taken.rowCount > 0) return res.status(409).json({ error: 'An account with that email already exists.' })
+    const userId = uid('usr')
+    await query(
+      `INSERT INTO users (id, role, name, email, password_hash, organization_id, access_level)
+       VALUES ($1, 'org', $2, $3, $4, $5, $6)`,
+      [userId, name, email, await hashPassword(password), orgId, level],
+    )
+    emailAccountId(userId) // #1502, not awaited
+    recordAudit(req, { action: AUDIT.ACCESS_LEVEL_CHANGED, objectType: 'user', objectId: userId, meta: { added: true, access: level, organizationId: orgId } })
+    return res.status(201).json({ ok: true, id: userId })
+  } catch (error) {
+    console.error('org helper add failed:', error)
+    return res.status(500).json({ error: 'Could not add the login.' })
+  }
+})
+
+router.put('/helpers/:id', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  const level = readOrgHelperLevel(req.body?.access)
+  if (!level) return res.status(400).json({ error: 'Pick what this login can do.' })
+  try {
+    const orgId = await mainOrgId(req)
+    if (!orgId) return res.status(403).json({ error: 'Only your organization’s main account can do this.' })
+    const { rowCount } = await query(
+      `UPDATE users SET access_level = $3 WHERE id = $1 AND organization_id = $2 AND role = 'org' AND access_level IS NOT NULL`,
+      [req.params.id, orgId, level],
+    )
+    if (!rowCount) return res.status(404).json({ error: 'Login not found.' })
+    forgetLimits(req.params.id)
+    recordAudit(req, { action: AUDIT.ACCESS_LEVEL_CHANGED, objectType: 'user', objectId: req.params.id, meta: { access: level, organizationId: orgId } })
+    return res.json({ ok: true, access: level })
+  } catch (error) {
+    console.error('org helper change failed:', error)
+    return res.status(500).json({ error: 'Could not change that.' })
+  }
+})
+
+router.delete('/helpers/:id', limiter, requireDb, requireAuth('org'), async (req, res) => {
+  try {
+    const orgId = await mainOrgId(req)
+    if (!orgId) return res.status(403).json({ error: 'Only your organization’s main account can do this.' })
+    const { rowCount } = await query(
+      `DELETE FROM users WHERE id = $1 AND organization_id = $2 AND role = 'org' AND access_level IS NOT NULL`,
+      [req.params.id, orgId],
+    )
+    if (!rowCount) return res.status(404).json({ error: 'Login not found.' })
+    recordAudit(req, { action: AUDIT.ACCESS_LEVEL_CHANGED, objectType: 'user', objectId: req.params.id, meta: { removed: true, organizationId: orgId } })
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('org helper remove failed:', error)
+    return res.status(500).json({ error: 'Could not remove the login.' })
+  }
+})
 
 router.get('/profile', limiter, requireDb, requireAuth('org'), async (req, res) => {
   try {
