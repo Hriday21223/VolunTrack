@@ -118,6 +118,10 @@ export const AUDIT = {
   // Students' emergency phone numbers shown to an event organizer (#639).
   EMERGENCY_CONTACTS_READ: 'emergency_contact.read',
   EMERGENCY_CONTACT_CHANGED: 'emergency_contact.changed',
+  // A school changed an adult's background-check status, or an adviser
+  // approved or turned down a parent's carpool post (#1839).
+  BACKGROUND_CHECK_CHANGED: 'background_check.changed',
+  CARPOOL_DECIDED: 'carpool.decided',
   // A linked parent looked at which volunteer tasks their child signed up
   // for — where a minor will be, and when.
   CHILD_TASKS_READ: 'child.tasks_read',

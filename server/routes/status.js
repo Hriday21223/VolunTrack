@@ -24,6 +24,7 @@ import invoicesRouter from './invoices.js'
 import couponsRouter from './coupons.js'
 import settingsRouter from './settings.js'
 import featuresRouter, { adminRouter as adminFeaturesRouter } from './features.js'
+import eventExtrasRouter from './eventExtras.js'
 import statsRouter from './stats.js'
 import registrationCodesRouter from './registrationCodes.js'
 import announcementsRouter from './announcements.js'
@@ -349,6 +350,7 @@ const MOUNTED_ROUTERS = [
   ['settings', '/api/settings', settingsRouter],
   ['features', '/api/features', featuresRouter],
   ['admin', '/api/admin/features', adminFeaturesRouter],
+  ['events', '/api/event-extras', eventExtrasRouter],
   ['stats', '/api/stats', statsRouter],
   ['registration-codes', '/api/registration-codes', registrationCodesRouter],
   ['announcements', '/api/announcements', announcementsRouter],
