@@ -36,6 +36,7 @@ import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
 import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
 import AnomalyFlagsCard from '@/components/AnomalyFlagsCard.jsx'
 import DataRetentionCard from '@/components/DataRetentionCard.jsx'
+import ScheduledReportsCard from '@/components/ScheduledReportsCard.jsx'
 import TenantBrandingSettings from '@/components/TenantBrandingSettings.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HoursReportPanel from '@/components/HoursReportPanel.jsx'
@@ -1270,7 +1271,7 @@ export default function SchoolDashboard() {
           <RequirementsSettings scope="school" />
         )}
         {tab === 'setup' && setupTab === 'requirements' && (user?.role === 'school' || user?.role === 'school_staff') && (
-          <div className="mt-4"><FeatureSwitchesCard tenant="school" /><DataRetentionCard /></div>
+          <div className="mt-4"><FeatureSwitchesCard tenant="school" /><ScheduledReportsCard /><DataRetentionCard /></div>
         )}
 
         {tab === 'setup' && setupTab === 'sso' && user?.role === 'school' && (

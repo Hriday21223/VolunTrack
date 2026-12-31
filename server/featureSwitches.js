@@ -192,6 +192,12 @@ export const FEATURES = {
     defaultOn: false,
     hidden: true,
   },
+  scheduled_reports: {
+    label: 'Scheduled report emails',
+    description: 'Advisers get an email on a day you pick, weekly or monthly: hours waiting for approval, students below the hours requirement and seniors at risk. Student names go only to your own staff.',
+    scope: ['school'],
+    defaultOn: false,
+  },
   scholarship_finder: {
     label: 'Scholarship finder',
     description: 'Students browse a hand-picked list of scholarships that value service, filtered by hours, grade and state.',

@@ -35,6 +35,7 @@ import ApiKeysCard from '@/components/ApiKeysCard.jsx'
 import WebhooksCard from '@/components/WebhooksCard.jsx'
 import MonthlyProgressEmailCard from '@/components/MonthlyProgressEmailCard.jsx'
 import AdviserDigestEmailCard from '@/components/AdviserDigestEmailCard.jsx'
+import ScheduledReportsCard from '@/components/ScheduledReportsCard.jsx'
 import InterestsCard from '@/components/InterestsCard.jsx'
 import OrganizerProfileCard from '@/components/OrganizerProfileCard.jsx'
 import VerifiedPartnerCard from '@/components/VerifiedPartnerCard.jsx'
@@ -1894,6 +1895,7 @@ export default function Settings() {
           {user?.role === 'student' && <ComebackEmailCard />}
           {user?.role === 'student' && <MonthlyProgressEmailCard />}
           {['school', 'school_staff', 'org'].includes(user?.role) && <AdviserDigestEmailCard />}
+          {user?.role === 'school_staff' && <ScheduledReportsCard />}
 
           <Card>
             <h3 className="font-display font-semibold mb-3 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-brand-600" />{' '}{tr('Privacy')}</h3>
