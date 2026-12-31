@@ -5,7 +5,7 @@
 import express from 'express'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
-import { authenticateApiKey, apiError, requireScope, SCOPES_BY_OWNER } from '../apiKeys.js'
+import { authenticateApiKey, apiError, requireScope, SCOPES_BY_OWNER, KEY_LIMIT_PER_WINDOW, KEY_LIMIT_WINDOW_MINUTES } from '../apiKeys.js'
 import { recordAudit, AUDIT } from '../audit.js'
 import { openApiSpec } from '../openapi.js'
 import { emailApiBase } from '../email.js'
@@ -65,8 +65,9 @@ router.use((req, res, next) => {
 // Per key, not per IP: an integration on a shared host shouldn't starve another.
 // The sandbox is shared by everyone, so it counts per address instead.
 router.use(rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: (req) => (req.apiKey.sandbox ? 120 : 600),
+  windowMs: KEY_LIMIT_WINDOW_MINUTES * 60 * 1000,
+  max: (req) => (req.apiKey.sandbox ? 120 : KEY_LIMIT_PER_WINDOW),
+  requestPropertyName: 'keyRateLimit', // read by the usage counter (#1857)
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator: (req) => (req.apiKey.sandbox ? `sandbox:${callerAddress(req)}` : req.apiKey.id),

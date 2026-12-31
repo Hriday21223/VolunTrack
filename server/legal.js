@@ -20,14 +20,16 @@
 // LEGAL_VERSION is the newest of them, for admins and unknown roles.
 // 2026-12-11 (students and parents): Privacy describes parent-made child
 // accounts with a username and no email (#1372).
+// 2026-12-31 (organizers, schools and organizations): Privacy describes API
+// key usage counts and recent errors (#1857).
 export const LEGAL_AUDIENCES = ['student', 'parent', 'organizer', 'school', 'org']
 
 export const LEGAL_VERSIONS = {
   student: '2026-12-30',
   parent: '2026-12-30',
-  organizer: '2026-12-30',
-  school: '2026-12-30',
-  org: '2026-12-30',
+  organizer: '2026-12-31',
+  school: '2026-12-31',
+  org: '2026-12-31',
 }
 
 export const LEGAL_VERSION = Object.values(LEGAL_VERSIONS).sort().pop()
@@ -48,17 +50,18 @@ export function legalVersionFor(role) {
 }
 
 const OPTIONAL_EXTRAS = "The Privacy Policy now explains the new optional features, like the daily check-in, journal, shoutouts, photo gallery, mentor messages, carpool board and extras on a Task Maker's page. Each one is off unless your school, organization or event host turns it on, and none of them shares your contact details."
+const API_USAGE = "For API keys, we now keep how many requests each key made per day and its last 20 errors (time, method, address pattern and status code) for 90 days, so you can spot problems or a leaked key. Never what was sent or returned, or anyone's details."
 
 export const LEGAL_CHANGES_FOR = {
   student: [OPTIONAL_EXTRAS],
   parent: [OPTIONAL_EXTRAS],
-  organizer: [OPTIONAL_EXTRAS],
-  school: [OPTIONAL_EXTRAS],
-  org: [OPTIONAL_EXTRAS],
+  organizer: [API_USAGE, OPTIONAL_EXTRAS],
+  school: [API_USAGE, OPTIONAL_EXTRAS],
+  org: [API_USAGE, OPTIONAL_EXTRAS],
 }
 
 // Everything that changed in the newest version, for admins and unknown roles.
-export const LEGAL_CHANGES = [OPTIONAL_EXTRAS]
+export const LEGAL_CHANGES = [API_USAGE, OPTIONAL_EXTRAS]
 
 export function legalChangesFor(role) {
   const a = legalAudienceFor(role)

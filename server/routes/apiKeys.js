@@ -6,7 +6,7 @@ import rateLimit from '../limiter.js'
 import { hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { recordAudit, AUDIT } from '../audit.js'
-import { keyOwnerFor, listKeys, createKey, revokeKey, ApiKeyError, SCOPES_BY_OWNER } from '../apiKeys.js'
+import { keyOwnerFor, listKeys, createKey, revokeKey, keyUsageFor, ApiKeyError, SCOPES_BY_OWNER } from '../apiKeys.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 
 const router = express.Router()
@@ -45,6 +45,18 @@ router.get('/', limiter, requireDb, requireAuth(...OWNER_ROLES), async (req, res
     if (!o) return
     return res.json({ keys: await listKeys(o), scopes: SCOPES_BY_OWNER[o.ownerType], ownerType: o.ownerType })
   } catch (error) { return fail(res, error, 'list') }
+})
+
+// GET /usage (#1857) → { usage: { [keyId]: { days (30, Chicago), total,
+// lastUsedAt, errors (last 20: at, method, path pattern, status), limit } } }.
+// Only the keys of the signed-in account's own owner.
+router.get('/usage', limiter, requireDb, requireAuth(...OWNER_ROLES), async (req, res) => {
+  try {
+    const o = await owner(req, res)
+    if (!o) return
+    res.set('Cache-Control', 'no-store')
+    return res.json({ usage: await keyUsageFor(o) })
+  } catch (error) { return fail(res, error, 'usage') }
 })
 
 // POST { name, scopes, mode? } → { key, apiKey }. `key` is the only copy.

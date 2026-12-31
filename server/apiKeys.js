@@ -15,8 +15,15 @@ import crypto from 'node:crypto'
 import { query } from './db.js'
 import { uid } from './ids.js'
 import { schoolIsActive, schoolActiveCols } from './plans.js'
+import {
+  statusClass, pathPattern, usageDay, fillDays, summarizeCodes, limitStatus,
+  USAGE_DAYS, USAGE_KEEP_DAYS, RECENT_ERRORS, USAGE_TZ,
+} from './apiUsage.js'
 
 export const MAX_KEYS_PER_OWNER = 10
+// The per-key limit on /api/v1 (server/routes/apiV1.js), also read by the usage page.
+export const KEY_LIMIT_PER_WINDOW = 600
+export const KEY_LIMIT_WINDOW_MINUTES = 15
 export const OWNER_TYPES = ['school', 'organization', 'organizer']
 
 // What each kind of owner may give a key. hours:write (#1382) approves, sends
@@ -138,6 +145,7 @@ export async function authenticateApiKey(req, res, next) {
     if (!row || given.length !== stored.length || !crypto.timingSafeEqual(given, stored)) {
       return apiError(res, 401, 'invalid_key', 'That API key is not valid.')
     }
+    trackKeyUsage(req, res, row.id)
     if (row.revoked_at) return apiError(res, 401, 'revoked_key', 'That API key was revoked.')
     if (row.owner_type === 'school' && row.mode === 'live') {
       const { rows: s } = await query(`SELECT ${schoolActiveCols('schools')} FROM schools WHERE id = $1`, [row.owner_id])
@@ -164,4 +172,93 @@ export function requireScope(scope) {
     if (!req.apiKey?.scopes?.includes(scope)) return apiError(res, 403, 'missing_scope', `This key needs the "${scope}" permission.`)
     next()
   }
+}
+
+// ---- Usage (#1857) ----
+
+let lastPrune = 0
+function pruneUsage() {
+  if (Date.now() - lastPrune < 60 * 60 * 1000) return
+  lastPrune = Date.now()
+  query(`DELETE FROM api_key_usage WHERE day < (now() AT TIME ZONE '${USAGE_TZ}')::date - $1::int`, [USAGE_KEEP_DAYS]).catch(() => {})
+  query(`DELETE FROM api_key_errors WHERE at < now() - make_interval(days => $1::int)`, [USAGE_KEEP_DAYS]).catch(() => {})
+}
+
+/**
+ * Counts this request against the key once the answer is sent: one upsert per
+ * request, plus one insert for an error. Fire-and-forget: never awaited, never
+ * fails or slows the request. `req.keyRateLimit` is set by the per-key limiter.
+ */
+export function trackKeyUsage(req, res, keyId) {
+  res.on('finish', () => {
+    const status = res.statusCode
+    const code = String(status)
+    const peak = Math.max(0, Number(req.keyRateLimit?.used) || 0)
+    query(
+      `INSERT INTO api_key_usage (key_id, day, total, codes, peak)
+       VALUES ($1, (now() AT TIME ZONE '${USAGE_TZ}')::date, 1, jsonb_build_object($2::text, 1), $3)
+       ON CONFLICT (key_id, day) DO UPDATE SET
+         total = api_key_usage.total + 1,
+         codes = api_key_usage.codes || jsonb_build_object($2::text, COALESCE((api_key_usage.codes->>$2::text)::int, 0) + 1),
+         peak = GREATEST(api_key_usage.peak, EXCLUDED.peak)`,
+      [keyId, code, peak],
+    ).catch((e) => console.error('api key usage count failed:', e.message))
+    if (statusClass(status) === '4xx' || statusClass(status) === '5xx') {
+      const method = String(req.method || 'GET').toUpperCase().slice(0, 7)
+      query('INSERT INTO api_key_errors (key_id, method, path, status) VALUES ($1, $2, $3, $4)', [keyId, method, pathPattern(req.originalUrl), status])
+        .then(() => {
+          // Keep only the newest few per key; trimmed now and then, read with LIMIT.
+          if (Math.random() < 0.2) {
+            return query(
+              `DELETE FROM api_key_errors WHERE key_id = $1 AND id < (
+                 SELECT id FROM api_key_errors WHERE key_id = $1 ORDER BY id DESC OFFSET $2 LIMIT 1)`,
+              [keyId, RECENT_ERRORS - 1],
+            )
+          }
+        })
+        .catch((e) => console.error('api key error log failed:', e.message))
+    }
+    pruneUsage()
+  })
+}
+
+/** Usage for every key of an owner: { [keyId]: { days, lastUsedAt, errors, limit, totals } }. */
+export async function keyUsageFor({ ownerType, ownerId }) {
+  const { rows: keys } = await query(
+    'SELECT id, last_used_at FROM api_keys WHERE owner_type = $1 AND owner_id = $2 ORDER BY created_at DESC LIMIT 50',
+    [ownerType, ownerId],
+  )
+  if (keys.length === 0) return {}
+  const ids = keys.map((k) => k.id)
+  const [{ rows: days }, { rows: errors }] = await Promise.all([
+    query(
+      `SELECT key_id, to_char(day, 'YYYY-MM-DD') AS day, total, codes, peak FROM api_key_usage
+        WHERE key_id = ANY($1) AND day > (now() AT TIME ZONE '${USAGE_TZ}')::date - $2::int`,
+      [ids, USAGE_DAYS],
+    ),
+    query(
+      `SELECT key_id, at, method, path, status FROM (
+         SELECT *, row_number() OVER (PARTITION BY key_id ORDER BY id DESC) AS n FROM api_key_errors WHERE key_id = ANY($1)
+       ) e WHERE n <= $2 ORDER BY id DESC`,
+      [ids, RECENT_ERRORS],
+    ),
+  ])
+  const today = usageDay()
+  const yesterday = fillDays([], today, 2)[0].date
+  const out = {}
+  for (const k of keys) {
+    const mine = days.filter((d) => d.key_id === k.id)
+    const recent = mine.filter((d) => d.day === today || d.day === yesterday)
+    const peak = Math.max(0, ...recent.map((d) => Number(d.peak) || 0))
+    const rateLimited = recent.reduce((n, d) => n + summarizeCodes(d.codes).rateLimited, 0)
+    const series = fillDays(mine, today)
+    out[k.id] = {
+      days: series,
+      total: series.reduce((n, d) => n + d.total, 0),
+      lastUsedAt: k.last_used_at,
+      errors: errors.filter((e) => e.key_id === k.id).map((e) => ({ at: e.at, method: e.method, path: e.path, status: e.status })),
+      limit: limitStatus({ peak, rateLimited, limit: KEY_LIMIT_PER_WINDOW, windowMinutes: KEY_LIMIT_WINDOW_MINUTES }),
+    }
+  }
+  return out
 }

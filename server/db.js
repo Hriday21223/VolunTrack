@@ -1695,6 +1695,33 @@ export async function initSchema() {
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_api_keys_owner ON api_keys(owner_type, owner_id)')
   } catch (error) { console.error('api keys table migration failed:', error) }
+  // API key usage (#1857, server/apiUsage.js): per key per Chicago day, a total
+  // and a count per status code, and the busiest per-key rate-limit window;
+  // plus the last few errors (method, path with ids replaced, status). No
+  // bodies, query strings, addresses or anything personal. Kept 90 days.
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS api_key_usage (
+        key_id TEXT NOT NULL REFERENCES api_keys(id) ON DELETE CASCADE,
+        day    DATE NOT NULL,
+        total  INTEGER NOT NULL DEFAULT 0,
+        codes  JSONB NOT NULL DEFAULT '{}'::jsonb,
+        peak   INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (key_id, day)
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS api_key_errors (
+        id     BIGSERIAL PRIMARY KEY,
+        key_id TEXT NOT NULL REFERENCES api_keys(id) ON DELETE CASCADE,
+        at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+        method TEXT NOT NULL,
+        path   TEXT NOT NULL,
+        status INTEGER NOT NULL
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_api_key_errors_key ON api_key_errors(key_id, id DESC)')
+  } catch (error) { console.error('api key usage tables migration failed:', error) }
   // Roster sync (#608, server/rosterSync.js). A connection holds an adviser's
   // encrypted Google refresh token; sections are the classes a school imported,
   // and members the emails seen last time, to tell who left.
