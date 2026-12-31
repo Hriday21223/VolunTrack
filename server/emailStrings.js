@@ -13,6 +13,7 @@ import { EMAIL_VI, EMAIL_ZH } from './emailStringsViZh.js'
 import { ACCOUNT_EMAIL_STRINGS } from './emailStringsAccount.js'
 import { EVERY_EMAIL_STRINGS } from './emailStringsEvery.js'
 import { ADMIN_EMAIL_STRINGS } from './emailStringsAdmin.js'
+import { REPORT_EMAIL_STRINGS } from './emailStringsReports.js'
 import { EMAIL_HI, EMAIL_AR, EMAIL_PT, EMAIL_FR, EMAIL_BN, EMAIL_RU, EMAIL_JA } from './emailStringsMore.js'
 
 // Every language the app can be set to (#637, #834) also gets translated
@@ -360,7 +361,7 @@ const BASE_DICTIONARIES = {
 }
 // Newer emails keep their strings in their own file, merged in here.
 const DICTIONARIES = Object.fromEntries(
-  Object.entries(BASE_DICTIONARIES).map(([lang, dict]) => [lang, { ...dict, ...(ACCOUNT_EMAIL_STRINGS[lang] || {}), ...(ADMIN_EMAIL_STRINGS[lang] || {}), ...(EVERY_EMAIL_STRINGS[lang] || {}) }]),
+  Object.entries(BASE_DICTIONARIES).map(([lang, dict]) => [lang, { ...dict, ...(ACCOUNT_EMAIL_STRINGS[lang] || {}), ...(ADMIN_EMAIL_STRINGS[lang] || {}), ...(EVERY_EMAIL_STRINGS[lang] || {}), ...(REPORT_EMAIL_STRINGS[lang] || {}) }]),
 )
 
 /**
