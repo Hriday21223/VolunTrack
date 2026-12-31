@@ -6,8 +6,11 @@ import es from './emailStringsEvery/es.js'
 import fr from './emailStringsEvery/fr.js'
 import pt from './emailStringsEvery/pt.js'
 import vi from './emailStringsEvery/vi.js'
+import zh from './emailStringsEvery/zh.js'
+import hi from './emailStringsEvery/hi.js'
+import ar from './emailStringsEvery/ar.js'
 
-export const EVERY_TRANSLATED = { es, fr, pt, vi }
+export const EVERY_TRANSLATED = { es, fr, pt, vi, zh, hi, ar }
 
 export const EVERY_EMAIL_STRINGS = Object.fromEntries(
   Object.entries(EVERY_TRANSLATED).map(([lang, byIndex]) => [
