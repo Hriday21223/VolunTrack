@@ -240,6 +240,8 @@ app.post('/api/status/github-webhook', webhookLimiter, express.raw({ type: 'appl
 // Stripe card payments (#899): the signature covers the raw body too.
 app.post('/api/invoices/stripe-webhook', webhookLimiter, express.raw({ type: 'application/json' }), handleStripeWebhook)
 
+// OneRoster uploads (#1856) carry a zip or CSV files, so they get a bigger body.
+app.use('/api/roster-sync/oneroster', express.json({ limit: '8mb', reviver: dropPrototypeKeys }))
 app.use(express.json({ limit: '1mb', reviver: dropPrototypeKeys }))
 // Error messages in the app's language (#604): rewrites `error` in JSON
 // responses for callers whose Accept-Language is Spanish.

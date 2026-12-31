@@ -1738,6 +1738,29 @@ export async function initSchema() {
       )
     `)
   } catch (error) { console.error('roster sync tables migration failed:', error) }
+  // Roster sync from school systems (#1856, server/oneRoster.js, server/classLink.js).
+  // roster_source_links maps a OneRoster sourcedId to the account it matched
+  // (NULL until that student joins), so the next upload can tell who left even
+  // if an email changed. schools.roster_last_sync is the last summary (counts
+  // only); classlink_* are the school's ClassLink addresses (no secrets).
+  try {
+    await query('ALTER TABLE roster_sync_sections DROP CONSTRAINT IF EXISTS roster_sync_sections_provider_check')
+    await query("ALTER TABLE roster_sync_sections ADD CONSTRAINT roster_sync_sections_provider_check CHECK (provider IN ('google', 'clever', 'classlink'))")
+    await query(`
+      CREATE TABLE IF NOT EXISTS roster_source_links (
+        school_id  TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        source_id  TEXT NOT NULL,
+        email      TEXT NOT NULL,
+        user_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
+        seen_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (school_id, source_id)
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_roster_source_links_user ON roster_source_links(school_id, user_id)')
+    await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS roster_last_sync JSONB')
+    await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS classlink_base_url TEXT')
+    await query('ALTER TABLE schools ADD COLUMN IF NOT EXISTS classlink_token_url TEXT')
+  } catch (error) { console.error('roster source links migration failed:', error) }
   // Organization partner list (#611, server/partners.js).
   try {
     await query(`

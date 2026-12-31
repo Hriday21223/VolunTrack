@@ -21,7 +21,7 @@ async function call(path, opts = {}) {
 // students get the same invite as "Invite a whole class": nobody is linked
 // until they accept. Saved classes re-sync nightly; anyone who left is listed
 // here, never removed.
-export default function RosterSyncCard({ onDone }) {
+export default function RosterSyncCard({ onDone, isMainAccount = false }) {
   const [status, setStatus] = useState(null)
   const [provider, setProvider] = useState(null) // 'google' | 'clever' while picking
   const [classes, setClasses] = useState(null)
@@ -29,8 +29,10 @@ export default function RosterSyncCard({ onDone }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [results, setResults] = useState(null)
+  // ClassLink (#1856): the school's OneRoster and token addresses.
+  const [cl, setCl] = useState({ baseUrl: '', tokenUrl: '' })
 
-  const load = () => call('/status').then(setStatus).catch(() => setStatus(false))
+  const load = () => call('/status').then((s) => { setStatus(s); if (s.classlink) setCl({ baseUrl: s.classlink.baseUrl, tokenUrl: s.classlink.tokenUrl }) }).catch(() => setStatus(false))
   useEffect(() => {
     load()
     // Back from Google's consent screen: ?roster=google | error | cancelled.
@@ -41,14 +43,14 @@ export default function RosterSyncCard({ onDone }) {
     if (r) window.history.replaceState({}, '', window.location.pathname)
   }, [])
 
-  if (!status || (!status.google.available && !status.clever.available)) return null
+  if (!status || (!status.google.available && !status.clever.available && !status.classlink?.available)) return null
 
   async function openPicker(which) {
     setBusy(true)
     setError('')
     setResults(null)
     try {
-      const body = which === 'google' ? await call('/google/courses') : await call('/clever/sections')
+      const body = which === 'google' ? await call('/google/courses') : await call(`/${which}/sections`)
       setClasses(which === 'google' ? body.courses : body.sections)
       setPicked(new Set())
       setProvider(which)
@@ -93,6 +95,19 @@ export default function RosterSyncCard({ onDone }) {
     }
   }
 
+  const saveClassLink = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await call('/classlink/config', { method: 'PUT', body: JSON.stringify(cl) })
+      load()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const saved = status.sections || []
   const togglePick = (id) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
@@ -114,13 +129,27 @@ export default function RosterSyncCard({ onDone }) {
         {status.clever.available && (
           <button type="button" className="btn-secondary btn-sm" onClick={() => openPicker('clever')} disabled={busy}>{tr('Pick Clever sections')}</button>
         )}
+        {status.classlink?.available && status.classlink.configured && (
+          <button type="button" className="btn-secondary btn-sm" onClick={() => openPicker('classlink')} disabled={busy}>{tr('Pick ClassLink classes')}</button>
+        )}
       </div>
+      {status.classlink?.available && isMainAccount && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <label className="text-sm">{tr('ClassLink OneRoster address')}
+            <input className="input mt-1" type="url" value={cl.baseUrl} onChange={(e) => setCl({ ...cl, baseUrl: e.target.value })} placeholder="https://…rosterserver.com/ims/oneroster/v1p2" />
+          </label>
+          <label className="text-sm">{tr('ClassLink token address')}
+            <input className="input mt-1" type="url" value={cl.tokenUrl} onChange={(e) => setCl({ ...cl, tokenUrl: e.target.value })} placeholder="https://…" />
+          </label>
+          <div><button type="button" className="btn-ghost btn-sm" onClick={saveClassLink} disabled={busy}>{tr('Save ClassLink addresses')}</button></div>
+        </div>
+      )}
       {error && <p className="text-sm text-red-500 mt-2">{error}</p>}
 
       {provider && classes && (
         <div className="mt-3 rounded-xl border border-earth-200 dark:border-white/10 p-3">
           {classes.length === 0 ? (
-            <p className="text-sm text-earth-500">{provider === 'google' ? tr('No active classes where you are a teacher.') : tr('No Clever sections found for your email. Your district needs to share its data with VolunTrack in Clever first.')}</p>
+            <p className="text-sm text-earth-500">{provider === 'google' ? tr('No active classes where you are a teacher.') : provider === 'classlink' ? tr('No ClassLink classes found for your email.') : tr('No Clever sections found for your email. Your district needs to share its data with VolunTrack in Clever first.')}</p>
           ) : (
             <>
               <ul className="space-y-1.5 max-h-64 overflow-y-auto">
@@ -161,7 +190,7 @@ export default function RosterSyncCard({ onDone }) {
           <ul className="space-y-1.5">
             {saved.map((s) => (
               <li key={`${s.provider}:${s.id}`} className="flex items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate">{s.name || s.id} <span className="text-earth-500">· {s.provider === 'google' ? 'Google Classroom' : 'Clever'} · {tr('{n} students', { n: s.student_count })}</span></span>
+                <span className="min-w-0 truncate">{s.name || s.id} <span className="text-earth-500">· {s.provider === 'google' ? 'Google Classroom' : s.provider === 'classlink' ? 'ClassLink' : 'Clever'} · {tr('{n} students', { n: s.student_count })}</span></span>
                 <button type="button" className="btn-ghost btn-sm shrink-0" disabled={busy} onClick={() => sync(s.provider, [{ id: s.id, name: s.name }])}>
                   <RefreshCw className="w-3.5 h-3.5 mr-1" />{tr('Sync now')}
                 </button>

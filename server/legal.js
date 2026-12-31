@@ -51,17 +51,18 @@ const OPTIONAL_EXTRAS = "The Privacy Policy now explains the new optional featur
 
 // 2026-12-31 (schools only): scheduled report emails for advisers (#1870).
 const SCHEDULED_REPORTS = "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students."
+const ROSTER_SYNC = "The Privacy Policy now explains roster sync: if you upload your student information system's OneRoster files, or connect ClassLink, we keep each student's roster ID and a summary of the last sync so the next one can tell who is new and who left. Students who left are only unlinked if you choose to."
 
 export const LEGAL_CHANGES_FOR = {
   student: [OPTIONAL_EXTRAS],
   parent: [OPTIONAL_EXTRAS],
   organizer: [OPTIONAL_EXTRAS],
-  school: [SCHEDULED_REPORTS],
+  school: [SCHEDULED_REPORTS, ROSTER_SYNC],
   org: [OPTIONAL_EXTRAS],
 }
 
 // Everything that changed in the newest version, for admins and unknown roles.
-export const LEGAL_CHANGES = [SCHEDULED_REPORTS]
+export const LEGAL_CHANGES = [SCHEDULED_REPORTS, ROSTER_SYNC]
 
 export function legalChangesFor(role) {
   const a = legalAudienceFor(role)
