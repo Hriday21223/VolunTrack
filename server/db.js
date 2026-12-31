@@ -1836,6 +1836,23 @@ export async function initSchema() {
     `)
   } catch (error) { console.error('adviser digest table migration failed:', error) }
 
+  // Scheduled report emails (#1870, server/scheduledReportsRun.js): the
+  // school's choice ({ reports, frequency, weekday }), a co-admin's opt-in,
+  // and one row per school, recipient and period so a re-run sends nothing twice.
+  try {
+    await query(`ALTER TABLE schools ADD COLUMN IF NOT EXISTS report_schedule JSONB`)
+    await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS scheduled_reports_opt_in BOOLEAN NOT NULL DEFAULT false`)
+    await query(`
+      CREATE TABLE IF NOT EXISTS scheduled_report_sends (
+        school_id TEXT NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        period    TEXT NOT NULL,
+        sent_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        PRIMARY KEY (school_id, user_id, period)
+      )
+    `)
+  } catch (error) { console.error('scheduled reports migration failed:', error) }
+
   // "New school year" grade moves (#481): one row per run with every change
   // ({ userId, from, to }), so the run can be undone and a second run in the
   // same year is caught.

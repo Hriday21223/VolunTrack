@@ -104,6 +104,7 @@ import comebackRoutes from './server/routes/comeback.js'
 import appNudgeRoutes from './server/routes/appNudges.js'
 import progressRoutes from './server/routes/progress.js'
 import adviserDigestRoutes from './server/routes/adviserDigest.js'
+import scheduledReportsRoutes from './server/routes/scheduledReports.js'
 import yourWeekRoutes from './server/routes/yourWeek.js'
 import widgetRoutes from './server/routes/widget.js'
 import inviteRoutes from './server/routes/invites.js'
@@ -366,6 +367,7 @@ app.use('/api/comeback', comebackRoutes)
 app.use('/api/nudges', appNudgeRoutes)
 app.use('/api/progress', progressRoutes)
 app.use('/api/adviser-digest', adviserDigestRoutes)
+app.use('/api/scheduled-reports', scheduledReportsRoutes)
 app.use('/api/your-week', yourWeekRoutes)
 app.use('/api/widget', widgetRoutes)
 app.use('/api/invites', inviteRoutes)
