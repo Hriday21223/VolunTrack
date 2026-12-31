@@ -26,7 +26,7 @@ export const LEGAL_VERSIONS = {
   student: '2026-12-30',
   parent: '2026-12-30',
   organizer: '2026-12-30',
-  school: '2026-12-30',
+  school: '2026-12-31',
   org: '2026-12-30',
 }
 
@@ -49,16 +49,18 @@ export function legalVersionFor(role) {
 
 const OPTIONAL_EXTRAS = "The Privacy Policy now explains the new optional features, like the daily check-in, journal, shoutouts, photo gallery, mentor messages, carpool board and extras on a Task Maker's page. Each one is off unless your school, organization or event host turns it on, and none of them shares your contact details."
 
+const ROSTER_SYNC = "The Privacy Policy now explains roster sync: if you upload your student information system's OneRoster files, or connect ClassLink, we keep each student's roster ID and a summary of the last sync so the next one can tell who is new and who left. Students who left are only unlinked if you choose to."
+
 export const LEGAL_CHANGES_FOR = {
   student: [OPTIONAL_EXTRAS],
   parent: [OPTIONAL_EXTRAS],
   organizer: [OPTIONAL_EXTRAS],
-  school: [OPTIONAL_EXTRAS],
+  school: [ROSTER_SYNC, OPTIONAL_EXTRAS],
   org: [OPTIONAL_EXTRAS],
 }
 
 // Everything that changed in the newest version, for admins and unknown roles.
-export const LEGAL_CHANGES = [OPTIONAL_EXTRAS]
+export const LEGAL_CHANGES = [ROSTER_SYNC]
 
 export function legalChangesFor(role) {
   const a = legalAudienceFor(role)

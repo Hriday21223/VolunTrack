@@ -71,6 +71,7 @@ import { fmtDate, todayLocal } from '@/utils/date.js'
 import StudentAppCodesCard from '@/components/StudentAppCodesCard.jsx'
 import InviteClassCard from '@/components/InviteClassCard.jsx'
 import RosterSyncCard from '@/components/RosterSyncCard.jsx'
+import OneRosterSyncCard from '@/components/OneRosterSyncCard.jsx'
 import HoursReviewPanel from '@/components/HoursReviewPanel.jsx'
 import ApprovalHistoryPanel from '@/components/ApprovalHistoryPanel.jsx'
 import GroupHoursCard from '@/components/GroupHoursCard.jsx'
@@ -1186,7 +1187,8 @@ export default function SchoolDashboard() {
             )}
 
             {subTab === 'add' && <StudentAppCodesCard />}
-            {subTab === 'add' && <RosterSyncCard onDone={loadData} />}
+            {subTab === 'add' && user?.role === 'school' && <OneRosterSyncCard onDone={loadData} />}
+            {subTab === 'add' && <RosterSyncCard onDone={loadData} isMainAccount={user?.role === 'school'} />}
             {subTab === 'add' && <InviteClassCard onDone={loadData} />}
 
             {subTab === 'add' && (

@@ -67,6 +67,7 @@ export const AUDIT_LABELS = {
   'roster.grades_advance_undone': 'Undid moving students up a grade',
   'roster.connected': 'Connected Google Classroom',
   'roster.synced': 'Imported classes',
+  'roster.student_unlinked': 'Unlinked a student who left the roster',
   'api_key.created': 'Made an API key',
   'api_key.revoked': 'Revoked an API key',
   'webhook.changed': 'Added, changed or removed a webhook',
