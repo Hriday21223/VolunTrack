@@ -19,6 +19,7 @@ import crypto from 'node:crypto'
 import { query } from './db.js'
 import { encryptSecret, decryptSecret, hasEncryptionKey } from './secrets.js'
 import { backendUrl } from './email.js'
+import { classlinkStudents } from './classLink.js'
 
 const GOOGLE_SCOPES = [
   'https://www.googleapis.com/auth/classroom.courses.readonly',
@@ -193,10 +194,14 @@ async function cleverStudents(email, sectionId) {
  * joined and who left since last time. `invite` is inviteStudentsToSchool,
  * passed in to keep this module free of the route file.
  */
-export async function syncSection({ userId, schoolId, provider, sectionId, sectionName, adviserEmail, invite }) {
+export async function syncSection({ userId, schoolId, provider, sectionId, sectionName, adviserEmail, invite, classlink = null }) {
   let students
   if (provider === 'google') students = await googleStudents(await googleAccessToken(userId), sectionId)
   else if (provider === 'clever') students = await cleverStudents(adviserEmail, sectionId)
+  else if (provider === 'classlink') {
+    if (!classlink?.baseUrl || !classlink?.tokenUrl) throw new RosterError('Save your ClassLink addresses first.', 409)
+    students = await classlinkStudents(classlink, adviserEmail, sectionId)
+  }
   else throw new RosterError('Unknown roster provider.')
 
   const { rows: before } = await query(

@@ -124,6 +124,9 @@ export const AUDIT = {
   // Clever (#608): students' names and emails came in from outside.
   ROSTER_CONNECTED: 'roster.connected',
   ROSTER_SYNCED: 'roster.synced',
+  // A OneRoster sync unlinked a student who left the school's roster, because
+  // the adviser ticked them (#1856). Their account and hours stay.
+  ROSTER_STUDENT_UNLINKED: 'roster.student_unlinked',
   // A public API key was made or revoked (#622). Never the key itself.
   INTEGRATION_ACCESS_GRANTED: 'api_key.created',
   INTEGRATION_ACCESS_REVOKED: 'api_key.revoked',

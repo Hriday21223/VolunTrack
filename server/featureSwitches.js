@@ -183,6 +183,19 @@ export const FEATURES = {
     scope: ['school', 'org'],
     defaultOn: false,
   },
+  roster_sync: {
+    label: 'Roster sync (OneRoster)',
+    description: 'Upload the OneRoster files from your student information system to invite new students, see name changes and list students who left. Nothing changes until you confirm.',
+    scope: ['school'],
+    defaultOn: false,
+  },
+  roster_sync_clever_classlink: {
+    label: 'Clever and ClassLink',
+    description: 'Import classes from Clever or ClassLink when your district shares its rosters with VolunTrack. Works only once VolunTrack has its partner keys.',
+    scope: ['school'],
+    defaultOn: false,
+    risky: true,
+  },
   // Sample entry so the system has something to resolve; hidden from the
   // settings cards. Leave it in place (tests use it).
   sample_switch: {
