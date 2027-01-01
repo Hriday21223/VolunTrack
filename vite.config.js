@@ -143,7 +143,7 @@ export default defineConfig(({ mode }) => {
           // someone scans a paper log, so they aren't downloaded for everyone.
           // The map drawer (MapLibre, ~1 MB) loads only when a map opens (#1154).
           // The spreadsheet and Word readers (~800 KB) load only for a preview (#1233).
-          globIgnores: ['tesseract/**', 'assets/pdf-*.js', 'assets/leaflet-maplibre-gl-*.js', 'assets/pptxgen*.js', 'assets/xlsx-*.js', 'assets/mammoth*.js', 'fonts/atkinson-*', 'og/**', 'og-image.png'],
+          globIgnores: ['tesseract/**', 'assets/pdf-*.js', 'assets/leaflet-maplibre-gl-*.js', 'assets/pptxgen*.js', 'assets/xlsx-*.js', 'assets/mammoth*.js', 'assets/livekit-client*.js', 'fonts/atkinson-*', 'og/**', 'og-image.png'],
           // Web Push handlers. generateSW can't host custom SW code, but it
           // can importScripts one — see public/push-sw.js.
           importScripts: ['/push-sw.js'],

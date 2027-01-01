@@ -1,0 +1,287 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Mic, MicOff, MonitorUp, PhoneOff, Users, Video, VideoOff, Volume2 } from 'lucide-react'
+import Card from '@/components/Card.jsx'
+import BrandMark from '@/components/BrandMark.jsx'
+import { videoApi, setInCall } from '@/lib/videoCall.js'
+import { isNativeApp } from '@/lib/platform.js'
+import { useSeo } from '@/hooks/useSeo.js'
+import { tr } from '@/lib/i18n.js'
+
+// /call/<code>: a VolunTrack video call (server/routes/videoCalls.js). First a
+// look at your own camera and your name, then the call. A guest waits until
+// someone from our team is in. The video itself goes through LiveKit; its
+// library loads only when someone joins.
+const WAIT_MS = 4000
+const HERE_MS = 20000
+const ALONE_MS = 15 * 60 * 1000 // an empty call closes itself
+const sorry = (e) => e.message || tr('We couldn’t connect to the call. Check your internet and try again.')
+const isTeam = (p) => p.identity.startsWith('team-')
+
+function Shell({ children }) {
+  return (
+    <main id="main" className="min-h-screen grid place-items-center p-4 bg-earth-50 dark:bg-[#08110c]">
+      <Card className="w-full max-w-md text-center">
+        <div className="flex justify-center mb-4"><BrandMark /></div>
+        {children}
+      </Card>
+    </main>
+  )
+}
+
+// One person's camera, or the screen they're sharing.
+function Tile({ participant, source, isMe, lib }) {
+  const ref = useRef(null)
+  const pub = participant.getTrackPublication(source)
+  const track = pub && !pub.isMuted ? pub.videoTrack : null
+  const screen = source === lib.Track.Source.ScreenShare
+  useEffect(() => {
+    const el = ref.current
+    if (!track || !el) return undefined
+    track.attach(el)
+    return () => { track.detach(el) }
+  }, [track])
+  const name = participant.name || tr('Guest')
+  return (
+    <li className={`relative overflow-hidden rounded-xl bg-black min-h-0 ${screen ? 'col-span-full' : ''} ${participant.isSpeaking ? 'ring-2 ring-brand-400' : ''}`} data-testid={screen ? 'call-screen' : 'call-tile'}>
+      {track
+        ? <video ref={ref} autoPlay playsInline muted className={`w-full h-full ${screen ? 'object-contain' : 'object-cover'} ${isMe && !screen ? '-scale-x-100' : ''}`} />
+        : <div className="w-full h-full min-h-[8rem] grid place-items-center"><span className="grid place-items-center w-20 h-20 rounded-full bg-brand-700 text-white text-3xl font-semibold" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span></div>}
+      <span className="absolute left-2 bottom-2 max-w-[90%] truncate rounded-md bg-black/70 text-white text-sm px-2 py-0.5 inline-flex items-center gap-1">
+        {!screen && !participant.isMicrophoneEnabled && <MicOff className="w-3.5 h-3.5 shrink-0" aria-label={tr('Microphone off')} />}
+        <span className="truncate">{isMe ? tr('{name} (you)', { name }) : name}{isTeam(participant) ? ' · VolunTrack' : ''}</span>
+      </span>
+    </li>
+  )
+}
+
+function Sound({ participant, source }) {
+  const ref = useRef(null)
+  const track = participant.getTrackPublication(source)?.audioTrack
+  useEffect(() => {
+    const el = ref.current
+    if (!track || !el) return undefined
+    track.attach(el)
+    return () => { track.detach(el) }
+  }, [track])
+  return <audio ref={ref} autoPlay />
+}
+
+function Control({ on = true, danger = false, label, Icon, ...props }) {
+  return (
+    <button type="button" aria-label={label} title={label}
+      className={`grid place-items-center w-12 h-12 rounded-full text-white ${danger ? 'bg-red-600 hover:bg-red-700' : on ? 'bg-white/15 hover:bg-white/25' : 'bg-red-600/80 hover:bg-red-600'}`} {...props}>
+      <Icon className="w-5 h-5" aria-hidden="true" />
+    </button>
+  )
+}
+
+function InCall({ room, lib, code, team, onLeft }) {
+  const [, redraw] = useState(0)
+  const [error, setError] = useState('')
+  const { RoomEvent, Track, DisconnectReason } = lib
+
+  useEffect(() => {
+    const draw = () => redraw((n) => n + 1)
+    const gone = (reason) => onLeft(reason === DisconnectReason.ROOM_DELETED ? 'ended' : reason === DisconnectReason.CLIENT_INITIATED || reason === undefined ? 'left' : 'lost')
+    const events = [RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed, RoomEvent.TrackUnsubscribed, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted,
+      RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished, RoomEvent.ActiveSpeakersChanged, RoomEvent.AudioPlaybackStatusChanged, RoomEvent.Reconnecting, RoomEvent.Reconnected]
+    for (const e of events) room.on(e, draw)
+    room.on(RoomEvent.Disconnected, gone)
+    setInCall(true)
+    draw()
+    return () => {
+      for (const e of events) room.off(e, draw)
+      room.off(RoomEvent.Disconnected, gone)
+      setInCall(false)
+    }
+  }, [room, RoomEvent, DisconnectReason, onLeft])
+
+  // Our team's page keeps the door open for guests.
+  useEffect(() => {
+    if (!team) return undefined
+    const here = () => videoApi(`/${code}/here`, {}).catch(() => {})
+    const t = setInterval(here, HERE_MS)
+    return () => clearInterval(t)
+  }, [team, code])
+
+  const others = [...room.remoteParticipants.values()]
+  const alone = others.length === 0
+  useEffect(() => {
+    if (!alone) return undefined
+    const t = setTimeout(() => onLeft('alone'), ALONE_MS)
+    return () => clearTimeout(t)
+  }, [alone, onLeft])
+
+  const me = room.localParticipant
+  const act = async (f) => {
+    setError('')
+    try { await f() } catch (e) {
+      // Closing the "pick a window" box isn't a mistake.
+      if (e?.name !== 'NotAllowedError' || !/display|screen/i.test(String(e?.message))) setError(tr('We couldn’t use your camera or microphone. Allow them in your browser, or join without them.'))
+    }
+    redraw((n) => n + 1)
+  }
+  const endAll = async () => {
+    if (!window.confirm('End the call for everyone?')) return
+    try { await videoApi(`/${code}/end`, {}); onLeft('ended') } catch (e) { setError(sorry(e)) }
+  }
+
+  const people = [me, ...others]
+  const screens = people.filter((p) => p.getTrackPublication(Track.Source.ScreenShare)?.videoTrack)
+  const cols = people.length === 1 ? 'grid-cols-1' : people.length <= 4 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 lg:grid-cols-3'
+  const canShare = Boolean(navigator.mediaDevices?.getDisplayMedia)
+  return (
+    <main id="main" className="fixed inset-0 flex flex-col bg-[#08110c] text-white" data-testid="in-call">
+      <ul className={`flex-1 min-h-0 grid gap-2 p-2 auto-rows-fr overflow-y-auto ${cols}`}>
+        {screens.map((p) => <Tile key={`s-${p.identity}`} participant={p} source={Track.Source.ScreenShare} isMe={p === me} lib={lib} />)}
+        {people.map((p) => <Tile key={p.identity} participant={p} source={Track.Source.Camera} isMe={p === me} lib={lib} />)}
+      </ul>
+      {others.map((p) => <Sound key={p.identity} participant={p} source={Track.Source.Microphone} />)}
+      {others.map((p) => <Sound key={`s-${p.identity}`} participant={p} source={Track.Source.ScreenShareAudio} />)}
+      <div className="p-3 space-y-2 text-center text-sm">
+        {room.state === lib.ConnectionState.Reconnecting || room.state === lib.ConnectionState.SignalReconnecting
+          ? <p role="status">{tr('Connecting…')}</p>
+          : alone && <p role="status">{tr('You’re the only one here so far.')}</p>}
+        {error && <p role="alert" className="text-red-300">{error}</p>}
+        {!room.canPlaybackAudio && <button type="button" className="btn-primary btn-sm" onClick={() => room.startAudio()}><Volume2 className="w-4 h-4 mr-1" aria-hidden="true" /> {tr('Turn on the sound')}</button>}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Control on={me.isMicrophoneEnabled} label={me.isMicrophoneEnabled ? tr('Turn off microphone') : tr('Turn on microphone')} Icon={me.isMicrophoneEnabled ? Mic : MicOff} onClick={() => act(() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled))} />
+          <Control on={me.isCameraEnabled} label={me.isCameraEnabled ? tr('Turn off camera') : tr('Turn on camera')} Icon={me.isCameraEnabled ? Video : VideoOff} onClick={() => act(() => me.setCameraEnabled(!me.isCameraEnabled))} />
+          {canShare && <Control label={me.isScreenShareEnabled ? tr('Stop sharing my screen') : tr('Share my screen')} aria-pressed={me.isScreenShareEnabled} Icon={MonitorUp} onClick={() => act(() => me.setScreenShareEnabled(!me.isScreenShareEnabled))} />}
+          <Control danger label={tr('Leave the call')} Icon={PhoneOff} onClick={() => onLeft('left')} />
+          {team && <button type="button" className="text-sm underline text-white/80 hover:text-white" onClick={endAll}>End for everyone</button>}
+        </div>
+      </div>
+    </main>
+  )
+}
+
+const LEFT = {
+  left: 'You left the call.',
+  ended: 'The call has ended.',
+  alone: 'Nobody else joined, so the call closed.',
+  lost: 'We couldn’t connect to the call. Check your internet and try again.',
+}
+
+export default function VideoCall() {
+  const { code } = useParams()
+  useSeo({ title: tr('Video call'), path: '/call' })
+  const [info, setInfo] = useState(null)
+  const [problem, setProblem] = useState(null) // { text, signIn }
+  const [name, setName] = useState('')
+  const [want, setWant] = useState({ mic: true, cam: true })
+  const [stage, setStage] = useState('door') // door | waiting | joining | in | left
+  const [why, setWhy] = useState('left')
+  const [error, setError] = useState('')
+  const [call, setCall] = useState(null) // { room, lib }
+  const preview = useRef(null)
+
+  useEffect(() => {
+    let live = true
+    videoApi(`/${encodeURIComponent(code)}`).then((d) => { if (live) { setInfo(d); setName(d.me.name) } })
+      .catch((e) => { if (live) setProblem({ text: sorry(e), signIn: e.signIn }) })
+    return () => { live = false }
+  }, [code])
+
+  // Your own camera before you join. Off as soon as you're in.
+  const showing = Boolean(info) && !isNativeApp && want.cam && (stage === 'door' || stage === 'waiting')
+  useEffect(() => {
+    if (!showing) return undefined
+    let stream = null
+    let done = false
+    const stop = () => stream?.getTracks().forEach((t) => t.stop())
+    Promise.resolve(navigator.mediaDevices?.getUserMedia({ video: true })).then((s) => {
+      stream = s
+      if (done) { stop(); return }
+      if (!s) throw new Error('no camera')
+      if (preview.current) preview.current.srcObject = s
+    }).catch(() => { if (!done) { setWant((w) => ({ ...w, cam: false })); setError(tr('We couldn’t use your camera or microphone. Allow them in your browser, or join without them.')) } })
+    return () => { done = true; stop() }
+  }, [showing])
+
+  // Hung up here, not in InCall, so the call ends however the page is left.
+  const live = useRef(null)
+  const hangUp = useCallback(() => { live.current?.disconnect(); live.current = null }, [])
+  useEffect(() => hangUp, [hangUp])
+  const left = useCallback((reason) => { hangUp(); setWhy(reason); setStage('left'); setCall(null) }, [hangUp])
+
+  const join = useCallback(async () => {
+    const d = await videoApi(`/${encodeURIComponent(code)}/join`, { name })
+    if (d.waiting) { setStage('waiting'); return }
+    setStage('joining')
+    const lib = await import('livekit-client')
+    const room = new lib.Room({ adaptiveStream: true, dynacast: true })
+    live.current = room
+    await room.connect(d.url, d.token)
+    // No camera or microphone still lets you watch and listen.
+    try { await room.localParticipant.setMicrophoneEnabled(want.mic) } catch { /* shown as off */ }
+    try { await room.localParticipant.setCameraEnabled(want.cam) } catch { /* shown as off */ }
+    setCall({ room, lib }); setStage('in')
+  }, [code, name, want])
+  const asking = useRef(false)
+  const tryJoin = useCallback(async () => {
+    if (asking.current) return
+    asking.current = true
+    try { await join() } catch (e) { hangUp(); setError(e.status ? sorry(e) : tr('We couldn’t connect to the call. Check your internet and try again.')); setStage('door') } finally { asking.current = false }
+  }, [join, hangUp])
+
+  useEffect(() => {
+    if (stage !== 'waiting') return undefined
+    const t = setInterval(tryJoin, WAIT_MS)
+    return () => clearInterval(t)
+  }, [stage, tryJoin])
+
+  if (problem) {
+    return (
+      <Shell>
+        <p role="alert">{problem.text}</p>
+        {problem.signIn && <Link to="/login" className="btn-primary mt-4">{tr('Sign in')}</Link>}
+      </Shell>
+    )
+  }
+  if (!info) return <Shell><p role="status">{tr('Connecting…')}</p></Shell>
+  if (isNativeApp) {
+    return (
+      <Shell>
+        <p>{tr('To join a video call, open it in your phone’s browser.')}</p>
+        <a className="btn-primary mt-4" target="_blank" rel="noopener noreferrer" href={`${(import.meta.env.VITE_SITE_URL || 'https://volunteer-track-two.vercel.app').replace(/\/$/, '')}/call/${encodeURIComponent(code)}`}>{tr('Open in browser')}</a>
+      </Shell>
+    )
+  }
+  if (stage === 'in' && call) return <InCall room={call.room} lib={call.lib} code={code} team={info.me.team} onLeft={left} />
+  if (stage === 'left') {
+    return (
+      <Shell>
+        <p role="status" className="text-lg font-semibold">{tr(LEFT[why])}</p>
+        <button type="button" className="btn-primary mt-4" onClick={() => { setError(''); setStage('door') }}>{tr('Join again')}</button>
+      </Shell>
+    )
+  }
+  const waiting = stage === 'waiting'
+  return (
+    <Shell>
+      <h1 className="font-display font-semibold text-xl">{info.kind === 'team' ? 'Team video call' : tr('Video call with VolunTrack')}</h1>
+      <div className="relative mt-4 aspect-video rounded-xl overflow-hidden bg-black grid place-items-center text-white">
+        {want.cam ? <video ref={preview} autoPlay playsInline muted className="w-full h-full object-cover -scale-x-100" /> : <VideoOff className="w-10 h-10 opacity-70" aria-hidden="true" />}
+        <div className="absolute bottom-2 inset-x-0 flex justify-center gap-3">
+          <Control on={want.mic} label={want.mic ? tr('Turn off microphone') : tr('Turn on microphone')} Icon={want.mic ? Mic : MicOff} onClick={() => setWant((w) => ({ ...w, mic: !w.mic }))} />
+          <Control on={want.cam} label={want.cam ? tr('Turn off camera') : tr('Turn on camera')} Icon={want.cam ? Video : VideoOff} onClick={() => { setError(''); setWant((w) => ({ ...w, cam: !w.cam })) }} />
+        </div>
+      </div>
+      {waiting ? (
+        <>
+          <p role="status" className="mt-4 flex items-center justify-center gap-2"><Users className="w-4 h-4 shrink-0" aria-hidden="true" /> {tr('Waiting for someone from VolunTrack to start the call. Keep this page open.')}</p>
+          <button type="button" className="btn-ghost mt-3" onClick={() => setStage('door')}>{tr('Cancel')}</button>
+        </>
+      ) : (
+        <form className="mt-4 space-y-3 text-left" onSubmit={(e) => { e.preventDefault(); setError(''); setStage('joining'); tryJoin() }}>
+          {!info.me.team && <label className="block">{tr('Your name')}<input className="input w-full" required maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>}
+          <button type="submit" className="btn-primary w-full" disabled={stage === 'joining'}>{stage === 'joining' ? tr('Connecting…') : tr('Join the call')}</button>
+        </form>
+      )}
+      {error && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-300">{error}</p>}
+      <p className="mt-3 text-xs text-earth-500">{tr('We don’t record calls.')}</p>
+    </Shell>
+  )
+}

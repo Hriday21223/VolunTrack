@@ -113,6 +113,7 @@ const PictureKeyReset = lazy(() => import('@/pages/PictureKeyReset.jsx'))
 const ParentApproval = lazy(() => import('@/pages/ParentApproval.jsx'))
 const EmailPreferences = lazy(() => import('@/pages/EmailPreferences.jsx'))
 const BookCall = lazy(() => import('@/pages/BookCall.jsx'))
+const VideoCall = lazy(() => import('@/pages/VideoCall.jsx'))
 const Waitlist = lazy(() => import('@/pages/Waitlist.jsx'))
 const SchoolPage = lazy(() => import('@/pages/SchoolPage.jsx'))
 const PublicImpact = lazy(() => import('@/pages/PublicImpact.jsx'))
@@ -277,6 +278,7 @@ function Shell() {
           <Route path="/waitlist" element={<Waitlist />} />
           {/* An admin's booking page; /book/manage moves or cancels a call from its email. */}
           <Route path="/book/:slug" element={<BookCall />} />
+          <Route path="/call/:code" element={<VideoCall />} />
           <Route path="/s/:code" element={<SchoolPage />} />
           <Route path="/impact/:code" element={<PublicImpact />} />
           <Route path="/verify-transcript" element={<VerifyTranscript />} />

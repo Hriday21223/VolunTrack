@@ -13,6 +13,7 @@ import { shapePage, syncBookingTimes } from '../bookingStore.js'
 import { isRealMainEmail } from '../mainAdmin.js'
 import { googleCalendarOn, calendarAuthUrl, calendarStatus, disconnectCalendar } from '../googleCalendar.js'
 import { loadBooking, emailGuest, sendMessageEmail } from '../bookingEmails.js'
+import { videoOn } from '../videoCalls.js'
 import { makeBookingAccount } from '../bookingAccount.js'
 import { DEFAULT_DRAFT, readMessage, fillDraft, addMessage, listMessages } from '../bookingMessages.js'
 
@@ -108,9 +109,9 @@ router.get('/booking', ...admin, async (req, res) => {
     const mine = pages.find((p) => p.adminId === me)
     const team = pages.filter((p) => p.on && p.adminId !== me).map((p) => ({ name: p.name, slug: p.slug, away: p.away }))
     const google = await calendarStatus(me)
-    if (mine) return res.json({ page: mine, saved: true, team, google })
+    if (mine) return res.json({ page: mine, saved: true, team, google, video: videoOn() })
     const { rows: [u] } = await query('SELECT name, email FROM users WHERE id = $1', [me])
-    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name), onSite: isRealMainEmail(u?.email) }, saved: false, team, google })
+    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name), onSite: isRealMainEmail(u?.email) }, saved: false, team, google, video: videoOn() })
   } catch (error) {
     console.error('booking page read failed:', error)
     return res.status(500).json({ error: 'Could not load your booking page.' })

@@ -93,6 +93,9 @@ const LABELS = [
   ['DELETE', /^\/api\/admin\/pay\/shifts\//, 'Deleted a co-admin’s work time'],
   ['POST', /^\/api\/admin\/pay\/team\/[^/]+\/pay$/, 'Recorded a payment to a co-admin'],
   ['DELETE', /^\/api\/admin\/pay\/payments\//, 'Undid a payment to a co-admin'],
+  ['POST', /^\/api\/video\/rooms$/, 'Made a video link'],
+  ['POST', /^\/api\/video\/[^/]+\/join$/, 'Joined a video call'],
+  ['POST', /^\/api\/video\/[^/]+\/end$/, 'Ended a video call'],
   ['POST', /^\/api\/admin\/meetings$/, 'Booked a meeting'],
   ['PUT', /^\/api\/admin\/meetings\/emails$/, 'Changed meeting emails'],
   ['PUT', /^\/api\/admin\/meetings\/booking$/, 'Changed their booking page'],
@@ -140,7 +143,7 @@ export function activityLabel(method, path) {
 
 // Express middleware, after authenticate(). Skips the quiet reads every page
 // makes (who am I, bell, announcements) so the log stays readable.
-const QUIET = /^\/api\/(auth\/me$|notifications|announcements\/mine|status\/(ping|health)|client-errors|admin\/chat|admin\/desk\/recent)/
+const QUIET = /^\/api\/(auth\/me$|notifications|announcements\/mine|status\/(ping|health)|client-errors|admin\/chat|admin\/desk\/recent|video\/[^/]+\/here$)/
 export function adminActivityLogger(req, res, next) {
   if (!hasDatabase() || req.auth?.role !== 'admin') return next()
   const path = String(req.originalUrl || '').split('?')[0].slice(0, 300)

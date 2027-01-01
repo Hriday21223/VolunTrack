@@ -6,6 +6,7 @@ import { seenBy, receiptLine, receiptTitle, typingText } from '@/lib/chatReceipt
 // Emoji reactions (#1241); the server keeps the same list (REACTIONS).
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '🙏', '✅', '👀']
 import Card from '@/components/Card.jsx'
+import MakeVideoLink from '@/components/MakeVideoLink.jsx'
 import ChatImage from '@/components/ChatImage.jsx'
 import { shrinkImage } from '@/lib/helpChat.js'
 import { lastSeenText, offText, isOffNow } from '@/lib/adminPresence.js'
@@ -151,6 +152,12 @@ function NewGroupForm({ admins, onCancel, onCreated }) {
 // @mentions (#1271): names in a message drawn bold; the server decides who
 // is notified (adminRoster.js findMentions).
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// Links open in a new tab; everything else is drawn by withMentions.
+function withLinks(text, names) {
+  return text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g).map((part, i) => (i % 2
+    ? <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="underline break-all">{part}</a>
+    : <span key={i}>{withMentions(part, names)}</span>))
+}
 function withMentions(text, names) {
   const list = [...new Set(names.filter(Boolean))].sort((a, b) => b.length - a.length)
   if (!list.length || !text.includes('@')) return text
@@ -636,7 +643,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
                 ) : (
                   <>
                     {m.image && <TeamImage id={m.id} onLoad={pictureLoaded} />}
-                    {m.body && <div className="text-sm whitespace-pre-wrap break-words">{withMentions(m.body, mentionNames)}</div>}
+                    {m.body && <div className="text-sm whitespace-pre-wrap break-words">{withLinks(m.body, mentionNames)}</div>}
                   </>
                 )}
                 {m.pinned && <div className={`text-[0.6875rem] mt-0.5 flex items-center gap-1 ${m.mine ? 'text-white/75' : 'text-earth-500'}`} data-testid="chat-pinned"><Pin className="w-3 h-3" aria-hidden="true" /> Pinned by {m.pinnedBy}</div>}
@@ -741,6 +748,7 @@ export default function AdminChatPanel({ onUnreadChange }) {
         <form onSubmit={send} className="flex gap-2 p-3 border-t border-earth-200 dark:border-earth-700">
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="hidden" onChange={pickPicture} data-testid="chat-picture-input" />
           <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost px-2" aria-label="Add a picture" title="Add a picture" disabled={sending}><ImagePlus className="w-5 h-5" /></button>
+          <MakeVideoLink icon kind="team" onError={setError} onLink={(link) => { setDraft((x) => `${x.trim() ? `${x.trimEnd()} ` : ''}Join my video call: ${link}`.slice(0, MAX_BODY)); document.getElementById('admin-chat-input')?.focus() }} />
           <label htmlFor="admin-chat-input" className="sr-only">Message</label>
           <textarea
             id="admin-chat-input"

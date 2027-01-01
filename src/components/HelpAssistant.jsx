@@ -12,7 +12,7 @@ import { isNativeApp } from '@/lib/platform.js'
 // a door or a kiosk, printable pages, and one-time links opened from email.
 const HIDDEN_ON = [
   /^\/events\/(checkin|kiosk)\//, /^\/kiosk/, /^\/checkin-helper/, /^\/school\/flyer/, /^\/badge\//, /^\/sign-certificate\//,
-  /^\/admin/, /^\/y\//, /^\/online\//, /^\/checkin\//,
+  /^\/admin/, /^\/y\//, /^\/online\//, /^\/checkin\//, /^\/call\//,
 ]
 
 const SUGGESTIONS = [
