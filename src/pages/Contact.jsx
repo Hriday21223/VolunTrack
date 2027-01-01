@@ -11,6 +11,7 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { OPERATOR_NAME, OPERATOR_LOCATION } from '@/lib/business.js'
 import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import { tr } from '@/lib/i18n.js'
+import WhatsAppChat from '@/components/WhatsAppChat.jsx'
 import BookCallCard from '@/components/BookCallCard.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 
@@ -322,6 +323,8 @@ export default function Contact() {
               </a>
               <p className="text-sm text-earth-500 dark:text-earth-400 mt-1">{tr('For general questions and support.')}</p>
             </Card>
+
+            <WhatsAppChat />
 
             <Card>
               <h3 className="font-display font-semibold flex items-center gap-2 mb-2">
