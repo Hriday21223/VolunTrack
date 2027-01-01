@@ -1,6 +1,7 @@
 // ar translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Set up your account": "أعدّ حسابك",
   "You can now message the person you booked a call with, from the link in your booking email.": "يمكنك الآن مراسلة الشخص الذي حجزت مكالمة معه من الرابط في رسالة الحجز.",
   "Write a message": "اكتب رسالة",
   "Messages with {name}": "الرسائل مع {name}",

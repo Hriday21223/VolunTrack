@@ -1,6 +1,7 @@
 // ru translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Set up your account": "Настройте свой аккаунт",
   "You can now message the person you booked a call with, from the link in your booking email.": "Теперь можно писать человеку, с которым вы забронировали звонок, по ссылке из письма о бронировании.",
   "Write a message": "Написать сообщение",
   "Messages with {name}": "Сообщения с {name}",

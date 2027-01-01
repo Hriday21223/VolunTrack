@@ -1,6 +1,7 @@
 // ja translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Set up your account": "アカウントを設定する",
   "You can now message the person you booked a call with, from the link in your booking email.": "予約メールのリンクから、通話を予約した相手にメッセージを送れるようになりました。",
   "Write a message": "メッセージを書く",
   "Messages with {name}": "{name} とのメッセージ",

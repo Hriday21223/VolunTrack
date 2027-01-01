@@ -96,6 +96,7 @@ const LABELS = [
   ['POST', /^\/api\/admin\/meetings$/, 'Booked a meeting'],
   ['PUT', /^\/api\/admin\/meetings\/emails$/, 'Changed meeting emails'],
   ['PUT', /^\/api\/admin\/meetings\/booking$/, 'Changed their booking page'],
+  ['POST', /^\/api\/admin\/meetings\/[^/]+\/account$/, 'Made an account after a call'],
   ['PUT', /^\/api\/admin\/meetings\/[^/]+$/, 'Changed a meeting'],
   ['DELETE', /^\/api\/admin\/meetings\/[^/]+$/, 'Cancelled a meeting'],
   ['POST', /^\/api\/admin\/desk\/leave\/[^/]+\/approve$/, 'Approved time off'],

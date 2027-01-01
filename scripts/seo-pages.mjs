@@ -42,6 +42,8 @@ export const DISALLOWED_PATHS = [
   '/admin-invite',
   // The parent account's one-time set-up link (#1099).
   '/parent-setup',
+  // The same for a school or organization made after a call.
+  '/account-setup',
   // The picture key reset link (server/pictureKeyReset.js).
   '/picture-key-reset',
   '/parent-approval',

@@ -85,6 +85,20 @@ ${b.link ? button(b.link, t('Join the call')) : ''}
 }
 export const sendMessageEmail = (b, m) => send(b.guestEmail, messageEmail(b, m), null, null, b.adminName)
 
+/** Their account is made (server/bookingAccount.js): choose a password. Pure, for tests. */
+export function accountReadyEmail(b, { token, days, pin = null }) {
+  const lang = emailLang(b.language)
+  const t = (s, v) => et(lang, s, v)
+  const html = `<p>${t('Hi {name},', { name: escapeHtml(b.guestName) })}</p>
+<p>${t('Thank you for talking with {admin} from VolunTrack. We made an account for {school} from what you told us when you booked, so there’s no form to fill in.', { admin: escapeHtml(b.adminName), school: `<strong>${escapeHtml(b.withName)}</strong>` })}</p>
+${button(`${site()}/account-setup?token=${encodeURIComponent(token)}`, t('Choose your password'))}
+<p>${t('The link works once and expires in {days} days. Your email to sign in is {email}. When you first sign in, you’ll review our Terms and Privacy Policy. If the link has expired, use {forgot} on the sign-in page.', { days, email: `<strong>${escapeHtml(b.guestEmail)}</strong>`, forgot: `<em>${t('Forgot password')}</em>` })}</p>
+${pin ? `<p>${t('Your school code is {code}. Students type it to join your school.', { code: `<strong>${escapeHtml(pin)}</strong>` })}</p>` : ''}
+<p>${t('Didn’t ask for this account? Ignore this email and contact us.')}</p>`
+  return { subject: t('Your VolunTrack account is ready'), html: `${html}${emailFooterHtml(lang)}` }
+}
+export const sendAccountReadyEmail = (b, a) => send(b.guestEmail, accountReadyEmail(b, a))
+
 /** Tells the admin the other person wrote: the bell each time, an email at most every 10 minutes. */
 export function tellAdminMessage(b, body, { email = true } = {}) {
   notifyAdmins([b.adminId], { kind: 'admin_meeting', title: `${b.guestName} (${b.withName}) sent you a message`, body: body.slice(0, 140), link: '/admin/calendar' })
