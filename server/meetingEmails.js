@@ -19,13 +19,13 @@ const site = () => (process.env.FRONTEND_URL || 'https://volunteer-track-two.ver
 const stamp = (d) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
 /** "Tue, Dec 15, 10:00 – 11:00 AM CT" (or across two days, both in full). */
-export function whenText(startsAt, endsAt, lang = 'en') {
+export function whenText(startsAt, endsAt, lang = 'en', timeZone = TZ) {
   const s = new Date(startsAt)
   const e = new Date(endsAt)
   const loc = DATE_LOCALES[emailLang(lang)]
-  const day = (d) => d.toLocaleDateString(loc, { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' })
-  const time = (d) => d.toLocaleTimeString(loc, { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
-  const zone = new Intl.DateTimeFormat(loc, { timeZone: TZ, timeZoneName: 'short' }).formatToParts(s).find((p) => p.type === 'timeZoneName')?.value || 'CT'
+  const day = (d) => d.toLocaleDateString(loc, { timeZone, weekday: 'short', month: 'short', day: 'numeric' })
+  const time = (d) => d.toLocaleTimeString(loc, { timeZone, hour: 'numeric', minute: '2-digit' })
+  const zone = new Intl.DateTimeFormat(loc, { timeZone, timeZoneName: 'short' }).formatToParts(s).find((p) => p.type === 'timeZoneName')?.value || 'CT'
   return day(s) === day(e) ? `${day(s)}, ${time(s)} – ${time(e)} ${zone}` : `${day(s)}, ${time(s)} – ${day(e)}, ${time(e)} ${zone}`
 }
 
@@ -147,6 +147,12 @@ export async function sendMeetingReminders() {
       for (const { id } of rows) {
         const m = await loadForEmail(id)
         if (m) notifyMeeting(kind, m, m.attendees.map((a) => a.id))
+        // A call booked on a booking page: the school or organization too.
+        if (m && kind === 'day') {
+          const { loadBooking, emailGuest } = await import('./bookingEmails.js')
+          const b = await loadBooking('meeting', id)
+          if (b) emailGuest('day', b)
+        }
       }
     }
   } catch (e) {

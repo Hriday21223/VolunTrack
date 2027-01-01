@@ -11,6 +11,8 @@ import { useSeo } from '@/hooks/useSeo.js'
 import { OPERATOR_NAME, OPERATOR_LOCATION } from '@/lib/business.js'
 import { CONTACT_DRAFT_KEY } from '@/lib/contactDraft.js'
 import { tr } from '@/lib/i18n.js'
+import WhatsAppChat from '@/components/WhatsAppChat.jsx'
+import BookCallCard from '@/components/BookCallCard.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 
 // "I am a…" (#1137). Signed in, it's filled from the account and locked.
@@ -322,6 +324,8 @@ export default function Contact() {
               <p className="text-sm text-earth-500 dark:text-earth-400 mt-1">{tr('For general questions and support.')}</p>
             </Card>
 
+            <WhatsAppChat />
+
             <Card>
               <h3 className="font-display font-semibold flex items-center gap-2 mb-2">
                 <Building2 className="w-4 h-4 text-brand-600" /> {tr('Who runs VolunTrack')}
@@ -329,6 +333,8 @@ export default function Contact() {
               <p className="text-sm">{OPERATOR_NAME}</p>
               {OPERATOR_LOCATION && <p className="text-sm text-earth-500 dark:text-earth-400">{OPERATOR_LOCATION}</p>}
             </Card>
+
+            {['school', 'school_staff', 'org'].includes(user?.role) && <BookCallCard />}
 
             <Card>
               <h3 className="font-display font-semibold flex items-center gap-2 mb-2">

@@ -8,6 +8,7 @@
 // pattern ("Could not load…", "Too many…", "… not found."), and anything else
 // stays in English, so a new route never shows a blank or wrong message.
 import { requestLang } from './emailStrings.js'
+import { BOOKING_ERROR_STRINGS } from './emailStringsBooking.js'
 import { ERRORS_ES } from './errorStringsEs.js'
 import { ERRORS_VI, ERRORS_ZH } from './errorStringsViZh.js'
 import { ERRORS_MORE, FALLBACKS_MORE, WAIT_MORE } from './errorStringsMore.js'
@@ -30,7 +31,8 @@ const FALLBACKS = {
   zh: ['尝试次数过多，请等几分钟再试。', '请求过多，请稍后再试。', '加载失败，请重试。', '保存失败，请重试。', '发送失败，请重试。', '移除失败，请重试。', '操作未完成，请重试。', '操作未完成，请重试。', '未找到。'],
 }
 Object.assign(FALLBACKS, FALLBACKS_MORE)
-const EXACT = { es: ERRORS_ES, vi: ERRORS_VI, zh: ERRORS_ZH, ...ERRORS_MORE }
+const EXACT = Object.fromEntries(Object.entries({ es: ERRORS_ES, vi: ERRORS_VI, zh: ERRORS_ZH, ...ERRORS_MORE })
+  .map(([lang, messages]) => [lang, { ...BOOKING_ERROR_STRINGS[lang], ...messages }]))
 
 /** One message in `lang` (any app language; English is left as is). */
 export function translateError(lang, message) {
