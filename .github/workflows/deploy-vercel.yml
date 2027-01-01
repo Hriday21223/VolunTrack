@@ -37,12 +37,14 @@ on:
         options: [ preview, production ]
         default: preview
 
-# Deploys are not safe to run concurrently against one project: two builds
-# racing to alias the same production domain can land out of order, leaving
-# the older commit live. Queue them instead of cancelling, so every merge
-# still ships.
+# Two production builds racing to alias the same domain can land out of order,
+# leaving the older commit live, so they queue. GitHub keeps only the newest
+# waiting run in a group: fine between pushes to main (the newer one contains
+# the older), but a pull request's preview must never take that place. On
+# Jan 1, 2027 one did, and a merge never reached the site. So production has
+# its own queue and each pull request (or branch) has another.
 concurrency:
-  group: deploy-vercel
+  group: deploy-vercel-${{ (github.event_name == 'push' || inputs.target == 'production') && 'production' || github.ref }}
   cancel-in-progress: false
 
 jobs:
