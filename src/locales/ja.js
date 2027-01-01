@@ -20,6 +20,8 @@ export default {
   "Nobody else joined, so the call closed.": "ほかに参加者がいなかったため、通話を終了しました。",
   "We couldn’t connect to the call. Check your internet and try again.": "通話に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
   "We couldn’t use your camera or microphone. Allow them in your browser, or join without them.": "カメラまたはマイクを使用できませんでした。ブラウザで許可するか、使わずに参加してください。",
+  "Your call starts in": "通話開始まで",
+  "Your link works. You can join once someone from VolunTrack starts the call. Keep this page open, or come back then.": "リンクは有効です。VolunTrack の担当者が通話を開始すると参加できます。このページを開いたままにするか、その時間にもう一度お越しください。",
   "Waiting for someone from VolunTrack to start the call. Keep this page open.": "VolunTrack の担当者が通話を開始するのを待っています。このページを開いたままにしてください。",
   "We don’t record calls.": "通話は録画されません。",
   "To join a video call, open it in your phone’s browser.": "ビデオ通話に参加するには、スマートフォンのブラウザで開いてください。",

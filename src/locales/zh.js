@@ -21,6 +21,8 @@ export default {
   "Nobody else joined, so the call closed.": "没有其他人加入，通话已关闭。",
   "We couldn’t connect to the call. Check your internet and try again.": "无法连接通话。请检查网络后重试。",
   "We couldn’t use your camera or microphone. Allow them in your browser, or join without them.": "无法使用你的摄像头或麦克风。请在浏览器中允许，或不使用它们直接加入。",
+  "Your call starts in": "距离通话开始还有",
+  "Your link works. You can join once someone from VolunTrack starts the call. Keep this page open, or come back then.": "您的链接有效。VolunTrack 的工作人员开始通话后，您就可以加入。请保持此页面打开，或到时再回来。",
   "Waiting for someone from VolunTrack to start the call. Keep this page open.": "正在等待 VolunTrack 的工作人员开始通话。请保持此页面打开。",
   "We don’t record calls.": "我们不会录制通话。",
   "To join a video call, open it in your phone’s browser.": "要加入视频通话，请在手机浏览器中打开。",

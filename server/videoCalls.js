@@ -73,6 +73,16 @@ export async function findRoom(code) {
   return r ? { id: r.id, kind: r.kind, hostHere: Boolean(r.host_here) } : null
 }
 
+/**
+ * When the call in this room is, for the countdown: { startsAt } or null. Only
+ * when one meeting uses the link; in a room shared by several bookings we can't
+ * tell which one the person opening it is here for.
+ */
+export async function roomTime(code) {
+  const { rows } = await query('SELECT starts_at FROM admin_meetings WHERE link = $1 AND ends_at > now() ORDER BY starts_at LIMIT 2', [callLink(code)])
+  return rows.length === 1 ? { startsAt: rows[0].starts_at } : null
+}
+
 /** Ends the call for everyone. A room LiveKit already closed is fine. */
 export async function endRoom(roomId) {
   await query('UPDATE video_rooms SET host_seen_at = NULL WHERE id = $1', [roomId])

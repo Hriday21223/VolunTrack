@@ -21,6 +21,8 @@ export default {
   "Nobody else joined, so the call closed.": "Nadie más se unió, así que la llamada se cerró.",
   "We couldn’t connect to the call. Check your internet and try again.": "No pudimos conectarte a la llamada. Revisa tu internet e inténtalo de nuevo.",
   "We couldn’t use your camera or microphone. Allow them in your browser, or join without them.": "No pudimos usar tu cámara o micrófono. Permítelos en tu navegador o únete sin ellos.",
+  "Your call starts in": "Tu llamada empieza en",
+  "Your link works. You can join once someone from VolunTrack starts the call. Keep this page open, or come back then.": "Tu enlace funciona. Podrás unirte cuando alguien de VolunTrack inicie la llamada. Deja esta página abierta o vuelve a esa hora.",
   "Waiting for someone from VolunTrack to start the call. Keep this page open.": "Esperando a que alguien de VolunTrack inicie la llamada. Deja esta página abierta.",
   "We don’t record calls.": "No grabamos las llamadas.",
   "To join a video call, open it in your phone’s browser.": "Para unirte a una videollamada, ábrela en el navegador de tu teléfono.",

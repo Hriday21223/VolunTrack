@@ -46,3 +46,10 @@ test('a booked call uses the page’s link, keeps our room going, or gets its ow
   assert.ok(roomCodeIn(await linkForCall({ link: '', adminId: 'a', q: q(0) })))
   delete process.env.LIVEKIT_URL
 })
+
+test('the countdown to a booked call', async () => {
+  const { countdown } = await import('../src/lib/callCountdown.js')
+  assert.deepEqual(countdown(90 * 1000), { days: 0, clock: '00:01:30' })
+  assert.deepEqual(countdown((2 * 86400 + 3 * 3600 + 5) * 1000), { days: 2, clock: '03:00:05' })
+  for (const ms of [0, -5, NaN]) assert.equal(countdown(ms), null)
+})
