@@ -229,7 +229,7 @@ export default function Privacy() {
                     ['Render', 'Requests to our server', 'Hosting our server'],
                     ['Neon', 'Account and hours data', 'Our database'],
                     ['Brevo', 'Email address and the email we send', 'Sending email'],
-                    ['LiveKit', 'Your name, video and sound while you are in a VolunTrack video call; not recorded', 'Video calls with our team'],
+                    ['LiveKit', 'Your name, video, sound and chat messages while you are in a VolunTrack video call; not recorded or kept', 'Video calls with our team'],
                     ['Cloudflare Turnstile', 'Technical signals from your browser on sign-in and public forms', 'Stopping bots'],
                     ['OpenStreetMap and Photon (komoot)', 'Map tiles your browser loads; the text you type in a place search and an approximate position (if your browser can’t reach Photon, the search goes through our server, which asks Photon for you and doesn’t keep what you typed)', 'Maps and place search'],
                     ['Open-Meteo', 'A task’s rounded map position and date, from our server', 'Weather on outdoor tasks'],

@@ -1,10 +1,10 @@
 // Our own video calls (#1919), on LiveKit: the video goes from each browser
 // through LiveKit's servers, never ours, and isn't recorded. A room is a link
 // with a random code. 'team' rooms are for signed-in admins only; 'guest'
-// rooms (booked calls) let in anyone with the link, but only while one of our
-// admins is in the call. Off until LIVEKIT_URL, LIVEKIT_API_KEY and
+// rooms (booked calls) are for anyone with the link, but only while one of our
+// admins is in the call, and only once that admin lets them in. Off until LIVEKIT_URL, LIVEKIT_API_KEY and
 // LIVEKIT_API_SECRET are set. Pure parts are tested in tests/videoCalls.test.js.
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { query } from './db.js'
 import { uid } from './ids.js'
@@ -28,13 +28,14 @@ export function readCallName(v) {
 }
 
 /**
- * The pass LiveKit asks for, good for joining one room in the next 10 minutes.
+ * The pass LiveKit asks for, good for joining one room in the next 10 minutes
+ * (2 for a guest, so one who was removed can't come back on it for long).
  * Our admins' identities start with "team-", which is how the page marks them,
  * so a guest can't pass as one by typing a name.
  */
-export function joinToken({ roomId, name, adminId = null }) {
-  const identity = adminId ? `team-${adminId}` : `guest-${randomBytes(9).toString('base64url')}`
-  return sign({ name, video: { room: roomId, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false } }, 10, identity)
+export function joinToken({ roomId, name, adminId = null, guestId = null }) {
+  const identity = adminId ? `team-${adminId}` : `guest-${guestId || randomBytes(9).toString('base64url')}`
+  return sign({ name, video: { room: roomId, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true } }, adminId ? 10 : 2, identity)
 }
 
 /** Makes a room. Pass the transaction's `q` inside one. → its link */
@@ -64,7 +65,10 @@ export async function linkForCall({ link, adminId, q = query }) {
   }
   return makeRoom({ kind: 'guest', adminId, q })
 }
-export const pruneRooms = () => query('DELETE FROM video_rooms WHERE expires_at < now()')
+export const pruneRooms = () => Promise.all([
+  query('DELETE FROM video_rooms WHERE expires_at < now()'),
+  query(`DELETE FROM video_knocks WHERE seen_at < now() - interval '1 day'`),
+])
 
 export async function findRoom(code) {
   const { rows: [r] } = await query(
@@ -83,15 +87,70 @@ export async function roomTime(code) {
   return rows.length === 1 ? { startsAt: rows[0].starts_at } : null
 }
 
-/** Ends the call for everyone. A room LiveKit already closed is fine. */
-export async function endRoom(roomId) {
-  await query('UPDATE video_rooms SET host_seen_at = NULL WHERE id = $1', [roomId])
+// ── The door: guests ask, the host answers ───────────────────────────────
+export const MAX_WAITING = 30
+const WAITING_SECONDS = 75 // a guest's page asks every 4 s, once a minute in a hidden tab
+const hash = (secret) => createHash('sha256').update(String(secret)).digest('hex')
+
+/**
+ * A guest asking to come in. `secret` is what their page got the first time.
+ * → { guestId, name, state: 'waiting' | 'in' | 'refused', secret } or null
+ * when too many are waiting. Their name is fixed once they've been let in.
+ */
+export async function knock({ roomId, secret, name }) {
+  if (secret) {
+    const { rows: [k] } = await query(
+      `UPDATE video_knocks SET seen_at = now(), name = CASE WHEN state = 'waiting' THEN $3 ELSE name END
+        WHERE room_id = $1 AND secret_hash = $2 AND created_at > now() - interval '12 hours' RETURNING guest_id, name, state`,
+      [roomId, hash(secret), name])
+    if (k) return { guestId: k.guest_id, name: k.name, state: k.state, secret }
+  }
+  const fresh = randomBytes(18).toString('base64url')
+  const { rows: [k] } = await query(
+    `INSERT INTO video_knocks (guest_id, room_id, secret_hash, name)
+     SELECT $1, $2, $3, $4 WHERE (SELECT count(*) FROM video_knocks WHERE room_id = $2 AND state = 'waiting' AND seen_at > now() - make_interval(secs => $5)) < $6
+     RETURNING guest_id`,
+    [randomBytes(9).toString('base64url'), roomId, hash(fresh), name, WAITING_SECONDS, MAX_WAITING])
+  return k ? { guestId: k.guest_id, name, state: 'waiting', secret: fresh } : null
+}
+
+/** Who's waiting now, first come first. */
+export async function atTheDoor(roomId) {
+  const { rows } = await query(
+    `SELECT guest_id AS id, name FROM video_knocks WHERE room_id = $1 AND state = 'waiting' AND seen_at > now() - make_interval(secs => $2) ORDER BY created_at`,
+    [roomId, WAITING_SECONDS])
+  return rows
+}
+export async function answerDoor({ roomId, guestId, letIn }) {
+  const { rowCount } = await query(`UPDATE video_knocks SET state = $3 WHERE room_id = $1 AND guest_id = $2 AND state = 'waiting'`, [roomId, String(guestId), letIn ? 'in' : 'refused'])
+  return rowCount > 0
+}
+
+// Asks LiveKit to do something in a room. Someone or something already gone is fine.
+async function roomService(method, body, grant) {
   const base = process.env.LIVEKIT_URL.replace(/^ws/, 'http').replace(/\/$/, '')
-  const r = await fetch(`${base}/twirp/livekit.RoomService/DeleteRoom`, {
+  const r = await fetch(`${base}/twirp/livekit.RoomService/${method}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sign({ video: { roomCreate: true } }, 2)}` },
-    body: JSON.stringify({ room: roomId }),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sign({ video: grant }, 2)}` },
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   })
   if (!r.ok && r.status !== 404) throw new Error(`LiveKit answered ${r.status}`)
+}
+
+/** Turns someone's microphone off. They can turn it on again themselves. */
+export const muteSomeone = ({ roomId, identity, trackSid }) =>
+  roomService('MutePublishedTrack', { room: roomId, identity, track_sid: trackSid, muted: true }, { roomAdmin: true, room: roomId })
+
+/** Takes a guest out of the call. Their page can't come back in by itself. */
+export async function removeGuest({ roomId, identity }) {
+  await query(`UPDATE video_knocks SET state = 'refused' WHERE room_id = $1 AND guest_id = $2`, [roomId, identity.replace(/^guest-/, '')])
+  await roomService('RemoveParticipant', { room: roomId, identity }, { roomAdmin: true, room: roomId })
+}
+
+/** Ends the call for everyone. Whoever was let in has to ask again next time. */
+export async function endRoom(roomId) {
+  await query('UPDATE video_rooms SET host_seen_at = NULL WHERE id = $1', [roomId])
+  await query('DELETE FROM video_knocks WHERE room_id = $1', [roomId])
+  await roomService('DeleteRoom', { room: roomId }, { roomCreate: true })
 }

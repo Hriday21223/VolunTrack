@@ -4335,6 +4335,19 @@ export async function initSchema() {
         expires_at   TIMESTAMPTZ NOT NULL
       )
     `)
+    // Guests asking to come into a call, and the host's answer. Gone within a day.
+    await query(`
+      CREATE TABLE IF NOT EXISTS video_knocks (
+        guest_id    TEXT PRIMARY KEY,
+        room_id     TEXT NOT NULL REFERENCES video_rooms(id) ON DELETE CASCADE,
+        secret_hash TEXT NOT NULL,
+        name        TEXT NOT NULL,
+        state       TEXT NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'in', 'refused')),
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        seen_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_video_knocks_room ON video_knocks(room_id, state)')
     // An admin's Google Calendar, read for busy times only (server/googleCalendar.js).
     await query(`
       CREATE TABLE IF NOT EXISTS admin_calendar_links (
