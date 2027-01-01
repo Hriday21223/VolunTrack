@@ -5,6 +5,12 @@ import Card from '@/components/Card.jsx'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const ICON = { ok: CheckCircle2, warn: AlertTriangle, fail: XCircle }
 const COLOR = { ok: 'text-brand-400', warn: 'text-amber-400', fail: 'text-red-400' }
+// Green = nothing to do; yellow and red rows are tinted and tagged so work
+// stands out at a glance.
+const ROW = { ok: '', warn: 'bg-amber-500/10 border-l-4 border-amber-400', fail: 'bg-red-500/10 border-l-4 border-red-400' }
+const TAG = { ok: 'All good', warn: 'Needs work', fail: 'Fix now' }
+const TAG_COLOR = { ok: 'bg-brand-500/15 text-brand-300', warn: 'bg-amber-500/20 text-amber-300', fail: 'bg-red-500/20 text-red-300' }
+const ORDER = { fail: 0, warn: 1, ok: 2 }
 
 // Launch checklist (#1492), main admin only: what must work before launch,
 // from GET /api/admin/launch. English only, like the rest of the admin panel.
@@ -36,7 +42,7 @@ export default function AdminLaunchPanel() {
           </p>
           {data && (
             <p className="text-sm text-earth-400">
-              {data.summary.ok} ready · {data.summary.warn} to check · {data.summary.fail} not ready
+              {data.summary.ok} all good · {data.summary.warn + data.summary.fail} need work
               {' · '}checked {new Date(data.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
             </p>
           )}
@@ -51,15 +57,18 @@ export default function AdminLaunchPanel() {
         <Card key={g}>
           <h3 className="font-semibold mb-2">{g}</h3>
           <ul className="divide-y divide-white/5">
-            {data.items.filter((i) => i.group === g).map((i) => {
+            {data.items.filter((i) => i.group === g).sort((a, b) => ORDER[a.status] - ORDER[b.status]).map((i) => {
               const Icon = ICON[i.status]
               return (
-                <li key={i.id} className="flex items-start gap-3 py-2.5" data-testid={`launch-${i.id}`} data-status={i.status}>
-                  <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${COLOR[i.status]}`} aria-label={i.status === 'ok' ? 'Ready' : i.status === 'warn' ? 'Check' : 'Not ready'} />
-                  <div className="min-w-0">
-                    <p className="font-medium">{i.label}</p>
+                <li key={i.id} className={`flex items-start gap-3 py-2.5 px-2 rounded-lg my-1 ${ROW[i.status]}`} data-testid={`launch-${i.id}`} data-status={i.status}>
+                  <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${COLOR[i.status]}`} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-medium ${i.status === 'ok' ? '' : COLOR[i.status]}`}>
+                      {i.label}
+                      <span className={`ml-2 align-middle text-[0.6875rem] font-semibold px-2 py-0.5 rounded-full ${TAG_COLOR[i.status]}`}>{TAG[i.status]}</span>
+                    </p>
                     <p className="text-sm text-earth-400">{i.detail}</p>
-                    {i.status !== 'ok' && i.fix && <p className="text-xs text-earth-500 mt-0.5">What to do: {i.fix}</p>}
+                    {i.status !== 'ok' && i.fix && <p className="text-sm text-earth-200 mt-1"><span className="font-semibold">What to do:</span> {i.fix}</p>}
                   </div>
                 </li>
               )
