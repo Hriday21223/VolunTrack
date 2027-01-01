@@ -46,6 +46,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "Чтобы войти в видеозвонок, откройте его в браузере телефона.",
   "{name} (you)": "{name} (вы)",
   "Set up your account": "Настройте свой аккаунт",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "Видеозвонки: звонки, которые вы бронируете с нами, теперь можно открыть прямо в браузере на компьютере или телефоне, ничего не устанавливая. Можно писать в чат, поднимать руку и размывать фон.",
   "You can now message the person you booked a call with, from the link in your booking email.": "Теперь можно писать человеку, с которым вы забронировали звонок, по ссылке из письма о бронировании.",
   "Write a message": "Написать сообщение",
   "Messages with {name}": "Сообщения с {name}",

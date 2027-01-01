@@ -7,6 +7,13 @@ import { isNativeApp } from '@/lib/platform.js'
 // device lists what's new on it (Dec 21, 2026). No `on` = both.
 export const WHATS_NEW = [
   {
+    id: '2027-01-01-4',
+    date: '2027-01-01',
+    items: [
+      { text: "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.", for: ['school', 'school_staff', 'org'] },
+    ],
+  },
+  {
     id: '2027-01-01-3',
     date: '2027-01-01',
     items: [

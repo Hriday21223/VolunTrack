@@ -46,6 +46,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "Pour rejoindre un appel vidéo, ouvrez-le dans le navigateur de votre téléphone.",
   "{name} (you)": "{name} (vous)",
   "Set up your account": "Configurez votre compte",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "Appels vidéo : les appels que vous réservez avec nous peuvent maintenant s’ouvrir directement dans votre navigateur, sur ordinateur ou téléphone, sans rien installer. Vous pouvez discuter par écrit, lever la main et flouter votre arrière-plan.",
   "You can now message the person you booked a call with, from the link in your booking email.": "Vous pouvez maintenant écrire à la personne avec qui vous avez réservé un appel, depuis le lien de votre e-mail de réservation.",
   "Write a message": "Écrire un message",
   "Messages with {name}": "Messages avec {name}",

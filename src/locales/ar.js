@@ -46,6 +46,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "للانضمام إلى مكالمة فيديو، افتحها في متصفح هاتفك.",
   "{name} (you)": "{name} (أنت)",
   "Set up your account": "أعدّ حسابك",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "مكالمات الفيديو: يمكن الآن فتح المكالمات التي تحجزها معنا مباشرة في متصفحك، على الكمبيوتر أو الهاتف، دون تثبيت أي شيء. يمكنك الدردشة ورفع يدك وتمويه الخلفية.",
   "You can now message the person you booked a call with, from the link in your booking email.": "يمكنك الآن مراسلة الشخص الذي حجزت مكالمة معه من الرابط في رسالة الحجز.",
   "Write a message": "اكتب رسالة",
   "Messages with {name}": "الرسائل مع {name}",

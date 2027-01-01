@@ -47,6 +47,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "要加入视频通话，请在手机浏览器中打开。",
   "{name} (you)": "{name}（你）",
   "Set up your account": "设置你的账户",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "视频通话：您与我们预约的通话现在可以直接在电脑或手机的浏览器中打开，无需安装任何软件。您可以聊天、举手和模糊背景。",
   "You can now message the person you booked a call with, from the link in your booking email.": "现在你可以通过预约邮件中的链接，给你预约通话的人发消息。",
   "Write a message": "写消息",
   "Messages with {name}": "与 {name} 的消息",

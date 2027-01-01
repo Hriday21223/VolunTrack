@@ -46,6 +46,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "ビデオ通話に参加するには、スマートフォンのブラウザで開いてください。",
   "{name} (you)": "{name}（あなた）",
   "Set up your account": "アカウントを設定する",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "ビデオ通話：ご予約いただいた通話を、パソコンやスマートフォンのブラウザでそのまま開けるようになりました。インストールは不要です。チャット、挙手、背景のぼかしが使えます。",
   "You can now message the person you booked a call with, from the link in your booking email.": "予約メールのリンクから、通話を予約した相手にメッセージを送れるようになりました。",
   "Write a message": "メッセージを書く",
   "Messages with {name}": "{name} とのメッセージ",
