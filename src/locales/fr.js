@@ -6222,4 +6222,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "Ce lien a expiré ou a déjà servi. Demande-nous-en un nouveau.",
   "This is your picture key": "Voici ta clé d’images",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "Fais une capture d’écran pour la garder. Range-la là où toi seul peux la voir.",
+  "Pick one picture in each step. Remember them.": "Choisis une image à chaque étape. Retiens-les.",
+  "Now tap the same pictures again.": "Maintenant, touche les mêmes images encore une fois.",
+  "They match.": "Elles correspondent.",
+  "Those aren’t the same pictures. Try again.": "Ce ne sont pas les mêmes images. Réessaie.",
+  "Tap your picture in each step": "Touche ton image à chaque étape",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "Une solution de secours quand ta clé d’accès ou ton app d’authentification ne marche pas : à la connexion, touche ton image à chacune des 4 étapes. Après 10 essais ratés, c’est bloqué 15 minutes.",
 }

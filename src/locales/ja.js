@@ -6222,4 +6222,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "このリンクは期限切れか、すでに使用されています。新しいリンクをご依頼ください。",
   "This is your picture key": "これがあなたの画像キーです",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "スクリーンショットを撮って保存してください。自分だけが見られる場所に保管しましょう。",
+  "Pick one picture in each step. Remember them.": "各ステップで画像を1つ選んで、覚えておきましょう。",
+  "Now tap the same pictures again.": "同じ画像をもう一度タップしてください。",
+  "They match.": "一致しました。",
+  "Those aren’t the same pictures. Try again.": "同じ画像ではありません。もう一度お試しください。",
+  "Tap your picture in each step": "各ステップで自分の画像をタップ",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "パスキーや認証アプリが使えないときの予備：サインイン時に、4つのステップそれぞれで自分の画像をタップします。10回間違えると15分間ロックされます。",
 }

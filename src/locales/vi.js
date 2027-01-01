@@ -6223,4 +6223,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "Liên kết này đã hết hạn hoặc đã được dùng. Hãy yêu cầu chúng tôi gửi liên kết mới.",
   "This is your picture key": "Đây là khóa hình ảnh của bạn",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "Hãy chụp màn hình để lưu lại. Cất ở nơi chỉ mình bạn xem được.",
+  "Pick one picture in each step. Remember them.": "Chọn một hình ở mỗi bước. Hãy nhớ chúng.",
+  "Now tap the same pictures again.": "Giờ hãy chạm lại đúng các hình đó.",
+  "They match.": "Đã khớp.",
+  "Those aren’t the same pictures. Try again.": "Đó không phải cùng các hình. Hãy thử lại.",
+  "Tap your picture in each step": "Chạm vào hình của bạn ở mỗi bước",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "Dự phòng khi khóa truy cập hoặc ứng dụng xác thực không dùng được: khi đăng nhập, chạm vào hình của bạn ở mỗi bước trong 4 bước. Sau 10 lần sai sẽ khóa 15 phút.",
 }

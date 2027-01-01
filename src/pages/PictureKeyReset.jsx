@@ -4,9 +4,9 @@ import { Images } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import BrandMark from '@/components/BrandMark.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
-import PictureKeyPad from '@/components/PictureKeyPad.jsx'
+import PictureKeySteps from '@/components/PictureKeySteps.jsx'
 import PictureKeySummary from '@/components/PictureKeySummary.jsx'
-import { KEY_LENGTH } from '@/lib/pictureKey.js'
+import { KEY_LENGTH, newSteps } from '@/lib/pictureKey.js'
 import { tr } from '@/lib/i18n.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -22,6 +22,8 @@ export default function PictureKeyReset() {
   const [first, setFirst] = useState([])
   const [again, setAgain] = useState([])
   const [step, setStep] = useState('pick') // pick | confirm | done
+  const [steps, setSteps] = useState(() => newSteps())
+  const [tryN, setTryN] = useState(0)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -39,7 +41,7 @@ export default function PictureKeyReset() {
     if (!matches) return
     setBusy(true); setError('')
     try {
-      const r = await fetch(`${apiUrl}/auth/picture-key/reset`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, picks: first, password }) })
+      const r = await fetch(`${apiUrl}/auth/picture-key/reset`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, picks: first, sets: steps, password }) })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(d.error || tr('Could not save the picture key.'))
       setStep('done')
@@ -61,16 +63,25 @@ export default function PictureKeyReset() {
           </>
         ) : step === 'pick' ? (
           <div className="space-y-3">
-            <p className="text-sm font-medium text-center">{tr('Pick 4 pictures in order. Remember the order.')}</p>
-            <PictureKeyPad picks={first} onChange={setFirst} />
-            <button type="button" className="btn-primary w-full" disabled={first.length !== KEY_LENGTH} onClick={() => setStep('confirm')}>{tr('Next')}</button>
+            <p className="text-sm font-medium text-center">{tr('Pick one picture in each step. Remember them.')}</p>
+            <PictureKeySteps sets={steps} onDone={(p) => { setFirst(p); setAgain([]); setStep('confirm') }} />
           </div>
         ) : (
           <form onSubmit={save} className="space-y-3">
-            <p className="text-sm font-medium text-center">{tr('Tap the same 4 pictures again, in the same order.')}</p>
-            <PictureKeyPad picks={again} onChange={setAgain} disabled={busy} />
-            {again.length === KEY_LENGTH && !matches && <p className="text-sm text-red-500 text-center" role="alert">{tr('That’s a different order. Start over and try again.')}</p>}
-            {info.needsPassword && (
+            {again.length < KEY_LENGTH ? (
+              <>
+                <p className="text-sm font-medium text-center">{tr('Now tap the same pictures again.')}</p>
+                <PictureKeySteps key={tryN} sets={steps} shuffle onDone={setAgain} disabled={busy} />
+              </>
+            ) : matches ? (
+              <p className="text-sm text-brand-600 dark:text-brand-300 text-center" role="status">{tr('They match.')}</p>
+            ) : (
+              <div className="text-center space-y-2">
+                <p className="text-sm text-red-500" role="alert">{tr('Those aren’t the same pictures. Try again.')}</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => { setAgain([]); setTryN((n) => n + 1) }}>{tr('Try again')}</button>
+              </div>
+            )}
+            {matches && info.needsPassword && (
               <div>
                 <label className="label" htmlFor="pk-reset-password">{tr('Current password')}</label>
                 <PasswordInput id="pk-reset-password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
@@ -78,8 +89,8 @@ export default function PictureKeyReset() {
             )}
             {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
             <div className="flex gap-2">
-              <button type="button" className="btn-ghost" onClick={() => { setStep('pick'); setFirst([]); setAgain([]) }}>{tr('Start over')}</button>
-              <button type="submit" className="btn-primary flex-1" disabled={busy || !matches}>{busy ? tr('Saving…') : tr('Save picture key')}</button>
+              <button type="button" className="btn-ghost" onClick={() => { setStep('pick'); setFirst([]); setAgain([]); setSteps(newSteps()) }}>{tr('Start over')}</button>
+              {matches && <button type="submit" className="btn-primary flex-1" disabled={busy}>{busy ? tr('Saving…') : tr('Save picture key')}</button>}
             </div>
           </form>
         )}

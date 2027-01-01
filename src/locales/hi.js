@@ -6222,4 +6222,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "यह लिंक समाप्त हो गया है या पहले ही इस्तेमाल हो चुका है। हमसे नया लिंक माँगें।",
   "This is your picture key": "यह आपकी चित्र कुंजी है",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "इसे सहेजने के लिए स्क्रीनशॉट लें। इसे ऐसी जगह रखें जहाँ सिर्फ़ आप देख सकें।",
+  "Pick one picture in each step. Remember them.": "हर चरण में एक चित्र चुनें। उन्हें याद रखें।",
+  "Now tap the same pictures again.": "अब वही चित्र फिर से टैप करें।",
+  "They match.": "मेल खाते हैं।",
+  "Those aren’t the same pictures. Try again.": "ये वही चित्र नहीं हैं। फिर से कोशिश करें।",
+  "Tap your picture in each step": "हर चरण में अपना चित्र टैप करें",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "जब आपकी पासकी या ऑथेंटिकेटर ऐप काम न करे, तब के लिए बैकअप: साइन इन करते समय 4 चरणों में से हर एक में अपना चित्र टैप करें। 10 गलत कोशिशों के बाद यह 15 मिनट के लिए लॉक हो जाता है।",
 }

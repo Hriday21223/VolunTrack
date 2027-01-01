@@ -6223,4 +6223,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "此链接已过期或已被使用。请向我们索取新链接。",
   "This is your picture key": "这是你的图片密钥",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "截屏保存下来。请放在只有你能看到的地方。",
+  "Pick one picture in each step. Remember them.": "每一步选一张图片，记住它们。",
+  "Now tap the same pictures again.": "现在再点一次同样的图片。",
+  "They match.": "一致。",
+  "Those aren’t the same pictures. Try again.": "图片不一样，请再试一次。",
+  "Tap your picture in each step": "每一步点你的图片",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "当通行密钥或验证器应用无法使用时的备用方式：登录时，在 4 步中每一步点你的图片。错 10 次会锁定 15 分钟。",
 }

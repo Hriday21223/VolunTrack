@@ -39,7 +39,7 @@ import { asciiAddress } from '../inputSafety.js'
 import { signInPasskeyOptions } from './passkeys.js'
 import { earlyAccessProblem, spendEarlyAccess, giveBackEarlyAccess } from '../earlyAccess.js'
 import { accountForResetToken, spendResetToken } from '../pictureKeyReset.js'
-import { readPicks, pictureKeyUsable, MAX_TRIES as PICTURE_MAX_TRIES, LOCK_MINUTES as PICTURE_LOCK_MINUTES } from '../pictureKey.js'
+import { readPicks, readNewKey, stepsFor, pictureKeyUsable, MAX_TRIES as PICTURE_MAX_TRIES, LOCK_MINUTES as PICTURE_LOCK_MINUTES } from '../pictureKey.js'
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
 const TOTP_MAX_ATTEMPTS = 8
@@ -867,13 +867,13 @@ router.delete('/me/unlock-pin', authLimiter, requireDb, requireAuth(), async (re
 })
 
 // --- Picture key (server/pictureKey.js) --------------------------------------
-// PUT { picks, password } sets it; DELETE { password } removes it. Both need
+// PUT { picks, sets, password } sets it; DELETE { password } removes it. Both need
 // the current password when the account has one, and the account must
 // already have a passkey or an authenticator app: it's their backup.
 router.put('/me/picture-key', authLimiter, requireDb, requireAuth(), async (req, res) => {
   try {
-    const key = readPicks(req.body?.picks)
-    if (!key) return res.status(400).json({ error: 'Pick 4 different pictures.' })
+    const k = readNewKey(req.body?.picks, req.body?.sets)
+    if (!k) return res.status(400).json({ error: 'Pick a picture in each of the 4 steps.' })
     const { rows } = await query('SELECT id, email, name, language, password_hash, totp_enabled FROM users WHERE id = $1', [req.auth.sub])
     const row = rows[0]
     if (!row) return res.status(404).json({ error: 'Account not found.' })
@@ -883,7 +883,7 @@ router.put('/me/picture-key', authLimiter, requireDb, requireAuth(), async (req,
     if (row.password_hash && !(await verifyPassword(String(req.body?.password || ''), row.password_hash))) {
       return res.status(401).json({ error: 'Your current password is not right.' })
     }
-    await query('UPDATE users SET picture_key_hash = $1, picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $2', [await bcrypt.hash(key, 10), row.id])
+    await query('UPDATE users SET picture_key_hash = $1, picture_key_sets = $2, picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $3', [await bcrypt.hash(k.key, 10), k.sets ? JSON.stringify(k.sets) : null, row.id])
     noteSecurityChange(row, 'picture_key_added')
     return res.json({ ok: true, hasPictureKey: true })
   } catch (error) {
@@ -900,7 +900,7 @@ router.delete('/me/picture-key', authLimiter, requireDb, requireAuth(), async (r
     if (row.password_hash && !(await verifyPassword(String(req.body?.password || ''), row.password_hash))) {
       return res.status(401).json({ error: 'Your current password is not right.' })
     }
-    await query('UPDATE users SET picture_key_hash = NULL, picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $1', [row.id])
+    await query('UPDATE users SET picture_key_hash = NULL, picture_key_sets = NULL, picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $1', [row.id])
     noteSecurityChange(row, 'picture_key_removed')
     return res.json({ ok: true, hasPictureKey: false })
   } catch (error) {
@@ -926,14 +926,14 @@ router.get('/picture-key/reset/:token', authLimiter, requireDb, async (req, res)
 router.post('/picture-key/reset', authLimiter, requireDb, async (req, res) => {
   try {
     const token = String(req.body?.token || '')
-    const key = readPicks(req.body?.picks)
-    if (!key) return res.status(400).json({ error: 'Pick 4 different pictures.' })
+    const k = readNewKey(req.body?.picks, req.body?.sets)
+    if (!k) return res.status(400).json({ error: 'Pick a picture in each of the 4 steps.' })
     const u = await accountForResetToken(token)
     if (!u) return res.status(404).json({ error: 'This link has expired or was already used. Ask us for a new one.' })
     if (u.password_hash && !(await verifyPassword(String(req.body?.password || ''), u.password_hash))) {
       return res.status(401).json({ error: 'Your current password is not right.' })
     }
-    if (!(await spendResetToken(u.id, token, await bcrypt.hash(key, 10)))) {
+    if (!(await spendResetToken(u.id, token, await bcrypt.hash(k.key, 10), k.sets))) {
       return res.status(404).json({ error: 'This link has expired or was already used. Ask us for a new one.' })
     }
     noteSecurityChange(u, 'picture_key_added')
@@ -944,6 +944,21 @@ router.post('/picture-key/reset', authLimiter, requireDb, async (req, res) => {
   }
 })
 
+// POST { tempToken } → { sets }: the pictures each of the 4 steps shows at
+// sign-in. Always the same ones for an account (server/pictureKey.js).
+router.post('/picture-key/steps', authLimiter, requireDb, async (req, res) => {
+  const payload = typeof req.body?.tempToken === 'string' ? verifyTempToken(req.body.tempToken) : null
+  if (!payload) return res.status(401).json({ error: 'Session expired. Please log in again.' })
+  try {
+    const { rows } = await query('SELECT picture_key_hash, picture_key_sets FROM users WHERE id = $1', [payload.sub])
+    if (!rows[0]?.picture_key_hash) return res.status(400).json({ error: 'This account has no picture key.' })
+    return res.json({ sets: stepsFor(rows[0]) })
+  } catch (error) {
+    console.error('picture key steps failed:', error)
+    return res.status(500).json({ error: 'Could not load the picture key.' })
+  }
+})
+
 // POST { tempToken, picks }: the picture key as the second step. Its own
 // count: MAX_TRIES wrong in a row locks it for LOCK_MINUTES (the passkey,
 // authenticator and backup codes keep working).
@@ -951,7 +966,7 @@ router.post('/picture-key/challenge', authLimiter, requireDb, async (req, res) =
   const payload = typeof req.body?.tempToken === 'string' ? verifyTempToken(req.body.tempToken) : null
   if (!payload) return res.status(401).json({ error: 'Session expired. Please log in again.' })
   const key = readPicks(req.body?.picks)
-  if (!key) return res.status(400).json({ error: 'Pick 4 different pictures.' })
+  if (!key) return res.status(400).json({ error: 'Pick a picture in each of the 4 steps.' })
   try {
     const { rows } = await query('SELECT * FROM users WHERE id = $1', [payload.sub])
     const row = rows[0]

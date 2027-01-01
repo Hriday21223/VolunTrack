@@ -119,12 +119,12 @@ export async function accountForResetToken(token) {
 }
 
 /** Spends the link: only one request can (conditional UPDATE). Returns true when it did. */
-export async function spendResetToken(userId, token, newHash) {
+export async function spendResetToken(userId, token, newHash, sets = null) {
   const { rowCount } = await query(
-    `UPDATE users SET picture_key_hash = $3, picture_key_failed = 0, picture_key_locked_until = NULL,
+    `UPDATE users SET picture_key_hash = $3, picture_key_sets = $4, picture_key_failed = 0, picture_key_locked_until = NULL,
             picture_reset_token_hash = NULL, picture_reset_token_expires_at = NULL
       WHERE id = $1 AND picture_reset_token_hash = $2 AND picture_reset_token_expires_at > now()`,
-    [userId, sha(token), newHash],
+    [userId, sha(token), newHash, sets ? JSON.stringify(sets) : null],
   )
   return rowCount === 1
 }

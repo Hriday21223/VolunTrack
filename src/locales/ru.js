@@ -6222,4 +6222,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "Срок действия ссылки истёк или она уже использована. Попросите у нас новую.",
   "This is your picture key": "Это ваш ключ из картинок",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "Сделайте снимок экрана, чтобы сохранить его. Храните его там, где видите только вы.",
+  "Pick one picture in each step. Remember them.": "Выберите по одной картинке на каждом шаге. Запомните их.",
+  "Now tap the same pictures again.": "Теперь нажмите те же картинки ещё раз.",
+  "They match.": "Совпадает.",
+  "Those aren’t the same pictures. Try again.": "Это не те же картинки. Попробуйте ещё раз.",
+  "Tap your picture in each step": "Нажмите свою картинку на каждом шаге",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "Запасной способ, если ключ доступа или приложение-аутентификатор не работают: при входе нажмите свою картинку на каждом из 4 шагов. После 10 неверных попыток блокируется на 15 минут.",
 }
