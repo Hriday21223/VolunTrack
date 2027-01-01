@@ -18,7 +18,9 @@ name: App signs in and opens the main screens
     text: "Password"
     below: "Email or username"
 - inputText: ${PASSWORD}
-- hideKeyboard
+# Close the keyboard by tapping the heading: on iPhone, hideKeyboard swipes,
+# and a swipe that ends on the language menu opens it over the Sign in button.
+- tapOn: "Welcome back"
 # Leave Keep me signed in off: the robot has no Face ID to unlock it with.
 # Its label also holds the line under it, so match the start only. Android
 # hides the box when the device has no fingerprint set up, so it's optional.
@@ -26,6 +28,12 @@ name: App signs in and opens the main screens
 - tapOn:
     text: "Keep me signed in.*"
     optional: true
+# If the language menu opened anyway, tap outside it to close it.
+- runFlow:
+    when:
+      visible: "Español"
+    commands:
+      - tapOn: "Welcome back"
 - takeScreenshot: 02-sign-in
 - tapOn:
     text: "Sign in.*"
@@ -46,6 +54,11 @@ name: App signs in and opens the main screens
     commands:
       - tapOn: "Not now"
 - assertNotVisible: "Allow VolunTrack to use these?"
+# The first-visit dashboard tour covers the tab bar; skip it.
+- tapOn:
+    text: "Skip tour"
+    optional: true
+- waitForAnimationToEnd
 - assertNotVisible: "Something went wrong"
 - takeScreenshot: 03-dashboard
 - tapOn: "Log Hours"
