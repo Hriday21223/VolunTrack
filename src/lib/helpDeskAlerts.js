@@ -32,19 +32,20 @@ export function turnOffAlerts() {
   try { localStorage.removeItem(KEY) } catch { /* private mode */ }
 }
 
-export function chime() {
+/** Two soft notes, rising unless told otherwise. */
+export function chime(notes = [880, 1320], volume = 0.25) {
   if (!audio) unlockSound()
   if (!audio) return
   try {
     const t = audio.currentTime
-    ;[880, 1320].forEach((freq, i) => {
+    notes.forEach((freq, i) => {
       const at = t + i * 0.18
       const osc = audio.createOscillator()
       const gain = audio.createGain()
       osc.type = 'sine'
       osc.frequency.value = freq
       gain.gain.setValueAtTime(0.0001, at)
-      gain.gain.exponentialRampToValueAtTime(0.25, at + 0.02)
+      gain.gain.exponentialRampToValueAtTime(volume, at + 0.02)
       gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.25)
       osc.connect(gain).connect(audio.destination)
       osc.start(at)
