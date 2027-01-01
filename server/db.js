@@ -4298,6 +4298,14 @@ export async function initSchema() {
       )
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_admin_bookings_open ON admin_bookings(admin_id, starts_at)')
+    // The guest's reminder an hour before and the email after (each sent once).
+    await query('ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS reminded_hour_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS followed_up_at TIMESTAMPTZ')
+    await query('ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS phone TEXT')
+    // Other people the booker invites: they get the details and reminders too.
+    await query("ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS guests TEXT[] NOT NULL DEFAULT '{}'")
+    // Shown on /for-schools. NULL = not chosen yet: the owner's page is, others aren't.
+    await query('ALTER TABLE admin_booking_pages ADD COLUMN IF NOT EXISTS on_site BOOLEAN')
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (

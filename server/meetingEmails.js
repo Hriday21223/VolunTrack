@@ -155,6 +155,8 @@ export async function sendMeetingReminders() {
         }
       }
     }
+    const { sendBookingReminders } = await import('./bookingEmails.js')
+    await sendBookingReminders()
   } catch (e) {
     console.error('meeting reminders failed:', e.message)
   } finally { running = false }

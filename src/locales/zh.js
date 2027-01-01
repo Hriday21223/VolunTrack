@@ -2,6 +2,9 @@
 // Covers the main screens so far: sign-in, sign-up, dashboard, Log Hours,
 // settings, parent page, opportunities, calendar and reports.
 export default {
+  "Invite guests (optional)": "邀请其他人（可选）",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "他们的邮箱地址，最多 5 个，用逗号分隔。我们也会把详情和提醒发给他们。",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "你与我们预约的通话现在除了前一天的提醒，还会在一小时前提醒。",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "选择你的年龄以查看总统志愿服务奖（PVSA）。年龄段只保存在这部手机或电脑上，不保存在你的账户里。",
   "What things on Home mean": "主页上各项的含义",
   "The Volunteer button": "“志愿服务”按钮",

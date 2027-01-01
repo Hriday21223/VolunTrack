@@ -6,7 +6,7 @@ import { requireAuth } from '../auth.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { requestAppLang } from '../emailStrings.js'
 import { readGuest, verifyBookingToken, managePath, MAX_OPEN_PER_GUEST } from '../bookingPages.js'
-import { LIVE_PAGE, shapePage, livePage, openSlots, pruneBookings } from '../bookingStore.js'
+import { LIVE_PAGE, HOUR_COVERED, shapePage, livePage, openSlots, pruneBookings } from '../bookingStore.js'
 import { loadBooking, emailGuest, tellAdmin } from '../bookingEmails.js'
 import { loadForEmail } from '../meetingEmails.js'
 
@@ -31,11 +31,23 @@ const fail = (res, what, error) => {
 }
 const publicPage = (p) => ({ slug: p.slug, name: p.name, intro: p.intro, minutes: p.minutes })
 
+const bookable = async () => {
+  const { rows } = await query(`${LIVE_PAGE} AND u.admin_away_at IS NULL AND u.email NOT LIKE $1 ORDER BY name`, [process.env.NODE_ENV === 'production' ? '%@test.com' : ''])
+  return rows.map(shapePage)
+}
+
 // GET /api/booking — everyone a school or organization can book.
 router.get('/', readLimiter, requireDb, requireAuth(...CUSTOMERS), async (_req, res) => {
   try {
-    const { rows } = await query(`${LIVE_PAGE} AND u.admin_away_at IS NULL AND u.email NOT LIKE $1 ORDER BY name`, [process.env.NODE_ENV === 'production' ? '%@test.com' : ''])
-    return res.json({ pages: rows.map(shapePage).map(publicPage) })
+    return res.json({ pages: (await bookable()).map(publicPage) })
+  } catch (error) { return fail(res, 'list', error) }
+})
+
+// GET /api/booking/for-schools — the admins who show their page on
+// /for-schools, for visitors. The name is a reserved link name.
+router.get('/for-schools', readLimiter, requireDb, async (_req, res) => {
+  try {
+    return res.json({ pages: (await bookable()).filter((p) => p.onSite).map(publicPage) })
   } catch (error) { return fail(res, 'list', error) }
 })
 
@@ -136,7 +148,7 @@ router.post('/manage/move', writeLimiter, requireDb, async (req, res) => {
       const slot = slotAt(await openSlots(page, { q, ignore: now.meeting_id }), req.body?.startsAt)
       if (!slot) return TAKEN
       await q('UPDATE admin_meetings SET starts_at = $2, ends_at = $3, updated_at = now() WHERE id = $1', [now.meeting_id, slot.startsAt, slot.endsAt])
-      await q('UPDATE admin_bookings SET starts_at = $2, ends_at = $3 WHERE id = $1', [b.id, slot.startsAt, slot.endsAt])
+      await q(`UPDATE admin_bookings SET starts_at = $2::timestamptz, ends_at = $3, reminded_hour_at = CASE WHEN $2::timestamptz <= now() + ${HOUR_COVERED} THEN now() END WHERE id = $1`, [b.id, slot.startsAt, slot.endsAt])
       await markReminders(client, now.meeting_id)
       return {}
     })
@@ -159,7 +171,7 @@ router.get('/:slug', readLimiter, requireDb, async (req, res) => {
   } catch (error) { return fail(res, 'page', error) }
 })
 
-// POST /api/booking/:slug { startsAt, kind, withName, name, email, note, timeZone, turnstileToken }
+// POST /api/booking/:slug { startsAt, kind, withName, name, email, phone, guests, note, timeZone, turnstileToken }
 router.post('/:slug', writeLimiter, requireDb, verifyTurnstile(), async (req, res) => {
   const g = readGuest(req.body)
   if (g.error) return res.status(400).json({ error: g.error })
@@ -184,9 +196,9 @@ router.post('/:slug', writeLimiter, requireDb, verifyTurnstile(), async (req, re
       await q('INSERT INTO admin_meeting_attendees (meeting_id, user_id) VALUES ($1, $2)', [meetingId, page.adminId])
       await markReminders(client, meetingId)
       await q(
-        `INSERT INTO admin_bookings (id, meeting_id, admin_id, booked_by, kind, with_name, guest_name, guest_email, note, language, time_zone, starts_at, ends_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-        [id, meetingId, page.adminId, CUSTOMERS.includes(req.auth?.role) ? req.auth.sub : null, g.kind, g.withName, g.name, g.email, g.note, requestAppLang(req), g.timeZone, slot.startsAt, slot.endsAt],
+        `INSERT INTO admin_bookings (id, meeting_id, admin_id, booked_by, kind, with_name, guest_name, guest_email, note, language, time_zone, starts_at, ends_at, guests, phone, reminded_hour_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::timestamptz, $13, $14, $15, CASE WHEN $12::timestamptz <= now() + ${HOUR_COVERED} THEN now() END)`,
+        [id, meetingId, page.adminId, CUSTOMERS.includes(req.auth?.role) ? req.auth.sub : null, g.kind, g.withName, g.name, g.email, g.note, requestAppLang(req), g.timeZone, slot.startsAt, slot.endsAt, g.guests, g.phone],
       )
       return {}
     })

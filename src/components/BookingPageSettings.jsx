@@ -81,6 +81,7 @@ export default function BookingPageSettings() {
       {open && (
         <form onSubmit={save} className="mt-4 space-y-4 text-sm">
           <label className="flex items-center gap-2 font-medium"><input type="checkbox" checked={f.on} onChange={(e) => set('on', e.target.checked)} data-testid="booking-on" /> Let schools and organizations book calls with me</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(f.onSite)} onChange={(e) => set('onSite', e.target.checked)} data-testid="booking-on-site" /> Show my open times on the For schools page, for anyone visiting the website</label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">Link name<input className="input w-full" required minLength={3} maxLength={40} placeholder="casey-co" value={f.slug} onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} /></label>
             <label className="block">Call link (optional)<input className="input w-full" type="url" maxLength={500} placeholder="https://meet.google.com/…" value={f.link} onChange={(e) => set('link', e.target.value)} /></label>
@@ -121,7 +122,7 @@ export default function BookingPageSettings() {
               <select className="input w-full" value={f.timeZone} onChange={(e) => set('timeZone', e.target.value)}>{zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}</select>
             </label>
           </fieldset>
-          <p className="text-xs text-earth-500">Your other meetings, approved time off and away mode are hidden from the page by themselves. Your name is shown on it.</p>
+          <p className="text-xs text-earth-500">Your other meetings, approved time off and away mode are hidden from the page by themselves. Your name is shown on it. People get a reminder the day before and an hour before, and a thank-you email after the call. If a call didn’t happen, cancel it on the calendar within 30 minutes of its end and no thank-you goes out.</p>
           {error && <p role="alert" className="text-red-600">{error}</p>}
           <button type="submit" className="btn-primary btn-sm" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
         </form>
