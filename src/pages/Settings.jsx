@@ -26,6 +26,7 @@ import { isNativeApp } from '@/lib/platform.js'
 import { openAppPermissions } from '@/lib/appPermissions.js'
 import PasskeySettings from '@/components/PasskeySettings.jsx'
 import BackupCodesCard from '@/components/BackupCodesCard.jsx'
+import PictureKeyCard from '@/components/PictureKeyCard.jsx'
 import BackupCodesList from '@/components/BackupCodesList.jsx'
 import BlockedOrganizers from '@/components/BlockedOrganizers.jsx'
 import CalendarFeedCard from '@/components/CalendarFeedCard.jsx'
@@ -1213,6 +1214,7 @@ export default function Settings() {
           {/* Server accounts only; a school-SSO account's second factor is its school's. */}
           {localStorage.getItem('voluntrack:auth_token') && !isSsoAccount && <PasskeySettings />}
           {localStorage.getItem('voluntrack:auth_token') && !isSsoAccount && <BackupCodesCard />}
+          {localStorage.getItem('voluntrack:auth_token') && !isSsoAccount && <PictureKeyCard />}
 
           {/* Away lock (#871): a quick way back in after 5 minutes away. */}
           {localStorage.getItem('voluntrack:auth_token') && <UnlockPinCard />}

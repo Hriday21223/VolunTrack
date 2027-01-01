@@ -293,6 +293,26 @@ export function AuthProvider({ children }) {
     return data.user
   }, [])
 
+  // Picture key as the second step (server/pictureKey.js).
+  const verifyPictureKey = useCallback(async (tempToken, picks) => {
+    const apiUrl = import.meta.env.VITE_API_URL || '/api'
+    const response = await fetch(`${apiUrl}/auth/picture-key/challenge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tempToken, picks }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      const left = data.triesLeft != null ? ` ${tr('{n} tries left.', { n: data.triesLeft })}` : ''
+      throw new Error((data.error || tr('That’s not your picture key.')) + left)
+    }
+    localStorage.setItem('voluntrack:auth_token', data.token)
+    await syncPullLogs(data.user.id)
+    write(SESSION_KEY, data.user)
+    setUser(data.user)
+    return data.user
+  }, [])
+
   // `enrollmentToken` is passed when the user has no session yet because
   // login forced them into enrolment.
   const setupTotp = useCallback(async (enrollmentToken) => {
@@ -743,7 +763,7 @@ export function AuthProvider({ children }) {
   }, [user])
 
   return (
-    <AuthContext.Provider value={{ user, checking, login, reauth, verifyTotp, verifyPhoneApproval, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, setupTotp, verifyTotpSetup, disableTotp, adoptSession, leaveDeviceAccountKeepingHours, loginWithPin, loginWithSyncPin, sendSignupCode, register, logout, deleteAccount, updateProfile, requestPinReset, completePinReset, requestPasswordReset, completePasswordReset, setSyncPin, refreshUser, ssoDiscover, ssoStart, ssoExchange }}>
+    <AuthContext.Provider value={{ user, checking, login, reauth, verifyTotp, verifyPhoneApproval, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, verifyPictureKey, setupTotp, verifyTotpSetup, disableTotp, adoptSession, leaveDeviceAccountKeepingHours, loginWithPin, loginWithSyncPin, sendSignupCode, register, logout, deleteAccount, updateProfile, requestPinReset, completePinReset, requestPasswordReset, completePasswordReset, setSyncPin, refreshUser, ssoDiscover, ssoStart, ssoExchange }}>
       {children}
     </AuthContext.Provider>
   )

@@ -635,6 +635,8 @@ const SECURITY_CHANGES = {
   email_otp_off: 'Sign-in codes by email were turned off.',
   passkey_added: 'A new passkey was added to your account.',
   backup_codes: 'New backup codes were made for your account.',
+  picture_key_added: 'A picture key was set up for your account.',
+  picture_key_removed: 'The picture key was removed from your account.',
 }
 export async function sendSecurityChangeEmail({ to, name, language, change, when = new Date() }) {
   if (!SECURITY_CHANGES[change] || !to) return { sent: false }
