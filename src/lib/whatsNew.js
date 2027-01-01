@@ -7,6 +7,13 @@ import { isNativeApp } from '@/lib/platform.js'
 // device lists what's new on it (Dec 21, 2026). No `on` = both.
 export const WHATS_NEW = [
   {
+    id: '2027-01-01-3',
+    date: '2027-01-01',
+    items: [
+      { text: "Picture key for everyone: you no longer need a passkey or authenticator app first. Pick 4 pictures in Settings and use them to unlock VolunTrack after you've been away." },
+    ],
+  },
+  {
     id: '2027-01-01-1',
     date: '2027-01-01',
     items: [

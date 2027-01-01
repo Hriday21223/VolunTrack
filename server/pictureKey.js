@@ -1,5 +1,6 @@
-// Picture key (Dec 31, 2026): a backup second step for when a passkey or the
-// authenticator app doesn't work. Four steps; each shows SET_SIZE pictures
+// Picture key (Dec 31, 2026): unlocks VolunTrack after time away (any account),
+// and is a backup second step for when a passkey or the authenticator app
+// doesn't work (only accounts that have one). Four steps; each shows SET_SIZE pictures
 // from the PICTURE_COUNT in src/lib/pictureKey.js and the person taps one
 // (9 ^ 4 = 6,561 keys; the same picture may come up in more than one step).
 // Each step's pictures are chosen once, at set-up, and kept (picture_key_sets)
@@ -61,7 +62,10 @@ export function stepsFor(row) {
   return readSets(s) || Array.from({ length: KEY_LENGTH }, () => [...LEGACY_SET])
 }
 
-/** Whether an account may use a picture key: it must back up a passkey or authenticator. */
+/** Whether it opens a lock screen: any account that set one, like the unlock PIN. */
+export const pictureKeyUnlocks = (row) => Boolean(row?.picture_key_hash)
+
+/** Whether it works at sign-in: only to back up a passkey or authenticator, never on its own. */
 export function pictureKeyUsable(row, hasPasskey) {
   return Boolean(row?.picture_key_hash) && Boolean(row?.totp_enabled || hasPasskey)
 }
