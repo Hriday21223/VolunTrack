@@ -9,6 +9,7 @@ import { applyNativeAppChrome, startNativeApp, isNativeApp } from './lib/platfor
 import { startNativePush } from './lib/nativePush.js'
 import { startNativeUi } from './lib/nativeUi.js'
 import { installApiFetchGuard } from './lib/apiFetch.js'
+import { installSkeletonHandoff } from '@/lib/skeletonHandoff.js'
 import { installButtonStates } from './lib/buttonStates.js'
 import { installQuickTooltips } from './lib/quickTooltips.js'
 import { installCodeAutoSubmit } from './lib/codeAutoSubmit.js'
@@ -62,6 +63,7 @@ installTranslateGuard()
 installInstallPromptCatcher()
 installApiFetchGuard()
 installButtonStates()
+installSkeletonHandoff()
 installQuickTooltips()
 installCodeAutoSubmit()
 // Wake the backend as the app opens (it sleeps when nobody has used it for a

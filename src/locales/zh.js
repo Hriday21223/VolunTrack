@@ -6217,4 +6217,5 @@ export default {
   "That’s not your picture key.": "这不是你的图片密钥。",
   "Use my picture key instead": "改用我的图片密钥",
   "Tap your 4 pictures in order": "按顺序点按你的 4 张图片",
+  "Hold to delete everything": "长按以删除全部",
 }

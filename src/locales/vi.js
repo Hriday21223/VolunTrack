@@ -6217,4 +6217,5 @@ export default {
   "That’s not your picture key.": "Đó không phải khóa hình ảnh của bạn.",
   "Use my picture key instead": "Dùng khóa hình ảnh của tôi",
   "Tap your 4 pictures in order": "Chạm 4 hình của bạn theo thứ tự",
+  "Hold to delete everything": "Nhấn giữ để xóa tất cả",
 }

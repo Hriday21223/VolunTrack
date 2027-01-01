@@ -6216,4 +6216,5 @@ export default {
   "That’s not your picture key.": "هذا ليس مفتاح الصور الخاص بك.",
   "Use my picture key instead": "استخدم مفتاح الصور بدلاً من ذلك",
   "Tap your 4 pictures in order": "اضغط على صورك الأربع بالترتيب",
+  "Hold to delete everything": "اضغط مطوّلاً لحذف كل شيء",
 }

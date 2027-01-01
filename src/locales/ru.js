@@ -6216,4 +6216,5 @@ export default {
   "That’s not your picture key.": "Это не ваш ключ из картинок.",
   "Use my picture key instead": "Использовать ключ из картинок",
   "Tap your 4 pictures in order": "Нажмите свои 4 картинки по порядку",
+  "Hold to delete everything": "Удерживайте, чтобы удалить всё",
 }

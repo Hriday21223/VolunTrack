@@ -1,3 +1,4 @@
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Clock, Calendar as CalIcon, TrendingUp, Plus, Trophy, ChevronRight, PartyPopper, MapPin, School, Users, Hand, FileText, MessageSquare, Calendar, AlertTriangle, Globe, CheckCircle2 } from 'lucide-react'
@@ -480,7 +481,8 @@ export default function Dashboard() {
       {/* In the app (#1551): Overview | Volunteer as a segmented control under
           the title (the tab bar's + already logs hours). */}
       {isNativeApp && user?.role === 'student' && (
-        <div className="native-segmented mb-4" role="tablist" aria-label={tr('Home view')}>
+        <div className="native-segmented relative mb-4" role="tablist" aria-label={tr('Home view')}>
+          <SlidingHighlight watch={dashTab} selector='[aria-selected="true"]' className="native-segmented-pill" />
           {[['home', tr('Overview')], ['volunteer', tr('Volunteer')]].map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={dashTab === key} onClick={() => setDashTab(key)}>{label}</button>
           ))}

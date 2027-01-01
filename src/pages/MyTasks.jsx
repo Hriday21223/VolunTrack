@@ -1,3 +1,4 @@
+import SlidingHighlight from '@/components/SlidingHighlight.jsx'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Tablet, ChevronDown, ChevronUp, MapPin, Calendar as CalIcon, Users, Clock, Phone, CheckCircle, XCircle, MinusCircle, Plus, Send, GraduationCap, Pencil, Lock, Unlock, Mail, Ban, Heart, BarChart3, Download, FileSpreadsheet, QrCode, Copy, Printer, FileSignature, FileText, Share2 } from 'lucide-react'
 import AppLayout from '@/components/AppLayout.jsx'
@@ -722,14 +723,15 @@ export default function MyTasks() {
     >
       {user?.role === 'volunteer' && <SpotlightTour storageKey="voluntrack:tour-seen:organizer" steps={ORGANIZER_TOUR_STEPS} />}
       <div className="max-w-3xl mx-auto space-y-4">
-        <div role="tablist" aria-label={tr('My Tasks view')} className="inline-flex gap-1 p-1 rounded-xl bg-earth-100 dark:bg-white/5">
+        <div role="tablist" aria-label={tr('My Tasks view')} className="relative inline-flex gap-1 p-1 rounded-xl bg-earth-100 dark:bg-white/5">
+          <SlidingHighlight watch={view} selector='[aria-selected="true"]' className="rounded-lg bg-white dark:bg-[#1b2a22] shadow-sm" />
           {[['tasks', tr('Tasks')], ['calendar', tr('Calendar')], ['people', tr('People')], ['stats', tr('Stats')]].map(([id, label]) => (
             <button
               key={id}
               role="tab"
               aria-selected={view === id}
               onClick={() => setView(id)}
-              className={`px-4 py-1.5 rounded-lg text-sm ${view === id ? 'bg-white dark:bg-[#1b2a22] font-medium shadow-sm' : 'text-earth-500 hover:text-earth-800 dark:hover:text-earth-200'}`}
+              className={`relative z-[1] px-4 py-1.5 rounded-lg text-sm ${view === id ? 'font-medium' : 'text-earth-500 hover:text-earth-800 dark:hover:text-earth-200'}`}
             >
               {id === 'stats' && <BarChart3 className="w-3.5 h-3.5 inline mr-1 -mt-0.5" />}{label}
             </button>

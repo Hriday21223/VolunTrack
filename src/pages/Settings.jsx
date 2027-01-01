@@ -14,6 +14,7 @@ import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import SchoolAccessCard from '@/components/SchoolAccessCard.jsx'
 import UnlockPinCard from '@/components/UnlockPinCard.jsx'
+import HoldButton from '@/components/HoldButton.jsx'
 import AppLockCard from '@/components/AppLockCard.jsx'
 import AccountDataCard from '@/components/AccountDataCard.jsx'
 import HomeHelpCard from '@/components/HomeHelpCard.jsx'
@@ -2033,13 +2034,15 @@ export default function Settings() {
                   {deleteError && <p className="text-sm text-red-300">{deleteError}</p>}
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row">
-                  <button
-                    onClick={handleDeleteAccount}
+                  {/* Hold to confirm: a mis-tap can't delete an account. */}
+                  <HoldButton
+                    onConfirm={handleDeleteAccount}
+                    ms={1500}
                     disabled={deleteBusy || deleteConfirmationText.trim().toLowerCase() !== 'delete' || (hasServerAccount && !deleteSecret)}
                     className="btn-danger w-full disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {deleteBusy ? tr('Deleting…') : tr('Yes, delete everything')}
-                  </button>
+                    {deleteBusy ? tr('Deleting…') : tr('Hold to delete everything')}
+                  </HoldButton>
                   <button onClick={() => { setConfirmDelete(false); setDeleteConfirmationText(''); setDeleteSecret(''); setDeleteError('') }} className="btn-secondary w-full">{tr('Cancel')}</button>
                 </div>
               </div>

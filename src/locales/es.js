@@ -6217,4 +6217,5 @@ export default {
   "That’s not your picture key.": "Esa no es tu clave de imágenes.",
   "Use my picture key instead": "Usar mi clave de imágenes",
   "Tap your 4 pictures in order": "Toca tus 4 imágenes en orden",
+  "Hold to delete everything": "Mantén pulsado para borrar todo",
 }
