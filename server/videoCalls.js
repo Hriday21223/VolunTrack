@@ -44,6 +44,26 @@ export async function makeRoom({ kind, adminId, q = query }) {
     [uid('vid'), code, kind, adminId, ROOM_DAYS])
   return callLink(code)
 }
+/** The code in one of our own call links, or null for any other link. Pure. */
+export const roomCodeIn = (link) => {
+  const start = callLink('')
+  return String(link || '').startsWith(start) ? String(link).slice(start.length) || null : null
+}
+/**
+ * The link for a newly booked call. The admin's own link, if they set one: when
+ * it's one of our rooms, that room is kept going for the call. With no link, or
+ * a room that's gone or for the team only, the call gets a room of its own.
+ */
+export async function linkForCall({ link, adminId, q = query }) {
+  if (!videoOn()) return link || null
+  const code = roomCodeIn(link)
+  if (link && !code) return link
+  if (code) {
+    const { rowCount } = await q(`UPDATE video_rooms SET expires_at = now() + make_interval(days => $2) WHERE code = $1 AND kind = 'guest' AND expires_at > now()`, [code, ROOM_DAYS])
+    if (rowCount) return link
+  }
+  return makeRoom({ kind: 'guest', adminId, q })
+}
 export const pruneRooms = () => query('DELETE FROM video_rooms WHERE expires_at < now()')
 
 export async function findRoom(code) {
