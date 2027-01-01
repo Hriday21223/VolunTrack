@@ -6191,4 +6191,11 @@ export default {
   "Only your own students are in your reports.": "你的报告中只有你自己的学生。",
   "Send me a sample now": "现在给我发一份示例",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "隐私政策现在说明了定期报告邮件，这是可选功能之一：如果你的学校开启，学校顾问会在学校选择的日子收到邮件，其中列出有时长等待审批、未达到时长要求或可能达不到要求的毕业班学生姓名。只有你学校自己的工作人员会收到，协同顾问的邮件只包含他们自己的学生。",
+  "App lock": "应用锁",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "打开或返回 VolunTrack 时，需要面容 ID、指纹或密码。",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "这部手机没有设置面容 ID、指纹或密码，因此无法锁定应用。",
+  "App lock is on.": "应用锁已开启。",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "应用锁已关闭：你会保持登录，打开 VolunTrack 无需面容 ID。任何拿到你手机的人都能以你的身份打开它。",
+  "Turn off app lock": "关闭应用锁",
+  "Turn on app lock": "开启应用锁",
 }

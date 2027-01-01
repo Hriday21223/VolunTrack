@@ -6191,4 +6191,11 @@ export default {
   "Only your own students are in your reports.": "Solo tus propios estudiantes aparecen en tus informes.",
   "Send me a sample now": "Enviarme una muestra ahora",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "La Política de privacidad ahora explica los correos de informes programados, una de las funciones opcionales: si tu escuela los activa, sus asesores reciben un correo el día que la escuela elija con los nombres de los estudiantes que tienen horas pendientes de aprobación, están por debajo del requisito de horas o son estudiantes de último año en riesgo. Solo los recibe el propio personal de tu escuela, y el correo de un coasesor incluye solo a sus propios estudiantes.",
+  "App lock": "Bloqueo de la app",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "Pide Face ID, tu huella o tu código cuando abres VolunTrack o vuelves a la app.",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "Este teléfono no tiene Face ID, huella ni código configurados, así que la app no se puede bloquear.",
+  "App lock is on.": "El bloqueo de la app está activado.",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "El bloqueo de la app está desactivado: sigues con la sesión iniciada y VolunTrack se abre sin Face ID. Cualquiera que tome tu teléfono puede abrirla como tú.",
+  "Turn off app lock": "Desactivar el bloqueo",
+  "Turn on app lock": "Activar el bloqueo",
 }

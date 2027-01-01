@@ -6190,4 +6190,11 @@ export default {
   "Only your own students are in your reports.": "Seuls vos propres élèves figurent dans vos rapports.",
   "Send me a sample now": "M’envoyer un exemple maintenant",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "La Politique de confidentialité explique désormais les e-mails de rapports programmés, l’une des fonctionnalités facultatives : si votre établissement les active, ses conseillers reçoivent un e-mail le jour choisi avec les noms des élèves dont des heures attendent une validation, qui sont en dessous du nombre d’heures exigé ou qui sont en terminale et à risque. Seul le personnel de votre établissement les reçoit, et l’e-mail d’un co-conseiller ne contient que ses propres élèves.",
+  "App lock": "Verrouillage de l’app",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "Demande Face ID, ton empreinte ou ton code quand tu ouvres VolunTrack ou que tu y reviens.",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "Ce téléphone n’a ni Face ID, ni empreinte, ni code configuré : l’app ne peut pas être verrouillée.",
+  "App lock is on.": "Le verrouillage de l’app est activé.",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "Le verrouillage de l’app est désactivé : tu restes connecté et VolunTrack s’ouvre sans Face ID. Toute personne qui prend ton téléphone peut l’ouvrir à ta place.",
+  "Turn off app lock": "Désactiver le verrouillage",
+  "Turn on app lock": "Activer le verrouillage",
 }

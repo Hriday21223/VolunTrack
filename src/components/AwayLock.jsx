@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Lock } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { isNativeApp } from '@/lib/platform.js'
-import { deviceLockAvailable } from '@/lib/appSession.js'
+import { deviceLockAvailable, appLockOn } from '@/lib/appSession.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
@@ -66,6 +66,8 @@ export default function AwayLock() {
     let live = true
     if (!user || !token()) { setEnabled(false); return }
     if (!isNativeApp) { setEnabled(true); return }
+    // The person turned the app lock off on this phone (Settings).
+    if (!appLockOn()) { setEnabled(false); return }
     deviceLockAvailable().then((has) => { if (live) setEnabled(!has) })
     return () => { live = false }
   }, [user])

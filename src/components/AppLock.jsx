@@ -5,6 +5,7 @@ import { isNativeApp } from '@/lib/platform.js'
 import { SESSION_KEY } from '@/hooks/useAuth.jsx'
 import {
   loadKeptSession, unlockWithDevice, restoreSession, dropUnkeptSession, clearKeptSession, deviceLockAvailable,
+  sessionThatSurvivesUpdate, appLockOn,
 } from '@/lib/appSession.js'
 import { tr } from '@/lib/i18n.js'
 
@@ -28,6 +29,7 @@ export default function AppLock({ children }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const kept = useRef(null)
+  const keepIt = useRef(true)
   const backgroundedAt = useRef(0)
 
   const unlock = useCallback(async () => {
@@ -35,7 +37,7 @@ export default function AppLock({ children }) {
     setBusy(true)
     try {
       await unlockWithDevice()
-      if (kept.current && phase !== 'open') restoreSession(kept.current, SESSION_KEY)
+      if (kept.current && phase !== 'open') restoreSession(kept.current, SESSION_KEY, { keep: keepIt.current })
       setRelocked(false)
       setPhase('open')
     } catch {
@@ -49,16 +51,30 @@ export default function AppLock({ children }) {
   useEffect(() => {
     if (!isNativeApp) return
     let live = true
-    loadKeptSession().then((session) => {
+    ;(async () => {
+      const session = await loadKeptSession()
+      // Always run it, so this build is recorded for the next launch.
+      const carried = await sessionThatSurvivesUpdate(SESSION_KEY)
       if (!live) return
-      if (!session) {
-        dropUnkeptSession(SESSION_KEY)
+      // App lock turned off on this phone: stay signed in, no Face ID.
+      if (!appLockOn()) {
+        if (session) restoreSession(session, SESSION_KEY)
         setPhase('open')
         return
       }
-      kept.current = session
-      setPhase('locked')
-    })
+      if (session) { kept.current = session; setPhase('locked'); return }
+      if (carried) {
+        // An update (or a lost secure copy) never signs anyone out. Still ask
+        // for Face ID / passcode first when the phone has a lock.
+        kept.current = carried.session
+        keepIt.current = carried.wasKept
+        if (await deviceLockAvailable()) { if (live) setPhase('locked') }
+        else if (live) setPhase('open')
+        return
+      }
+      dropUnkeptSession(SESSION_KEY)
+      setPhase('open')
+    })()
     return () => { live = false }
   }, [])
 
@@ -90,6 +106,7 @@ export default function AppLock({ children }) {
         // set, the return from the prompt (cancelled or passed) read as
         // another long absence and asked again, forever.
         backgroundedAt.current = 0
+        if (!appLockOn()) return
         // Any signed-in session, not only a kept one, on a phone that has a lock.
         const signedIn = Boolean(localStorage.getItem('voluntrack:auth_token')) || Boolean(await loadKeptSession())
         if (!signedIn || !(await deviceLockAvailable())) return

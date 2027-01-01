@@ -6191,4 +6191,11 @@ export default {
   "Only your own students are in your reports.": "Báo cáo của bạn chỉ có học sinh của bạn.",
   "Send me a sample now": "Gửi cho tôi bản mẫu ngay",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "Chính sách quyền riêng tư nay giải thích email báo cáo định kỳ, một trong các tính năng tùy chọn: nếu trường bạn bật, cố vấn của trường nhận email vào ngày trường chọn, kèm tên học sinh có giờ đang chờ duyệt, chưa đạt yêu cầu số giờ hoặc là học sinh lớp 12 có nguy cơ. Chỉ nhân viên của trường bạn nhận được, và email của đồng cố vấn chỉ có học sinh của họ.",
+  "App lock": "Khóa ứng dụng",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "Yêu cầu Face ID, vân tay hoặc mật mã khi bạn mở VolunTrack hoặc quay lại ứng dụng.",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "Điện thoại này chưa cài Face ID, vân tay hay mật mã nên không thể khóa ứng dụng.",
+  "App lock is on.": "Khóa ứng dụng đang bật.",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "Khóa ứng dụng đang tắt: bạn vẫn đăng nhập và VolunTrack mở mà không cần Face ID. Bất kỳ ai cầm điện thoại của bạn đều có thể mở nó dưới tên bạn.",
+  "Turn off app lock": "Tắt khóa ứng dụng",
+  "Turn on app lock": "Bật khóa ứng dụng",
 }
