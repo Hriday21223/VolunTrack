@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 import { Check, Minus, ShieldCheck, Clock } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 
-// Your access (#1788): what this admin can use, next to what the owner can,
-// and who can see what they do. Read from /admin/team/me (`access`).
+// Your access (#1788): what this admin can use (only their own column, not a
+// comparison with other admins), and who can see what they do. Read from /admin/team/me (`access`).
 // English only, like the rest of the admin panel.
 
 // Everyone on the team has these, whatever their areas.
@@ -65,8 +65,7 @@ export default function AdminAccessPanel({ access }) {
           <thead>
             <tr className="text-left text-earth-500 dark:text-earth-400 border-b border-earth-100 dark:border-[#1f2e25]">
               <th className="p-3 font-medium">Part of the admin panel</th>
-              <th className="p-3 font-medium">Owner</th>
-              <th className="p-3 font-medium">{isMain ? 'Co-admin' : 'You'}</th>
+              <th className="p-3 font-medium">You</th>
             </tr>
           </thead>
           <tbody>
@@ -76,11 +75,8 @@ export default function AdminAccessPanel({ access }) {
               return (
                 <tr key={id} className="border-b border-earth-100/60 dark:border-[#1f2e25]/60">
                   <td className="p-3">{label}</td>
-                  <td className="p-3"><Mark on /></td>
                   <td className="p-3">
-                    {isMain
-                      ? <span className="text-earth-500 dark:text-earth-400">If the owner ticks it</span>
-                      : <span className="inline-flex items-center gap-2"><Mark on={mine} />{end && <span className="text-xs text-earth-500">until {new Date(end).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>}</span>}
+                    <span className="inline-flex items-center gap-2"><Mark on={isMain || mine} />{!isMain && end && <span className="text-xs text-earth-500">until {new Date(end).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>}</span>
                   </td>
                 </tr>
               )
@@ -88,15 +84,13 @@ export default function AdminAccessPanel({ access }) {
             {EVERY_ADMIN.map(([label, owner, coadmin]) => (
               <tr key={label} className="border-b border-earth-100/60 dark:border-[#1f2e25]/60">
                 <td className="p-3">{label}</td>
-                <td className="p-3"><Mark on text={owner} /></td>
-                <td className="p-3"><Mark on text={coadmin} /></td>
+                <td className="p-3"><Mark on text={isMain ? owner : coadmin} /></td>
               </tr>
             ))}
             {OWNER_ONLY.map((label) => (
               <tr key={label} className="border-b border-earth-100/60 dark:border-[#1f2e25]/60">
                 <td className="p-3">{label}</td>
-                <td className="p-3"><Mark on /></td>
-                <td className="p-3"><Mark on={false} /></td>
+                <td className="p-3"><Mark on={isMain} /></td>
               </tr>
             ))}
           </tbody>
