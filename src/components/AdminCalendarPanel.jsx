@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X, Sparkles, Video, Trash2, Pencil, Plane } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import BookingAccount from '@/components/BookingAccount.jsx'
 import BookingChat from '@/components/BookingChat.jsx'
 import BookingPageSettings from '@/components/BookingPageSettings.jsx'
 
@@ -275,6 +276,7 @@ export default function AdminCalendarPanel() {
             {open.canEdit && <button type="button" className="btn-ghost btn-sm text-red-600" onClick={() => cancel(open)}><Trash2 className="w-3.5 h-3.5 mr-1" /> Cancel it</button>}
             <button type="button" aria-label="Close" onClick={() => setOpen(null)}><X className="w-4 h-4" /></button>
           </div>
+          {open.booking && open.canEdit && <BookingAccount key={`a-${open.id}`} meetingId={open.id} booking={open.booking} withName={open.withName} onBooking={(booking) => { setOpen((o) => (o ? { ...o, booking } : o)); load() }} />}
           {open.booking && open.canEdit && <BookingChat key={open.id} meetingId={open.id} name={open.booking.name} onLink={(link) => { setOpen((o) => (o ? { ...o, link } : o)); load() }} />}
         </Card>
       )}

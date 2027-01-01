@@ -2,6 +2,7 @@
 // Covers the main screens so far: sign-in, sign-up, dashboard, Log Hours,
 // settings, parent page, opportunities, calendar and reports.
 export default {
+  "Set up your account": "设置你的账户",
   "You can now message the person you booked a call with, from the link in your booking email.": "现在你可以通过预约邮件中的链接，给你预约通话的人发消息。",
   "Write a message": "写消息",
   "Messages with {name}": "与 {name} 的消息",

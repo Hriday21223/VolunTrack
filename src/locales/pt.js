@@ -1,6 +1,7 @@
 // pt translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Set up your account": "Configure sua conta",
   "You can now message the person you booked a call with, from the link in your booking email.": "Agora você pode enviar mensagens à pessoa com quem marcou uma chamada, pelo link no e-mail da reserva.",
   "Write a message": "Escreva uma mensagem",
   "Messages with {name}": "Mensagens com {name}",

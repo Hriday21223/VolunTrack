@@ -2,6 +2,7 @@
 // Covers the main screens so far: sign-in, sign-up, dashboard, Log Hours,
 // settings, parent page, opportunities, calendar and reports.
 export default {
+  "Set up your account": "Thiết lập tài khoản của bạn",
   "You can now message the person you booked a call with, from the link in your booking email.": "Giờ bạn có thể nhắn tin cho người bạn đã đặt cuộc gọi, từ liên kết trong email đặt lịch.",
   "Write a message": "Viết tin nhắn",
   "Messages with {name}": "Tin nhắn với {name}",

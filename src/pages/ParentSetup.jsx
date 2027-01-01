@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { KeyRound } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import BrandMark from '@/components/BrandMark.jsx'
@@ -11,11 +11,14 @@ const apiUrl = import.meta.env.VITE_API_URL || '/api'
 // /parent-setup?token= (#1099): the one-time link emailed when a parent
 // approves their under-13 child's account. The parent account already exists
 // and is linked to the child; this sets its password. The Terms and Privacy
-// come at the first sign-in (LegalUpdateGate).
+// come at the first sign-in (LegalUpdateGate). /account-setup is the same page
+// for a school or organization account made after a call (bookingAccount.js).
 export default function ParentSetup() {
   const [params] = useSearchParams()
+  const { pathname } = useLocation()
   const token = params.get('token') || ''
   const [email, setEmail] = useState('')
+  const [parent, setParent] = useState(pathname === '/parent-setup')
   const [error, setError] = useState('')
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
@@ -25,7 +28,7 @@ export default function ParentSetup() {
   useEffect(() => {
     if (!token) { setError(tr('This link is missing its code.')); return }
     fetch(`${apiUrl}/auth/parent-consent/setup/${encodeURIComponent(token)}`)
-      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error ? tr(d.error) : tr('Could not open the link.')); setEmail(d.email) })
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error ? tr(d.error) : tr('Could not open the link.')); setEmail(d.email); setParent(d.parent !== false) })
       .catch((e) => setError(e.message))
   }, [token])
 
@@ -47,7 +50,7 @@ export default function ParentSetup() {
     <div className="min-h-screen page-shell flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <BrandMark />
-        <h1 className="font-display text-xl font-semibold mb-2 flex items-center gap-2"><KeyRound className="w-5 h-5" aria-hidden="true" /> {tr('Set up your parent account')}</h1>
+        <h1 className="font-display text-xl font-semibold mb-2 flex items-center gap-2"><KeyRound className="w-5 h-5" aria-hidden="true" /> {parent ? tr('Set up your parent account') : tr('Set up your account')}</h1>
         {done ? (
           <>
             <p className="text-sm text-earth-400 mb-4">{tr('Your password is set. Sign in with {email}. The first time, you’ll review our Terms and Privacy Policy.').replace('{email}', email)}</p>

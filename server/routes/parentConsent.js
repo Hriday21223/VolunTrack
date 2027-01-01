@@ -2,7 +2,7 @@ import express from 'express'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { escapeHtml } from '../html.js'
-import { createHash } from 'crypto'
+import { setupHash } from '../setupLink.js'
 import { sendWelcomeEmail, sendParentAccountEmail, emailApiBase } from '../email.js'
 import { emailAccountId } from '../accountIdEmail.js'
 import { hashPassword } from '../auth.js'
@@ -101,7 +101,6 @@ router.get('/:token', limiter, (req, res) => {
 // first sign-in. An existing parent account is linked. Any other kind of
 // account is left alone: it can't be a parent.
 const SETUP_DAYS = 14
-const setupHash = (t) => createHash('sha256').update(`voluntrack-parent-setup:${t}`).digest('hex')
 async function linkParentAccount(child) {
   const email = String(child.parent_consent_email || '').trim().toLowerCase()
   if (!email || email === String(child.email || '').toLowerCase()) return
@@ -127,17 +126,18 @@ async function linkParentAccount(child) {
   }
 }
 
-// The set-up link's page (/parent-setup?token=, ParentSetup.jsx): GET says
+// The set-up link's page (/parent-setup?token=, or /account-setup for a school or
+// organization made after a call; ParentSetup.jsx): GET says
 // whose account it is; POST { password } sets the password once.
 const SETUP_GONE = 'This link has expired or was already used. Use Forgot password on the sign-in page to choose a password.'
 router.get('/setup/:token', limiter, requireDb, async (req, res) => {
   try {
     const { rows } = await query(
-      'SELECT email FROM users WHERE setup_token_hash = $1 AND setup_expires_at > now()',
+      'SELECT email, role FROM users WHERE setup_token_hash = $1 AND setup_expires_at > now()',
       [setupHash(String(req.params.token))],
     )
     if (!rows[0]) return res.status(410).json({ error: SETUP_GONE })
-    return res.json({ email: rows[0].email })
+    return res.json({ email: rows[0].email, parent: rows[0].role === 'parent' })
   } catch (error) {
     console.error('parent setup open failed:', error)
     return res.status(500).json({ error: 'Could not open the link.' })

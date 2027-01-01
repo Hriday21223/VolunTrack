@@ -2,6 +2,7 @@
 // a missing key shows in English. Written for students and families: informal
 // "tú". Have a native speaker review before relying on it for anything formal.
 export default {
+  "Set up your account": "Configura tu cuenta",
   "You can now message the person you booked a call with, from the link in your booking email.": "Ahora puedes escribirle a la persona con la que reservaste una llamada, desde el enlace de tu correo de reserva.",
   "Write a message": "Escribe un mensaje",
   "Messages with {name}": "Mensajes con {name}",

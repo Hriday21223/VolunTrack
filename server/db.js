@@ -4302,6 +4302,8 @@ export async function initSchema() {
     await query('ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS reminded_hour_at TIMESTAMPTZ')
     await query('ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS followed_up_at TIMESTAMPTZ')
     await query('ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS phone TEXT')
+    // The account made from it after a yes on the call (server/bookingAccount.js).
+    await query('ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS account_user_id TEXT REFERENCES users(id) ON DELETE SET NULL')
     // Other people the booker invites: they get the details and reminders too.
     await query("ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS guests TEXT[] NOT NULL DEFAULT '{}'")
     // Shown on /for-schools. NULL = not chosen yet: the owner's page is, others aren't.

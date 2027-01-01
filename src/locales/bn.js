@@ -1,6 +1,7 @@
 // bn translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Set up your account": "আপনার অ্যাকাউন্ট সেট আপ করুন",
   "You can now message the person you booked a call with, from the link in your booking email.": "এখন বুকিং ইমেইলের লিংক থেকে যার সঙ্গে কল বুক করেছেন তাকে বার্তা পাঠাতে পারেন।",
   "Write a message": "একটি বার্তা লিখুন",
   "Messages with {name}": "{name}-এর সঙ্গে বার্তা",

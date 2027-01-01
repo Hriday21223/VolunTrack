@@ -13,6 +13,7 @@ import { shapePage, syncBookingTimes } from '../bookingStore.js'
 import { isRealMainEmail } from '../mainAdmin.js'
 import { googleCalendarOn, calendarAuthUrl, calendarStatus, disconnectCalendar } from '../googleCalendar.js'
 import { loadBooking, emailGuest, sendMessageEmail } from '../bookingEmails.js'
+import { makeBookingAccount } from '../bookingAccount.js'
 import { DEFAULT_DRAFT, readMessage, fillDraft, addMessage, listMessages } from '../bookingMessages.js'
 
 // Admin calendar (#1249), for every admin whatever their areas (no RULES
@@ -30,7 +31,8 @@ const CHI = `'America/Chicago'`
 const MEETING_SELECT = `SELECT m.*, c.name AS created_name,
   COALESCE((SELECT json_agg(json_build_object('id', u.id, 'name', COALESCE(u.name, u.email)) ORDER BY u.name)
               FROM admin_meeting_attendees a JOIN users u ON u.id = a.user_id WHERE a.meeting_id = m.id), '[]') AS people,
-  (SELECT json_build_object('name', b.guest_name, 'email', b.guest_email, 'note', b.note, 'guests', b.guests, 'phone', b.phone) FROM admin_bookings b WHERE b.meeting_id = m.id) AS booking
+  (SELECT json_build_object('name', b.guest_name, 'email', b.guest_email, 'note', b.note, 'guests', b.guests, 'phone', b.phone, 'kind', b.kind,
+    'account', (SELECT json_build_object('ready', u.password_hash IS NOT NULL, 'schoolId', u.school_id, 'orgId', u.organization_id) FROM users u WHERE u.id = b.account_user_id)) FROM admin_bookings b WHERE b.meeting_id = m.id) AS booking
   FROM admin_meetings m LEFT JOIN users c ON c.id = m.created_by`
 
 const shape = (r, me, isMain) => ({
@@ -362,6 +364,26 @@ router.post('/:id/messages', messageLimiter, ...admin, async (req, res) => {
   } catch (error) {
     console.error('booking message failed:', error)
     return res.status(500).json({ error: 'Could not send the message.' })
+  }
+})
+
+// POST /api/admin/meetings/:id/account { plan: 'school' | 'club' } — they said
+// yes on the call: makes their account (server/bookingAccount.js), or sends a
+// new link while no password is chosen. Needs the Schools area too.
+router.post('/:id/account', messageLimiter, ...admin, async (req, res) => {
+  try {
+    const me = req.auth.sub
+    const { isMain, permissions } = await adminAccess(me)
+    if (!isMain && !permissions.includes('schools')) return res.status(403).json({ error: 'You need the Schools area to make an account.' })
+    const b = await bookingFor(req, res)
+    if (!b) return undefined
+    const out = await makeBookingAccount(b, { adminId: me, plan: req.body?.plan })
+    if (out.error) return res.status(out.status).json({ error: out.error })
+    const { rows: [row] } = await query(`${MEETING_SELECT} WHERE m.id = $1`, [b.meetingId])
+    return res.status(201).json({ emailSent: out.emailSent, booking: row?.booking || null })
+  } catch (error) {
+    console.error('booking account failed:', error)
+    return res.status(500).json({ error: 'Could not make the account.' })
   }
 })
 

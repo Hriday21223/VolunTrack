@@ -270,6 +270,7 @@ function Shell() {
           <Route path="/handover" element={<AccountHandover />} />
           <Route path="/admin-invite" element={<AdminInvite />} />
           <Route path="/parent-setup" element={<ParentSetup />} />
+          <Route path="/account-setup" element={<ParentSetup />} />
           <Route path="/picture-key-reset" element={<PictureKeyReset />} />
           <Route path="/parent-approval" element={<ParentApproval />} />
           <Route path="/email-preferences" element={<EmailPreferences />} />
