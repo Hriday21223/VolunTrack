@@ -1,4 +1,5 @@
 import express from 'express'
+import { disconnectCalendar } from '../googleCalendar.js'
 import { isMainAdminEmail } from '../mainAdmin.js'
 import rateLimit from '../limiter.js'
 import validator from 'validator'
@@ -214,6 +215,7 @@ router.delete('/:userId', limiter, requireDb, requireAuth('admin'), requireMainA
     if (!target) return res.status(404).json({ error: 'That admin was not found.' })
     if (isMainAdminEmail(target.email)) return res.status(400).json({ error: 'The main admin can’t be removed here.' })
     await query(`UPDATE users SET role = 'volunteer', test_login_pin_hash = NULL WHERE id = $1`, [target.id])
+    disconnectCalendar(target.id).catch((e) => console.error('calendar disconnect failed:', e.message))
     await endSessions(target.id)
     forgetAdminAccess(target.id)
     recordAudit(req, { action: AUDIT.ADMIN_REMOVED, subjectUserId: target.id })

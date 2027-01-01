@@ -1,4 +1,5 @@
 import express from 'express'
+import jwt from 'jsonwebtoken'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
@@ -6,9 +7,10 @@ import { requireAuth } from '../auth.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { requestAppLang } from '../emailStrings.js'
 import { readGuest, verifyBookingToken, managePath, MAX_OPEN_PER_GUEST } from '../bookingPages.js'
-import { LIVE_PAGE, HOUR_COVERED, shapePage, livePage, openSlots, pruneBookings } from '../bookingStore.js'
+import { LIVE_PAGE, HOUR_COVERED, shapePage, livePage, openSlots, outsideBusy, pruneBookings } from '../bookingStore.js'
 import { loadBooking, emailGuest, tellAdmin } from '../bookingEmails.js'
 import { loadForEmail } from '../meetingEmails.js'
+import { connectCalendar, googleCalendarOn } from '../googleCalendar.js'
 
 // Public side of the admins' booking pages, at /api/booking: the open times
 // behind a link, booking one, and moving or cancelling it from the signed link
@@ -109,7 +111,7 @@ router.post('/manage/view', readLimiter, requireDb, async (req, res) => {
     const b = await bookingFrom(req, res)
     if (!b) return undefined
     const page = b.status === 'booked' && !isOver(b) ? await livePage('admin', b.adminId) : null
-    return res.json({ booking: forGuest(b), slots: page ? await openSlots(page, { ignore: b.meetingId }) : [] })
+    return res.json({ booking: forGuest(b), slots: page ? await openSlots(page, { ignore: b.meetingId, outside: await outsideBusy(page) }) : [] })
   } catch (error) { return fail(res, 'view', error) }
 })
 
@@ -139,13 +141,14 @@ router.post('/manage/move', writeLimiter, requireDb, async (req, res) => {
     // leave everyone waiting when the pool is full.
     const page = await livePage('admin', b.adminId)
     if (!page) return res.status(CLOSED.status).json({ error: CLOSED.error })
+    const outside = await outsideBusy(page, { fresh: true })
     const out = await locked(async (client) => {
       const q = (sql, params) => client.query(sql, params)
       // Read again under the lock: it may have been cancelled or moved since.
       const { rows: [now] } = await q('SELECT status, meeting_id, starts_at FROM admin_bookings WHERE id = $1', [b.id])
       if (now?.status !== 'booked' || !now.meeting_id) return { status: 409, error: 'That call was cancelled.' }
       if (new Date(now.starts_at) <= new Date()) return { status: 409, error: 'That call has already started.' }
-      const slot = slotAt(await openSlots(page, { q, ignore: now.meeting_id }), req.body?.startsAt)
+      const slot = slotAt(await openSlots(page, { q, ignore: now.meeting_id, outside }), req.body?.startsAt)
       if (!slot) return TAKEN
       await q('UPDATE admin_meetings SET starts_at = $2, ends_at = $3, updated_at = now() WHERE id = $1', [now.meeting_id, slot.startsAt, slot.endsAt])
       await q(`UPDATE admin_bookings SET starts_at = $2::timestamptz, ends_at = $3, reminded_hour_at = CASE WHEN $2::timestamptz <= now() + ${HOUR_COVERED} THEN now() END WHERE id = $1`, [b.id, slot.startsAt, slot.endsAt])
@@ -160,13 +163,38 @@ router.post('/manage/move', writeLimiter, requireDb, async (req, res) => {
   } catch (error) { return fail(res, 'move', error) }
 })
 
+// GET /api/booking/google/callback — Google sends an admin back here after
+// they connect their calendar (server/googleCalendar.js); the signed 15-minute
+// state from /api/admin/meetings/google/connect-url says which admin.
+router.get('/google/callback', writeLimiter, requireDb, async (req, res) => {
+  const site = (process.env.FRONTEND_URL || 'https://volunteer-track-two.vercel.app').split(',')[0].trim().replace(/\/$/, '')
+  const back = (how) => res.redirect(302, `${site}/admin/calendar?google=${how}`)
+  let adminId
+  try {
+    const st = jwt.verify(String(req.query.state || ''), process.env.JWT_SECRET, { algorithms: ['HS256'] })
+    if (st?.purpose !== 'calendar_connect' || !st.admin) throw new Error('bad state')
+    adminId = st.admin
+  } catch { return back('expired') }
+  if (req.query.error || !req.query.code) return back('declined')
+  if (!googleCalendarOn()) return back('failed')
+  try {
+    const { rows: [u] } = await query(`SELECT 1 FROM users WHERE id = $1 AND role = 'admin' AND paused_at IS NULL AND inactive_at IS NULL`, [adminId])
+    if (!u) return back('failed')
+    await connectCalendar(adminId, String(req.query.code))
+    return back('connected')
+  } catch (error) {
+    console.error('google calendar connect failed:', error.message)
+    return back(error.code === 'scope' ? 'declined' : 'failed')
+  }
+})
+
 // ── A booking page ────────────────────────────────────────────────────────
 // GET /api/booking/:slug → { page, slots, me }
 router.get('/:slug', readLimiter, requireDb, async (req, res) => {
   try {
     const page = await livePage('slug', String(req.params.slug).toLowerCase())
     if (!page) return res.status(CLOSED.status).json({ error: CLOSED.error })
-    const [slots, me] = await Promise.all([openSlots(page), prefill(req.auth)])
+    const [slots, me] = await Promise.all([outsideBusy(page).then((outside) => openSlots(page, { outside })), prefill(req.auth)])
     return res.json({ page: publicPage(page), slots, me })
   } catch (error) { return fail(res, 'page', error) }
 })
@@ -179,6 +207,7 @@ router.post('/:slug', writeLimiter, requireDb, verifyTurnstile(), async (req, re
     const page = await livePage('slug', String(req.params.slug).toLowerCase())
     if (!page) return res.status(CLOSED.status).json({ error: CLOSED.error })
     const id = uid('bkg')
+    const outside = await outsideBusy(page, { fresh: true })
     const out = await locked(async (client) => {
       const q = (sql, params) => client.query(sql, params)
       const { rows: [{ n }] } = await q(
@@ -186,7 +215,7 @@ router.post('/:slug', writeLimiter, requireDb, verifyTurnstile(), async (req, re
         [page.adminId, g.email],
       )
       if (n >= MAX_OPEN_PER_GUEST) return { status: 409, error: 'You already have calls booked here. Move or cancel one from its email first.' }
-      const slot = slotAt(await openSlots(page, { q }), req.body?.startsAt)
+      const slot = slotAt(await openSlots(page, { q, outside }), req.body?.startsAt)
       if (!slot) return TAKEN
       const meetingId = uid('mtg')
       await q(

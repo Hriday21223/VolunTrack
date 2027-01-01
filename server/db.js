@@ -4306,6 +4306,16 @@ export async function initSchema() {
     await query("ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS guests TEXT[] NOT NULL DEFAULT '{}'")
     // Shown on /for-schools. NULL = not chosen yet: the owner's page is, others aren't.
     await query('ALTER TABLE admin_booking_pages ADD COLUMN IF NOT EXISTS on_site BOOLEAN')
+    // An admin's Google Calendar, read for busy times only (server/googleCalendar.js).
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_calendar_links (
+        admin_id        TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        email           TEXT,
+        token_encrypted TEXT NOT NULL,
+        connected_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        broken_at       TIMESTAMPTZ
+      )
+    `)
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (

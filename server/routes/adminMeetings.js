@@ -1,4 +1,5 @@
 import express from 'express'
+import jwt from 'jsonwebtoken'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
@@ -10,6 +11,7 @@ import { notifyMeeting, loadForEmail } from '../meetingEmails.js'
 import { DEFAULT_PAGE, readPage, slugFrom } from '../bookingPages.js'
 import { shapePage, syncBookingTimes } from '../bookingStore.js'
 import { isRealMainEmail } from '../mainAdmin.js'
+import { googleCalendarOn, calendarAuthUrl, calendarStatus, disconnectCalendar } from '../googleCalendar.js'
 import { loadBooking, emailGuest } from '../bookingEmails.js'
 
 // Admin calendar (#1249), for every admin whatever their areas (no RULES
@@ -100,12 +102,31 @@ router.get('/booking', ...admin, async (req, res) => {
     const pages = rows.map(shapePage)
     const mine = pages.find((p) => p.adminId === me)
     const team = pages.filter((p) => p.on && p.adminId !== me).map((p) => ({ name: p.name, slug: p.slug, away: p.away }))
-    if (mine) return res.json({ page: mine, saved: true, team })
+    const google = await calendarStatus(me)
+    if (mine) return res.json({ page: mine, saved: true, team, google })
     const { rows: [u] } = await query('SELECT name, email FROM users WHERE id = $1', [me])
-    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name), onSite: isRealMainEmail(u?.email) }, saved: false, team })
+    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name), onSite: isRealMainEmail(u?.email) }, saved: false, team, google })
   } catch (error) {
     console.error('booking page read failed:', error)
     return res.status(500).json({ error: 'Could not load your booking page.' })
+  }
+})
+
+// My Google Calendar, for hiding busy times on my booking page
+// (server/googleCalendar.js). GET /google/connect-url → { url } of Google's
+// sign-in page, which returns to /api/booking/google/callback.
+router.get('/google/connect-url', ...admin, (req, res) => {
+  if (!googleCalendarOn()) return res.status(503).json({ error: 'Google Calendar isn’t set up on this server yet.' })
+  const state = jwt.sign({ purpose: 'calendar_connect', admin: req.auth.sub }, process.env.JWT_SECRET, { algorithm: 'HS256', expiresIn: '15m' })
+  return res.json({ url: calendarAuthUrl(state) })
+})
+router.delete('/google', ...admin, async (req, res) => {
+  try {
+    await disconnectCalendar(req.auth.sub)
+    return res.json({ google: await calendarStatus(req.auth.sub) })
+  } catch (error) {
+    console.error('google calendar disconnect failed:', error)
+    return res.status(500).json({ error: 'Could not disconnect Google Calendar.' })
   }
 })
 
