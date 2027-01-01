@@ -6220,4 +6220,6 @@ export default {
   "Pick a new picture key": "Выберите новый ключ из картинок",
   "Your new picture key is saved. Use it the next time you sign in.": "Новый ключ из картинок сохранён. Используйте его при следующем входе.",
   "This link has expired or was already used. Ask us for a new one.": "Срок действия ссылки истёк или она уже использована. Попросите у нас новую.",
+  "This is your picture key": "Это ваш ключ из картинок",
+  "Take a screenshot to save it. Keep it somewhere only you can see.": "Сделайте снимок экрана, чтобы сохранить его. Храните его там, где видите только вы.",
 }

@@ -6221,4 +6221,6 @@ export default {
   "Pick a new picture key": "Chọn khóa hình ảnh mới",
   "Your new picture key is saved. Use it the next time you sign in.": "Khóa hình ảnh mới đã được lưu. Hãy dùng nó ở lần đăng nhập tới.",
   "This link has expired or was already used. Ask us for a new one.": "Liên kết này đã hết hạn hoặc đã được dùng. Hãy yêu cầu chúng tôi gửi liên kết mới.",
+  "This is your picture key": "Đây là khóa hình ảnh của bạn",
+  "Take a screenshot to save it. Keep it somewhere only you can see.": "Hãy chụp màn hình để lưu lại. Cất ở nơi chỉ mình bạn xem được.",
 }

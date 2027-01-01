@@ -6220,4 +6220,6 @@ export default {
   "Pick a new picture key": "اختر مفتاح صور جديدًا",
   "Your new picture key is saved. Use it the next time you sign in.": "تم حفظ مفتاح الصور الجديد. استخدمه في المرة القادمة التي تسجّل فيها الدخول.",
   "This link has expired or was already used. Ask us for a new one.": "انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلب منا رابطًا جديدًا.",
+  "This is your picture key": "هذا مفتاح الصور الخاص بك",
+  "Take a screenshot to save it. Keep it somewhere only you can see.": "التقط لقطة شاشة لحفظه. احتفظ بها في مكان لا يراه غيرك.",
 }

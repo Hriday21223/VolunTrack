@@ -6220,4 +6220,6 @@ export default {
   "Pick a new picture key": "নতুন ছবি কী বাছুন",
   "Your new picture key is saved. Use it the next time you sign in.": "আপনার নতুন ছবি কী সংরক্ষিত হয়েছে। পরের বার সাইন ইন করার সময় এটি ব্যবহার করুন।",
   "This link has expired or was already used. Ask us for a new one.": "এই লিংকের মেয়াদ শেষ বা এটি আগেই ব্যবহার হয়েছে। আমাদের কাছে নতুন লিংক চান।",
+  "This is your picture key": "এটি আপনার ছবি কী",
+  "Take a screenshot to save it. Keep it somewhere only you can see.": "এটি সংরক্ষণ করতে একটি স্ক্রিনশট নিন। এমন জায়গায় রাখুন যেখানে শুধু আপনি দেখতে পান।",
 }
