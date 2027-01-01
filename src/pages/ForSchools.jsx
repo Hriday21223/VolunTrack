@@ -9,6 +9,7 @@ import Card from '@/components/Card.jsx'
 import Footer from '@/components/Footer.jsx'
 import PublicHeader from '@/components/PublicHeader.jsx'
 import UpcomingEventBanner from '@/components/UpcomingEventBanner.jsx'
+import ForSchoolsBooking from '@/components/ForSchoolsBooking.jsx'
 import FoundingOffer from '@/components/FoundingOffer.jsx'
 import { useSeo } from '@/hooks/useSeo.js'
 
@@ -208,6 +209,8 @@ export default function ForSchools() {
           </div>
           <p className="mt-5 text-center text-sm"><Link to="/contact" className="text-brand-600 dark:text-brand-300 underline underline-offset-4">Get a quote for your school</Link></p>
         </section>
+
+        <ForSchoolsBooking />
 
         <section className="mt-16 max-w-3xl mx-auto" aria-labelledby="faq">
           <h2 id="faq" className="text-2xl font-bold text-center">Questions advisers ask</h2>

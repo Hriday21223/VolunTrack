@@ -1,6 +1,9 @@
 // ja translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Invite guests (optional)": "ゲストを招待（任意）",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "メールアドレスをカンマ区切りで5件まで。詳細とリマインダーをゲストにも送ります。",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "ご予約の通話について、前日に加えて1時間前にもリマインダーが届くようになりました。",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "年齢を選ぶと大統領ボランティア奉仕賞（PVSA）が見られます。年齢層はこのスマホまたはパソコンだけに保存され、アカウントには保存されません。",
   "What things on Home mean": "ホームの項目の意味",
   "The Volunteer button": "「ボランティア」ボタン",

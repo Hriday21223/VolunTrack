@@ -19,6 +19,13 @@ const GUEST = {
   cancelled: ['Your call with {admin} is cancelled', '{admin} from VolunTrack had to cancel your call. Sorry about that.'],
   cancelled_self: ['Your call with {admin} is cancelled', 'You cancelled your call with {admin} from VolunTrack.'],
   day: ['Tomorrow: your call with {admin}, {when}', 'A reminder: your call with {admin} from VolunTrack is tomorrow.'],
+  hour: ['In 1 hour: your call with {admin}, {when}', 'A reminder: your call with {admin} from VolunTrack is in about an hour.'],
+}
+// To someone the booker invited: never the link that moves or cancels the call.
+const INVITED = {
+  ...GUEST,
+  booked: ['{name} invited you to a call with {admin}: {when}', '{name} invited you to a call with {admin} from VolunTrack.'],
+  cancelled_self: ['Your call with {admin} is cancelled', '{name} cancelled the call with {admin} from VolunTrack.'],
 }
 const ADMIN = {
   booked: ['New call booked: {who}, {when}', '{who} booked a call with you.'],
@@ -27,14 +34,14 @@ const ADMIN = {
 }
 
 /** The guest's own calendar file: no team notes and no admin links in it. */
-export function guestIcs(b, cancelled = false) {
+export function guestIcs(b, cancelled = false, invited = false) {
   const title = `VolunTrack: ${b.adminName}`
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VolunTrack//Booking//EN', `METHOD:${cancelled ? 'CANCEL' : 'PUBLISH'}`,
     'BEGIN:VEVENT', `UID:${b.id}@voluntrack-booking`, `SEQUENCE:${Math.floor(Date.now() / 1000) % 2147483647}`,
     `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(b.startsAt)}`, `DTEND:${stamp(b.endsAt)}`,
     `SUMMARY:${icsText(title)}`,
-    ...(cancelled ? [] : [`DESCRIPTION:${icsText(`${site()}${managePath(b.id)}`)}`]),
+    ...(cancelled || invited ? [] : [`DESCRIPTION:${icsText(`${site()}${managePath(b.id)}`)}`]),
     ...(b.link && !cancelled ? [`LOCATION:${icsText(b.link)}`, `URL:${b.link}`] : []),
     `STATUS:${cancelled ? 'CANCELLED' : 'CONFIRMED'}`,
     ...(cancelled ? [] : ['BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(title)}`, 'END:VALARM']),
@@ -45,22 +52,21 @@ export function guestIcs(b, cancelled = false) {
 
 const button = (href, text) => `<p><a href="${escapeHtml(href)}" style="display:inline-block;background:#3f8344;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${text}</a></p>`
 
-/** The email to the school or organization. Pure, for tests. */
-export function guestEmail(kind, b) {
+/** The email to whoever booked, or (`invited`) to someone they invited. Pure, for tests. */
+export function guestEmail(kind, b, invited = false) {
   const lang = emailLang(b.language)
   const t = (s, v) => et(lang, s, v)
   const when = whenText(b.startsAt, b.endsAt, lang, b.timeZone)
   const gone = kind === 'cancelled' || kind === 'cancelled_self'
-  const [subject, lead] = GUEST[kind]
-  const html = `<p>${t('Hi {name},', { name: escapeHtml(b.guestName) })}</p>
-<p>${t(lead, { admin: escapeHtml(b.adminName) })}</p>
+  const [subject, lead] = (invited ? INVITED : GUEST)[kind]
+  const html = `${invited ? '' : `<p>${t('Hi {name},', { name: escapeHtml(b.guestName) })}</p>\n`}<p>${t(lead, { admin: escapeHtml(b.adminName), name: escapeHtml(b.guestName) })}</p>
 <p style="font-size:16px"><strong>${escapeHtml(when)}</strong></p>
 ${gone
-    ? (b.slug ? button(`${site()}/book/${b.slug}`, t('Book another time')) : '')
+    ? (b.slug && !invited ? button(`${site()}/book/${b.slug}`, t('Book another time')) : '')
     : `${b.link ? button(b.link, t('Join the call')) : `<p>${t('{admin} will send you how to join before the call.', { admin: escapeHtml(b.adminName) })}</p>`}
-<p><a href="${escapeHtml(site() + managePath(b.id))}">${t('Move or cancel this call')}</a></p>
+<p>${invited ? t('To change or cancel it, ask {name}.', { name: escapeHtml(b.guestName) }) : `<a href="${escapeHtml(site() + managePath(b.id))}">${t('Move or cancel this call')}</a>`}</p>
 <p>${t('The attached file adds it to your calendar.')}</p>`}`
-  return { subject: t(subject, { admin: b.adminName, when }), html: `${html}${emailFooterHtml(lang)}` }
+  return { subject: t(subject, { admin: b.adminName, name: b.guestName, when }), html: `${html}${emailFooterHtml(lang)}` }
 }
 
 /** The email to the admin, in Central time like the other calendar emails. */
@@ -71,14 +77,32 @@ export function adminBookingEmail(kind, b, language) {
   const when = whenText(b.startsAt, b.endsAt, lang)
   const [subject, lead] = ADMIN[kind]
   const html = `<p>${t(lead, { who: escapeHtml(who) })}</p>
-<p style="font-size:16px"><strong>${escapeHtml(when)}</strong><br>${escapeHtml(b.guestEmail)}</p>
+<p style="font-size:16px"><strong>${escapeHtml(when)}</strong><br>${[b.guestEmail, ...(b.guests || [])].map(escapeHtml).join(', ')}${b.phone ? `<br>${escapeHtml(b.phone)}` : ''}</p>
 ${b.note && kind !== 'cancelled' ? `<p>${escapeHtml(b.note)}</p>` : ''}
 <p><a href="${escapeHtml(site())}/admin/calendar">${t('Open the admin calendar')}</a></p>`
   return { subject: t(subject, { who, when }), html: `${html}${emailFooterHtml(lang)}` }
 }
 
+/**
+ * The one email after the call: thanks, how to start (for someone without an
+ * account yet) and a link to book again while the page is on. Pure, for tests.
+ */
+export function followUpEmail(b) {
+  const lang = emailLang(b.language)
+  const t = (s, v) => et(lang, s, v)
+  const [text, path, label] = b.kind === 'org'
+    ? ['When you’re ready, write to us and we’ll help you set up your account.', '/contact?topic=school', 'Contact us']
+    : ['When you’re ready, you can start a free club with up to 50 students.', '/school/register', 'Start a free club']
+  const html = `<p>${t('Hi {name},', { name: escapeHtml(b.guestName) })}</p>
+<p>${t('Thank you for your call with {admin} from VolunTrack. We hope it helped.', { admin: escapeHtml(b.adminName) })}</p>
+${b.hasAccount ? '' : `<p>${t(text)}</p>\n${button(site() + path, t(label))}`}
+${b.slug ? `<p>${t('If you missed the call or have more questions, pick another time.')} <a href="${escapeHtml(`${site()}/book/${b.slug}`)}">${t('Book another time')}</a></p>` : ''}`
+  return { subject: t('Thank you for your call with {admin}', { admin: b.adminName }), html: `${html}${emailFooterHtml(lang)}` }
+}
+
 const SELECT = `SELECT b.*, COALESCE(u.name, 'VolunTrack') AS admin_name, u.email AS admin_email, u.language AS admin_language,
-    u.meeting_email_opt_out, p.slug, p.is_on, m.link AS meeting_link
+    u.meeting_email_opt_out, p.slug, p.is_on, m.link AS meeting_link,
+    (b.booked_by IS NOT NULL OR EXISTS (SELECT 1 FROM users g WHERE email_key(g.email) = email_key(b.guest_email))) AS has_account
   FROM admin_bookings b JOIN users u ON u.id = b.admin_id
   LEFT JOIN admin_booking_pages p ON p.admin_id = b.admin_id
   LEFT JOIN admin_meetings m ON m.id = b.meeting_id`
@@ -89,22 +113,49 @@ export async function loadBooking(where, value) {
   return r ? {
     id: r.id, meetingId: r.meeting_id, adminId: r.admin_id, adminName: r.admin_name, adminEmail: r.admin_email, adminLanguage: r.admin_language,
     adminOptOut: r.meeting_email_opt_out, slug: r.is_on ? r.slug : null, link: r.meeting_link, status: r.status,
-    guestName: r.guest_name, guestEmail: r.guest_email, withName: r.with_name, kind: r.kind, note: r.note,
-    language: r.language, timeZone: r.time_zone, startsAt: r.starts_at, endsAt: r.ends_at,
+    guestName: r.guest_name, guestEmail: r.guest_email, guests: r.guests, phone: r.phone, withName: r.with_name, kind: r.kind, note: r.note,
+    language: r.language, timeZone: r.time_zone, startsAt: r.starts_at, endsAt: r.ends_at, hasAccount: r.has_account,
   } : null
 }
 
 async function send(to, { subject, html }, ics, name) {
   if (to.toLowerCase().endsWith('@test.com')) { console.log(`[booking email] → ${to}: ${subject}`); return }
-  await sendEmail({ to, subject, html, attachments: [{ name, content: ics }] })
+  await sendEmail({ to, subject, html, ...(ics ? { attachments: [{ name, content: ics }] } : {}) })
 }
 
-/** Tells the school or organization. Never awaited, never throws. */
+/** Tells whoever booked and the people they invited, one email each. Never awaited, never throws. */
 export function emailGuest(kind, b) {
   if (!b?.guestEmail) return
   const gone = kind === 'cancelled' || kind === 'cancelled_self'
-  Promise.resolve().then(() => send(b.guestEmail, guestEmail(kind, b), guestIcs(b, gone), 'call.ics'))
-    .catch((e) => console.error('booking email failed:', e.message))
+  for (const to of [b.guestEmail, ...(b.guests || [])]) {
+    const invited = to !== b.guestEmail
+    Promise.resolve().then(() => send(to, guestEmail(kind, b, invited), guestIcs(b, gone, invited), 'call.ics'))
+      .catch((e) => console.error('booking email failed:', e.message))
+  }
+}
+
+/**
+ * Every minute, with the team's meeting reminders: the guest's reminder an
+ * hour before, and one thank-you from 30 minutes after the call (never more
+ * than a day late). Each is claimed in one UPDATE, so it's sent once. A call
+ * deleted from the calendar counts as cancelled and gets neither.
+ */
+export async function sendBookingReminders() {
+  const { rows: soon } = await query(
+    `UPDATE admin_bookings SET reminded_hour_at = now()
+      WHERE reminded_hour_at IS NULL AND status = 'booked' AND meeting_id IS NOT NULL
+        AND starts_at <= now() + interval '60 minutes' AND starts_at > now() + interval '20 minutes' RETURNING id`,
+  )
+  for (const { id } of soon) emailGuest('hour', await loadBooking('id', id))
+  const { rows: over } = await query(
+    `UPDATE admin_bookings SET followed_up_at = now()
+      WHERE followed_up_at IS NULL AND status = 'booked' AND meeting_id IS NOT NULL
+        AND ends_at <= now() - interval '30 minutes' AND ends_at > now() - interval '1 day' RETURNING id`,
+  )
+  for (const { id } of over) {
+    const b = await loadBooking('id', id)
+    if (b) await send(b.guestEmail, followUpEmail(b)).catch((e) => console.error('booking follow-up failed:', e.message))
+  }
 }
 
 /** Tells the admin: bell notice, and email unless they turned those off. */

@@ -1,6 +1,9 @@
 // ar translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Invite guests (optional)": "دعوة ضيوف (اختياري)",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "عناوين بريدهم الإلكتروني، حتى 5، مفصولة بفواصل. نرسل إليهم التفاصيل والتذكيرات أيضًا.",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "المكالمات التي تحجزها معنا يصلك عنها الآن تذكير قبل ساعة، إضافة إلى تذكير اليوم السابق.",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "اختر عمرك لترى جائزة الرئيس للخدمة التطوعية (PVSA). تُحفظ فئتك العمرية على هذا الهاتف أو الحاسوب فقط، وليس في حسابك.",
   "What things on Home mean": "ماذا تعني الأشياء في الصفحة الرئيسية",
   "The Volunteer button": "زر متطوع",

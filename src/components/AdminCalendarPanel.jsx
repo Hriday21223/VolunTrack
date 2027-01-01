@@ -266,6 +266,8 @@ export default function AdminCalendarPanel() {
               {open.booking && (
                 <div className="mt-1" data-testid="booked-by">
                   <p>Booked by {open.booking.name}, <a href={`mailto:${open.booking.email}`} className="text-brand-600 hover:underline break-all">{open.booking.email}</a></p>
+                  {open.booking.phone && <p>Phone: <a href={`tel:${open.booking.phone.replace(/[^+\d]/g, '')}`} className="text-brand-600 hover:underline">{open.booking.phone}</a></p>}
+                  {open.booking.guests?.length > 0 && <p className="break-words">Also invited: {open.booking.guests.join(', ')}</p>}
                   {open.booking.note && <p className="whitespace-pre-wrap break-words">{open.booking.note}</p>}
                   <p className="text-xs text-earth-500">They get an email if you move or cancel this call.</p>
                 </div>

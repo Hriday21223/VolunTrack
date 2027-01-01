@@ -1,6 +1,9 @@
 // pt translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Invite guests (optional)": "Convidar outras pessoas (opcional)",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Os e-mails delas, até 5, separados por vírgulas. Também enviamos a elas os detalhes e os lembretes.",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "As chamadas que você marca conosco agora têm um lembrete uma hora antes, além do lembrete no dia anterior.",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "Escolha sua idade para ver o Prêmio Presidencial de Serviço Voluntário (PVSA). Sua faixa etária fica salva só neste celular ou computador, não na sua conta.",
   "What things on Home mean": "O que significa cada coisa no Início",
   "The Volunteer button": "O botão Voluntário",

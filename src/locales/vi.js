@@ -2,6 +2,9 @@
 // Covers the main screens so far: sign-in, sign-up, dashboard, Log Hours,
 // settings, parent page, opportunities, calendar and reports.
 export default {
+  "Invite guests (optional)": "Mời thêm khách (không bắt buộc)",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Địa chỉ email của họ, tối đa 5, cách nhau bằng dấu phẩy. Chúng tôi cũng gửi chi tiết và lời nhắc cho họ.",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "Các cuộc gọi bạn đặt với chúng tôi giờ có lời nhắc trước một giờ, bên cạnh lời nhắc trước một ngày.",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "Chọn tuổi của bạn để xem Giải thưởng Phục vụ Tình nguyện của Tổng thống (PVSA). Nhóm tuổi chỉ được lưu trên điện thoại hoặc máy tính này, không lưu trong tài khoản.",
   "What things on Home mean": "Ý nghĩa các mục trên Trang chủ",
   "The Volunteer button": "Nút Tình nguyện",

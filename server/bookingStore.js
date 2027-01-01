@@ -3,15 +3,16 @@
 import { query } from './db.js'
 import { dayIn } from './adminMeetings.js'
 import { pageSlots } from './bookingPages.js'
+import { isRealMainEmail } from './mainAdmin.js'
 
 export const shapePage = (r) => ({
-  adminId: r.admin_id, on: r.is_on, slug: r.slug, intro: r.intro, timeZone: r.time_zone, hours: r.hours, minutes: r.minutes,
+  adminId: r.admin_id, on: r.is_on, onSite: r.on_site ?? isRealMainEmail(r.email), slug: r.slug, intro: r.intro, timeZone: r.time_zone, hours: r.hours, minutes: r.minutes,
   buffer: r.buffer_minutes, noticeHours: r.notice_hours, daysAhead: r.days_ahead, link: r.link || '',
   name: r.name, away: Boolean(r.admin_away_at),
 })
 
 // A page works only while it's on and its owner is still a working admin.
-export const LIVE_PAGE = `SELECT p.*, COALESCE(u.name, 'VolunTrack') AS name, u.admin_away_at
+export const LIVE_PAGE = `SELECT p.*, COALESCE(u.name, 'VolunTrack') AS name, u.email, u.admin_away_at
   FROM admin_booking_pages p JOIN users u ON u.id = p.admin_id
   WHERE p.is_on AND u.role = 'admin' AND u.paused_at IS NULL AND u.inactive_at IS NULL`
 
@@ -42,9 +43,16 @@ export async function openSlots(page, { q = query, ignore = '', now = Date.now()
   })
 }
 
+// Booked or moved this close to the call: that email stands in for the
+// reminder an hour before.
+export const HOUR_COVERED = "interval '90 minutes'"
+
 /** After an admin changes a meeting: the booking's times follow. */
 export const syncBookingTimes = (meetingId) => query(
-  `UPDATE admin_bookings b SET starts_at = m.starts_at, ends_at = m.ends_at FROM admin_meetings m WHERE m.id = b.meeting_id AND m.id = $1`,
+  `UPDATE admin_bookings b SET starts_at = m.starts_at, ends_at = m.ends_at,
+     reminded_hour_at = CASE WHEN m.starts_at = b.starts_at THEN b.reminded_hour_at WHEN m.starts_at <= now() + ${HOUR_COVERED} THEN now() END,
+     followed_up_at = CASE WHEN m.ends_at > now() THEN NULL ELSE b.followed_up_at END
+   FROM admin_meetings m WHERE m.id = b.meeting_id AND m.id = $1`,
   [meetingId],
 )
 
