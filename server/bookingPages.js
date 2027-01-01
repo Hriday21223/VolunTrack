@@ -14,7 +14,9 @@ export const MAX_DAYS_AHEAD = 60
 export const MAX_NOTICE_HOURS = 168
 // One person can't fill a calendar: open calls per email address, per admin.
 export const MAX_OPEN_PER_GUEST = 2
-export const RESERVED_SLUGS = ['manage']
+// Other people one booking may invite (each is emailed).
+export const MAX_GUESTS = 5
+export const RESERVED_SLUGS = ['manage', 'for-schools']
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/
@@ -62,7 +64,14 @@ export function readPage(body) {
   }
   const on = body?.on === true
   if (on && !Object.keys(hours).length) return { error: 'Pick at least one day.' }
-  return { on, slug, intro, timeZone, minutes, buffer, noticeHours, daysAhead, link, hours }
+  // null = an older screen that doesn't ask: the saved choice stays.
+  const onSite = typeof body?.onSite === 'boolean' ? body.onSite : null
+  return { on, onSite, slug, intro, timeZone, minutes, buffer, noticeHours, daysAhead, link, hours }
+}
+
+const plainEmail = (v) => {
+  const email = String(v || '').trim().toLowerCase()
+  return email.length <= 254 && /^[\x21-\x7E]+$/.test(email) && EMAIL.test(email) ? email : ''
 }
 
 /** Checks what a school or organization typed. → guest or { error }. */
@@ -71,16 +80,24 @@ export function readGuest(body) {
   if (!name || name.length > 80) return { error: 'Enter your name.' }
   // The name goes in an email to whatever address was typed, so no links.
   if (/https?:|www\.|\/\/|[<>]|\.[a-z]{2,}\//i.test(name)) return { error: 'Enter your name.' }
-  const email = String(body?.email || '').trim().toLowerCase()
-  if (email.length > 254 || !/^[\x21-\x7E]+$/.test(email) || !EMAIL.test(email)) return { error: 'Enter a valid email address.' }
+  const email = plainEmail(body?.email)
+  if (!email) return { error: 'Enter a valid email address.' }
   const kind = String(body?.kind || '')
   if (kind !== 'school' && kind !== 'org') return { error: 'Pick a school or an organization.' }
   const withName = line(body?.withName)
   if (!withName || withName.length > 100) return { error: 'Enter the name of your school or organization.' }
   const note = String(body?.note || '').trim()
   if (note.length > MAX_NOTE) return { error: `Keep the note under ${MAX_NOTE} characters.` }
+  const phone = line(body?.phone)
+  const digits = phone.replace(/\D/g, '').length
+  if (phone.length > 30 || !/^[+()\d\s.-]+(?:(?:x|ext\.?)\s*\d+)?$/i.test(phone) || digits < 7 || digits > 20) return { error: 'Enter your phone number.' }
+  // Typed in one box, with commas, spaces or new lines between them.
+  const typed = String(body?.guests || '').slice(0, 2000).split(/[\s,;]+/).filter(Boolean)
+  const guests = [...new Set(typed.map(plainEmail))].filter((e) => e !== email)
+  if (guests.includes('')) return { error: 'Check your guests’ email addresses.' }
+  if (guests.length > MAX_GUESTS) return { error: 'You can invite up to 5 guests.' }
   const tz = String(body?.timeZone || '')
-  return { name, email, kind, withName, note: note || null, timeZone: tz && tz.length < 64 && validTimeZone(tz) ? tz : OFFICE_TZ }
+  return { name, email, phone, guests, kind, withName, note: note || null, timeZone: tz && tz.length < 64 && validTimeZone(tz) ? tz : OFFICE_TZ }
 }
 
 /**

@@ -1,6 +1,9 @@
 // bn translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Invite guests (optional)": "অতিথিদের আমন্ত্রণ জানান (ঐচ্ছিক)",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "তাদের ইমেইল ঠিকানা, সর্বোচ্চ ৫টি, মাঝে কমা দিয়ে। আমরা তাদেরও বিস্তারিত ও রিমাইন্ডার পাঠাই।",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "আমাদের সঙ্গে বুক করা কলের জন্য এখন আগের দিনের পাশাপাশি এক ঘণ্টা আগেও মনে করিয়ে দেওয়া হয়।",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "প্রেসিডেন্টস ভলান্টিয়ার সার্ভিস অ্যাওয়ার্ড (PVSA) দেখতে তোমার বয়স বেছে নাও। তোমার বয়সের দল শুধু এই ফোন বা কম্পিউটারে সংরক্ষিত হয়, তোমার অ্যাকাউন্টে নয়।",
   "What things on Home mean": "হোমের জিনিসগুলোর মানে",
   "The Volunteer button": "স্বেচ্ছাসেবক বোতাম",

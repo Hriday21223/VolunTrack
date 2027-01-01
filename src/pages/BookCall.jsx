@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { CalendarCheck, CalendarX, Clock, Video } from 'lucide-react'
 import Card from '@/components/Card.jsx'
@@ -46,24 +46,29 @@ function Booked({ booking, managePath }) {
 }
 
 function Book({ slug }) {
+  // A time already picked on /for-schools.
+  const [params] = useSearchParams()
+  const at = Date.parse(params.get('at') || '')
   const [d, setD] = useState(null)
   const [closed, setClosed] = useState('')
   const [slot, setSlot] = useState(null)
-  const [form, setForm] = useState({ kind: 'school', withName: '', name: '', email: '', note: '' })
+  const [form, setForm] = useState({ kind: 'school', withName: '', name: '', email: '', phone: '', guests: '', note: '' })
   const [token, setToken] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(null)
+  const first = useRef(true)
   useSeo({ title: tr('Book a call'), description: tr('Pick a time for a call with the VolunTrack team.'), path: `/book/${slug}` })
 
   const load = useCallback(async () => {
     try {
       const x = await bookingApi(`/${encodeURIComponent(slug)}`)
       setD(x)
+      if (first.current) { first.current = false; setSlot(x.slots.find((s) => Date.parse(s.startsAt) === at) || null) }
       if (x.me) setForm((f) => ({ ...f, kind: x.me.kind, withName: f.withName || x.me.withName, name: f.name || x.me.name || '', email: f.email || x.me.email }))
     } catch (e) { setClosed(sorry(e)) }
-  }, [slug])
+  }, [slug, at])
   useEffect(() => { load() }, [load])
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -113,6 +118,15 @@ function Book({ slug }) {
           <div>
             <label htmlFor="bk-email" className="label">{tr('Email')}</label>
             <input id="bk-email" type="email" className="input w-full" required maxLength={254} autoComplete="email" value={form.email} onChange={set('email')} />
+          </div>
+          <div>
+            <label htmlFor="bk-phone" className="label">{tr('Phone number')}</label>
+            <input id="bk-phone" type="tel" className="input w-full" required maxLength={30} autoComplete="tel" value={form.phone} onChange={set('phone')} />
+          </div>
+          <div>
+            <label htmlFor="bk-guests" className="label">{tr('Invite guests (optional)')}</label>
+            <textarea id="bk-guests" className="input w-full" rows={2} maxLength={1500} inputMode="email" autoCapitalize="none" spellCheck={false} aria-describedby="bk-guests-hint" value={form.guests} onChange={set('guests')} />
+            <p id="bk-guests-hint" className="hint">{tr('Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.')}</p>
           </div>
           <div>
             <label htmlFor="bk-note" className="label">{tr('What would you like to talk about? (optional)')}</label>

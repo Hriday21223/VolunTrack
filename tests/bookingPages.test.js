@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_PAGE, readPage, readGuest, pageSlots, slugFrom, bookingToken, verifyBookingToken } from '../server/bookingPages.js'
-import { guestEmail, adminBookingEmail, guestIcs } from '../server/bookingEmails.js'
+import { guestEmail, followUpEmail, adminBookingEmail, guestIcs } from '../server/bookingEmails.js'
 import { BOOKING_EMAIL_SOURCE, BOOKING_ERROR_SOURCE, BOOKING_LANGS } from '../server/emailStringsBooking.js'
 import { needsCheckInPath } from '../server/adminPermissions.js'
 
@@ -27,7 +27,7 @@ test('readPage checks the settings', () => {
 })
 
 test('readGuest needs a school or organization and refuses links in the name', () => {
-  const g = { name: 'Ana Ruiz', email: 'Ana@Lincoln.edu ', kind: 'school', withName: 'Lincoln High', timeZone: 'America/New_York' }
+  const g = { name: 'Ana Ruiz', email: 'Ana@Lincoln.edu ', kind: 'school', withName: 'Lincoln High', phone: '(512) 555-0100', timeZone: 'America/New_York' }
   assert.equal(readGuest(g).email, 'ana@lincoln.edu')
   assert.equal(readGuest({ ...g, timeZone: 'nope' }).timeZone, 'America/Chicago')
   assert.ok(readGuest({ ...g, name: 'Win at https://x.co' }).error)
@@ -80,4 +80,39 @@ test('every booking text is translated with the same placeholders', () => {
 
 test('setting up a booking page is admin work: check in first', () => {
   assert.ok(needsCheckInPath('/admin/meetings/booking'))
+})
+
+test('the thank-you after a call: sign up only for someone without an account, book again while the page is on', () => {
+  const school = followUpEmail({ ...b, kind: 'school' })
+  assert.match(school.html, /Casey &lt;Co&gt;/)
+  assert.match(school.html, /\/school\/register/)
+  assert.match(school.html, /\/book\/casey-co/)
+  assert.doesNotMatch(followUpEmail({ ...b, kind: 'school', hasAccount: true }).html, /\/school\/register/)
+  assert.match(followUpEmail({ ...b, kind: 'org' }).html, /\/contact/)
+  assert.doesNotMatch(followUpEmail({ ...b, kind: 'org', slug: null }).html, /\/book\//)
+  assert.match(guestEmail('hour', b).subject, /^In 1 hour/)
+})
+
+test('showing a page on /for-schools is a choice, and its name is reserved', () => {
+  assert.equal(readPage({ ...page, onSite: true }).onSite, true)
+  assert.equal(readPage(page).onSite, null)
+  assert.match(readPage({ ...page, slug: 'for-schools' }).error, /another/)
+})
+
+test('invited guests: read from one box, and their email never has the move or cancel link', () => {
+  const g = { name: 'Ana', email: 'ana@lincoln.edu', kind: 'school', withName: 'Lincoln High', phone: '+1 512-555-0100 ext. 12' }
+  assert.deepEqual(readGuest(g).guests, [])
+  assert.deepEqual(readGuest({ ...g, guests: 'Bo@x.org, bo@x.org; ana@lincoln.edu\ncy@x.org' }).guests, ['bo@x.org', 'cy@x.org'])
+  assert.match(readGuest({ ...g, guests: 'bo@x.org, nope' }).error, /guests/)
+  assert.match(readGuest({ ...g, guests: [1, 2, 3, 4, 5, 6].map((n) => `p${n}@x.org`).join() }).error, /up to 5/)
+  for (const kind of ['booked', 'moved', 'cancelled', 'cancelled_self', 'day', 'hour']) assert.doesNotMatch(guestEmail(kind, b, true).html, /book\/manage/, kind)
+  assert.match(guestEmail('booked', b, true).subject, /^Ana invited you/)
+  assert.doesNotMatch(guestIcs(b, false, true), /manage/)
+  assert.match(guestIcs(b), /manage/)
+})
+
+test('a phone number is needed, in any usual way of writing it', () => {
+  const g = { name: 'Ana', email: 'ana@lincoln.edu', kind: 'school', withName: 'Lincoln High' }
+  for (const phone of ['5125550100', '+44 20 7946 0958', '512.555.0100 x4']) assert.equal(readGuest({ ...g, phone }).phone, phone)
+  for (const phone of ['', '123', 'call me', '512 555 0100 <b>', undefined]) assert.match(readGuest({ ...g, phone }).error, /phone/)
 })

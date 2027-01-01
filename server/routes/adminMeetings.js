@@ -9,6 +9,7 @@ import { readMeeting, freeSlots, validTimeZone, dayIn, KINDS, MAX_ATTENDEES } fr
 import { notifyMeeting, loadForEmail } from '../meetingEmails.js'
 import { DEFAULT_PAGE, readPage, slugFrom } from '../bookingPages.js'
 import { shapePage, syncBookingTimes } from '../bookingStore.js'
+import { isRealMainEmail } from '../mainAdmin.js'
 import { loadBooking, emailGuest } from '../bookingEmails.js'
 
 // Admin calendar (#1249), for every admin whatever their areas (no RULES
@@ -24,7 +25,7 @@ const CHI = `'America/Chicago'`
 const MEETING_SELECT = `SELECT m.*, c.name AS created_name,
   COALESCE((SELECT json_agg(json_build_object('id', u.id, 'name', COALESCE(u.name, u.email)) ORDER BY u.name)
               FROM admin_meeting_attendees a JOIN users u ON u.id = a.user_id WHERE a.meeting_id = m.id), '[]') AS people,
-  (SELECT json_build_object('name', b.guest_name, 'email', b.guest_email, 'note', b.note) FROM admin_bookings b WHERE b.meeting_id = m.id) AS booking
+  (SELECT json_build_object('name', b.guest_name, 'email', b.guest_email, 'note', b.note, 'guests', b.guests, 'phone', b.phone) FROM admin_bookings b WHERE b.meeting_id = m.id) AS booking
   FROM admin_meetings m LEFT JOIN users c ON c.id = m.created_by`
 
 const shape = (r, me, isMain) => ({
@@ -94,14 +95,14 @@ router.get('/booking', ...admin, async (req, res) => {
   const me = req.auth.sub
   try {
     const { rows } = await query(
-      `SELECT p.*, COALESCE(u.name, u.email) AS name, u.admin_away_at FROM admin_booking_pages p JOIN users u ON u.id = p.admin_id AND u.role = 'admin' ORDER BY name`,
+      `SELECT p.*, COALESCE(u.name, u.email) AS name, u.email, u.admin_away_at FROM admin_booking_pages p JOIN users u ON u.id = p.admin_id AND u.role = 'admin' ORDER BY name`,
     )
     const pages = rows.map(shapePage)
     const mine = pages.find((p) => p.adminId === me)
     const team = pages.filter((p) => p.on && p.adminId !== me).map((p) => ({ name: p.name, slug: p.slug, away: p.away }))
     if (mine) return res.json({ page: mine, saved: true, team })
-    const { rows: [u] } = await query('SELECT name FROM users WHERE id = $1', [me])
-    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name) }, saved: false, team })
+    const { rows: [u] } = await query('SELECT name, email FROM users WHERE id = $1', [me])
+    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name), onSite: isRealMainEmail(u?.email) }, saved: false, team })
   } catch (error) {
     console.error('booking page read failed:', error)
     return res.status(500).json({ error: 'Could not load your booking page.' })
@@ -114,11 +115,11 @@ router.put('/booking', ...admin, async (req, res) => {
   if (p.error) return res.status(400).json({ error: p.error })
   try {
     await query(
-      `INSERT INTO admin_booking_pages (admin_id, slug, is_on, intro, time_zone, hours, minutes, buffer_minutes, notice_hours, days_ahead, link)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      `INSERT INTO admin_booking_pages (admin_id, slug, is_on, intro, time_zone, hours, minutes, buffer_minutes, notice_hours, days_ahead, link, on_site)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (admin_id) DO UPDATE SET slug = $2, is_on = $3, intro = $4, time_zone = $5, hours = $6, minutes = $7,
-         buffer_minutes = $8, notice_hours = $9, days_ahead = $10, link = $11, updated_at = now()`,
-      [req.auth.sub, p.slug, p.on, p.intro, p.timeZone, JSON.stringify(p.hours), p.minutes, p.buffer, p.noticeHours, p.daysAhead, p.link || null],
+         buffer_minutes = $8, notice_hours = $9, days_ahead = $10, link = $11, on_site = COALESCE($12, admin_booking_pages.on_site), updated_at = now()`,
+      [req.auth.sub, p.slug, p.on, p.intro, p.timeZone, JSON.stringify(p.hours), p.minutes, p.buffer, p.noticeHours, p.daysAhead, p.link || null, p.onSite],
     )
     return res.json({ page: p })
   } catch (error) {

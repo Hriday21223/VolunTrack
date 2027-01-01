@@ -1,6 +1,9 @@
 // ru translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "Invite guests (optional)": "Пригласить гостей (необязательно)",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Их адреса эл. почты, до 5, через запятую. Мы отправим детали и напоминания и им.",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "О звонках, которые вы бронируете с нами, теперь приходит напоминание и за день, и за час.",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "Выбери свой возраст, чтобы увидеть Президентскую награду за волонтёрство (PVSA). Твоя возрастная группа сохраняется только на этом телефоне или компьютере, а не в аккаунте.",
   "What things on Home mean": "Что означают элементы на Главной",
   "The Volunteer button": "Кнопка «Волонтёр»",

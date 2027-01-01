@@ -2,6 +2,9 @@
 // a missing key shows in English. Written for students and families: informal
 // "tú". Have a native speaker review before relying on it for anything formal.
 export default {
+  "Invite guests (optional)": "Invitar a otras personas (opcional)",
+  "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Sus correos, hasta 5, separados por comas. También les enviamos los detalles y los recordatorios.",
+  "Calls you book with us now come with a reminder an hour before, as well as the day before.": "Las llamadas que reservas con nosotros ahora tienen un recordatorio una hora antes, además del día anterior.",
   "Pick your age to see the President’s Volunteer Service Award (PVSA). Your age group is saved only on this phone or computer, not in your account.": "Elige tu edad para ver el Premio Presidencial al Servicio Voluntario (PVSA). Tu grupo de edad se guarda solo en este teléfono o computadora, no en tu cuenta.",
   "What things on Home mean": "Qué significa cada cosa en Inicio",
   "The Volunteer button": "El botón Voluntario",
