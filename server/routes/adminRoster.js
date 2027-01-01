@@ -9,6 +9,7 @@ import { localClock } from '../helpDeskRules.js'
 import { deskSettings } from './helpDesk.js'
 import { notify } from '../notifications.js'
 import { notifyMainAdmin } from '../adminNotify.js'
+import { sameSideSql } from '../mainAdmin.js'
 import {
   readRosterShift, overlapsOwn, rosterGaps, minutesUntil, clockText, toMin,
   MAX_SHIFTS, REMIND_MINUTES, GAP_WARN_MINUTES, DAY_NAMES,
@@ -40,9 +41,9 @@ router.get('/', ...admin, async (req, res) => {
   try {
     const settings = await deskSettings()
     const tz = settings.hours.tz
-    const { rows } = await query(`${SHIFT_SELECT} ${ORDER}`)
+    const { rows } = await query(`${SHIFT_SELECT} WHERE ${sameSideSql('u', '$1')} ${ORDER}`, [req.auth.sub])
     const shifts = rows.map(shiftJson)
-    const { rows: admins } = await query(`SELECT id, name FROM users WHERE role = 'admin' ORDER BY name`)
+    const { rows: admins } = await query(`SELECT u.id, u.name FROM users u WHERE u.role = 'admin' AND ${sameSideSql('u', '$1')} ORDER BY u.name`, [req.auth.sub])
     const { isMain } = await adminAccess(req.auth.sub)
     const clock = localClock(new Date(), tz)
     return res.json({

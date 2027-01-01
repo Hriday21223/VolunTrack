@@ -3,6 +3,7 @@ import { optOutFooterHtml, optOutOneClickUrl } from '../customerOptOut.js'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
+import { sameSideSql } from '../mainAdmin.js'
 import { requireAuth } from '../auth.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
@@ -206,7 +207,7 @@ router.get('/:kind/:id', ...admin, async (req, res) => {
       ),
       query(`${TASK_SELECT} WHERE t.link_kind = $1 AND t.link_id = $2 AND (t.done_at IS NULL OR t.done_at > now() - interval '90 days')
               ORDER BY t.done_at IS NOT NULL, t.due_on ASC NULLS LAST, t.created_at DESC LIMIT 100`, [kind, c.id]),
-      query(`SELECT id, COALESCE(name, email) AS name, admin_away_at IS NOT NULL AS away FROM users WHERE role = 'admin' ORDER BY name`),
+      query(`SELECT u.id, COALESCE(u.name, u.email) AS name, u.admin_away_at IS NOT NULL AS away FROM users u WHERE u.role = 'admin' AND ${sameSideSql('u', '$1')} ORDER BY name`, [req.auth.sub]),
       query(`SELECT to_char(${TODAY_SQL}, 'YYYY-MM-DD') AS d`),
       adminAccess(req.auth.sub),
     ])

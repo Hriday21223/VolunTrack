@@ -3,6 +3,7 @@ import rateLimit from '../limiter.js'
 import validator from 'validator'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
+import { sameSideSql } from '../mainAdmin.js'
 import { requireAuth } from '../auth.js'
 import { verifyTurnstile } from '../turnstile.js'
 import { sendEmail, emailFooterHtml } from '../email.js'
@@ -207,7 +208,7 @@ router.get('/admin/threads', limiter, requireDb, requireAuth('admin'), async (re
       LEFT JOIN users ub ON ub.id = st.updated_by
     `)
     rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    const { rows: admins } = await query(`SELECT id, name, (admin_away_at IS NOT NULL) AS away FROM users WHERE role = 'admin' ORDER BY name`)
+    const { rows: admins } = await query(`SELECT u.id, u.name, (u.admin_away_at IS NOT NULL) AS away FROM users u WHERE u.role = 'admin' AND ${sameSideSql('u', '$1')} ORDER BY u.name`, [req.auth.sub])
     return res.json({ threads: rows, admins, me: req.auth.sub })
   } catch (error) {
     console.error('list contact threads failed:', error)

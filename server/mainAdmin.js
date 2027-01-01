@@ -22,8 +22,9 @@ export function isMainAdminEmail(email) {
 const TEST_ADMINS_SQL = `('${TEST_OWNER_EMAIL}', '${TEST_COADMIN_EMAIL}')`
 /**
  * SQL: the admin in `alias` (a users row) is on the same side as the viewer.
- * Team chat keeps the two test admins apart from the real team: real admins
- * see real admins, a test admin sees the other test admin.
+ * Team chat and every list of admins (calendar, tasks, roster, Inbox, help desk,
+ * pay) keep the two test admins apart from the real team: real admins see real
+ * admins, a test admin sees the other test admin.
  * `viewer` is the placeholder holding the viewer's user id, like '$1'.
  */
 export const sameSideSql = (alias, viewer) => `((lower(COALESCE(${alias}.email, '')) IN ${TEST_ADMINS_SQL})

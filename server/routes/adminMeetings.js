@@ -10,7 +10,7 @@ import { readMeeting, freeSlots, validTimeZone, dayIn, KINDS, MAX_ATTENDEES } fr
 import { notifyMeeting, loadForEmail, whenText } from '../meetingEmails.js'
 import { DEFAULT_PAGE, readPage, slugFrom } from '../bookingPages.js'
 import { shapePage, syncBookingTimes } from '../bookingStore.js'
-import { isRealMainEmail } from '../mainAdmin.js'
+import { isRealMainEmail, sameSideSql } from '../mainAdmin.js'
 import { googleCalendarOn, calendarAuthUrl, calendarStatus, disconnectCalendar } from '../googleCalendar.js'
 import { loadBooking, emailGuest, sendMessageEmail } from '../bookingEmails.js'
 import { videoOn } from '../videoCalls.js'
@@ -45,19 +45,20 @@ const shape = (r, me, isMain) => ({
   booking: r.booking || null, // booked on a booking page: who by
 })
 
-async function admins() {
-  const { rows } = await query(`SELECT id, COALESCE(name, email) AS name FROM users WHERE role = 'admin' ORDER BY name`)
+// With a viewer, only the admins on their side (the test admins are kept apart).
+async function admins(viewer = null) {
+  const { rows } = await query(`SELECT u.id, COALESCE(u.name, u.email) AS name FROM users u WHERE u.role = 'admin' AND ($1::text IS NULL OR ${sameSideSql('u', '$1')}) ORDER BY name`, [viewer])
   return rows
 }
 
 // Approved time off overlapping [from, to] (Chicago dates), dates only.
-async function timeOffBetween(fromDay, toDay) {
+async function timeOffBetween(fromDay, toDay, viewer = null) {
   const { rows } = await query(
     `SELECT l.admin_id, COALESCE(u.name, u.email) AS name, to_char(l.starts_on, 'YYYY-MM-DD') AS starts_on, to_char(l.ends_on, 'YYYY-MM-DD') AS ends_on
        FROM admin_leave_requests l JOIN users u ON u.id = l.admin_id AND u.role = 'admin'
-      WHERE l.status = 'approved' AND l.starts_on <= $2::date AND l.ends_on >= $1::date
+      WHERE l.status = 'approved' AND l.starts_on <= $2::date AND l.ends_on >= $1::date AND ($3::text IS NULL OR ${sameSideSql('u', '$3')})
       ORDER BY l.starts_on`,
-    [fromDay, toDay],
+    [fromDay, toDay, viewer],
   )
   return rows.map((r) => ({ adminId: r.admin_id, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on }))
 }
@@ -74,8 +75,8 @@ router.get('/', ...admin, async (req, res) => {
     const { isMain } = await adminAccess(me)
     const [{ rows }, team, off] = await Promise.all([
       query(`${MEETING_SELECT} WHERE m.starts_at < $2 AND m.ends_at > $1 ORDER BY m.starts_at LIMIT 500`, [new Date(from), new Date(to)]),
-      admins(),
-      timeOffBetween(dayIn(from), dayIn(to)),
+      admins(me),
+      timeOffBetween(dayIn(from), dayIn(to), me),
     ])
     const { rows: [pref] } = await query('SELECT meeting_email_opt_out FROM users WHERE id = $1', [me])
     return res.json({ meetings: rows.map((r) => shape(r, me, isMain)), admins: team, timeOff: off, me, isMain, emails: !pref?.meeting_email_opt_out })
@@ -103,7 +104,8 @@ router.get('/booking', ...admin, async (req, res) => {
   const me = req.auth.sub
   try {
     const { rows } = await query(
-      `SELECT p.*, COALESCE(u.name, u.email) AS name, u.email, u.admin_away_at FROM admin_booking_pages p JOIN users u ON u.id = p.admin_id AND u.role = 'admin' ORDER BY name`,
+      `SELECT p.*, COALESCE(u.name, u.email) AS name, u.email, u.admin_away_at FROM admin_booking_pages p JOIN users u ON u.id = p.admin_id AND u.role = 'admin' WHERE ${sameSideSql('u', '$1')} ORDER BY name`,
+      [me],
     )
     const pages = rows.map(shapePage)
     const mine = pages.find((p) => p.adminId === me)

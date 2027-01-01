@@ -1,5 +1,5 @@
 import express from 'express'
-import { isMainAdminEmail } from '../mainAdmin.js'
+import { isMainAdminEmail, sameSideSql } from '../mainAdmin.js'
 import rateLimit from '../limiter.js'
 import { createHash } from 'crypto'
 import { query, hasDatabase } from '../db.js'
@@ -662,14 +662,15 @@ router.post('/admin/chats/:id/transfer', sendLimiter, requireDb, requireAuth('ad
 })
 
 // The team, for the transfer menu: who's busy with a chat right now.
-router.get('/admin/agents', ...admin, async (_req, res) => {
+router.get('/admin/agents', ...admin, async (req, res) => {
   try {
     const { rows } = await query(
       `SELECT u.id, u.name, u.email,
               (SELECT COUNT(*)::int FROM help_chats c WHERE c.claimed_by = u.id AND c.status = 'open') AS open_chats,
               (u.help_desk_on AND u.help_desk_seen_at > now() - interval '2 minutes') AS online,
               (u.admin_away_at IS NOT NULL) AS away
-         FROM users u WHERE u.role = 'admin' ORDER BY u.name`,
+         FROM users u WHERE u.role = 'admin' AND ${sameSideSql('u', '$1')} ORDER BY u.name`,
+      [req.auth.sub],
     )
     return res.json({ agents: rows.map((r) => ({ id: r.id, name: r.name, isMain: isMainAdminEmail(r.email), openChats: r.open_chats, online: Boolean(r.online), away: r.away })) })
   } catch (error) {

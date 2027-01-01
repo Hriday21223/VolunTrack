@@ -11,7 +11,7 @@ import { sendEmail, emailFooterHtml } from '../email.js'
 import { et } from '../emailStrings.js'
 import { languageForEmail } from '../adminEmailLang.js'
 import { LIVE_TEST_ADMIN_EMAILS } from '../liveTestAccounts.js'
-import { realMainEmail } from '../mainAdmin.js'
+import { realMainEmail, sameSideSql } from '../mainAdmin.js'
 import { escapeHtml } from '../html.js'
 import { notifyAdmins } from '../adminNotify.js'
 import {
@@ -275,7 +275,7 @@ router.get('/team', ...main, async (req, res) => {
     await endForgotten()
     const today = await chicagoToday()
     const range = readRange(req.query.range)
-    const { rows: people } = await query(`SELECT id, name, email FROM users WHERE role = 'admin' AND id <> $1 ORDER BY name`, [req.auth.sub])
+    const { rows: people } = await query(`SELECT u.id, u.name, u.email FROM users u WHERE u.role = 'admin' AND u.id <> $1 AND ${sameSideSql('u', '$1')} ORDER BY u.name`, [req.auth.sub])
     const rows = await Promise.all(people.map(async (p) => ({ id: p.id, name: p.name || p.email, email: p.email, ...(await summaryOf(p.id, range, today)) })))
     return res.json({ today, range, ...rangeFor(range, today), people: rows, methods: METHODS })
   } catch (error) {

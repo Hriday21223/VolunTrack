@@ -62,3 +62,13 @@ test('the test admins are kept apart from the real team in every list', async ()
   const src = readFileSync(new URL('../server/routes/adminChat.js', import.meta.url), 'utf8')
   for (const line of src.split('\n').filter((l) => /role = 'admin'/.test(l))) assert.match(line, /sameSideSql/)
 })
+
+test('the other lists of admins leave the test admins out too', async () => {
+  const { readFileSync } = await import('node:fs')
+  for (const f of ['adminMeetings', 'adminRoster', 'adminTasks', 'adminCustomers', 'contact', 'helpDesk', 'adminPay']) {
+    const src = readFileSync(new URL(`../server/routes/${f}.js`, import.meta.url), 'utf8')
+    const lists = src.split('\n').filter((l) => /FROM users.*role = 'admin'.*ORDER BY/.test(l))
+    assert.ok(lists.length, f)
+    for (const line of lists) assert.match(line, /sameSideSql/, f)
+  }
+})
