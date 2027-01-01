@@ -27,3 +27,22 @@ test('a name is needed, tidied and short', () => {
   assert.equal(readCallName('  Ana\n Ruiz '), 'Ana Ruiz')
   for (const bad of ['', '  ', null, 'x'.repeat(61)]) assert.equal(readCallName(bad), null)
 })
+
+test('a booked call uses the page’s link, keeps our room going, or gets its own room', async () => {
+  const { linkForCall, callLink, roomCodeIn } = await import('../server/videoCalls.js')
+  const ours = callLink('abc')
+  assert.equal(roomCodeIn(ours), 'abc')
+  assert.equal(roomCodeIn('https://meet.google.com/abc'), null)
+  assert.equal(await linkForCall({ link: '', adminId: 'a' }), null) // switched off
+  process.env.LIVEKIT_URL = 'wss://x.livekit.cloud'
+  const ran = []
+  const q = (found) => async (sql) => { ran.push(sql.split(' ')[0]); return { rowCount: found } }
+  assert.equal(await linkForCall({ link: 'https://meet.google.com/abc', adminId: 'a', q: q(1) }), 'https://meet.google.com/abc')
+  assert.deepEqual(ran, [])
+  assert.equal(await linkForCall({ link: ours, adminId: 'a', q: q(1) }), ours)
+  assert.deepEqual(ran, ['UPDATE'])
+  const fresh = await linkForCall({ link: ours, adminId: 'a', q: q(0) })
+  assert.ok(roomCodeIn(fresh) && fresh !== ours)
+  assert.ok(roomCodeIn(await linkForCall({ link: '', adminId: 'a', q: q(0) })))
+  delete process.env.LIVEKIT_URL
+})
