@@ -9,7 +9,7 @@
       "destination": "https://voluntrack-backend-frrh.onrender.com/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/).*)",
       "destination": "/"
     }
   ],
