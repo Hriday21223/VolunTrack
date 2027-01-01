@@ -54,7 +54,8 @@ if (import.meta.env.PROD && import.meta.env.MODE !== 'app' && 'serviceWorker' in
     event.preventDefault()
     markReloading()
     // Repair a wrongly saved file first, or the reload would hit it again.
-    const preloads = [...document.querySelectorAll('link[rel="modulepreload"]')].map((l) => l.href)
+    const asked = String(event.payload?.message || '').match(/https?:\/\/\S+\/assets\/[\w.-]+/)?.[0]
+    const preloads = [...new Set([...document.querySelectorAll('link[rel="modulepreload"]')].map((l) => l.href).concat(asked || []))]
     Promise.race([healSavedFiles({ preloads }), new Promise((done) => { setTimeout(done, 8000) })])
       .catch(() => {}).finally(() => window.location.reload())
   })
