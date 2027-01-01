@@ -39,7 +39,7 @@ import { asciiAddress } from '../inputSafety.js'
 import { signInPasskeyOptions } from './passkeys.js'
 import { earlyAccessProblem, spendEarlyAccess, giveBackEarlyAccess } from '../earlyAccess.js'
 import { accountForResetToken, spendResetToken } from '../pictureKeyReset.js'
-import { readPicks, readNewKey, stepsFor, pictureKeyUsable, MAX_TRIES as PICTURE_MAX_TRIES, LOCK_MINUTES as PICTURE_LOCK_MINUTES } from '../pictureKey.js'
+import { readPicks, readNewKey, stepsFor, pictureKeyUsable, pictureKeyUnlocks, MAX_TRIES as PICTURE_MAX_TRIES, LOCK_MINUTES as PICTURE_LOCK_MINUTES } from '../pictureKey.js'
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
 const TOTP_MAX_ATTEMPTS = 8
@@ -868,18 +868,15 @@ router.delete('/me/unlock-pin', authLimiter, requireDb, requireAuth(), async (re
 
 // --- Picture key (server/pictureKey.js) --------------------------------------
 // PUT { picks, sets, password } sets it; DELETE { password } removes it. Both need
-// the current password when the account has one, and the account must
-// already have a passkey or an authenticator app: it's their backup.
+// the current password when the account has one. Anyone may have one to unlock
+// with; only with a passkey or authenticator app does it also work at sign-in.
 router.put('/me/picture-key', authLimiter, requireDb, requireAuth(), async (req, res) => {
   try {
     const k = readNewKey(req.body?.picks, req.body?.sets)
     if (!k) return res.status(400).json({ error: 'Pick a picture in each of the 4 steps.' })
-    const { rows } = await query('SELECT id, email, name, language, password_hash, totp_enabled FROM users WHERE id = $1', [req.auth.sub])
+    const { rows } = await query('SELECT id, email, name, language, password_hash FROM users WHERE id = $1', [req.auth.sub])
     const row = rows[0]
     if (!row) return res.status(404).json({ error: 'Account not found.' })
-    if (!row.totp_enabled && !(await hasPasskeys(row.id))) {
-      return res.status(400).json({ error: 'Add a passkey or an authenticator app first. The picture key is a backup for them.' })
-    }
     if (row.password_hash && !(await verifyPassword(String(req.body?.password || ''), row.password_hash))) {
       return res.status(401).json({ error: 'Your current password is not right.' })
     }
@@ -1082,7 +1079,7 @@ router.get('/reauth/second-step', authLimiter, requireDb, requireAuth(), async (
     if (!row) return
     const methods = await quickUnlockMethods(row)
     // The picture key has its own route below, so it's only listed here.
-    if (pictureKeyUsable(row, methods.includes('passkey'))) methods.push('picture')
+    if (pictureKeyUnlocks(row)) methods.push('picture')
     return res.json({ methods })
   } catch (error) {
     console.error('reauth methods failed:', error)
@@ -1109,7 +1106,7 @@ router.get('/reauth/picture', authLimiter, requireDb, requireAuth(), async (req,
   try {
     const row = await reauthAccount(req, res)
     if (!row) return
-    if (!pictureKeyUsable(row, await hasPasskeys(row.id))) return res.status(400).json({ error: 'This account has no picture key.' })
+    if (!pictureKeyUnlocks(row)) return res.status(400).json({ error: 'This account has no picture key.' })
     return res.json({ sets: stepsFor(row) })
   } catch (error) {
     console.error('reauth picture steps failed:', error)
@@ -1122,9 +1119,9 @@ router.post('/reauth/picture', authLimiter, requireDb, requireAuth(), async (req
   try {
     const row = await reauthAccount(req, res)
     if (!row) return
-    if (!pictureKeyUsable(row, await hasPasskeys(row.id))) return res.status(400).json({ error: 'This account has no picture key.' })
+    if (!pictureKeyUnlocks(row)) return res.status(400).json({ error: 'This account has no picture key.' })
     const check = await checkPictureKey(row, key)
-    if (check.locked) return res.status(429).json({ error: PICTURE_LOCKED })
+    if (check.locked) return res.status(429).json({ error: 'Too many wrong tries. Unlock another way, or wait 15 minutes.' })
     if (!check.ok) return reauthWrong(res, row, 'That’s not your picture key.')
     reauthFails.delete(row.id)
     const user = publicUser(row)
