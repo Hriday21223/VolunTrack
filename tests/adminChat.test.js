@@ -48,3 +48,17 @@ test('chat search escapes LIKE wildcards (#1308)', async () => {
   assert.equal(likePattern('50%_off'), '%50\\%\\_off%')
   assert.equal(likePattern('a\\b'), '%a\\\\b%')
 })
+
+test('the test admins are kept apart from the real team in every list', async () => {
+  const { sameSideSql, TEST_OWNER_EMAIL, TEST_COADMIN_EMAIL } = await import('../server/mainAdmin.js')
+  const { LIVE_TEST_ADMIN_EMAILS } = await import('../server/liveTestAccounts.js')
+  const sql = sameSideSql('u', '$2')
+  assert.deepEqual([...LIVE_TEST_ADMIN_EMAILS].sort(), [TEST_OWNER_EMAIL, TEST_COADMIN_EMAIL].sort())
+  for (const email of LIVE_TEST_ADMIN_EMAILS) assert.equal(sql.split(email).length, 3)
+  assert.match(sql, /u\.email/)
+  assert.match(sql, /side\.id = \$2/)
+  // Any query in the chat that lists admins has to use it.
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../server/routes/adminChat.js', import.meta.url), 'utf8')
+  for (const line of src.split('\n').filter((l) => /role = 'admin'/.test(l))) assert.match(line, /sameSideSql/)
+})
