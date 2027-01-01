@@ -6221,4 +6221,6 @@ export default {
   "Pick a new picture key": "选择新的图片密钥",
   "Your new picture key is saved. Use it the next time you sign in.": "新的图片密钥已保存。下次登录时使用它。",
   "This link has expired or was already used. Ask us for a new one.": "此链接已过期或已被使用。请向我们索取新链接。",
+  "This is your picture key": "这是你的图片密钥",
+  "Take a screenshot to save it. Keep it somewhere only you can see.": "截屏保存下来。请放在只有你能看到的地方。",
 }

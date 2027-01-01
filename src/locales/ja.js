@@ -6220,4 +6220,6 @@ export default {
   "Pick a new picture key": "新しい画像キーを選ぶ",
   "Your new picture key is saved. Use it the next time you sign in.": "新しい画像キーを保存しました。次回のサインインで使ってください。",
   "This link has expired or was already used. Ask us for a new one.": "このリンクは期限切れか、すでに使用されています。新しいリンクをご依頼ください。",
+  "This is your picture key": "これがあなたの画像キーです",
+  "Take a screenshot to save it. Keep it somewhere only you can see.": "スクリーンショットを撮って保存してください。自分だけが見られる場所に保管しましょう。",
 }

@@ -5,6 +5,7 @@ import Card from '@/components/Card.jsx'
 import BrandMark from '@/components/BrandMark.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import PictureKeyPad from '@/components/PictureKeyPad.jsx'
+import PictureKeySummary from '@/components/PictureKeySummary.jsx'
 import { KEY_LENGTH } from '@/lib/pictureKey.js'
 import { tr } from '@/lib/i18n.js'
 
@@ -54,8 +55,9 @@ export default function PictureKeyReset() {
           <p className={`text-sm ${error ? 'text-red-500' : 'text-earth-400'}`} role={error ? 'alert' : undefined}>{error || tr('Opening your link…')}</p>
         ) : step === 'done' ? (
           <>
-            <p className="text-sm text-earth-400 mb-4">{tr('Your new picture key is saved. Use it the next time you sign in.')}</p>
-            <Link to="/login" className="btn-primary w-full">{tr('Sign in')}</Link>
+            <p className="text-sm text-earth-400">{tr('Your new picture key is saved. Use it the next time you sign in.')}</p>
+            {first.length > 0 && <PictureKeySummary picks={first} onDone={() => setFirst([])} />}
+            <Link to="/login" className="btn-secondary w-full mt-4">{tr('Sign in')}</Link>
           </>
         ) : step === 'pick' ? (
           <div className="space-y-3">

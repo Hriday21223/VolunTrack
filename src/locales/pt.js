@@ -6220,4 +6220,6 @@ export default {
   "Pick a new picture key": "Escolha uma nova chave de imagens",
   "Your new picture key is saved. Use it the next time you sign in.": "Sua nova chave de imagens foi salva. Use-a na próxima vez que entrar.",
   "This link has expired or was already used. Ask us for a new one.": "Este link expirou ou já foi usado. Peça um novo para nós.",
+  "This is your picture key": "Esta é a sua chave de imagens",
+  "Take a screenshot to save it. Keep it somewhere only you can see.": "Tire um print da tela para guardá-la. Guarde-a onde só você possa ver.",
 }

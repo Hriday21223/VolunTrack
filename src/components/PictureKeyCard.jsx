@@ -3,6 +3,7 @@ import { Images } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import PasswordInput from '@/components/PasswordInput.jsx'
 import PictureKeyPad from '@/components/PictureKeyPad.jsx'
+import PictureKeySummary from '@/components/PictureKeySummary.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import { KEY_LENGTH } from '@/lib/pictureKey.js'
 import { tr } from '@/lib/i18n.js'
@@ -20,6 +21,7 @@ export default function PictureKeyCard() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null) // { text, ok }
+  const [saved, setSaved] = useState(null) // the picks just saved, shown once to screenshot
   const has = Boolean(user?.hasPictureKey)
   const needsPassword = user?.hasPassword !== false
 
@@ -32,6 +34,7 @@ export default function PictureKeyCard() {
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || tr('Could not save the picture key.'))
       await refreshUser?.()
+      if (method === 'PUT') setSaved(first)
       reset()
       setMsg({ text: method === 'PUT' ? tr('Picture key saved.') : tr('Picture key removed.'), ok: true })
     } catch (e) { setMsg({ text: e.message, ok: false }) } finally { setBusy(false) }
@@ -45,10 +48,12 @@ export default function PictureKeyCard() {
       <p className="text-sm text-earth-400 mt-1">{tr('A backup for when your passkey or authenticator app doesn’t work: tap 4 of 9 pictures in the same order when you sign in. After 10 wrong tries it locks for 15 minutes.')}</p>
       {msg && <p className={`text-sm mt-2 ${msg.ok ? 'text-brand-300' : 'text-red-300'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
 
-      {step === null && (
+      {saved && <PictureKeySummary picks={saved} onDone={() => { setSaved(null); setMsg(null) }} />}
+
+      {step === null && !saved && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {has && <p className="text-sm text-brand-300 w-full">{tr('Your picture key is on.')}</p>}
-          <button type="button" className="btn-secondary" onClick={() => { setMsg(null); setStep('pick') }}>{has ? tr('Change picture key') : tr('Set up a picture key')}</button>
+          <button type="button" className="btn-secondary" onClick={() => { setMsg(null); setSaved(null); setStep('pick') }}>{has ? tr('Change picture key') : tr('Set up a picture key')}</button>
           {has && <button type="button" className="btn-ghost text-red-300" onClick={() => { setMsg(null); setStep('remove') }}>{tr('Remove')}</button>}
         </div>
       )}
