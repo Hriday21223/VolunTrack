@@ -26,6 +26,8 @@ const DOOR_MS = 4000
 // Up when someone comes in, down when they leave.
 const cameIn = () => chime([587, 880], 0.15)
 const wentOut = () => chime([587, 392], 0.15)
+// For our team: a guest is waiting to be let in.
+const knocked = () => chime([784, 784, 1047], 0.25)
 const ALONE_MS = 15 * 60 * 1000 // an empty call closes itself
 const sorry = (e) => e.message || tr('We couldn’t connect to the call. Check your internet and try again.')
 // How far this device's clock is from the server's.
@@ -156,9 +158,18 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
 
   // Who's asking to come in. An answer given meanwhile wins over an older list.
   const answers = useRef(0)
+  const heard = useRef(new Set()) // one sound per guest
   useEffect(() => {
     if (!team) return undefined
-    const look = () => { const n = answers.current; videoApi(`/${code}/door`).then((d) => { if (n === answers.current) setWaiting(d.waiting) }).catch(() => {}) }
+    const look = () => {
+      const n = answers.current
+      videoApi(`/${code}/door`).then((d) => {
+        if (n !== answers.current) return
+        setWaiting(d.waiting)
+        if (d.waiting.some((w) => !heard.current.has(w.id))) knocked()
+        for (const w of d.waiting) heard.current.add(w.id)
+      }).catch(() => {})
+    }
     look()
     const t = setInterval(look, DOOR_MS)
     return () => clearInterval(t)
