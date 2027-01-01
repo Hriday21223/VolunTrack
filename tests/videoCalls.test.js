@@ -13,8 +13,9 @@ test('off until all three settings are there', () => {
 
 test('a pass is for one room, short, and gives no control of it', () => {
   const t = open(joinToken({ roomId: 'vid_1', name: 'Ana' }))
-  assert.deepEqual(t.video, { room: 'vid_1', roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: false })
-  assert.equal(t.exp - t.iat, 600)
+  assert.deepEqual(t.video, { room: 'vid_1', roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true })
+  assert.equal(t.exp - t.iat, 120)
+  assert.equal(open(joinToken({ roomId: 'vid_1', name: 'Casey', adminId: 'u' })).exp - open(joinToken({ roomId: 'vid_1', name: 'Casey', adminId: 'u' })).iat, 600)
   assert.equal(t.name, 'Ana')
 })
 
@@ -52,4 +53,13 @@ test('the countdown to a booked call', async () => {
   assert.deepEqual(countdown(90 * 1000), { days: 0, clock: '00:01:30' })
   assert.deepEqual(countdown((2 * 86400 + 3 * 3600 + 5) * 1000), { days: 2, clock: '03:00:05' })
   for (const ms of [0, -5, NaN]) assert.equal(countdown(ms), null)
+})
+
+test('in-call messages: only kinds we know, short, and never who it says it is from', async () => {
+  const { pack, unpack, MAX_CHAT } = await import('../src/lib/callMessages.js')
+  assert.deepEqual(unpack(pack({ t: 'chat', text: '  hi <b>  ', name: 'VolunTrack', identity: 'team-1' })), { t: 'chat', text: 'hi <b>' })
+  assert.equal(unpack(pack({ t: 'chat', text: 'x'.repeat(900) })).text.length, MAX_CHAT)
+  assert.deepEqual(unpack(pack({ t: 'react', emoji: '🎉' })), { t: 'react', emoji: '🎉' })
+  assert.deepEqual(unpack(pack({ t: 'hand', up: 'yes' })), { t: 'hand', up: false })
+  for (const bad of [pack({ t: 'chat', text: ' ' }), pack({ t: 'react', emoji: 'rude' }), pack({ t: 'mute' }), pack(null), new Uint8Array([1, 2]), new Uint8Array(5000)]) assert.equal(unpack(bad), null)
 })
