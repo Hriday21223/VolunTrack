@@ -109,6 +109,7 @@ const WriteReference = lazy(() => import('@/pages/WriteReference.jsx'))
 const AccountHandover = lazy(() => import('@/pages/AccountHandover.jsx'))
 const AdminInvite = lazy(() => import('@/pages/AdminInvite.jsx'))
 const ParentSetup = lazy(() => import('@/pages/ParentSetup.jsx'))
+const PictureKeyReset = lazy(() => import('@/pages/PictureKeyReset.jsx'))
 const ParentApproval = lazy(() => import('@/pages/ParentApproval.jsx'))
 const EmailPreferences = lazy(() => import('@/pages/EmailPreferences.jsx'))
 const Waitlist = lazy(() => import('@/pages/Waitlist.jsx'))
@@ -268,6 +269,7 @@ function Shell() {
           <Route path="/handover" element={<AccountHandover />} />
           <Route path="/admin-invite" element={<AdminInvite />} />
           <Route path="/parent-setup" element={<ParentSetup />} />
+          <Route path="/picture-key-reset" element={<PictureKeyReset />} />
           <Route path="/parent-approval" element={<ParentApproval />} />
           <Route path="/email-preferences" element={<EmailPreferences />} />
           <Route path="/waitlist" element={<Waitlist />} />

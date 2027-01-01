@@ -486,6 +486,8 @@ export async function initSchema() {
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS backup_codes TEXT`) } catch {}
   // Picture key (server/pictureKey.js): a bcrypt hash of the picked pictures' order, and its own wrong-try lock.
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS picture_key_hash TEXT, ADD COLUMN IF NOT EXISTS picture_key_failed INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS picture_key_locked_until TIMESTAMPTZ`) } catch {}
+  // Resetting the picture key with our team's help (server/pictureKeyReset.js).
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS picture_reset_pin_hash TEXT, ADD COLUMN IF NOT EXISTS picture_reset_pin_expires_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS picture_reset_pin_tries INTEGER NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS picture_reset_pin_sent_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS picture_reset_token_hash TEXT, ADD COLUMN IF NOT EXISTS picture_reset_token_expires_at TIMESTAMPTZ`) } catch {}
   try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS student_email TEXT`) } catch {}
   // When the student was told their waiting link expired (#1512).
   try { await query(`ALTER TABLE supervisor_verifications ADD COLUMN IF NOT EXISTS expired_notified_at TIMESTAMPTZ`) } catch {}

@@ -42,6 +42,8 @@ export const DISALLOWED_PATHS = [
   '/admin-invite',
   // The parent account's one-time set-up link (#1099).
   '/parent-setup',
+  // The picture key reset link (server/pictureKeyReset.js).
+  '/picture-key-reset',
   '/parent-approval',
   '/email-preferences',
   // Email waitlist for launch news and its leave link (#1805).

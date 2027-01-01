@@ -68,6 +68,8 @@ export const AUDIT = {
   ADMIN_REMOVED: 'admin.removed',
   ADMIN_PERMISSIONS_CHANGED: 'admin.permissions_changed',
   UNLOCK_PIN_REMOVED: 'admin.unlock_pin_removed',
+  // An admin checked the PIN for a picture key reset, so the person was emailed a reset link.
+  ADMIN_PICTURE_KEY_RESET: 'admin.picture_key_reset',
   // The main admin changed which actions need their OK (#1168).
   OWNER_OK_CHANGED: 'admin.owner_ok_changed',
   // An admin merged a duplicate account into another, or undid it (#1229).

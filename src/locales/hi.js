@@ -6217,4 +6217,7 @@ export default {
   "Use my picture key instead": "इसके बजाय मेरी चित्र कुंजी इस्तेमाल करें",
   "Tap your 4 pictures in order": "अपने 4 चित्र क्रम से टैप करें",
   "Hold to delete everything": "सब कुछ मिटाने के लिए दबाकर रखें",
+  "Pick a new picture key": "नई चित्र कुंजी चुनें",
+  "Your new picture key is saved. Use it the next time you sign in.": "आपकी नई चित्र कुंजी सहेज ली गई है। अगली बार साइन इन करते समय इसका इस्तेमाल करें।",
+  "This link has expired or was already used. Ask us for a new one.": "यह लिंक समाप्त हो गया है या पहले ही इस्तेमाल हो चुका है। हमसे नया लिंक माँगें।",
 }

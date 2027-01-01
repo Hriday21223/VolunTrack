@@ -6218,4 +6218,7 @@ export default {
   "Use my picture key instead": "Usar mi clave de imágenes",
   "Tap your 4 pictures in order": "Toca tus 4 imágenes en orden",
   "Hold to delete everything": "Mantén pulsado para borrar todo",
+  "Pick a new picture key": "Elige una nueva clave de imágenes",
+  "Your new picture key is saved. Use it the next time you sign in.": "Tu nueva clave de imágenes está guardada. Úsala la próxima vez que inicies sesión.",
+  "This link has expired or was already used. Ask us for a new one.": "Este enlace venció o ya se usó. Pídenos uno nuevo.",
 }

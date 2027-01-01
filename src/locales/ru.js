@@ -6217,4 +6217,7 @@ export default {
   "Use my picture key instead": "Использовать ключ из картинок",
   "Tap your 4 pictures in order": "Нажмите свои 4 картинки по порядку",
   "Hold to delete everything": "Удерживайте, чтобы удалить всё",
+  "Pick a new picture key": "Выберите новый ключ из картинок",
+  "Your new picture key is saved. Use it the next time you sign in.": "Новый ключ из картинок сохранён. Используйте его при следующем входе.",
+  "This link has expired or was already used. Ask us for a new one.": "Срок действия ссылки истёк или она уже использована. Попросите у нас новую.",
 }

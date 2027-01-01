@@ -53,6 +53,7 @@ export async function accountSummary(userId) {
       emailCodes: !!r.email_otp_enabled,
       passkeys: r.passkey_count,
       backupCodes: !!r.backup_codes,
+      pictureKey: !!r.picture_key_hash,
       lockedUntil: r.totp_locked_until && new Date(r.totp_locked_until) > new Date() ? r.totp_locked_until : null,
     },
     hours: Number(r.hours) || 0,

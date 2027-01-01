@@ -6217,4 +6217,7 @@ export default {
   "Use my picture key instead": "Utiliser ma clé d’images",
   "Tap your 4 pictures in order": "Touche tes 4 images dans l’ordre",
   "Hold to delete everything": "Maintiens appuyé pour tout supprimer",
+  "Pick a new picture key": "Choisis une nouvelle clé d’images",
+  "Your new picture key is saved. Use it the next time you sign in.": "Ta nouvelle clé d’images est enregistrée. Utilise-la à ta prochaine connexion.",
+  "This link has expired or was already used. Ask us for a new one.": "Ce lien a expiré ou a déjà servi. Demande-nous-en un nouveau.",
 }
