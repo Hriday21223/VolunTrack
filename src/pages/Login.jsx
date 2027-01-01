@@ -19,7 +19,7 @@ import { passkeyErrorMessage, isPasskeyCancel, refusedUnfocused, waitForFocus } 
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import CodeBoxes from '@/components/CodeBoxes.jsx'
-import PictureKeyPad from '@/components/PictureKeyPad.jsx'
+import PictureKeySteps from '@/components/PictureKeySteps.jsx'
 import PhoneApprovalStep from '@/components/PhoneApprovalStep.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
@@ -31,6 +31,8 @@ function fromPath(loc) {
   const from = loc.state?.from
   return from?.pathname ? `${from.pathname}${from.search || ''}` : '/'
 }
+
+const apiUrl = import.meta.env.VITE_API_URL || '/api'
 
 export default function Login() {
   useSeo({
@@ -81,7 +83,8 @@ export default function Login() {
   const [codeDone, setCodeDone] = useState(false)
   const [backupMode, setBackupMode] = useState(false)
   const [pictureMode, setPictureMode] = useState(false)
-  const [picturePicks, setPicturePicks] = useState([])
+  const [pictureSets, setPictureSets] = useState(null) // the 9 pictures each step shows
+  const [pictureTry, setPictureTry] = useState(0)
   const [backupCode, setBackupCode] = useState('')
   // Which second steps the account has ('totp', 'passkey'), and whether the
   // passkey one is showing — it leads when the account has one.
@@ -457,28 +460,34 @@ export default function Login() {
     }
   }
 
-  // Picture key (src/components/PictureKeyPad.jsx): a backup when the
-  // passkey or authenticator doesn't work.
-  const choosePicture = () => {
+  // Picture key (src/components/PictureKeySteps.jsx): a backup when the
+  // passkey or authenticator doesn't work. The steps' pictures are the
+  // account's own (POST /picture-key/steps); the 4th tap checks it.
+  const choosePicture = async () => {
     setPasskeyMode(false)
     setBackupMode(false)
     setEmailMode(false)
-    setPicturePicks([])
     setErr('')
     setPictureMode(true)
+    setPictureSets(null)
+    try {
+      const res = await fetch(`${apiUrl}/auth/picture-key/steps`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tempToken }) })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.error || tr('Something went wrong. Please try again.'))
+      setPictureSets(d.sets)
+    } catch (e) { setErr(e.message) }
   }
   const leavePicture = (then) => () => { setPictureMode(false); setErr(''); then?.() }
-  const onPictureSubmit = async (e) => {
-    e.preventDefault()
+  const onPictureDone = async (picks) => {
     setErr('')
     setBusy(true)
     try {
-      await verifyPictureKey(tempToken, picturePicks)
+      await verifyPictureKey(tempToken, picks)
       setToast(true)
       setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
     } catch (e) {
       setErr(e.message)
-      setPicturePicks([])
+      setPictureTry((n) => n + 1)
     } finally {
       setBusy(false)
     }
@@ -677,15 +686,15 @@ export default function Login() {
                     {phoneButton}
                   </form>
                 ) : pictureMode ? (
-                  <form onSubmit={onPictureSubmit} className="space-y-5">
+                  <div className="space-y-5">
                     <div className="text-center mb-2">
-                      <p className="text-sm text-slate-300">{tr('Tap your 4 pictures in order')}</p>
+                      <p className="text-sm text-slate-300">{tr('Tap your picture in each step')}</p>
                     </div>
-                    <PictureKeyPad picks={picturePicks} onChange={setPicturePicks} shuffle dark disabled={busy} />
+                    {pictureSets
+                      ? <PictureKeySteps key={pictureTry} sets={pictureSets} onDone={onPictureDone} shuffle dark disabled={busy} />
+                      : !err && <p className="text-center text-sm text-slate-400">{tr('Loading…')}</p>}
+                    {busy && <p className="text-center text-sm text-slate-300">{tr('Verifying…')}</p>}
                     {errBox}
-                    <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || picturePicks.length !== 4}>
-                      {busy ? tr('Verifying…') : <>{tr('Verify')}{' '}<ArrowRight className="w-4 h-4" /></>}
-                    </button>
                     {methods.includes('passkey') && (
                       <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={leavePicture(() => setPasskeyMode(true))}>
                         {tr('Use your passkey instead')}
@@ -699,7 +708,7 @@ export default function Login() {
                     <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={leavePicture(() => setBackupMode(true))}>
                       {tr('Lost your device? Use a backup code')}
                     </button>
-                  </form>
+                  </div>
                 ) : passkeyMode ? (
                   <div className="space-y-5">
                     <div className="text-center mb-2">

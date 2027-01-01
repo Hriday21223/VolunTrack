@@ -6222,4 +6222,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "এই লিংকের মেয়াদ শেষ বা এটি আগেই ব্যবহার হয়েছে। আমাদের কাছে নতুন লিংক চান।",
   "This is your picture key": "এটি আপনার ছবি কী",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "এটি সংরক্ষণ করতে একটি স্ক্রিনশট নিন। এমন জায়গায় রাখুন যেখানে শুধু আপনি দেখতে পান।",
+  "Pick one picture in each step. Remember them.": "প্রতিটি ধাপে একটি ছবি বাছুন। সেগুলো মনে রাখুন।",
+  "Now tap the same pictures again.": "এবার একই ছবিগুলো আবার ট্যাপ করুন।",
+  "They match.": "মিলে গেছে।",
+  "Those aren’t the same pictures. Try again.": "এগুলো একই ছবি নয়। আবার চেষ্টা করুন।",
+  "Tap your picture in each step": "প্রতিটি ধাপে আপনার ছবি ট্যাপ করুন",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "আপনার পাসকি বা অথেনটিকেটর অ্যাপ কাজ না করলে একটি বিকল্প: সাইন ইন করার সময় ৪টি ধাপের প্রতিটিতে আপনার ছবি ট্যাপ করুন। ১০টি ভুল চেষ্টার পর এটি ১৫ মিনিটের জন্য লক হয়।",
 }

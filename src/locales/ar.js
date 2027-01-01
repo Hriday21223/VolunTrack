@@ -6222,4 +6222,10 @@ export default {
   "This link has expired or was already used. Ask us for a new one.": "انتهت صلاحية هذا الرابط أو استُخدم من قبل. اطلب منا رابطًا جديدًا.",
   "This is your picture key": "هذا مفتاح الصور الخاص بك",
   "Take a screenshot to save it. Keep it somewhere only you can see.": "التقط لقطة شاشة لحفظه. احتفظ بها في مكان لا يراه غيرك.",
+  "Pick one picture in each step. Remember them.": "اختر صورة واحدة في كل خطوة. تذكّرها.",
+  "Now tap the same pictures again.": "الآن اضغط على الصور نفسها مرة أخرى.",
+  "They match.": "متطابقة.",
+  "Those aren’t the same pictures. Try again.": "هذه ليست الصور نفسها. حاول مرة أخرى.",
+  "Tap your picture in each step": "اضغط على صورتك في كل خطوة",
+  "A backup for when your passkey or authenticator app doesn’t work: when you sign in, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.": "بديل احتياطي عندما لا يعمل مفتاح المرور أو تطبيق المصادقة: عند تسجيل الدخول، اضغط على صورتك في كل خطوة من الخطوات الأربع. بعد 10 محاولات خاطئة يُقفل لمدة 15 دقيقة.",
 }
