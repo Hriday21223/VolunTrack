@@ -1116,6 +1116,21 @@ const T16 = {
 
 // Backup codes (#1716): a new set after the last one was used, and the notice
 // when someone makes a new set in Settings.
+// Picture key security notices (server/pictureKey.js).
+const K20 = ["A picture key was set up for your account.", "The picture key was removed from your account."]
+const T20 = {
+  es: ["Se configuró una clave de imágenes para tu cuenta.", "Se quitó la clave de imágenes de tu cuenta."],
+  vi: ["Một khóa hình ảnh đã được thiết lập cho tài khoản của bạn.", "Khóa hình ảnh đã được gỡ khỏi tài khoản của bạn."],
+  zh: ["你的账号已设置图片密钥。", "你的账号已移除图片密钥。"],
+  hi: ["आपके खाते के लिए एक चित्र कुंजी सेट की गई।", "आपके खाते से चित्र कुंजी हटा दी गई।"],
+  ar: ["تم إعداد مفتاح صور لحسابك.", "تمت إزالة مفتاح الصور من حسابك."],
+  pt: ["Uma chave de imagens foi configurada na sua conta.", "A chave de imagens foi removida da sua conta."],
+  fr: ["Une clé d’images a été configurée pour votre compte.", "La clé d’images a été retirée de votre compte."],
+  bn: ["আপনার অ্যাকাউন্টের জন্য একটি ছবি কী সেট করা হয়েছে।", "আপনার অ্যাকাউন্ট থেকে ছবি কী সরানো হয়েছে।"],
+  ru: ["Для вашего аккаунта настроен ключ из картинок.", "Ключ из картинок удалён из вашего аккаунта."],
+  ja: ["あなたのアカウントに画像キーが設定されました。", "あなたのアカウントから画像キーが削除されました。"],
+}
+
 const K17 = ["Your new VolunTrack backup codes", "You just used your last backup code to sign in, so here are 10 new ones.", "Each code works once, when you can’t use your authenticator app or passkey. Save them somewhere safe, like a password manager or on paper, then delete this email.", "New backup codes were made for your account."]
 const T17 = {
   es: ["Tus nuevos códigos de respaldo de VolunTrack", "Acabas de usar tu último código de respaldo para iniciar sesión, así que aquí tienes 10 nuevos.", "Cada código sirve una sola vez, cuando no puedas usar tu app de autenticación o tu llave de acceso. Guárdalos en un lugar seguro, como un gestor de contraseñas o en papel, y luego borra este correo.", "Se crearon nuevos códigos de respaldo para tu cuenta."],
@@ -1181,5 +1196,6 @@ export const ACCOUNT_EMAIL_STRINGS = Object.fromEntries(
     ...Object.fromEntries(K16.map((k, i) => [k, T16[lang][i]])),
     ...Object.fromEntries(K17.map((k, i) => [k, T17[lang][i]])),
     ...Object.fromEntries(K18.map((k, i) => [k, T18[lang][i]])),
+    ...Object.fromEntries(K20.map((k, i) => [k, T20[lang][i]])),
   }]),
 )

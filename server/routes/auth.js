@@ -38,6 +38,7 @@ const router = express.Router()
 import { asciiAddress } from '../inputSafety.js'
 import { signInPasskeyOptions } from './passkeys.js'
 import { earlyAccessProblem, spendEarlyAccess, giveBackEarlyAccess } from '../earlyAccess.js'
+import { readPicks, pictureKeyUsable, MAX_TRIES as PICTURE_MAX_TRIES, LOCK_MINUTES as PICTURE_LOCK_MINUTES } from '../pictureKey.js'
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
 const TOTP_MAX_ATTEMPTS = 8
@@ -192,6 +193,7 @@ export function publicUser(row) {
     totpEnabled: row.totp_enabled,
     // How many backup codes are still unused (#1716); never the codes.
     backupCodesLeft: backupCodesLeft(row.backup_codes),
+    hasPictureKey: Boolean(row.picture_key_hash),
     emailOtpEnabled: Boolean(row.email_otp_enabled),
     // 'sso' accounts have no password, so the UI asks them to confirm
     // sensitive actions (account deletion) a different way.
@@ -462,6 +464,8 @@ async function secondFactorChallenge(row, { signIn = false } = {}) {
   // authenticator or passkey their role requires.
   if (row.email_otp_enabled && emailOtpAllowed(row)) methods.push('email')
   if (methods.length === 0) return null
+  // Picture key: only as a backup for a passkey or authenticator.
+  if (pictureKeyUsable(row, methods.includes('passkey'))) methods.push('picture')
   // Approving on the phone app (Dec 22, 2026, routes/phoneApproval.js): only
   // at a real sign-in, for accounts that already have a second step and may
   // use an easy one, and only when one of its phone apps is signed in.
@@ -858,6 +862,95 @@ router.delete('/me/unlock-pin', authLimiter, requireDb, requireAuth(), async (re
   } catch (error) {
     console.error('remove unlock pin failed:', error)
     return res.status(500).json({ error: 'Could not remove the PIN.' })
+  }
+})
+
+// --- Picture key (server/pictureKey.js) --------------------------------------
+// PUT { picks, password } sets it; DELETE { password } removes it. Both need
+// the current password when the account has one, and the account must
+// already have a passkey or an authenticator app: it's their backup.
+router.put('/me/picture-key', authLimiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const key = readPicks(req.body?.picks)
+    if (!key) return res.status(400).json({ error: 'Pick 4 different pictures.' })
+    const { rows } = await query('SELECT id, email, name, language, password_hash, totp_enabled FROM users WHERE id = $1', [req.auth.sub])
+    const row = rows[0]
+    if (!row) return res.status(404).json({ error: 'Account not found.' })
+    if (!row.totp_enabled && !(await hasPasskeys(row.id))) {
+      return res.status(400).json({ error: 'Add a passkey or an authenticator app first. The picture key is a backup for them.' })
+    }
+    if (row.password_hash && !(await verifyPassword(String(req.body?.password || ''), row.password_hash))) {
+      return res.status(401).json({ error: 'Your current password is not right.' })
+    }
+    await query('UPDATE users SET picture_key_hash = $1, picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $2', [await bcrypt.hash(key, 10), row.id])
+    noteSecurityChange(row, 'picture_key_added')
+    return res.json({ ok: true, hasPictureKey: true })
+  } catch (error) {
+    console.error('set picture key failed:', error)
+    return res.status(500).json({ error: 'Could not save the picture key.' })
+  }
+})
+
+router.delete('/me/picture-key', authLimiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const { rows } = await query('SELECT id, email, name, language, password_hash FROM users WHERE id = $1', [req.auth.sub])
+    const row = rows[0]
+    if (!row) return res.status(404).json({ error: 'Account not found.' })
+    if (row.password_hash && !(await verifyPassword(String(req.body?.password || ''), row.password_hash))) {
+      return res.status(401).json({ error: 'Your current password is not right.' })
+    }
+    await query('UPDATE users SET picture_key_hash = NULL, picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $1', [row.id])
+    noteSecurityChange(row, 'picture_key_removed')
+    return res.json({ ok: true, hasPictureKey: false })
+  } catch (error) {
+    console.error('remove picture key failed:', error)
+    return res.status(500).json({ error: 'Could not remove the picture key.' })
+  }
+})
+
+// POST { tempToken, picks }: the picture key as the second step. Its own
+// count: MAX_TRIES wrong in a row locks it for LOCK_MINUTES (the passkey,
+// authenticator and backup codes keep working).
+router.post('/picture-key/challenge', authLimiter, requireDb, async (req, res) => {
+  const payload = typeof req.body?.tempToken === 'string' ? verifyTempToken(req.body.tempToken) : null
+  if (!payload) return res.status(401).json({ error: 'Session expired. Please log in again.' })
+  const key = readPicks(req.body?.picks)
+  if (!key) return res.status(400).json({ error: 'Pick 4 different pictures.' })
+  try {
+    const { rows } = await query('SELECT * FROM users WHERE id = $1', [payload.sub])
+    const row = rows[0]
+    if (!row) return res.status(404).json({ error: 'Account not found.' })
+    if (!pictureKeyUsable(row, await hasPasskeys(row.id))) return res.status(400).json({ error: 'This account has no picture key.' })
+    if (row.picture_key_locked_until && new Date(row.picture_key_locked_until) > new Date()) {
+      return res.status(429).json({ error: 'Too many wrong tries. You can use your passkey or a backup code now.' })
+    }
+    if (!(await bcrypt.compare(key, row.picture_key_hash))) {
+      // Counted in the UPDATE itself, so tries sent at once can't share a count.
+      const { rows: r } = await query(
+        `UPDATE users
+            SET picture_key_failed = picture_key_failed + 1,
+                picture_key_locked_until = CASE WHEN picture_key_failed + 1 >= $2::int
+                                                THEN now() + make_interval(mins => $3::int)
+                                                ELSE picture_key_locked_until END
+          WHERE id = $1
+        RETURNING picture_key_failed`,
+        [row.id, PICTURE_MAX_TRIES, PICTURE_LOCK_MINUTES],
+      )
+      const used = r[0]?.picture_key_failed || PICTURE_MAX_TRIES
+      if (used >= PICTURE_MAX_TRIES) {
+        await query('UPDATE users SET picture_key_failed = 0 WHERE id = $1', [row.id]).catch(() => {})
+        return res.status(429).json({ error: 'Too many wrong tries. You can use your passkey or a backup code now.' })
+      }
+      return res.status(401).json({ error: 'That’s not your picture key.', triesLeft: PICTURE_MAX_TRIES - used })
+    }
+    await query('UPDATE users SET picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $1', [row.id]).catch(() => {})
+    if (await stopAfterSecondStep(req, res, row, payload)) return
+    const user = publicUser(row)
+    noteSignIn(req, user) // new-device email (#886); not awaited
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
+  } catch (error) {
+    console.error('picture key challenge failed:', error)
+    return res.status(500).json({ error: 'Could not check the picture key.' })
   }
 })
 

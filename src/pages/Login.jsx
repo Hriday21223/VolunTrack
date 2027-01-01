@@ -19,6 +19,7 @@ import { passkeyErrorMessage, isPasskeyCancel, refusedUnfocused, waitForFocus } 
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import CodeBoxes from '@/components/CodeBoxes.jsx'
+import PictureKeyPad from '@/components/PictureKeyPad.jsx'
 import PhoneApprovalStep from '@/components/PhoneApprovalStep.jsx'
 import LanguagePicker from '@/components/LanguagePicker.jsx'
 import AccessibilitySettings from '@/components/AccessibilitySettings.jsx'
@@ -38,7 +39,7 @@ export default function Login() {
     path: '/login',
   })
 
-  const { login, verifyTotp, verifyPhoneApproval, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, loginWithPin, user, ssoDiscover, ssoStart, setupTotp, verifyTotpSetup } = useAuth()
+  const { login, verifyTotp, verifyPhoneApproval, verifyPasskey, sendEmailCode, verifyEmailCode, verifyBackupCode, verifyPictureKey, loginWithPin, user, ssoDiscover, ssoStart, setupTotp, verifyTotpSetup } = useAuth()
   const isAdmin = user?.role === 'admin'
   const nav = useNavigate()
   const loc = useLocation()
@@ -79,6 +80,8 @@ export default function Login() {
   // The code boxes roll into a check mark before the page moves on (#1541).
   const [codeDone, setCodeDone] = useState(false)
   const [backupMode, setBackupMode] = useState(false)
+  const [pictureMode, setPictureMode] = useState(false)
+  const [picturePicks, setPicturePicks] = useState([])
   const [backupCode, setBackupCode] = useState('')
   // Which second steps the account has ('totp', 'passkey'), and whether the
   // passkey one is showing — it leads when the account has one.
@@ -333,6 +336,7 @@ export default function Login() {
   const choosePhone = () => {
     setPasskeyMode(false)
     setBackupMode(false)
+    setPictureMode(false)
     setEmailMode(false)
     setErr('')
     setPhoneMode(true)
@@ -385,6 +389,7 @@ export default function Login() {
   const useEmailInstead = () => {
     setPasskeyMode(false)
     setBackupMode(false)
+    setPictureMode(false)
     setEmailMode(true)
     setEmailCode('')
     if (!emailSent) requestEmailCode()
@@ -451,6 +456,38 @@ export default function Login() {
       setBusy(false)
     }
   }
+
+  // Picture key (src/components/PictureKeyPad.jsx): a backup when the
+  // passkey or authenticator doesn't work.
+  const choosePicture = () => {
+    setPasskeyMode(false)
+    setBackupMode(false)
+    setEmailMode(false)
+    setPicturePicks([])
+    setErr('')
+    setPictureMode(true)
+  }
+  const leavePicture = (then) => () => { setPictureMode(false); setErr(''); then?.() }
+  const onPictureSubmit = async (e) => {
+    e.preventDefault()
+    setErr('')
+    setBusy(true)
+    try {
+      await verifyPictureKey(tempToken, picturePicks)
+      setToast(true)
+      setTimeout(() => nav(fromPath(loc), { replace: true }), 600)
+    } catch (e) {
+      setErr(e.message)
+      setPicturePicks([])
+    } finally {
+      setBusy(false)
+    }
+  }
+  const pictureButton = methods.includes('picture') ? (
+    <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={choosePicture}>
+      {tr('Use my picture key instead')}
+    </button>
+  ) : null
 
   const phoneButton = methods.includes('phone') ? (
     <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={choosePhone}>
@@ -639,6 +676,30 @@ export default function Login() {
                     )}
                     {phoneButton}
                   </form>
+                ) : pictureMode ? (
+                  <form onSubmit={onPictureSubmit} className="space-y-5">
+                    <div className="text-center mb-2">
+                      <p className="text-sm text-slate-300">{tr('Tap your 4 pictures in order')}</p>
+                    </div>
+                    <PictureKeyPad picks={picturePicks} onChange={setPicturePicks} shuffle dark disabled={busy} />
+                    {errBox}
+                    <button type="submit" className="btn-primary w-full py-3 text-sm font-semibold" disabled={busy || picturePicks.length !== 4}>
+                      {busy ? tr('Verifying…') : <>{tr('Verify')}{' '}<ArrowRight className="w-4 h-4" /></>}
+                    </button>
+                    {methods.includes('passkey') && (
+                      <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={leavePicture(() => setPasskeyMode(true))}>
+                        {tr('Use your passkey instead')}
+                      </button>
+                    )}
+                    {methods.includes('totp') && (
+                      <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={leavePicture()}>
+                        {tr('Use authenticator code instead')}
+                      </button>
+                    )}
+                    <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={leavePicture(() => setBackupMode(true))}>
+                      {tr('Lost your device? Use a backup code')}
+                    </button>
+                  </form>
                 ) : passkeyMode ? (
                   <div className="space-y-5">
                     <div className="text-center mb-2">
@@ -660,6 +721,7 @@ export default function Login() {
                       </button>
                     )}
                     {phoneButton}
+                    {pictureButton}
                     <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={() => { setPasskeyMode(false); setBackupMode(true); setErr('') }}>
                       {tr('Lost your device? Use a backup code')}
                     </button>
@@ -714,6 +776,7 @@ export default function Login() {
                     <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={() => { setBackupMode(true); setErr('') }}>
                       {tr('Use a backup code instead')}
                     </button>
+                    {pictureButton}
                     {methods.includes('passkey') && (
                       <button type="button" className="w-full text-center text-sm text-sky-200 hover:text-white" onClick={() => { setPasskeyMode(true); setErr('') }}>
                         {tr('Use a passkey instead')}
