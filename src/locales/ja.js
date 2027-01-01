@@ -6216,4 +6216,5 @@ export default {
   "That’s not your picture key.": "画像キーが違います。",
   "Use my picture key instead": "画像キーを使う",
   "Tap your 4 pictures in order": "4枚の画像を順番にタップしてください",
+  "Hold to delete everything": "長押しですべて削除",
 }

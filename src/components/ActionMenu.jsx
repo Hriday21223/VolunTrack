@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { setMenuOrigin } from '@/lib/menuOrigin.js'
 import { ChevronDown, MoreHorizontal } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import { usePresence } from '@/hooks/usePresence.js'
@@ -20,6 +21,9 @@ export default function ActionMenu({ items, label, className = '', buttonClassNa
   const menuId = useId()
   // Opens in about 250 ms, closes in about 150 ms (#1822).
   const { mounted, closing } = usePresence(open)
+  const menuRef = useRef(null)
+  // The menu grows out of the button that opened it.
+  useLayoutEffect(() => { if (mounted) setMenuOrigin(menuRef.current, wrap.current?.querySelector('button')) }, [mounted])
 
   useEffect(() => {
     if (!open) return undefined
@@ -63,6 +67,7 @@ export default function ActionMenu({ items, label, className = '', buttonClassNa
       </button>
       {mounted && (
         <div
+          ref={menuRef}
           id={menuId}
           role="menu"
           className={`menu-pop ${closing ? 'is-closing' : ''} absolute end-0 z-40 mt-1 min-w-[13rem] max-w-[80vw] rounded-xl border border-earth-200 dark:border-white/10 bg-white dark:bg-[#132019] shadow-xl py-1`}

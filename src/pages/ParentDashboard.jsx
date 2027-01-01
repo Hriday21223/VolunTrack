@@ -1,3 +1,4 @@
+import LiquidHeart from '@/components/LiquidHeart.jsx'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import MentorChatCard from '@/components/MentorChatCard.jsx'
 import PreviewStudentView from '@/components/PreviewStudentView.jsx'
@@ -554,8 +555,11 @@ function ParentConfirm({ log }) {
 function CheerButton({ log, childName }) {
   const [state, setState] = useState(log.cheeredByMe ? 'done' : 'idle')
   const [failed, setFailed] = useState(false)
+  // Only the tap that just happened plays the fill, not ones from before.
+  const [justCheered, setJustCheered] = useState(false)
   const first = String(childName || '').trim().split(/\s+/)[0] || 'them'
   const cheer = async () => {
+    setJustCheered(true)
     setState('done')
     setFailed(false)
     let ok = false
@@ -567,7 +571,11 @@ function CheerButton({ log, childName }) {
     if (!ok) { setState('idle'); setFailed(true) }
   }
   if (state === 'done') {
-    return <span className="text-xs text-brand-600 dark:text-brand-400 whitespace-nowrap" title={`${first} got your cheer`}>{tr('🎉 Sent')}</span>
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-brand-600 dark:text-brand-400 whitespace-nowrap" title={`${first} got your cheer`}>
+        <LiquidHeart filled animate={justCheered} />{tr('Sent')}
+      </span>
+    )
   }
   return (
     <>
@@ -578,7 +586,7 @@ function CheerButton({ log, childName }) {
       className="text-xs font-medium px-2 py-1 rounded-full border border-earth-200 dark:border-earth-700 hover:bg-brand-50 dark:hover:bg-brand-900/20 whitespace-nowrap"
       title={`Tell ${first} you're proud of them`}
     >
-      {tr('🎉 Proud of you')}
+      <span className="inline-flex items-center gap-1"><LiquidHeart />{tr('Proud of you')}</span>
     </button>
     </>
   )

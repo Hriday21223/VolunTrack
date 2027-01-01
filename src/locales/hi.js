@@ -6216,4 +6216,5 @@ export default {
   "That’s not your picture key.": "यह आपकी चित्र कुंजी नहीं है।",
   "Use my picture key instead": "इसके बजाय मेरी चित्र कुंजी इस्तेमाल करें",
   "Tap your 4 pictures in order": "अपने 4 चित्र क्रम से टैप करें",
+  "Hold to delete everything": "सब कुछ मिटाने के लिए दबाकर रखें",
 }

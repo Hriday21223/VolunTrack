@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth.jsx'
+import { setMenuOrigin } from '@/lib/menuOrigin.js'
 import { cn } from '@/utils/cn.js'
 import { tr, language } from '@/lib/i18n.js'
 import { buzz, freshNotifications } from '@/lib/buzz.js'
@@ -297,6 +298,7 @@ export default function NotificationBell({ className }) {
 
       {panelShown && (
         <div
+          ref={(el) => { if (el && !panelClosing) setMenuOrigin(el, el.parentElement?.querySelector('button')) }}
           role="dialog"
           aria-label={tr('Notifications')}
           aria-hidden={panelClosing || undefined}

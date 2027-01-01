@@ -913,10 +913,10 @@ html:not(.native-app) .app-page-enter { animation: web-page-enter 240ms ease-out
    for its exit. Still with reduced motion.
    --------------------------------------------------------------------- */
 :root { --open-ms: 250ms; --close-ms: 150ms; }
-.menu-pop { transform-origin: top; animation: menu-in var(--open-ms) ease-out both; }
+.menu-pop { transform-origin: var(--menu-origin, top); animation: menu-in var(--open-ms) var(--spring) both; }
 .menu-pop.is-closing { animation: menu-out var(--close-ms) ease-out both; pointer-events: none; }
-@keyframes menu-in { from { opacity: 0; transform: translateY(-0.25rem) scale(0.97); } to { opacity: 1; transform: none; } }
-@keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-0.25rem) scale(0.97); } }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.85); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.92); } }
 .sheet-backdrop { animation: backdrop-in var(--open-ms) ease-out both; }
 .sheet-backdrop.is-closing { animation: backdrop-out var(--close-ms) ease-out both; pointer-events: none; }
 .sheet-up { animation: sheet-in var(--open-ms) ease-out both; }
@@ -971,3 +971,31 @@ html[data-contrast='high'] .choice-button:has(:checked) { border-width: 3px; bor
 .quick-tooltip[data-open="true"] { opacity: 1; transform: none; }
 html[data-contrast="high"] .quick-tooltip { background: #fff; color: #000; outline: 2px solid #000; }
 @media (prefers-reduced-motion: reduce) { .quick-tooltip { transition: none; } }
+
+/* ---------------------------------------------------------------------
+   Micro-interactions (Dec 31, 2026): toggle squash, skeleton handoff, the
+   liquid heart and the app's segmented pill. Hold to confirm is
+   .hold-button above; origin-aware menus are .menu-pop (--menu-origin from
+   src/lib/menuOrigin.js). All stand still with reduced motion.
+   --------------------------------------------------------------------- */
+/* Toggle squash: a switch's knob squishes while pressed and springs as it slides. */
+[role="switch"] > span:first-child { transition: transform 300ms var(--spring), scale 160ms ease-out; }
+[role="switch"]:active:not(:disabled) > span:first-child { scale: 1.3 0.8; }
+/* Skeleton handoff: content that replaces loading shapes fades in from a soft blur. */
+.skeleton-handoff { animation: skeleton-handoff 380ms ease-out both; }
+@keyframes skeleton-handoff { from { opacity: 0; filter: blur(6px); transform: translateY(4px); } to { opacity: 1; filter: none; transform: none; } }
+/* Liquid heart: the fill rises from the bottom with a wobble, then the heart pops. */
+.liquid-heart { overflow: visible; }
+.liquid-heart.is-filling { animation: heart-pop 520ms var(--spring) 380ms both; }
+.liquid-heart.is-filling .liquid-heart-fill { animation: heart-fill 520ms ease-out both; }
+@keyframes heart-fill { 0% { transform: translateY(24px); } 70% { transform: translateY(-1.5px) skewY(-6deg); } 85% { transform: translateY(0.5px) skewY(3deg); } 100% { transform: none; } }
+@keyframes heart-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* The app's segmented control: its selected pill slides (SlidingHighlight). */
+html.native-app .native-segmented > button { position: relative; z-index: 1; }
+html.native-app .native-segmented > button[aria-selected='true'] { background: transparent; box-shadow: none; }
+.native-segmented-pill { border-radius: 0.5rem; background: #44565c; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+html:not(.native-app) .native-segmented-pill { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  [role="switch"] > span:first-child, [role="switch"]:active:not(:disabled) > span:first-child { scale: none; transition: none; }
+  .skeleton-handoff, .liquid-heart.is-filling, .liquid-heart.is-filling .liquid-heart-fill { animation: none; }
+}
