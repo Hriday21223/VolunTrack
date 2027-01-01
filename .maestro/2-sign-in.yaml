@@ -20,7 +20,11 @@ name: App signs in and opens the main screens
 - inputText: ${PASSWORD}
 # Close the keyboard by tapping the heading: on iPhone, hideKeyboard swipes,
 # and a swipe that ends on the language menu opens it over the Sign in button.
-- tapOn: "Welcome back"
+# Optional: when the page has scrolled, the heading is off-screen and the
+# keyboard is already out of the way.
+- tapOn:
+    text: "Welcome back"
+    optional: true
 # Leave Keep me signed in off: the robot has no Face ID to unlock it with.
 # Its label also holds the line under it, so match the start only. Android
 # hides the box when the device has no fingerprint set up, so it's optional.
@@ -33,7 +37,9 @@ name: App signs in and opens the main screens
     when:
       visible: "Español"
     commands:
-      - tapOn: "Welcome back"
+      - tapOn:
+          text: "Welcome back"
+          optional: true
 - takeScreenshot: 02-sign-in
 - tapOn:
     text: "Sign in.*"
