@@ -1,6 +1,9 @@
 // ru translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "Теперь можно писать человеку, с которым вы забронировали звонок, по ссылке из письма о бронировании.",
+  "Write a message": "Написать сообщение",
+  "Messages with {name}": "Сообщения с {name}",
   "Invite guests (optional)": "Пригласить гостей (необязательно)",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Их адреса эл. почты, до 5, через запятую. Мы отправим детали и напоминания и им.",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "О звонках, которые вы бронируете с нами, теперь приходит напоминание и за день, и за час.",

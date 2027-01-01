@@ -1,6 +1,9 @@
 // ja translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "予約メールのリンクから、通話を予約した相手にメッセージを送れるようになりました。",
+  "Write a message": "メッセージを書く",
+  "Messages with {name}": "{name} とのメッセージ",
   "Invite guests (optional)": "ゲストを招待（任意）",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "メールアドレスをカンマ区切りで5件まで。詳細とリマインダーをゲストにも送ります。",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "ご予約の通話について、前日に加えて1時間前にもリマインダーが届くようになりました。",

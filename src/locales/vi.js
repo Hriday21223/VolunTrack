@@ -2,6 +2,9 @@
 // Covers the main screens so far: sign-in, sign-up, dashboard, Log Hours,
 // settings, parent page, opportunities, calendar and reports.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "Giờ bạn có thể nhắn tin cho người bạn đã đặt cuộc gọi, từ liên kết trong email đặt lịch.",
+  "Write a message": "Viết tin nhắn",
+  "Messages with {name}": "Tin nhắn với {name}",
   "Invite guests (optional)": "Mời thêm khách (không bắt buộc)",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Địa chỉ email của họ, tối đa 5, cách nhau bằng dấu phẩy. Chúng tôi cũng gửi chi tiết và lời nhắc cho họ.",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "Các cuộc gọi bạn đặt với chúng tôi giờ có lời nhắc trước một giờ, bên cạnh lời nhắc trước một ngày.",

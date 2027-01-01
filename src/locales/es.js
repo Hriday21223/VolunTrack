@@ -2,6 +2,9 @@
 // a missing key shows in English. Written for students and families: informal
 // "tú". Have a native speaker review before relying on it for anything formal.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "Ahora puedes escribirle a la persona con la que reservaste una llamada, desde el enlace de tu correo de reserva.",
+  "Write a message": "Escribe un mensaje",
+  "Messages with {name}": "Mensajes con {name}",
   "Invite guests (optional)": "Invitar a otras personas (opcional)",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Sus correos, hasta 5, separados por comas. También les enviamos los detalles y los recordatorios.",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "Las llamadas que reservas con nosotros ahora tienen un recordatorio una hora antes, además del día anterior.",

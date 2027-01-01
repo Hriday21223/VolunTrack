@@ -8,7 +8,8 @@ import { verifyTurnstile } from '../turnstile.js'
 import { requestAppLang } from '../emailStrings.js'
 import { readGuest, verifyBookingToken, managePath, MAX_OPEN_PER_GUEST } from '../bookingPages.js'
 import { LIVE_PAGE, HOUR_COVERED, shapePage, livePage, openSlots, outsideBusy, pruneBookings } from '../bookingStore.js'
-import { loadBooking, emailGuest, tellAdmin } from '../bookingEmails.js'
+import { loadBooking, emailGuest, tellAdmin, tellAdminMessage } from '../bookingEmails.js'
+import { readReply, addMessage, listMessages } from '../bookingMessages.js'
 import { loadForEmail } from '../meetingEmails.js'
 import { connectCalendar, googleCalendarOn } from '../googleCalendar.js'
 
@@ -20,6 +21,7 @@ const router = express.Router()
 const limit = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const readLimiter = limit(15 * 60 * 1000, 300)
 const writeLimiter = limit(60 * 60 * 1000, 20)
+const messageLimiter = limit(60 * 60 * 1000, 30)
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
 const CUSTOMERS = ['school', 'school_staff', 'org']
 const TAKEN = { status: 409, error: 'That time was just taken. Pick another one.' }
@@ -111,7 +113,7 @@ router.post('/manage/view', readLimiter, requireDb, async (req, res) => {
     const b = await bookingFrom(req, res)
     if (!b) return undefined
     const page = b.status === 'booked' && !isOver(b) ? await livePage('admin', b.adminId) : null
-    return res.json({ booking: forGuest(b), slots: page ? await openSlots(page, { ignore: b.meetingId, outside: await outsideBusy(page) }) : [] })
+    return res.json({ booking: forGuest(b), messages: b.status === 'booked' ? await listMessages(b.id) : [], slots: page ? await openSlots(page, { ignore: b.meetingId, outside: await outsideBusy(page) }) : [] })
   } catch (error) { return fail(res, 'view', error) }
 })
 
@@ -130,6 +132,22 @@ router.post('/manage/cancel', readLimiter, requireDb, async (req, res) => {
     }
     return res.json({ booking: forGuest({ ...b, status: 'cancelled' }) })
   } catch (error) { return fail(res, 'cancel', error) }
+})
+
+// POST /api/booking/manage/message { id, t, body } → { messages }: an answer to
+// the admin, while the call stands.
+router.post('/manage/message', messageLimiter, requireDb, async (req, res) => {
+  try {
+    const b = await bookingFrom(req, res)
+    if (!b) return undefined
+    const m = readReply(req.body)
+    if (m.error) return res.status(400).json({ error: m.error })
+    if (b.status !== 'booked' || !b.meetingId) return res.status(409).json({ error: 'That call was cancelled.' })
+    const { rows: [recent] } = await query(`SELECT 1 FROM admin_booking_messages WHERE booking_id = $1 AND NOT from_admin AND created_at > now() - interval '10 minutes' LIMIT 1`, [b.id])
+    if (!(await addMessage(b.id, { body: m.body }))) return res.status(409).json({ error: 'This chat is full.' })
+    tellAdminMessage(b, m.body, { email: !recent })
+    return res.status(201).json({ messages: await listMessages(b.id) })
+  } catch (error) { return fail(res, 'message', error) }
 })
 
 // POST /api/booking/manage/move { id, t, startsAt }

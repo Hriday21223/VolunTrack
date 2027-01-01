@@ -20,6 +20,7 @@ const GUEST = {
   cancelled_self: ['Your call with {admin} is cancelled', 'You cancelled your call with {admin} from VolunTrack.'],
   day: ['Tomorrow: your call with {admin}, {when}', 'A reminder: your call with {admin} from VolunTrack is tomorrow.'],
   hour: ['In 1 hour: your call with {admin}, {when}', 'A reminder: your call with {admin} from VolunTrack is in about an hour.'],
+  link: ['How to join your call with {admin}: {when}', 'Here’s how to join your call with {admin} from VolunTrack.'],
 }
 // To someone the booker invited: never the link that moves or cancels the call.
 const INVITED = {
@@ -67,6 +68,35 @@ ${gone
 <p>${invited ? t('To change or cancel it, ask {name}.', { name: escapeHtml(b.guestName) }) : `<a href="${escapeHtml(site() + managePath(b.id))}">${t('Move or cancel this call')}</a>`}</p>
 <p>${t('The attached file adds it to your calendar.')}</p>`}`
   return { subject: t(subject, { admin: b.adminName, name: b.guestName, when }), html: `${html}${emailFooterHtml(lang)}` }
+}
+
+// What someone typed, safe to put in an email: text only, lines kept.
+const typed = (s) => `<p>${escapeHtml(s).replace(/\n/g, '<br>')}</p>`
+
+/** An admin's own message to whoever booked, with the link to answer. Pure, for tests. */
+export function messageEmail(b, { subject, body }) {
+  const lang = emailLang(b.language)
+  const t = (s, v) => et(lang, s, v)
+  const html = `${typed(body)}
+<p style="font-size:16px"><strong>${escapeHtml(whenText(b.startsAt, b.endsAt, lang, b.timeZone))}</strong></p>
+${b.link ? button(b.link, t('Join the call')) : ''}
+<p>${t('Please don’t reply to this email. Answer {admin} here:', { admin: escapeHtml(b.adminName) })} <a href="${escapeHtml(site() + managePath(b.id))}">${t('Answer, move or cancel this call')}</a></p>`
+  return { subject, html: `${html}${emailFooterHtml(lang)}` }
+}
+export const sendMessageEmail = (b, m) => send(b.guestEmail, messageEmail(b, m), null, null, b.adminName)
+
+/** Tells the admin the other person wrote: the bell each time, an email at most every 10 minutes. */
+export function tellAdminMessage(b, body, { email = true } = {}) {
+  notifyAdmins([b.adminId], { kind: 'admin_meeting', title: `${b.guestName} (${b.withName}) sent you a message`, body: body.slice(0, 140), link: '/admin/calendar' })
+  if (!email || b.adminOptOut || !b.adminEmail) return
+  const lang = emailLang(b.adminLanguage)
+  const t = (s, v) => et(lang, s, v)
+  const who = `${b.guestName} (${b.withName})`
+  const html = `<p>${t('{who} sent you a message about your call:', { who: escapeHtml(who) })}</p>
+${typed(body)}
+<p><strong>${escapeHtml(whenText(b.startsAt, b.endsAt, lang))}</strong></p>
+<p><a href="${escapeHtml(site())}/admin/calendar">${t('Open the admin calendar')}</a></p>${emailFooterHtml(lang)}`
+  send(b.adminEmail, { subject: t('New message from {who}', { who }), html }).catch((e) => console.error('booking message email failed:', e.message))
 }
 
 /** The email to the admin, in Central time like the other calendar emails. */
@@ -118,16 +148,16 @@ export async function loadBooking(where, value) {
   } : null
 }
 
-async function send(to, { subject, html }, ics, name) {
-  if (to.toLowerCase().endsWith('@test.com')) { console.log(`[booking email] → ${to}: ${subject}`); return }
-  await sendEmail({ to, subject, html, ...(ics ? { attachments: [{ name, content: ics }] } : {}) })
+async function send(to, { subject, html }, ics, name, fromName) {
+  if (to.toLowerCase().endsWith('@test.com')) { console.log(`[booking email] → ${to}: ${subject}`); return { sent: true } }
+  return sendEmail({ to, subject, html, fromName, ...(ics ? { attachments: [{ name, content: ics }] } : {}) })
 }
 
 /** Tells whoever booked and the people they invited, one email each. Never awaited, never throws. */
-export function emailGuest(kind, b) {
+export function emailGuest(kind, b, { invitedOnly = false } = {}) {
   if (!b?.guestEmail) return
   const gone = kind === 'cancelled' || kind === 'cancelled_self'
-  for (const to of [b.guestEmail, ...(b.guests || [])]) {
+  for (const to of [...(invitedOnly ? [] : [b.guestEmail]), ...(b.guests || [])]) {
     const invited = to !== b.guestEmail
     Promise.resolve().then(() => send(to, guestEmail(kind, b, invited), guestIcs(b, gone, invited), 'call.ics'))
       .catch((e) => console.error('booking email failed:', e.message))

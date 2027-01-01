@@ -1,6 +1,9 @@
 // ar translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "يمكنك الآن مراسلة الشخص الذي حجزت مكالمة معه من الرابط في رسالة الحجز.",
+  "Write a message": "اكتب رسالة",
+  "Messages with {name}": "الرسائل مع {name}",
   "Invite guests (optional)": "دعوة ضيوف (اختياري)",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "عناوين بريدهم الإلكتروني، حتى 5، مفصولة بفواصل. نرسل إليهم التفاصيل والتذكيرات أيضًا.",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "المكالمات التي تحجزها معنا يصلك عنها الآن تذكير قبل ساعة، إضافة إلى تذكير اليوم السابق.",

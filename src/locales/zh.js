@@ -2,6 +2,9 @@
 // Covers the main screens so far: sign-in, sign-up, dashboard, Log Hours,
 // settings, parent page, opportunities, calendar and reports.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "现在你可以通过预约邮件中的链接，给你预约通话的人发消息。",
+  "Write a message": "写消息",
+  "Messages with {name}": "与 {name} 的消息",
   "Invite guests (optional)": "邀请其他人（可选）",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "他们的邮箱地址，最多 5 个，用逗号分隔。我们也会把详情和提醒发给他们。",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "你与我们预约的通话现在除了前一天的提醒，还会在一小时前提醒。",

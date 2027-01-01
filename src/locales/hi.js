@@ -1,6 +1,9 @@
 // hi translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "अब आप बुकिंग ईमेल के लिंक से उस व्यक्ति को संदेश भेज सकते हैं जिसके साथ आपने कॉल बुक की है।",
+  "Write a message": "संदेश लिखें",
+  "Messages with {name}": "{name} के साथ संदेश",
   "Invite guests (optional)": "मेहमान बुलाएँ (वैकल्पिक)",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "उनके ईमेल पते, 5 तक, बीच में कॉमा लगाकर। हम उन्हें भी जानकारी और याद दिलाने वाले ईमेल भेजते हैं।",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "हमारे साथ बुक की गई कॉल की याद अब एक दिन पहले के साथ-साथ एक घंटा पहले भी दिलाई जाती है।",
