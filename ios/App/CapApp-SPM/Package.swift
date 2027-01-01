@@ -12,14 +12,14 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.5.3"),
-        .package(name: "CapacitorApp", path: "../../../node_modules/@capacitor/app"),
-        .package(name: "CapacitorHaptics", path: "../../../node_modules/@capacitor/haptics"),
-        .package(name: "CapacitorLocalNotifications", path: "../../../node_modules/@capacitor/local-notifications"),
-        .package(name: "CapacitorPushNotifications", path: "../../../node_modules/@capacitor/push-notifications"),
-        .package(name: "CapacitorSplashScreen", path: "../../../node_modules/@capacitor/splash-screen"),
-        .package(name: "CapacitorStatusBar", path: "../../../node_modules/@capacitor/status-bar"),
-        .package(name: "CapgoCapacitorNativeBiometric", path: "../../../node_modules/@capgo/capacitor-native-biometric"),
-        .package(name: "CapgoCapacitorPasskey", path: "../../../node_modules/@capgo/capacitor-passkey")
+        .package(name: "CapacitorApp", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capacitor/app"),
+        .package(name: "CapacitorHaptics", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capacitor/haptics"),
+        .package(name: "CapacitorLocalNotifications", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capacitor/local-notifications"),
+        .package(name: "CapacitorPushNotifications", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capacitor/push-notifications"),
+        .package(name: "CapacitorSplashScreen", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capacitor/splash-screen"),
+        .package(name: "CapacitorStatusBar", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capacitor/status-bar"),
+        .package(name: "CapgoCapacitorNativeBiometric", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capgo/capacitor-native-biometric"),
+        .package(name: "CapgoCapacitorPasskey", path: "../../../../../../../../../../Users/hridaykarnatam/VolunTrack/.claude/worktrees/agent-ae3a33439ed2e14ac/node_modules/@capgo/capacitor-passkey")
     ],
     targets: [
         .target(

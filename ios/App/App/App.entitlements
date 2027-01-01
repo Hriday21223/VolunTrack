@@ -10,8 +10,8 @@
 	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>webcredentials:volunteer-track-two.vercel.app</string>
 		<string>applinks:volunteer-track-two.vercel.app</string>
+		<string>webcredentials:volunteer-track-two.vercel.app</string>
 	</array>
 </dict>
 </plist>
