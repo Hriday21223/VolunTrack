@@ -6,7 +6,7 @@ import BankStatementMatcher from '@/components/BankStatementMatcher.jsx'
 import RefundCalculator from '@/components/RefundCalculator.jsx'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import SlidingHighlight from '@/components/SlidingHighlight.jsx'
-import { MessageCircle, Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare, LifeBuoy, CalendarClock } from 'lucide-react'
+import { Ticket, UserCog, ArrowLeft, Trash2, Mail, MessageSquare, ShieldCheck, XCircle, Sparkles, School, Users, CreditCard, Download, Calendar, Bell, Star, Heart, AlertTriangle, Wrench, CheckCircle2, UserPlus, RefreshCw, Copy, Check, Building2, DollarSign, Receipt, History, Ban, Terminal, Search, Tag, Gift, Send, Compass, Eye, ExternalLink, Megaphone, Flag, Bug, MessagesSquare, LifeBuoy, CalendarClock } from 'lucide-react'
 import AutoGrowTextarea from '@/components/AutoGrowTextarea'
 import CouponsDialog from '@/components/CouponsDialog.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
@@ -3419,13 +3419,7 @@ export default function Admin() {
       ) : tab === 'calendar' ? (
         <div className="space-y-4"><AdminCalendarPanel /><HelpDeskRoster /></div>
       ) : tab === 'help-desk' ? (
-        <div className="space-y-4">
-          {/* WhatsApp messages are answered in Zernio, outside VolunTrack. */}
-          <a href="https://zernio.com/dashboard/users" target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm" data-testid="whatsapp-link">
-            <MessageCircle className="w-4 h-4 mr-1.5" /> WhatsApp link <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
-          </a>
-          <AdminHelpDeskPanel onCountChange={setHelpWaiting} /><HelpDeskRoster />
-        </div>
+        <div className="space-y-4"><AdminHelpDeskPanel onCountChange={setHelpWaiting} /><HelpDeskRoster /></div>
       ) : tab === 'feedback' ? (
         <FeedbackPanel />
       ) : tab === 'blueprint' ? (
