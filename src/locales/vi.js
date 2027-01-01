@@ -6266,6 +6266,4 @@ export default {
   "Pick someone on the VolunTrack team and choose a time that works for you.": "Chọn một người trong đội ngũ VolunTrack và giờ phù hợp với bạn.",
   "See open times": "Xem giờ trống",
   "Book a call with the VolunTrack team: pick someone, choose an open time and get an email with the details. You can move or cancel it from that email.": "Đặt cuộc gọi với đội ngũ VolunTrack: chọn một người, chọn giờ trống và nhận email với thông tin chi tiết. Bạn có thể đổi giờ hoặc hủy từ email đó.",
-  "Chat on WhatsApp": "Nhắn tin qua WhatsApp",
-  "Messages only. We can’t take calls or texts on this number.": "Chỉ nhắn tin WhatsApp. Chúng tôi không nhận cuộc gọi hay SMS ở số này.",
 }

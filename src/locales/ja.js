@@ -6265,6 +6265,4 @@ export default {
   "Pick someone on the VolunTrack team and choose a time that works for you.": "VolunTrack チームの担当者と都合のよい時間を選んでください。",
   "See open times": "空き時間を見る",
   "Book a call with the VolunTrack team: pick someone, choose an open time and get an email with the details. You can move or cancel it from that email.": "VolunTrack チームとの通話を予約できます。担当者と空き時間を選ぶと、詳細がメールで届きます。変更やキャンセルもそのメールからできます。",
-  "Chat on WhatsApp": "WhatsApp でチャット",
-  "Messages only. We can’t take calls or texts on this number.": "WhatsApp のメッセージ専用です。この番号では電話や SMS は受け付けていません。",
 }

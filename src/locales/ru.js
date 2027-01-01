@@ -6265,6 +6265,4 @@ export default {
   "Pick someone on the VolunTrack team and choose a time that works for you.": "Выберите человека из команды VolunTrack и удобное вам время.",
   "See open times": "Свободное время",
   "Book a call with the VolunTrack team: pick someone, choose an open time and get an email with the details. You can move or cancel it from that email.": "Забронируйте звонок с командой VolunTrack: выберите человека и свободное время и получите письмо с подробностями. Перенести или отменить звонок можно прямо из письма.",
-  "Chat on WhatsApp": "Написать в WhatsApp",
-  "Messages only. We can’t take calls or texts on this number.": "Только сообщения WhatsApp. Звонки и SMS на этот номер мы не принимаем.",
 }
