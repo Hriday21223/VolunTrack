@@ -36,6 +36,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "Para unirte a una videollamada, ábrela en el navegador de tu teléfono.",
   "{name} (you)": "{name} (tú)",
   "Set up your account": "Configura tu cuenta",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "Videollamadas: las llamadas que reservas con nosotros ahora pueden abrirse en tu navegador, en computadora o teléfono, sin instalar nada. Puedes chatear, levantar la mano y desenfocar tu fondo.",
   "You can now message the person you booked a call with, from the link in your booking email.": "Ahora puedes escribirle a la persona con la que reservaste una llamada, desde el enlace de tu correo de reserva.",
   "Write a message": "Escribe un mensaje",
   "Messages with {name}": "Mensajes con {name}",

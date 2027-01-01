@@ -35,6 +35,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "वीडियो कॉल में शामिल होने के लिए इसे फ़ोन के ब्राउज़र में खोलें।",
   "{name} (you)": "{name} (आप)",
   "Set up your account": "अपना खाता सेट करें",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "वीडियो कॉल: हमारे साथ बुक की गई कॉल अब कंप्यूटर या फ़ोन पर सीधे आपके ब्राउज़र में खुल सकती हैं, कुछ इंस्टॉल करने की ज़रूरत नहीं। आप चैट कर सकते हैं, हाथ उठा सकते हैं और अपना बैकग्राउंड धुंधला कर सकते हैं।",
   "You can now message the person you booked a call with, from the link in your booking email.": "अब आप बुकिंग ईमेल के लिंक से उस व्यक्ति को संदेश भेज सकते हैं जिसके साथ आपने कॉल बुक की है।",
   "Write a message": "संदेश लिखें",
   "Messages with {name}": "{name} के साथ संदेश",

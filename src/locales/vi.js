@@ -36,6 +36,7 @@ export default {
   "To join a video call, open it in your phone’s browser.": "Để tham gia cuộc gọi video, hãy mở trong trình duyệt của điện thoại.",
   "{name} (you)": "{name} (bạn)",
   "Set up your account": "Thiết lập tài khoản của bạn",
+  "Video calls: calls you book with us can now open right in your browser, on a computer or phone, with nothing to install. You can chat, raise your hand and blur your background.": "Cuộc gọi video: các cuộc gọi bạn đặt với chúng tôi giờ có thể mở ngay trong trình duyệt, trên máy tính hoặc điện thoại, không cần cài đặt gì. Bạn có thể trò chuyện, giơ tay và làm mờ nền.",
   "You can now message the person you booked a call with, from the link in your booking email.": "Giờ bạn có thể nhắn tin cho người bạn đã đặt cuộc gọi, từ liên kết trong email đặt lịch.",
   "Write a message": "Viết tin nhắn",
   "Messages with {name}": "Tin nhắn với {name}",
