@@ -340,7 +340,7 @@ export default function HelpAssistant() {
           <span>{tr('Nothing you type here is sent anywhere.')}</span>
           <button type="button" onClick={talkToPerson} className="underline shrink-0">{chat ? tr('Back to your chat') : tr('Talk to a person')}</button>
         </div>
-        <WhatsAppChat compact />
+        <WhatsAppChat />
       </div>
       </>)}
     </section>
