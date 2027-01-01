@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Clock, Mic, MicOff, MonitorUp, PhoneOff, Users, Video, VideoOff, Volume2 } from 'lucide-react'
+import { Clock, Image as ImageIcon, Mic, MicOff, MonitorUp, PhoneOff, Users, Video, VideoOff, Volume2 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import BrandMark from '@/components/BrandMark.jsx'
+import BackgroundPicker from '@/components/BackgroundPicker.jsx'
 import { videoApi, setInCall } from '@/lib/videoCall.js'
 import { countdown, SOON_MS } from '@/lib/callCountdown.js'
+import { backgroundsWork, backgroundProcessor, setBackground, savedBackground, saveBackground, NO_BACKGROUND } from '@/lib/callBackground.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { useSeo } from '@/hooks/useSeo.js'
 import { tr, language } from '@/lib/i18n.js'
@@ -97,8 +99,13 @@ function Control({ on = true, danger = false, label, Icon, ...props }) {
   )
 }
 
-function InCall({ room, lib, code, team, onLeft }) {
+const canBlur = backgroundsWork()
+const noBackgrounds = () => tr('Backgrounds don’t work on this device.')
+
+function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
   const [, redraw] = useState(0)
+  const [picking, setPicking] = useState(false)
+  const [changing, setChanging] = useState(false)
   const [error, setError] = useState('')
   const { RoomEvent, Track, DisconnectReason } = lib
 
@@ -143,6 +150,22 @@ function InCall({ room, lib, code, team, onLeft }) {
     }
     redraw((n) => n + 1)
   }
+  // A camera that starts with a background never shows the room first.
+  const camera = () => me.getTrackPublication(Track.Source.Camera)
+  const toggleCam = async () => {
+    const processor = me.isCameraEnabled || camera() ? undefined : await backgroundProcessor(bg)
+    await me.setCameraEnabled(!me.isCameraEnabled, processor ? { processor } : undefined)
+  }
+  const pickBg = async (next) => {
+    setChanging(true); setError('')
+    try {
+      const track = camera()?.track
+      if (track && me.isCameraEnabled) await setBackground(track, next)
+      // Off for now: start it afresh, with this background, when it's turned on.
+      else if (track) await me.unpublishTrack(track)
+      onBg(next)
+    } catch { setError(noBackgrounds()) } finally { setChanging(false) }
+  }
   const endAll = async () => {
     if (!window.confirm('End the call for everyone?')) return
     try { await videoApi(`/${code}/end`, {}); onLeft('ended') } catch (e) { setError(sorry(e)) }
@@ -166,9 +189,12 @@ function InCall({ room, lib, code, team, onLeft }) {
           : alone && <p role="status">{tr('You’re the only one here so far.')}</p>}
         {error && <p role="alert" className="text-red-300">{error}</p>}
         {!room.canPlaybackAudio && <button type="button" className="btn-primary btn-sm" onClick={() => room.startAudio()}><Volume2 className="w-4 h-4 mr-1" aria-hidden="true" /> {tr('Turn on the sound')}</button>}
+        {picking && <BackgroundPicker value={bg} busy={changing} onPick={pickBg} onError={setError} />}
+        {changing && <p role="status">{tr('Getting your background ready…')}</p>}
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Control on={me.isMicrophoneEnabled} label={me.isMicrophoneEnabled ? tr('Turn off microphone') : tr('Turn on microphone')} Icon={me.isMicrophoneEnabled ? Mic : MicOff} onClick={() => act(() => me.setMicrophoneEnabled(!me.isMicrophoneEnabled))} />
-          <Control on={me.isCameraEnabled} label={me.isCameraEnabled ? tr('Turn off camera') : tr('Turn on camera')} Icon={me.isCameraEnabled ? Video : VideoOff} onClick={() => act(() => me.setCameraEnabled(!me.isCameraEnabled))} />
+          <Control on={me.isCameraEnabled} label={me.isCameraEnabled ? tr('Turn off camera') : tr('Turn on camera')} Icon={me.isCameraEnabled ? Video : VideoOff} onClick={() => act(toggleCam)} />
+          {canBlur && <Control label={tr('Background')} aria-expanded={picking} Icon={ImageIcon} onClick={() => setPicking((v) => !v)} />}
           {canShare && <Control label={me.isScreenShareEnabled ? tr('Stop sharing my screen') : tr('Share my screen')} aria-pressed={me.isScreenShareEnabled} Icon={MonitorUp} onClick={() => act(() => me.setScreenShareEnabled(!me.isScreenShareEnabled))} />}
           <Control danger label={tr('Leave the call')} Icon={PhoneOff} onClick={() => onLeft('left')} />
           {team && <button type="button" className="text-sm underline text-white/80 hover:text-white" onClick={endAll}>End for everyone</button>}
@@ -197,6 +223,10 @@ export default function VideoCall() {
   const [error, setError] = useState('')
   const [call, setCall] = useState(null) // { room, lib }
   const [clock, setClock] = useState(Date.now)
+  const [bg, setBg] = useState(() => (canBlur ? savedBackground() : NO_BACKGROUND))
+  const [picking, setPicking] = useState(false)
+  const [changing, setChanging] = useState(false)
+  const pickBg = useCallback((next) => { setBg(next); saveBackground(next) }, [])
   const preview = useRef(null)
 
   useEffect(() => {
@@ -228,6 +258,26 @@ export default function VideoCall() {
   const showing = Boolean(info) && !isNativeApp && want.cam && before && !early
   useEffect(() => {
     if (!showing) return undefined
+    if (bg.id !== 'none') {
+      let track = null
+      let over = false
+      const end = () => { track?.detach(); track?.stop() }
+      setChanging(true)
+      Promise.all([import('livekit-client'), backgroundProcessor(bg)]).then(([lib, processor]) => (over ? null : lib.createLocalVideoTrack({ processor }))).then((t) => {
+        track = t
+        if (over) { end(); return }
+        if (preview.current) t.attach(preview.current)
+        setChanging(false)
+      }).catch((e) => {
+        if (over) return
+        setChanging(false)
+        const blocked = /NotAllowed|NotFound|NotReadable/.test(e?.name)
+        if (blocked) setWant((w) => ({ ...w, cam: false }))
+        else setBg(NO_BACKGROUND)
+        setError(blocked ? tr('We couldn’t use your camera or microphone. Allow them in your browser, or join without them.') : noBackgrounds())
+      })
+      return () => { over = true; setChanging(false); end() }
+    }
     let stream = null
     let done = false
     const stop = () => stream?.getTracks().forEach((t) => t.stop())
@@ -238,7 +288,7 @@ export default function VideoCall() {
       if (preview.current) preview.current.srcObject = s
     }).catch(() => { if (!done) { setWant((w) => ({ ...w, cam: false })); setError(tr('We couldn’t use your camera or microphone. Allow them in your browser, or join without them.')) } })
     return () => { done = true; stop() }
-  }, [showing])
+  }, [showing, bg])
 
   // Hung up here, not in InCall, so the call ends however the page is left.
   const live = useRef(null)
@@ -256,9 +306,12 @@ export default function VideoCall() {
     await room.connect(d.url, d.token)
     // No camera or microphone still lets you watch and listen.
     try { await room.localParticipant.setMicrophoneEnabled(want.mic) } catch { /* shown as off */ }
-    try { await room.localParticipant.setCameraEnabled(want.cam) } catch { /* shown as off */ }
+    try {
+      const processor = want.cam ? await backgroundProcessor(bg) : undefined
+      await room.localParticipant.setCameraEnabled(want.cam, processor ? { processor } : undefined)
+    } catch { /* shown as off */ }
     setCall({ room, lib }); setStage('in')
-  }, [code, name, want])
+  }, [code, name, want, bg])
   const asking = useRef(false)
   const tryJoin = useCallback(async () => {
     if (asking.current) return
@@ -289,7 +342,7 @@ export default function VideoCall() {
       </Shell>
     )
   }
-  if (stage === 'in' && call) return <InCall room={call.room} lib={call.lib} code={code} team={info.me.team} onLeft={left} />
+  if (stage === 'in' && call) return <InCall room={call.room} lib={call.lib} code={code} team={info.me.team} bg={bg} onBg={pickBg} onLeft={left} />
   if (stage === 'left') {
     return (
       <Shell>
@@ -318,8 +371,11 @@ export default function VideoCall() {
         <div className="absolute bottom-2 inset-x-0 flex justify-center gap-3">
           <Control on={want.mic} label={want.mic ? tr('Turn off microphone') : tr('Turn on microphone')} Icon={want.mic ? Mic : MicOff} onClick={() => setWant((w) => ({ ...w, mic: !w.mic }))} />
           <Control on={want.cam} label={want.cam ? tr('Turn off camera') : tr('Turn on camera')} Icon={want.cam ? Video : VideoOff} onClick={() => { setError(''); setWant((w) => ({ ...w, cam: !w.cam })) }} />
+          {canBlur && <Control label={tr('Background')} aria-expanded={picking} Icon={ImageIcon} onClick={() => setPicking((v) => !v)} />}
         </div>
+        {changing && <p role="status" className="absolute top-2 inset-x-2 text-sm rounded-md bg-black/70 px-2 py-1">{tr('Getting your background ready…')}</p>}
       </div>
+      {picking && <div className="mt-3"><BackgroundPicker value={bg} busy={changing} onPick={(b) => { setError(''); pickBg(b) }} onError={setError} /></div>}
       {waiting ? (
         <>
           <p role="status" className="mt-4 flex items-center justify-center gap-2"><Users className="w-4 h-4 shrink-0" aria-hidden="true" /> {tr('Waiting for someone from VolunTrack to start the call. Keep this page open.')}</p>

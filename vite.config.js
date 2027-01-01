@@ -48,6 +48,36 @@ const tesseractAssets = {
   },
 }
 
+// The background picker in video calls (src/lib/callBackground.js): MediaPipe's
+// WebAssembly, its person finder and our pictures, from our own origin. Not in
+// the phone apps, where calls open in the browser.
+const WASM = 'node_modules/@mediapipe/tasks-vision/wasm'
+const CALL_FILES = Object.fromEntries([
+  ...['vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'vision_wasm_nosimd_internal.js', 'vision_wasm_nosimd_internal.wasm'].map((n) => [`wasm/${n}`, `${WASM}/${n}`]),
+  ...['selfie_segmenter.tflite', 'green.jpg', 'library.jpg', 'park.jpg', 'room.jpg'].map((n) => [n, `vendor/call-background/${n}`]),
+])
+const TYPES = { js: 'text/javascript', wasm: 'application/wasm', jpg: 'image/jpeg' }
+const callBackgroundAssets = (mode) => ({
+  name: 'voluntrack-call-background-assets',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const name = req.url?.startsWith('/call-background/') ? req.url.slice('/call-background/'.length).split('?')[0] : null
+      const from = name && CALL_FILES[name]
+      if (!from) return next()
+      res.setHeader('Content-Type', TYPES[name.split('.').pop()] || 'application/octet-stream')
+      res.end(readFileSync(resolve(from)))
+    })
+  },
+  closeBundle() {
+    if (mode === 'app') return
+    for (const [name, from] of Object.entries(CALL_FILES)) {
+      const to = resolve('dist/call-background', name)
+      mkdirSync(dirname(to), { recursive: true })
+      copyFileSync(resolve(from), to)
+    }
+  },
+})
+
 export default defineConfig(({ mode }) => {
   // Resolve VITE_SITE_URL ourselves (via Vite's own .env-loading logic) and
   // write the final value back to process.env *before* returning config, so
@@ -87,6 +117,7 @@ export default defineConfig(({ mode }) => {
       react(),
       preconnectApi,
       tesseractAssets,
+      callBackgroundAssets(mode),
 
       VitePWA({
         // The native apps (npm run build:app) ship the bundle inside the app
@@ -142,8 +173,10 @@ export default defineConfig(({ mode }) => {
           // The scan readers (Tesseract, and pdf.js and its worker) load only when
           // someone scans a paper log, so they aren't downloaded for everyone.
           // The map drawer (MapLibre, ~1 MB) loads only when a map opens (#1154).
+          // The call backgrounds (MediaPipe, ~20 MB, and LiveKit's add-on, the dist-* chunk)
+          // load only when someone picks one.
           // The spreadsheet and Word readers (~800 KB) load only for a preview (#1233).
-          globIgnores: ['tesseract/**', 'assets/pdf-*.js', 'assets/leaflet-maplibre-gl-*.js', 'assets/pptxgen*.js', 'assets/xlsx-*.js', 'assets/mammoth*.js', 'assets/livekit-client*.js', 'fonts/atkinson-*', 'og/**', 'og-image.png'],
+          globIgnores: ['tesseract/**', 'call-background/**', 'assets/dist-*.js', 'assets/pdf-*.js', 'assets/leaflet-maplibre-gl-*.js', 'assets/pptxgen*.js', 'assets/xlsx-*.js', 'assets/mammoth*.js', 'assets/livekit-client*.js', 'fonts/atkinson-*', 'og/**', 'og-image.png'],
           // Web Push handlers. generateSW can't host custom SW code, but it
           // can importScripts one — see public/push-sw.js.
           importScripts: ['/push-sw.js'],
