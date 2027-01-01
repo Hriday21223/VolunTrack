@@ -11,8 +11,8 @@ import { tr } from '@/lib/i18n.js'
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
 
-// Picture key (server/pictureKey.js): one picture in each of 4 steps, a
-// backup second step for when the passkey or authenticator app doesn't work.
+// Picture key (server/pictureKey.js): one picture in each of 4 steps, to
+// unlock with, and a backup for a passkey or authenticator app at sign-in.
 // Set-up: pick them, then tap them again (shuffled, as at sign-in) to check.
 export default function PictureKeyCard() {
   const { user, refreshUser } = useAuth()
@@ -49,7 +49,7 @@ export default function PictureKeyCard() {
   return (
     <Card>
       <h3 className="font-semibold flex items-center gap-2"><Images className="w-4 h-4" aria-hidden="true" />{tr('Picture key')}</h3>
-      <p className="text-sm text-earth-400 mt-1">{tr('A backup for when your passkey or authenticator app doesn’t work: when you sign in or unlock VolunTrack, tap your picture in each of 4 steps. After 10 wrong tries it locks for 15 minutes.')}</p>
+      <p className="text-sm text-earth-400 mt-1">{tr('A quick way to unlock VolunTrack after you’ve been away, like a PIN: tap your picture in each of 4 steps. If you have a passkey or authenticator app, it’s also their backup when you sign in. After 10 wrong tries it locks for 15 minutes.')}</p>
       {msg && <p className={`text-sm mt-2 ${msg.ok ? 'text-brand-300' : 'text-red-300'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
 
       {saved && <PictureKeySummary picks={saved} onDone={() => { setSaved(null); setMsg(null) }} />}

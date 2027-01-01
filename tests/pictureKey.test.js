@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readPicks, readSets, readNewKey, stepsFor, pictureKeyUsable, PICTURE_COUNT, SET_SIZE, KEY_LENGTH, MAX_TRIES, LEGACY_SET } from '../server/pictureKey.js'
+import { readPicks, readSets, readNewKey, stepsFor, pictureKeyUsable, pictureKeyUnlocks, PICTURE_COUNT, SET_SIZE, KEY_LENGTH, MAX_TRIES, LEGACY_SET } from '../server/pictureKey.js'
 import { PICTURES, KEY_LENGTH as CLIENT_LENGTH, SET_SIZE as CLIENT_SET, newSteps } from '../src/lib/pictureKey.js'
 
 test('the device and the server agree on the pictures', () => {
@@ -52,7 +52,12 @@ test('old keys show the old 9 pictures in every step', () => {
   assert.deepEqual(stepsFor({ picture_key_sets: JSON.stringify(steps) }), steps)
 })
 
-test('a picture key only backs up a passkey or authenticator', () => {
+test('any account with a picture key can unlock with it', () => {
+  assert.equal(pictureKeyUnlocks({ picture_key_hash: 'h' }), true)
+  assert.equal(pictureKeyUnlocks({ totp_enabled: true }), false)
+})
+
+test('at sign-in a picture key only backs up a passkey or authenticator', () => {
   assert.equal(pictureKeyUsable({ picture_key_hash: 'h' }, false), false)
   assert.equal(pictureKeyUsable({ picture_key_hash: 'h', totp_enabled: true }, false), true)
   assert.equal(pictureKeyUsable({ picture_key_hash: 'h' }, true), true)
