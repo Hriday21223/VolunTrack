@@ -8,6 +8,7 @@ import {
   sessionThatSurvivesUpdate, appLockOn,
 } from '@/lib/appSession.js'
 import { tr } from '@/lib/i18n.js'
+import PictureUnlock from '@/components/PictureUnlock.jsx'
 
 // Leaving the app locks it (#1637): coming back asks for Face ID / Touch ID /
 // fingerprint or the phone's passcode. The few seconds of grace cover a pulled-
@@ -28,6 +29,7 @@ export default function AppLock({ children }) {
   const [relocked, setRelocked] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pictures, setPictures] = useState(false)
   const kept = useRef(null)
   const keepIt = useRef(true)
   const backgroundedAt = useRef(0)
@@ -38,6 +40,7 @@ export default function AppLock({ children }) {
     try {
       await unlockWithDevice()
       if (kept.current && phase !== 'open') restoreSession(kept.current, SESSION_KEY, { keep: keepIt.current })
+      setPictures(false)
       setRelocked(false)
       setPhase('open')
     } catch {
@@ -111,11 +114,26 @@ export default function AppLock({ children }) {
         const signedIn = Boolean(localStorage.getItem('voluntrack:auth_token')) || Boolean(await loadKeptSession())
         if (!signedIn || !(await deviceLockAvailable())) return
         setErr('')
+        setPictures(false)
         setRelocked(true)
         unlockWithDevice().then(() => setRelocked(false)).catch(() => setErr(UNLOCK_FAILED))
       })).then((h) => { handle = h })
     return () => { handle?.remove() }
   }, [])
+
+  // The picture key instead of Face ID / passcode, for an account that has one.
+  // At launch the session is the kept one, not yet restored.
+  const lockedSession = () => {
+    if (phase !== 'open') return kept.current
+    try { return { token: localStorage.getItem('voluntrack:auth_token'), user: JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') } } catch { return null }
+  }
+  const pictureUnlocked = () => {
+    if (kept.current && phase !== 'open') restoreSession(kept.current, SESSION_KEY, { keep: keepIt.current })
+    setPictures(false)
+    setErr('')
+    setRelocked(false)
+    setPhase('open')
+  }
 
   const signOut = async () => {
     await clearKeptSession()
@@ -126,8 +144,9 @@ export default function AppLock({ children }) {
 
   if (phase === 'starting') return <div className="min-h-screen bg-[#071117]" />
 
+  const session = phase === 'locked' || relocked ? lockedSession() : null
   const lockScreen = (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#071117] px-8 text-center text-earth-100">
+    <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-y-auto bg-[#071117] px-8 text-center text-earth-100">
       <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" className="h-20 w-20 rounded-2xl" />
       <div className="mt-6 flex items-center gap-2 text-lg font-semibold">
         <Lock className="h-5 w-5" />{' '}{tr('VolunTrack is locked')}
@@ -137,6 +156,15 @@ export default function AppLock({ children }) {
       <button type="button" onClick={unlock} disabled={busy} className="btn-primary mt-8 w-full max-w-xs py-3">
         {busy ? tr('Waiting…') : tr('Unlock')}
       </button>
+      {session?.token && session.user?.hasPictureKey && (pictures ? (
+        <div className="mt-6 w-full max-w-xs">
+          <PictureUnlock token={session.token} onUnlocked={pictureUnlocked} onSignOut={signOut} />
+        </div>
+      ) : (
+        <button type="button" onClick={() => { setErr(''); setPictures(true) }} disabled={busy} className="btn-ghost mt-3 w-full max-w-xs">
+          {tr('Use my picture key instead')}
+        </button>
+      ))}
       <button type="button" onClick={signOut} className="mt-4 text-sm text-earth-400 underline">
         {tr('Sign out instead')}
       </button>

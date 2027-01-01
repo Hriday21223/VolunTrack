@@ -959,6 +959,34 @@ router.post('/picture-key/steps', authLimiter, requireDb, async (req, res) => {
   }
 })
 
+// One try at the picture key, at sign-in or on a lock screen → { ok }, { left }
+// or { locked }. MAX_TRIES wrong in a row locks it for LOCK_MINUTES.
+const PICTURE_LOCKED = 'Too many wrong tries. You can use your passkey or a backup code now.'
+async function checkPictureKey(row, key) {
+  if (row.picture_key_locked_until && new Date(row.picture_key_locked_until) > new Date()) return { locked: true }
+  if (await bcrypt.compare(key, row.picture_key_hash)) {
+    await query('UPDATE users SET picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $1', [row.id]).catch(() => {})
+    return { ok: true }
+  }
+  // Counted in the UPDATE itself, so tries sent at once can't share a count.
+  const { rows } = await query(
+    `UPDATE users
+        SET picture_key_failed = picture_key_failed + 1,
+            picture_key_locked_until = CASE WHEN picture_key_failed + 1 >= $2::int
+                                            THEN now() + make_interval(mins => $3::int)
+                                            ELSE picture_key_locked_until END
+      WHERE id = $1
+    RETURNING picture_key_failed`,
+    [row.id, PICTURE_MAX_TRIES, PICTURE_LOCK_MINUTES],
+  )
+  const used = rows[0]?.picture_key_failed || PICTURE_MAX_TRIES
+  if (used >= PICTURE_MAX_TRIES) {
+    await query('UPDATE users SET picture_key_failed = 0 WHERE id = $1', [row.id]).catch(() => {})
+    return { locked: true }
+  }
+  return { left: PICTURE_MAX_TRIES - used }
+}
+
 // POST { tempToken, picks }: the picture key as the second step. Its own
 // count: MAX_TRIES wrong in a row locks it for LOCK_MINUTES (the passkey,
 // authenticator and backup codes keep working).
@@ -972,29 +1000,9 @@ router.post('/picture-key/challenge', authLimiter, requireDb, async (req, res) =
     const row = rows[0]
     if (!row) return res.status(404).json({ error: 'Account not found.' })
     if (!pictureKeyUsable(row, await hasPasskeys(row.id))) return res.status(400).json({ error: 'This account has no picture key.' })
-    if (row.picture_key_locked_until && new Date(row.picture_key_locked_until) > new Date()) {
-      return res.status(429).json({ error: 'Too many wrong tries. You can use your passkey or a backup code now.' })
-    }
-    if (!(await bcrypt.compare(key, row.picture_key_hash))) {
-      // Counted in the UPDATE itself, so tries sent at once can't share a count.
-      const { rows: r } = await query(
-        `UPDATE users
-            SET picture_key_failed = picture_key_failed + 1,
-                picture_key_locked_until = CASE WHEN picture_key_failed + 1 >= $2::int
-                                                THEN now() + make_interval(mins => $3::int)
-                                                ELSE picture_key_locked_until END
-          WHERE id = $1
-        RETURNING picture_key_failed`,
-        [row.id, PICTURE_MAX_TRIES, PICTURE_LOCK_MINUTES],
-      )
-      const used = r[0]?.picture_key_failed || PICTURE_MAX_TRIES
-      if (used >= PICTURE_MAX_TRIES) {
-        await query('UPDATE users SET picture_key_failed = 0 WHERE id = $1', [row.id]).catch(() => {})
-        return res.status(429).json({ error: 'Too many wrong tries. You can use your passkey or a backup code now.' })
-      }
-      return res.status(401).json({ error: 'That’s not your picture key.', triesLeft: PICTURE_MAX_TRIES - used })
-    }
-    await query('UPDATE users SET picture_key_failed = 0, picture_key_locked_until = NULL WHERE id = $1', [row.id]).catch(() => {})
+    const check = await checkPictureKey(row, key)
+    if (check.locked) return res.status(429).json({ error: PICTURE_LOCKED })
+    if (!check.ok) return res.status(401).json({ error: 'That’s not your picture key.', triesLeft: check.left })
     if (await stopAfterSecondStep(req, res, row, payload)) return
     const user = publicUser(row)
     noteSignIn(req, user) // new-device email (#886); not awaited
@@ -1072,7 +1080,10 @@ router.get('/reauth/second-step', authLimiter, requireDb, requireAuth(), async (
   try {
     const row = await reauthAccount(req, res)
     if (!row) return
-    return res.json({ methods: await quickUnlockMethods(row) })
+    const methods = await quickUnlockMethods(row)
+    // The picture key has its own route below, so it's only listed here.
+    if (pictureKeyUsable(row, methods.includes('passkey'))) methods.push('picture')
+    return res.json({ methods })
   } catch (error) {
     console.error('reauth methods failed:', error)
     return res.status(500).json({ error: 'Could not check your sign-in options.' })
@@ -1088,6 +1099,39 @@ router.post('/reauth/second-step', authLimiter, requireDb, requireAuth(), async 
   } catch (error) {
     console.error('reauth second step failed:', error)
     return res.status(500).json({ error: 'Could not start the check.' })
+  }
+})
+
+// Unlock with the picture key: GET → the pictures each step shows, POST
+// { picks } → unlocked. Like the unlock PIN it shares the five-try limit, and
+// a wrong try also counts toward the key's own lock (checkPictureKey).
+router.get('/reauth/picture', authLimiter, requireDb, requireAuth(), async (req, res) => {
+  try {
+    const row = await reauthAccount(req, res)
+    if (!row) return
+    if (!pictureKeyUsable(row, await hasPasskeys(row.id))) return res.status(400).json({ error: 'This account has no picture key.' })
+    return res.json({ sets: stepsFor(row) })
+  } catch (error) {
+    console.error('reauth picture steps failed:', error)
+    return res.status(500).json({ error: 'Could not load the picture key.' })
+  }
+})
+router.post('/reauth/picture', authLimiter, requireDb, requireAuth(), async (req, res) => {
+  const key = readPicks(req.body?.picks)
+  if (!key) return res.status(400).json({ error: 'Pick a picture in each of the 4 steps.' })
+  try {
+    const row = await reauthAccount(req, res)
+    if (!row) return
+    if (!pictureKeyUsable(row, await hasPasskeys(row.id))) return res.status(400).json({ error: 'This account has no picture key.' })
+    const check = await checkPictureKey(row, key)
+    if (check.locked) return res.status(429).json({ error: PICTURE_LOCKED })
+    if (!check.ok) return reauthWrong(res, row, 'That’s not your picture key.')
+    reauthFails.delete(row.id)
+    const user = publicUser(row)
+    return res.json({ token: signToken(user, { extra: sessionClaims(req, user.id) }), user })
+  } catch (error) {
+    console.error('reauth picture failed:', error)
+    return res.status(500).json({ error: 'Could not check the picture key.' })
   }
 })
 
