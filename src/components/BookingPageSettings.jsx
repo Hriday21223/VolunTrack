@@ -132,7 +132,7 @@ export default function BookingPageSettings() {
           <label className="flex items-center gap-2"><input type="checkbox" checked={Boolean(f.onSite)} onChange={(e) => set('onSite', e.target.checked)} data-testid="booking-on-site" /> Show my open times on the For schools page, for anyone visiting the website</label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">Link name<input className="input w-full" required minLength={3} maxLength={40} placeholder="casey-co" value={f.slug} onChange={(e) => set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} /></label>
-            <label className="block">Call link (optional)<input className="input w-full" type="url" maxLength={500} placeholder="https://meet.google.com/…" value={f.link} onChange={(e) => set('link', e.target.value)} /></label>
+            <label className="block">Call link (optional)<input className="input w-full" type="url" maxLength={500} placeholder="https://meet.google.com/…" value={f.link} onChange={(e) => set('link', e.target.value)} />{d.video && <span className="text-xs text-earth-500">Leave it empty and each call gets its own VolunTrack video link.</span>}</label>
             <label className="block sm:col-span-2">Message on the page (optional)<input className="input w-full" maxLength={300} placeholder="e.g. I can show you how VolunTrack works for your school." value={f.intro} onChange={(e) => set('intro', e.target.value)} /></label>
             <label className="block">How long is a call?
               <select className="input w-full" value={f.minutes} onChange={(e) => set('minutes', Number(e.target.value))}>{[15, 20, 30, 45, 60].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select>

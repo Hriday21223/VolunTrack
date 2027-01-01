@@ -9,6 +9,7 @@ import PictureUnlock from '@/components/PictureUnlock.jsx'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import { inTestSession, backToAdmin } from '@/lib/testSession.js'
+import { inCall } from '@/lib/videoCall.js'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('voluntrack:auth_token')}` })
@@ -19,7 +20,7 @@ const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('volun
 // The page underneath keeps its state, so a half-filled form survives.
 //
 // Shared across tabs through localStorage: a visible tab writes LAST_KEY every
-// HEARTBEAT_MS, any tab coming back reads it, and LOCK_KEY locks or unlocks
+// HEARTBEAT_MS (so does one in a video call, even behind another window), any tab coming back reads it, and LOCK_KEY locks or unlocks
 // every tab at once (the `storage` event). LAST_KEY carries the end of the
 // session token, so a fresh sign-in never inherits an old "last seen" and is
 // locked straight away. Server sessions only; a local-only account has no
@@ -103,7 +104,7 @@ export default function AwayLock() {
       else { setLocked(false); markActive() }
     }
     const beat = setInterval(() => {
-      if (document.visibilityState === 'visible' && !lockedFlag()) markActive()
+      if ((document.visibilityState === 'visible' || inCall()) && !lockedFlag()) markActive()
     }, HEARTBEAT_MS)
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', check)

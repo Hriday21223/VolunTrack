@@ -4323,6 +4323,18 @@ export async function initSchema() {
     `)
     await query('CREATE INDEX IF NOT EXISTS idx_admin_booking_messages ON admin_booking_messages(booking_id, created_at)')
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS booking_draft JSONB')
+    // Video calls (server/videoCalls.js): one row per link, no record of who joined.
+    await query(`
+      CREATE TABLE IF NOT EXISTS video_rooms (
+        id           TEXT PRIMARY KEY,
+        code         TEXT UNIQUE NOT NULL,
+        kind         TEXT NOT NULL CHECK (kind IN ('team', 'guest')),
+        created_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+        host_seen_at TIMESTAMPTZ,
+        expires_at   TIMESTAMPTZ NOT NULL
+      )
+    `)
     // An admin's Google Calendar, read for busy times only (server/googleCalendar.js).
     await query(`
       CREATE TABLE IF NOT EXISTS admin_calendar_links (

@@ -25,6 +25,7 @@ import adminWalkInsRoutes from './server/routes/adminWalkIns.js'
 import adminSearchRoutes from './server/routes/adminSearch.js'
 import adminDeskRoutes from './server/routes/adminDesk.js'
 import adminMeetingsRoutes from './server/routes/adminMeetings.js'
+import videoCallsRoutes from './server/routes/videoCalls.js'
 import bookingRoutes from './server/routes/booking.js'
 import adminTodayRoutes from './server/routes/adminToday.js'
 import adminLaunchRoutes from './server/routes/adminLaunch.js'
@@ -299,6 +300,7 @@ app.use('/api/admin/search', adminSearchRoutes)
 app.use('/api/admin/desk', adminDeskRoutes)
 app.use('/api/admin/meetings', adminMeetingsRoutes)
 app.use('/api/booking', bookingRoutes)
+app.use('/api/video', videoCallsRoutes)
 app.use('/api/admin/today', adminTodayRoutes)
 app.use('/api/admin/launch', adminLaunchRoutes)
 app.use('/api/admin/pay', adminPayRoutes)

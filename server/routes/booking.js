@@ -10,6 +10,7 @@ import { readGuest, verifyBookingToken, managePath, MAX_OPEN_PER_GUEST } from '.
 import { LIVE_PAGE, HOUR_COVERED, shapePage, livePage, openSlots, outsideBusy, pruneBookings } from '../bookingStore.js'
 import { loadBooking, emailGuest, tellAdmin, tellAdminMessage } from '../bookingEmails.js'
 import { readReply, addMessage, listMessages } from '../bookingMessages.js'
+import { videoOn, makeRoom } from '../videoCalls.js'
 import { loadForEmail } from '../meetingEmails.js'
 import { connectCalendar, googleCalendarOn } from '../googleCalendar.js'
 
@@ -236,9 +237,11 @@ router.post('/:slug', writeLimiter, requireDb, verifyTurnstile(), async (req, re
       const slot = slotAt(await openSlots(page, { q, outside }), req.body?.startsAt)
       if (!slot) return TAKEN
       const meetingId = uid('mtg')
+      // No call link of their own: the call gets its own VolunTrack one.
+      const link = page.link || (videoOn() ? await makeRoom({ kind: 'guest', adminId: page.adminId, q }) : null)
       await q(
         `INSERT INTO admin_meetings (id, title, kind, with_name, starts_at, ends_at, link, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [meetingId, `Call with ${g.withName}`, g.kind, g.withName, slot.startsAt, slot.endsAt, page.link || null, page.adminId],
+        [meetingId, `Call with ${g.withName}`, g.kind, g.withName, slot.startsAt, slot.endsAt, link, page.adminId],
       )
       await q('INSERT INTO admin_meeting_attendees (meeting_id, user_id) VALUES ($1, $2)', [meetingId, page.adminId])
       await markReminders(client, meetingId)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X, Sparkles, Video, Trash2, Pencil, Plane } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import MakeVideoLink from '@/components/MakeVideoLink.jsx'
 import BookingAccount from '@/components/BookingAccount.jsx'
 import BookingChat from '@/components/BookingChat.jsx'
 import BookingPageSettings from '@/components/BookingPageSettings.jsx'
@@ -211,7 +212,9 @@ export default function AdminCalendarPanel() {
               </div>
             </fieldset>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">Meeting link (optional)<input className="input w-full" type="url" maxLength={500} placeholder="https://meet.google.com/…" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} /></label>
+              <div><label className="block">Meeting link (optional)<input className="input w-full" type="url" maxLength={500} placeholder="https://meet.google.com/…"value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} /></label>
+                <MakeVideoLink kind={form.kind === 'team' ? 'team' : 'guest'} onError={setError} onLink={(link) => setForm((x) => ({ ...x, link }))} />
+              </div>
               <label className="block">Notes (optional)<input className="input w-full" maxLength={1000} placeholder="Agenda, who to call…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
             </div>
 

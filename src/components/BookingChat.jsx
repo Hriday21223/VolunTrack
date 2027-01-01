@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Mail, Send } from 'lucide-react'
+import MakeVideoLink from '@/components/MakeVideoLink.jsx'
 
 // The chat with whoever booked a call, on the call in the admin calendar
 // (server/bookingMessages.js). Each message is emailed to them, starting from
@@ -62,6 +63,7 @@ export default function BookingChat({ meetingId, name, onLink }) {
       ) : (
         <form onSubmit={send} className="mt-3 space-y-3">
           <label className="block">Meeting link (optional)<input className="input w-full" type="url" maxLength={500} placeholder="https://meet.google.com/…" value={f.link} onChange={set('link')} /></label>
+          <MakeVideoLink kind="guest" onError={setError} onLink={(link) => setF((x) => ({ ...x, link }))} />
           <p className="text-xs text-earth-500">It becomes the Join button in the email and is saved on this call. Invited guests get a new link too.</p>
           <label className="block">Subject<input className="input w-full" required maxLength={150} value={f.subject} onChange={set('subject')} /></label>
           <label className="block">Message<textarea className="input w-full" required rows={8} maxLength={2000} value={f.body} onChange={set('body')} /></label>

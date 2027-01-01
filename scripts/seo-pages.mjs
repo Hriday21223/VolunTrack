@@ -52,6 +52,8 @@ export const DISALLOWED_PATHS = [
   '/waitlist',
   // An admin's booking page and the signed link that moves or cancels a call.
   '/book',
+  // Video calls, each behind its own link (#1919).
+  '/call',
   '/s/',
   '/sign-certificate/',
   // The emailed link for a sign-up without an account (its token is the credential).
