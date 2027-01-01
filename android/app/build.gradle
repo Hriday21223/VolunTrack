@@ -20,7 +20,7 @@ android {
         applicationId "com.voluntrack.voluntrack"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1605
+        versionCode 1606
         versionName "0.17.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
