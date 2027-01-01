@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X, Sparkles, Video, Trash2, Pencil, Plane } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import BookingPageSettings from '@/components/BookingPageSettings.jsx'
 
 // Admin calendar (#1249): every admin's meetings on one week, booking a team,
 // school or organization meeting, and "Find the best time" (when everyone
@@ -162,6 +163,7 @@ export default function AdminCalendarPanel() {
       </div>
       <p className="text-xs text-earth-500">Every admin sees the whole team’s meetings here, so you can see who is busy. Nobody can be booked into two meetings at once or on a day off. Everyone in a meeting gets an email invite (with a calendar file) and reminders a day and 15 minutes before. Times are in your time zone ({TZ}).</p>
       {error && !form && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      <BookingPageSettings />
 
       {form && (
         <Card className="p-4" data-testid="meeting-form">
@@ -261,6 +263,13 @@ export default function AdminCalendarPanel() {
               <p>{span(open)}</p>
               <p className="text-earth-500">With {open.attendees.map((a) => (a.id === d.me ? 'you' : a.name)).join(', ')}{open.createdName ? ` · booked by ${open.createdBy === d.me ? 'you' : open.createdName}` : ''}</p>
               {open.link && <a href={open.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand-600 hover:underline mt-1"><Video className="w-4 h-4" /> Join the call</a>}
+              {open.booking && (
+                <div className="mt-1" data-testid="booked-by">
+                  <p>Booked by {open.booking.name}, <a href={`mailto:${open.booking.email}`} className="text-brand-600 hover:underline break-all">{open.booking.email}</a></p>
+                  {open.booking.note && <p className="whitespace-pre-wrap break-words">{open.booking.note}</p>}
+                  <p className="text-xs text-earth-500">They get an email if you move or cancel this call.</p>
+                </div>
+              )}
               {open.notes && <p className="mt-1 whitespace-pre-wrap break-words">{open.notes}</p>}
             </div>
             {open.canEdit && <button type="button" className="btn-ghost btn-sm" onClick={() => edit(open)}><Pencil className="w-3.5 h-3.5 mr-1" /> Change</button>}

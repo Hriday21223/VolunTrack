@@ -7,6 +7,13 @@ import { isNativeApp } from '@/lib/platform.js'
 // device lists what's new on it (Dec 21, 2026). No `on` = both.
 export const WHATS_NEW = [
   {
+    id: '2027-01-01-1',
+    date: '2027-01-01',
+    items: [
+      { text: "Book a call with the VolunTrack team: pick someone, choose an open time and get an email with the details. You can move or cancel it from that email.", for: ['school', 'school_staff', 'org'] },
+    ],
+  },
+  {
     id: '2026-12-28-1',
     date: '2026-12-28',
     items: [

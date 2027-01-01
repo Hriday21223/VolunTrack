@@ -748,7 +748,7 @@ router.post('/sign-out-everywhere/:token', signOutLimiter, requireDb, async (req
 // students, who blocked or follows them — are left out, and so is anything
 // secret (hashes, tokens, keys, codes) or bulky (drawn signatures, files).
 const EXPORT_SOURCES = [
-  ['admin_shifts', 'user_id'], ['admin_pay_payments', 'user_id'], ['admin_pay_rates', 'user_id'],
+  ['admin_booking_pages', 'admin_id'], ['admin_bookings', 'booked_by'], ['admin_shifts', 'user_id'], ['admin_pay_payments', 'user_id'], ['admin_pay_rates', 'user_id'],
   ['school_challenge_members', 'user_id'], ['school_badges', 'user_id'], ['challenge_badges', 'user_id'], ['kind_words_shown', 'user_id'],
   ['logs', 'user_id'], ['goals', 'user_id'], ['reminders', 'user_id'], ['regular_shifts', 'user_id'],
   ['task_expenses', 'user_id'], ['micro_task_proofs', 'user_id'], ['mentor_messages', 'sender_id'],

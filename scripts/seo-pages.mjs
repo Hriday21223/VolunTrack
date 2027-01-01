@@ -48,6 +48,8 @@ export const DISALLOWED_PATHS = [
   '/email-preferences',
   // Email waitlist for launch news and its leave link (#1805).
   '/waitlist',
+  // An admin's booking page and the signed link that moves or cancels a call.
+  '/book',
   '/s/',
   '/sign-certificate/',
   // The emailed link for a sign-up without an account (its token is the credential).
