@@ -15,6 +15,7 @@ import { installQuickTooltips } from './lib/quickTooltips.js'
 import { installCodeAutoSubmit } from './lib/codeAutoSubmit.js'
 import { installTranslateGuard } from './lib/translateGuard.js'
 import { installInstallPromptCatcher } from './lib/installPrompt.js'
+import { healSavedFiles } from './lib/healSavedFiles.js'
 
 // Offline support for the website (the native apps don't use a service
 // worker; vite.config.js turns it off for `--mode app`). Registration can be
@@ -52,7 +53,11 @@ if (import.meta.env.PROD && import.meta.env.MODE !== 'app' && 'serviceWorker' in
     try { sessionStorage.setItem('voluntrack:preload-reload', String(Date.now())) } catch { /* storage blocked */ }
     event.preventDefault()
     markReloading()
-    window.location.reload()
+    // Repair a wrongly saved file first, or the reload would hit it again.
+    const asked = String(event.payload?.message || '').match(/https?:\/\/\S+\/assets\/[\w.-]+/)?.[0]
+    const preloads = [...new Set([...document.querySelectorAll('link[rel="modulepreload"]')].map((l) => l.href).concat(asked || []))]
+    Promise.race([healSavedFiles({ preloads }), new Promise((done) => { setTimeout(done, 8000) })])
+      .catch(() => {}).finally(() => window.location.reload())
   })
 }
 import { installErrorReporting, markReloading } from './lib/errorReporting.js'
