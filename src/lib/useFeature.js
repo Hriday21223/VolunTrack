@@ -27,17 +27,23 @@ export function loadFeatures() {
   return entry.promise
 }
 
-// After a settings card saves, so the next read is fresh.
+export const FEATURES_CHANGED = 'voluntrack:features-changed'
+
+// After a settings card saves, so the next read is fresh; cards on the page
+// that depend on a switch listen for FEATURES_CHANGED and reload.
 export function forgetFeatures() {
   cache = null
+  try { window.dispatchEvent(new Event(FEATURES_CHANGED)) } catch { /* no window */ }
 }
 
 export function useFeature(key) {
   const [on, setOn] = useState(() => (cache && cache.token === token() && cache.value ? cache.value[key] === true : false))
   useEffect(() => {
     let live = true
-    loadFeatures().then((map) => { if (live) setOn(map[key] === true) })
-    return () => { live = false }
+    const read = () => loadFeatures().then((map) => { if (live) setOn(map[key] === true) })
+    read()
+    window.addEventListener(FEATURES_CHANGED, read)
+    return () => { live = false; window.removeEventListener(FEATURES_CHANGED, read) }
   }, [key])
   return on
 }

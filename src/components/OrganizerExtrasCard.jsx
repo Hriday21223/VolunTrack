@@ -6,6 +6,7 @@ import { isHttpsUrl } from '@/lib/organizerProfile.js'
 import { getMyExtras, saveFundraising, saveSupportLinks, addSponsor, removeSponsor } from '@/lib/organizerExtrasApi.js'
 import { GoalBar, SponsorList, SUPPORT_LABELS } from '@/components/OrganizerExtrasView.jsx'
 import { tr } from '@/lib/i18n.js'
+import { FEATURES_CHANGED } from '@/lib/useFeature.js'
 
 const KINDS = ['donate', 'merch', 'tickets']
 
@@ -24,7 +25,9 @@ export default function OrganizerExtrasCard() {
 
   useEffect(() => {
     let live = true
-    getMyExtras().then((d) => {
+    // Reloads when a switch in FeatureSwitchesCard (just above) changes, so
+    // the card shows up without reloading the page.
+    const load = () => getMyExtras().then((d) => {
       if (!live) return
       setData(d)
       const f = d.fundraising
@@ -33,7 +36,9 @@ export default function OrganizerExtrasCard() {
       for (const x of d.supportLinks || []) l[x.kind] = x.url
       setLinks(l)
     }).catch(() => {})
-    return () => { live = false }
+    load()
+    window.addEventListener(FEATURES_CHANGED, load)
+    return () => { live = false; window.removeEventListener(FEATURES_CHANGED, load) }
   }, [])
 
   if (!data || !Object.values(data.features || {}).some(Boolean)) return null
