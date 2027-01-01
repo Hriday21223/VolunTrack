@@ -6218,4 +6218,7 @@ export default {
   "Use my picture key instead": "Dùng khóa hình ảnh của tôi",
   "Tap your 4 pictures in order": "Chạm 4 hình của bạn theo thứ tự",
   "Hold to delete everything": "Nhấn giữ để xóa tất cả",
+  "Pick a new picture key": "Chọn khóa hình ảnh mới",
+  "Your new picture key is saved. Use it the next time you sign in.": "Khóa hình ảnh mới đã được lưu. Hãy dùng nó ở lần đăng nhập tới.",
+  "This link has expired or was already used. Ask us for a new one.": "Liên kết này đã hết hạn hoặc đã được dùng. Hãy yêu cầu chúng tôi gửi liên kết mới.",
 }

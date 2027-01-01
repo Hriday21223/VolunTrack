@@ -6217,4 +6217,7 @@ export default {
   "Use my picture key instead": "画像キーを使う",
   "Tap your 4 pictures in order": "4枚の画像を順番にタップしてください",
   "Hold to delete everything": "長押しですべて削除",
+  "Pick a new picture key": "新しい画像キーを選ぶ",
+  "Your new picture key is saved. Use it the next time you sign in.": "新しい画像キーを保存しました。次回のサインインで使ってください。",
+  "This link has expired or was already used. Ask us for a new one.": "このリンクは期限切れか、すでに使用されています。新しいリンクをご依頼ください。",
 }

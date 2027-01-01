@@ -49,6 +49,7 @@ export const AUDIT_LABELS = {
   'admin.added': 'Joined the admin team',
   'admin.removed': 'Removed an admin',
   'admin.permissions_changed': 'Changed an admin’s access',
+  'admin.picture_key_reset': 'Sent a picture key reset link',
   'admin.unlock_pin_removed': 'Removed someone’s unlock PIN',
   'admin.owner_ok_changed': 'Changed which actions need the main admin’s OK',
   'admin.users_exported': 'Downloaded a list of accounts',

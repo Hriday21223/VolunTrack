@@ -6218,4 +6218,7 @@ export default {
   "Use my picture key instead": "改用我的图片密钥",
   "Tap your 4 pictures in order": "按顺序点按你的 4 张图片",
   "Hold to delete everything": "长按以删除全部",
+  "Pick a new picture key": "选择新的图片密钥",
+  "Your new picture key is saved. Use it the next time you sign in.": "新的图片密钥已保存。下次登录时使用它。",
+  "This link has expired or was already used. Ask us for a new one.": "此链接已过期或已被使用。请向我们索取新链接。",
 }

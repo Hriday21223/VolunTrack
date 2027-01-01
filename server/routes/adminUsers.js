@@ -17,6 +17,7 @@ import { historyFor } from '../accountHistory.js'
 import { requireOwnerOk } from '../approvals.js'
 import { emailsTo } from '../emailLog.js'
 import { sendReactivatePin, reactivateWithPin } from '../inactiveAccounts.js'
+import { sendPictureResetPin, checkPictureResetPin } from '../pictureKeyReset.js'
 import { loadMergeUser, mergeProblem, mergePreview, mergeAccounts, undoMerge, mergesFor } from '../accountMerge.js'
 
 // "Hi Ann," in the account's own language (#1851).
@@ -559,6 +560,35 @@ router.post('/:id/reactivate', actionLimiter, requireDb, requireAuth('admin'), a
   } catch (error) {
     console.error('admin reactivate failed:', error)
     return res.status(500).json({ error: 'Could not make the account active.' })
+  }
+})
+
+// POST /api/admin/users/:id/picture-key/send-pin, then /picture-key/check-pin
+// { pin }: they contacted us because their picture key is lost. We email them
+// a PIN, they read it out, and when it matches they're emailed a one-time
+// link to pick a new one (with their password). Audited.
+router.post('/:id/picture-key/send-pin', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    const r = await sendPictureResetPin(row.id)
+    return r.ok ? res.json(r) : res.status(r.status).json({ error: r.error })
+  } catch (error) {
+    console.error('admin picture key pin failed:', error)
+    return res.status(500).json({ error: 'Could not send the PIN.' })
+  }
+})
+
+router.post('/:id/picture-key/check-pin', actionLimiter, requireDb, requireAuth('admin'), async (req, res) => {
+  try {
+    const row = await loadTarget(req, res)
+    if (!row) return
+    const r = await checkPictureResetPin(row.id, req.body?.pin)
+    if (r.ok) recordAudit(req, { action: AUDIT.ADMIN_PICTURE_KEY_RESET, subjectUserId: row.id })
+    return r.ok ? res.json(r) : res.status(r.status).json({ error: r.error })
+  } catch (error) {
+    console.error('admin picture key check failed:', error)
+    return res.status(500).json({ error: 'Could not check the PIN.' })
   }
 })
 

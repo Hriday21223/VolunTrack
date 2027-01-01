@@ -38,6 +38,7 @@ const router = express.Router()
 import { asciiAddress } from '../inputSafety.js'
 import { signInPasskeyOptions } from './passkeys.js'
 import { earlyAccessProblem, spendEarlyAccess, giveBackEarlyAccess } from '../earlyAccess.js'
+import { accountForResetToken, spendResetToken } from '../pictureKeyReset.js'
 import { readPicks, pictureKeyUsable, MAX_TRIES as PICTURE_MAX_TRIES, LOCK_MINUTES as PICTURE_LOCK_MINUTES } from '../pictureKey.js'
 
 // Consecutive wrong TOTP codes before an account is briefly locked.
@@ -905,6 +906,41 @@ router.delete('/me/picture-key', authLimiter, requireDb, requireAuth(), async (r
   } catch (error) {
     console.error('remove picture key failed:', error)
     return res.status(500).json({ error: 'Could not remove the picture key.' })
+  }
+})
+
+// The reset link our team's helper sends (server/pictureKeyReset.js): GET
+// says whose it is and whether a password is needed; POST { token, picks,
+// password } sets the new picture key and spends the link.
+router.get('/picture-key/reset/:token', authLimiter, requireDb, async (req, res) => {
+  try {
+    const u = await accountForResetToken(req.params.token)
+    if (!u) return res.status(404).json({ error: 'This link has expired or was already used. Ask us for a new one.' })
+    return res.json({ name: String(u.name || '').split(' ')[0], needsPassword: Boolean(u.password_hash) })
+  } catch (error) {
+    console.error('picture key reset info failed:', error)
+    return res.status(500).json({ error: 'Could not open this link.' })
+  }
+})
+
+router.post('/picture-key/reset', authLimiter, requireDb, async (req, res) => {
+  try {
+    const token = String(req.body?.token || '')
+    const key = readPicks(req.body?.picks)
+    if (!key) return res.status(400).json({ error: 'Pick 4 different pictures.' })
+    const u = await accountForResetToken(token)
+    if (!u) return res.status(404).json({ error: 'This link has expired or was already used. Ask us for a new one.' })
+    if (u.password_hash && !(await verifyPassword(String(req.body?.password || ''), u.password_hash))) {
+      return res.status(401).json({ error: 'Your current password is not right.' })
+    }
+    if (!(await spendResetToken(u.id, token, await bcrypt.hash(key, 10)))) {
+      return res.status(404).json({ error: 'This link has expired or was already used. Ask us for a new one.' })
+    }
+    noteSecurityChange(u, 'picture_key_added')
+    return res.json({ ok: true })
+  } catch (error) {
+    console.error('picture key reset failed:', error)
+    return res.status(500).json({ error: 'Could not save the picture key.' })
   }
 })
 

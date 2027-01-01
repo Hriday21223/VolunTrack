@@ -10,6 +10,7 @@ import { fmtDate } from '@/utils/date.js'
 import { adminDownload } from '@/lib/adminDownload.js'
 import { approvalMessage } from '@/lib/ownerApproval.js'
 import ReactivatePin from '@/components/ReactivatePin.jsx'
+import PictureKeyResetAdmin from '@/components/PictureKeyResetAdmin.jsx'
 import MergeAccounts from '@/components/MergeAccounts.jsx'
 
 const apiUrl = import.meta.env.VITE_API_URL || '/api'
@@ -137,6 +138,7 @@ export default function FindUserCard() {
     ts.emailCodes && 'email codes',
     ts.passkeys > 0 && `${ts.passkeys} passkey${ts.passkeys === 1 ? '' : 's'}`,
     ts.backupCodes && 'backup codes',
+    ts.pictureKey && 'picture key',
   ].filter(Boolean) : []
   const hasTwoStep = twoStepParts.length > 0
   const isSso = user?.signInWith === 'sso'
@@ -252,6 +254,7 @@ export default function FindUserCard() {
               Warned {user.goingInactive.warnings === 1 ? 'once' : 'twice'}: goes inactive {fmtDate(user.goingInactive.on)} unless they sign in.
             </p>
           )}
+          {ts?.pictureKey && !user.isAdmin && <PictureKeyResetAdmin key={user.id} userId={user.id} />}
           {ts?.lockedUntil && (
             <p className="text-xs text-amber-700 dark:text-amber-300 mt-2">Two-step codes are locked after too many wrong tries, until {fmtDate(ts.lockedUntil)}.</p>
           )}
