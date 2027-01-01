@@ -10,7 +10,7 @@ export default function PictureKeyPad({ picks, onChange, shuffle = false, disabl
   const tap = (i) => {
     if (disabled) return
     const at = picks.indexOf(i)
-    if (at === picks.length - 1) onChange(picks.slice(0, -1))
+    if (at !== -1 && at === picks.length - 1) onChange(picks.slice(0, -1))
     else if (at === -1 && picks.length < KEY_LENGTH) onChange([...picks, i])
   }
   return (
