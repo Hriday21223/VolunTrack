@@ -30,6 +30,7 @@ import RenewalCard from '@/components/RenewalCard.jsx'
 import ClubPlanCard from '@/components/ClubPlanCard.jsx'
 import PlanSummaryCard from '@/components/PlanSummaryCard.jsx'
 import AdviserCalendarPanel from '@/components/AdviserCalendarPanel.jsx'
+import BookCallCard from '@/components/BookCallCard.jsx'
 import MessagesSafeguardingCard from '@/components/MessagesSafeguardingCard.jsx'
 import { BackgroundChecksCard, CarpoolApprovalsCard } from '@/components/EventExtras.jsx'
 import SchoolContactEmailCard from '@/components/SchoolContactEmailCard.jsx'
@@ -962,6 +963,7 @@ export default function SchoolDashboard() {
         )}
         {tab === 'chat' && isSchoolAdmin && (
           <div className="space-y-4">
+            <BookCallCard />
             <MessagesSafeguardingCard />
             <StudentChatsCard />
             <CarpoolApprovalsCard />

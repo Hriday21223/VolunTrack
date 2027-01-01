@@ -7,6 +7,9 @@ import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { readMeeting, freeSlots, validTimeZone, dayIn, KINDS, MAX_ATTENDEES } from '../adminMeetings.js'
 import { notifyMeeting, loadForEmail } from '../meetingEmails.js'
+import { DEFAULT_PAGE, readPage, slugFrom } from '../bookingPages.js'
+import { shapePage, syncBookingTimes } from '../bookingStore.js'
+import { loadBooking, emailGuest } from '../bookingEmails.js'
 
 // Admin calendar (#1249), for every admin whatever their areas (no RULES
 // entry, like Team chat). Everyone sees every admin meeting, so the team can
@@ -20,7 +23,8 @@ const admin = [limiter, requireDb, requireAuth('admin')]
 const CHI = `'America/Chicago'`
 const MEETING_SELECT = `SELECT m.*, c.name AS created_name,
   COALESCE((SELECT json_agg(json_build_object('id', u.id, 'name', COALESCE(u.name, u.email)) ORDER BY u.name)
-              FROM admin_meeting_attendees a JOIN users u ON u.id = a.user_id WHERE a.meeting_id = m.id), '[]') AS people
+              FROM admin_meeting_attendees a JOIN users u ON u.id = a.user_id WHERE a.meeting_id = m.id), '[]') AS people,
+  (SELECT json_build_object('name', b.guest_name, 'email', b.guest_email, 'note', b.note) FROM admin_bookings b WHERE b.meeting_id = m.id) AS booking
   FROM admin_meetings m LEFT JOIN users c ON c.id = m.created_by`
 
 const shape = (r, me, isMain) => ({
@@ -29,6 +33,7 @@ const shape = (r, me, isMain) => ({
   createdBy: r.created_by, createdName: r.created_name || null,
   attendees: r.people, mine: r.people.some((p) => p.id === me),
   canEdit: r.created_by === me || isMain,
+  booking: r.booking || null, // booked on a booking page: who by
 })
 
 async function admins() {
@@ -79,6 +84,47 @@ router.put('/emails', ...admin, async (req, res) => {
   } catch (error) {
     console.error('meeting email setting failed:', error)
     return res.status(500).json({ error: 'Could not save that.' })
+  }
+})
+
+// My booking page (server/bookingPages.js): the link where schools and
+// organizations pick one of my open times. Each admin sets only their own.
+// GET /api/admin/meetings/booking → { page, saved, team }
+router.get('/booking', ...admin, async (req, res) => {
+  const me = req.auth.sub
+  try {
+    const { rows } = await query(
+      `SELECT p.*, COALESCE(u.name, u.email) AS name, u.admin_away_at FROM admin_booking_pages p JOIN users u ON u.id = p.admin_id AND u.role = 'admin' ORDER BY name`,
+    )
+    const pages = rows.map(shapePage)
+    const mine = pages.find((p) => p.adminId === me)
+    const team = pages.filter((p) => p.on && p.adminId !== me).map((p) => ({ name: p.name, slug: p.slug, away: p.away }))
+    if (mine) return res.json({ page: mine, saved: true, team })
+    const { rows: [u] } = await query('SELECT name FROM users WHERE id = $1', [me])
+    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name) }, saved: false, team })
+  } catch (error) {
+    console.error('booking page read failed:', error)
+    return res.status(500).json({ error: 'Could not load your booking page.' })
+  }
+})
+
+// PUT /api/admin/meetings/booking — save mine.
+router.put('/booking', ...admin, async (req, res) => {
+  const p = readPage(req.body)
+  if (p.error) return res.status(400).json({ error: p.error })
+  try {
+    await query(
+      `INSERT INTO admin_booking_pages (admin_id, slug, is_on, intro, time_zone, hours, minutes, buffer_minutes, notice_hours, days_ahead, link)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (admin_id) DO UPDATE SET slug = $2, is_on = $3, intro = $4, time_zone = $5, hours = $6, minutes = $7,
+         buffer_minutes = $8, notice_hours = $9, days_ahead = $10, link = $11, updated_at = now()`,
+      [req.auth.sub, p.slug, p.on, p.intro, p.timeZone, JSON.stringify(p.hours), p.minutes, p.buffer, p.noticeHours, p.daysAhead, p.link || null],
+    )
+    return res.json({ page: p })
+  } catch (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'Another admin already uses that link name. Pick another one.' })
+    console.error('booking page save failed:', error)
+    return res.status(500).json({ error: 'Could not save your booking page.' })
   }
 })
 
@@ -197,6 +243,14 @@ async function saveMeeting(me, body, id = null) {
       const moved = before && ['title', 'link', 'withName', 'kind'].some((k) => (before[k] || null) !== (after[k] || null))
         || (before && (+new Date(before.startsAt) !== +new Date(after.startsAt) || +new Date(before.endsAt) !== +new Date(after.endsAt)))
       if (moved) notifyMeeting('changed', after, now.filter((x) => was.has(x)), me)
+      // Booked on a booking page: the school or organization hears about a
+      // new time or call link too (never about the team's own title or notes).
+      if (before) {
+        await syncBookingTimes(meetingId)
+        if ((before.link || null) !== (after.link || null) || +new Date(before.startsAt) !== +new Date(after.startsAt) || +new Date(before.endsAt) !== +new Date(after.endsAt)) {
+          emailGuest('moved', await loadBooking('meeting', meetingId))
+        }
+      }
       if (before) notifyMeeting('removed', before, [...was].filter((x) => !now.includes(x)), me)
     }
     const { isMain } = await adminAccess(me)
@@ -247,8 +301,11 @@ router.delete('/:id', ...admin, async (req, res) => {
     const ok = await mayEdit(id, req.auth.sub)
     if (ok.error) return res.status(ok.status).json({ error: ok.error })
     const gone = await loadForEmail(id)
+    const booking = await loadBooking('meeting', id)
+    if (booking) await query(`UPDATE admin_bookings SET status = 'cancelled' WHERE id = $1`, [booking.id])
     await query('DELETE FROM admin_meetings WHERE id = $1', [id])
     if (gone) notifyMeeting('cancelled', gone, gone.attendees.map((a) => a.id), req.auth.sub)
+    if (booking && new Date(booking.startsAt) > new Date()) emailGuest('cancelled', booking)
     return res.status(204).end()
   } catch (error) {
     console.error('admin meeting delete failed:', error)

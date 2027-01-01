@@ -13,6 +13,7 @@ import FeatureSwitchesCard from '@/components/FeatureSwitchesCard.jsx'
 import OrgPartners from '@/components/OrgPartners.jsx'
 import OwnStorageCard from '@/components/OwnStorageCard.jsx'
 import HandoverForm from '@/components/HandoverForm.jsx'
+import BookCallCard from '@/components/BookCallCard.jsx'
 import OrgAnnouncementsCard from '@/components/OrgAnnouncementsCard.jsx'
 import { OrgStudentUsernameCard } from '@/components/StudentUsername.jsx'
 import ImpactReportCard from '@/components/ImpactReportCard.jsx'
@@ -453,7 +454,7 @@ export default function OrganizationDashboard() {
       {tab === 'calendar' && <OrgCalendar />}
       {tab === 'roster' && <OrgRoster schools={schools} />}
       {tab === 'billing' && billing}
-      {tab === 'profile' && <><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div>{!limitedOrg && <OrgLoginsCard className="mt-4" />}<div className="mt-4"><FeatureSwitchesCard tenant="org" /></div></>}
+      {tab === 'profile' && <><BookCallCard className="mb-4" /><OrgProfileCard /><div className="mt-4"><OrgTeamPermissions /></div>{!limitedOrg && <OrgLoginsCard className="mt-4" />}<div className="mt-4"><FeatureSwitchesCard tenant="org" /></div></>}
 
       {tab === 'hours' && (
         <Card>

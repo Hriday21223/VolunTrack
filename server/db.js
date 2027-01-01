@@ -4260,6 +4260,44 @@ export async function initSchema() {
     await query('ALTER TABLE admin_meetings ADD COLUMN IF NOT EXISTS reminded_day_at TIMESTAMPTZ')
     await query('ALTER TABLE admin_meetings ADD COLUMN IF NOT EXISTS reminded_soon_at TIMESTAMPTZ')
     await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS meeting_email_opt_out BOOLEAN NOT NULL DEFAULT false')
+    // Booking pages (server/bookingPages.js): each admin's own link where a
+    // school or organization picks an open time, and who booked what.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_booking_pages (
+        admin_id       TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        slug           TEXT NOT NULL UNIQUE,
+        is_on          BOOLEAN NOT NULL DEFAULT false,
+        intro          TEXT NOT NULL DEFAULT '',
+        time_zone      TEXT NOT NULL,
+        hours          JSONB NOT NULL,
+        minutes        INTEGER NOT NULL,
+        buffer_minutes INTEGER NOT NULL,
+        notice_hours   INTEGER NOT NULL,
+        days_ahead     INTEGER NOT NULL,
+        link           TEXT,
+        updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_bookings (
+        id          TEXT PRIMARY KEY,
+        meeting_id  TEXT UNIQUE REFERENCES admin_meetings(id) ON DELETE SET NULL,
+        admin_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        booked_by   TEXT REFERENCES users(id) ON DELETE SET NULL,
+        kind        TEXT NOT NULL CHECK (kind IN ('school', 'org')),
+        with_name   TEXT NOT NULL,
+        guest_name  TEXT NOT NULL,
+        guest_email TEXT NOT NULL,
+        note        TEXT,
+        language    TEXT,
+        time_zone   TEXT NOT NULL,
+        starts_at   TIMESTAMPTZ NOT NULL,
+        ends_at     TIMESTAMPTZ NOT NULL,
+        status      TEXT NOT NULL DEFAULT 'booked' CHECK (status IN ('booked', 'cancelled')),
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_bookings_open ON admin_bookings(admin_id, starts_at)')
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (
