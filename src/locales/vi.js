@@ -21,6 +21,8 @@ export default {
   "Nobody else joined, so the call closed.": "Không có ai khác tham gia nên cuộc gọi đã đóng.",
   "We couldn’t connect to the call. Check your internet and try again.": "Không thể kết nối cuộc gọi. Hãy kiểm tra mạng rồi thử lại.",
   "We couldn’t use your camera or microphone. Allow them in your browser, or join without them.": "Không thể dùng camera hoặc micrô. Hãy cho phép trong trình duyệt, hoặc tham gia mà không cần chúng.",
+  "Your call starts in": "Cuộc gọi của bạn bắt đầu sau",
+  "Your link works. You can join once someone from VolunTrack starts the call. Keep this page open, or come back then.": "Liên kết của bạn hoạt động. Bạn có thể tham gia khi người của VolunTrack bắt đầu cuộc gọi. Hãy giữ trang này mở hoặc quay lại vào lúc đó.",
   "Waiting for someone from VolunTrack to start the call. Keep this page open.": "Đang chờ người của VolunTrack bắt đầu cuộc gọi. Hãy giữ trang này mở.",
   "We don’t record calls.": "Chúng tôi không ghi lại cuộc gọi.",
   "To join a video call, open it in your phone’s browser.": "Để tham gia cuộc gọi video, hãy mở trong trình duyệt của điện thoại.",

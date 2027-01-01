@@ -4,7 +4,7 @@ import { query, hasDatabase } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { perPersonKey } from '../rateKey.js'
 import { IDLE_MINUTES } from '../adminPay.js'
-import { videoOn, makeRoom, findRoom, joinToken, endRoom, readCallName, pruneRooms } from '../videoCalls.js'
+import { videoOn, makeRoom, findRoom, roomTime, joinToken, endRoom, readCallName, pruneRooms } from '../videoCalls.js'
 
 // Video calls at /api/video (#1919, server/videoCalls.js). The page is
 // /call/<code> (VideoCall.jsx).
@@ -47,14 +47,16 @@ router.post('/rooms', makeLimiter, ready, requireAuth('admin'), async (req, res)
   } catch (error) { return fail(res, 'make', error) }
 })
 
-// GET /api/video/:code → { kind, me: { name, team } }
+// GET /api/video/:code → { kind, me: { name, team }, hostHere, startsAt, now }
+// (startsAt: when the booked call is, or null; now: our clock, for the countdown)
 router.get('/:code', callLimiter, ready, async (req, res) => {
   try {
     const room = await roomFor(req, res)
     if (!room) return undefined
     const admin = await adminOf(req)
     if (room.kind === 'team' && !admin) return res.status(403).json({ error: 'Only our team can join this call. Sign in first.', signIn: true })
-    return res.json({ kind: room.kind, me: { name: admin?.name || '', team: Boolean(admin) } })
+    const time = await roomTime(req.params.code)
+    return res.json({ kind: room.kind, me: { name: admin?.name || '', team: Boolean(admin) }, hostHere: room.hostHere, startsAt: time?.startsAt || null, now: new Date() })
   } catch (error) { return fail(res, 'open', error) }
 })
 

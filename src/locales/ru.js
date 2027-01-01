@@ -20,6 +20,8 @@ export default {
   "Nobody else joined, so the call closed.": "Больше никто не подключился, поэтому звонок закрыт.",
   "We couldn’t connect to the call. Check your internet and try again.": "Не удалось подключиться к звонку. Проверьте интернет и попробуйте снова.",
   "We couldn’t use your camera or microphone. Allow them in your browser, or join without them.": "Не удалось включить камеру или микрофон. Разрешите доступ в браузере или подключитесь без них.",
+  "Your call starts in": "До начала звонка",
+  "Your link works. You can join once someone from VolunTrack starts the call. Keep this page open, or come back then.": "Ваша ссылка работает. Вы сможете присоединиться, когда кто-нибудь из VolunTrack начнёт звонок. Не закрывайте эту страницу или вернитесь к этому времени.",
   "Waiting for someone from VolunTrack to start the call. Keep this page open.": "Ждём, когда кто-нибудь из VolunTrack начнёт звонок. Не закрывайте эту страницу.",
   "We don’t record calls.": "Мы не записываем звонки.",
   "To join a video call, open it in your phone’s browser.": "Чтобы войти в видеозвонок, откройте его в браузере телефона.",

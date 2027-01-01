@@ -20,6 +20,8 @@ export default {
   "Nobody else joined, so the call closed.": "Personne d’autre n’a rejoint l’appel, il a donc été fermé.",
   "We couldn’t connect to the call. Check your internet and try again.": "Connexion à l’appel impossible. Vérifiez votre connexion internet et réessayez.",
   "We couldn’t use your camera or microphone. Allow them in your browser, or join without them.": "Impossible d’utiliser votre caméra ou votre micro. Autorisez-les dans votre navigateur ou rejoignez l’appel sans.",
+  "Your call starts in": "Votre appel commence dans",
+  "Your link works. You can join once someone from VolunTrack starts the call. Keep this page open, or come back then.": "Votre lien fonctionne. Vous pourrez rejoindre l’appel dès qu’une personne de VolunTrack l’aura démarré. Gardez cette page ouverte ou revenez à ce moment-là.",
   "Waiting for someone from VolunTrack to start the call. Keep this page open.": "En attente d’une personne de VolunTrack pour démarrer l’appel. Gardez cette page ouverte.",
   "We don’t record calls.": "Nous n’enregistrons pas les appels.",
   "To join a video call, open it in your phone’s browser.": "Pour rejoindre un appel vidéo, ouvrez-le dans le navigateur de votre téléphone.",

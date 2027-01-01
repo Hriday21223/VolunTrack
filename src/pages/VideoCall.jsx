@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Mic, MicOff, MonitorUp, PhoneOff, Users, Video, VideoOff, Volume2 } from 'lucide-react'
+import { Clock, Mic, MicOff, MonitorUp, PhoneOff, Users, Video, VideoOff, Volume2 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import BrandMark from '@/components/BrandMark.jsx'
 import { videoApi, setInCall } from '@/lib/videoCall.js'
+import { countdown, SOON_MS } from '@/lib/callCountdown.js'
 import { isNativeApp } from '@/lib/platform.js'
 import { useSeo } from '@/hooks/useSeo.js'
-import { tr } from '@/lib/i18n.js'
+import { tr, language } from '@/lib/i18n.js'
 
 // /call/<code>: a VolunTrack video call (server/routes/videoCalls.js). First a
 // look at your own camera and your name, then the call. A guest waits until
-// someone from our team is in. The video itself goes through LiveKit; its
+// someone from our team is in, with a countdown to the time of a booked call. The video itself goes through LiveKit; its
 // library loads only when someone joins.
 const WAIT_MS = 4000
 const HERE_MS = 20000
+const EARLY_MS = 15000
 const ALONE_MS = 15 * 60 * 1000 // an empty call closes itself
 const sorry = (e) => e.message || tr('We couldn’t connect to the call. Check your internet and try again.')
+// How far this device's clock is from the server's.
+const withSkew = (d) => ({ ...d, skew: new Date(d.now).getTime() - Date.now() || 0 })
 const isTeam = (p) => p.identity.startsWith('team-')
 
 function Shell({ children }) {
@@ -26,6 +30,23 @@ function Shell({ children }) {
         {children}
       </Card>
     </main>
+  )
+}
+
+// When the call is, and how long until then.
+function Countdown({ startsAt, left }) {
+  const c = countdown(left)
+  return (
+    <div className="mt-4" data-testid="call-countdown">
+      <p className="text-sm text-earth-600 dark:text-earth-300">{new Date(startsAt).toLocaleString(language, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}</p>
+      {c && (
+        <div role="timer">
+          <p className="mt-2 text-sm flex items-center justify-center gap-1"><Clock className="w-4 h-4" aria-hidden="true" /> {tr('Your call starts in')}</p>
+          {c.days > 0 && <p className="text-lg font-semibold">{new Intl.NumberFormat(language, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(c.days)}</p>}
+          <p className="text-4xl font-semibold tabular-nums" dir="ltr">{c.clock}</p>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -175,17 +196,36 @@ export default function VideoCall() {
   const [why, setWhy] = useState('left')
   const [error, setError] = useState('')
   const [call, setCall] = useState(null) // { room, lib }
+  const [clock, setClock] = useState(Date.now)
   const preview = useRef(null)
 
   useEffect(() => {
     let live = true
-    videoApi(`/${encodeURIComponent(code)}`).then((d) => { if (live) { setInfo(d); setName(d.me.name) } })
+    videoApi(`/${encodeURIComponent(code)}`).then((d) => { if (live) { setInfo(withSkew(d)); setName(d.me.name) } })
       .catch((e) => { if (live) setProblem({ text: sorry(e), signIn: e.signIn }) })
     return () => { live = false }
   }, [code])
 
+  // Counting down to a booked call, by the server's clock.
+  const before = stage === 'door' || stage === 'waiting'
+  const startsAt = info?.startsAt
+  const left0 = startsAt ? new Date(startsAt).getTime() - (clock + info.skew) : 0
+  useEffect(() => {
+    if (!startsAt || !before) return undefined
+    const t = setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [startsAt, before])
+  // Too early and nobody from our team is in: just the countdown. Asks again
+  // now and then, in case the call was moved or they start it sooner.
+  const early = Boolean(info) && !info.me.team && !info.hostHere && left0 > SOON_MS
+  useEffect(() => {
+    if (!early) return undefined
+    const t = setInterval(() => videoApi(`/${encodeURIComponent(code)}`).then((d) => setInfo(withSkew(d))).catch(() => {}), EARLY_MS)
+    return () => clearInterval(t)
+  }, [early, code])
+
   // Your own camera before you join. Off as soon as you're in.
-  const showing = Boolean(info) && !isNativeApp && want.cam && (stage === 'door' || stage === 'waiting')
+  const showing = Boolean(info) && !isNativeApp && want.cam && before && !early
   useEffect(() => {
     if (!showing) return undefined
     let stream = null
@@ -259,9 +299,20 @@ export default function VideoCall() {
     )
   }
   const waiting = stage === 'waiting'
+  const timer = startsAt ? <Countdown startsAt={startsAt} left={left0} /> : null
+  if (early && !waiting) {
+    return (
+      <Shell>
+        <h1 className="font-display font-semibold text-xl">{tr('Video call with VolunTrack')}</h1>
+        {timer}
+        <p className="mt-4 text-sm text-earth-600 dark:text-earth-300">{tr('Your link works. You can join once someone from VolunTrack starts the call. Keep this page open, or come back then.')}</p>
+      </Shell>
+    )
+  }
   return (
     <Shell>
       <h1 className="font-display font-semibold text-xl">{info.kind === 'team' ? 'Team video call' : tr('Video call with VolunTrack')}</h1>
+      {timer}
       <div className="relative mt-4 aspect-video rounded-xl overflow-hidden bg-black grid place-items-center text-white">
         {want.cam ? <video ref={preview} autoPlay playsInline muted className="w-full h-full object-cover -scale-x-100" /> : <VideoOff className="w-10 h-10 opacity-70" aria-hidden="true" />}
         <div className="absolute bottom-2 inset-x-0 flex justify-center gap-3">
