@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Clock, Image as ImageIcon, Mic, MicOff, MonitorUp, PhoneOff, Users, Video, VideoOff, Volume2 } from 'lucide-react'
+import { Clock, Hand, Image as ImageIcon, MessageSquare, Mic, MicOff, MonitorUp, PhoneOff, SmilePlus, Users, Video, VideoOff, Volume2 } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import BrandMark from '@/components/BrandMark.jsx'
 import BackgroundPicker from '@/components/BackgroundPicker.jsx'
+import { ChatPanel, PeoplePanel, Door } from '@/components/CallPanels.jsx'
 import { videoApi, setInCall } from '@/lib/videoCall.js'
+import { useCallMessages } from '@/lib/useCallMessages.js'
+import { REACTIONS } from '@/lib/callMessages.js'
 import { countdown, SOON_MS } from '@/lib/callCountdown.js'
 import { backgroundsWork, backgroundProcessor, setBackground, savedBackground, saveBackground, NO_BACKGROUND } from '@/lib/callBackground.js'
 import { isNativeApp } from '@/lib/platform.js'
@@ -13,11 +16,12 @@ import { tr, language } from '@/lib/i18n.js'
 
 // /call/<code>: a VolunTrack video call (server/routes/videoCalls.js). First a
 // look at your own camera and your name, then the call. A guest waits until
-// someone from our team is in, with a countdown to the time of a booked call. The video itself goes through LiveKit; its
+// someone from our team is in and lets them in, with a countdown to the time of a booked call. The video itself goes through LiveKit; its
 // library loads only when someone joins.
 const WAIT_MS = 4000
 const HERE_MS = 20000
 const EARLY_MS = 15000
+const DOOR_MS = 4000
 const ALONE_MS = 15 * 60 * 1000 // an empty call closes itself
 const sorry = (e) => e.message || tr('We couldn’t connect to the call. Check your internet and try again.')
 // How far this device's clock is from the server's.
@@ -53,7 +57,7 @@ function Countdown({ startsAt, left }) {
 }
 
 // One person's camera, or the screen they're sharing.
-function Tile({ participant, source, isMe, lib }) {
+function Tile({ participant, source, isMe, lib, hand = false, reactions = [] }) {
   const ref = useRef(null)
   const pub = participant.getTrackPublication(source)
   const track = pub && !pub.isMuted ? pub.videoTrack : null
@@ -70,6 +74,8 @@ function Tile({ participant, source, isMe, lib }) {
       {track
         ? <video ref={ref} autoPlay playsInline muted className={`w-full h-full ${screen ? 'object-contain' : 'object-cover'} ${isMe && !screen ? '-scale-x-100' : ''}`} />
         : <div className="w-full h-full min-h-[8rem] grid place-items-center"><span className="grid place-items-center w-20 h-20 rounded-full bg-brand-700 text-white text-3xl font-semibold" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span></div>}
+      {hand && <span className="absolute left-2 top-2 rounded-full bg-amber-400 text-black p-1.5" data-testid="hand-up"><Hand className="w-5 h-5" aria-label={tr('Hand raised')} /></span>}
+      {reactions.length > 0 && <span role="status" className="absolute right-2 top-2 text-3xl" data-testid="reactions">{reactions.slice(-5).map((r) => <span key={r.id}>{r.emoji}</span>)}</span>}
       <span className="absolute left-2 bottom-2 max-w-[90%] truncate rounded-md bg-black/70 text-white text-sm px-2 py-0.5 inline-flex items-center gap-1">
         {!screen && !participant.isMicrophoneEnabled && <MicOff className="w-3.5 h-3.5 shrink-0" aria-label={tr('Microphone off')} />}
         <span className="truncate">{isMe ? tr('{name} (you)', { name }) : name}{isTeam(participant) ? ' · VolunTrack' : ''}</span>
@@ -90,11 +96,12 @@ function Sound({ participant, source }) {
   return <audio ref={ref} autoPlay />
 }
 
-function Control({ on = true, danger = false, label, Icon, ...props }) {
+function Control({ on = true, danger = false, badge = 0, label, Icon, ...props }) {
   return (
     <button type="button" aria-label={label} title={label}
-      className={`grid place-items-center w-12 h-12 rounded-full text-white ${danger ? 'bg-red-600 hover:bg-red-700' : on ? 'bg-white/15 hover:bg-white/25' : 'bg-red-600/80 hover:bg-red-600'}`} {...props}>
+      className={`relative grid place-items-center w-12 h-12 rounded-full text-white ${danger ? 'bg-red-600 hover:bg-red-700' : on ? 'bg-white/15 hover:bg-white/25' : 'bg-red-600/80 hover:bg-red-600'}`} {...props}>
       <Icon className="w-5 h-5" aria-hidden="true" />
+      {badge > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-amber-400 text-black text-xs font-semibold grid place-items-center">{badge}</span>}
     </button>
   )
 }
@@ -108,10 +115,16 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
   const [changing, setChanging] = useState(false)
   const [error, setError] = useState('')
   const { RoomEvent, Track, DisconnectReason } = lib
+  const { chat, reactions, hands, send } = useCallMessages(room, lib)
+  const [panel, setPanel] = useState(null) // chat | people
+  const [reacting, setReacting] = useState(false)
+  const [read, setRead] = useState(0) // the newest chat message seen
+  const [waiting, setWaiting] = useState([])
+  const [answering, setAnswering] = useState(false)
 
   useEffect(() => {
     const draw = () => redraw((n) => n + 1)
-    const gone = (reason) => onLeft(reason === DisconnectReason.ROOM_DELETED ? 'ended' : reason === DisconnectReason.CLIENT_INITIATED || reason === undefined ? 'left' : 'lost')
+    const gone = (reason) => onLeft(reason === DisconnectReason.ROOM_DELETED ? 'ended' : reason === DisconnectReason.PARTICIPANT_REMOVED ? 'removed' : reason === DisconnectReason.CLIENT_INITIATED || reason === undefined ? 'left' : 'lost')
     const events = [RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackSubscribed, RoomEvent.TrackUnsubscribed, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted,
       RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished, RoomEvent.ActiveSpeakersChanged, RoomEvent.AudioPlaybackStatusChanged, RoomEvent.Reconnecting, RoomEvent.Reconnected]
     for (const e of events) room.on(e, draw)
@@ -132,6 +145,20 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
     const t = setInterval(here, HERE_MS)
     return () => clearInterval(t)
   }, [team, code])
+
+  // Who's asking to come in. An answer given meanwhile wins over an older list.
+  const answers = useRef(0)
+  useEffect(() => {
+    if (!team) return undefined
+    const look = () => { const n = answers.current; videoApi(`/${code}/door`).then((d) => { if (n === answers.current) setWaiting(d.waiting) }).catch(() => {}) }
+    look()
+    const t = setInterval(look, DOOR_MS)
+    return () => clearInterval(t)
+  }, [team, code])
+  const answer = async (w, letIn) => {
+    setAnswering(true); setError('')
+    try { answers.current++; const d = await videoApi(`/${code}/door`, { id: w.id, letIn }); answers.current++; setWaiting(d.waiting) } catch (e) { setError(sorry(e)) } finally { setAnswering(false) }
+  }
 
   const others = [...room.remoteParticipants.values()]
   const alone = others.length === 0
@@ -166,6 +193,25 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
       onBg(next)
     } catch { setError(noBackgrounds()) } finally { setChanging(false) }
   }
+  const say = async (m) => {
+    setError('')
+    try { await send(m); return true } catch { setError(tr('That didn’t send. Try again.')); return false }
+  }
+  const newest = chat.at(-1)?.id || 0
+  const unread = panel === 'chat' ? 0 : chat.filter((m) => !m.mine && m.id > read).length
+  const openPanel = (p) => { setRead(newest); setPanel((v) => (v === p ? null : p)) }
+  const closePanel = () => { setRead(newest); setPanel(null) }
+  const myHand = hands.includes(me.identity)
+  const mute = async (p) => {
+    const trackSid = p.getTrackPublication(Track.Source.Microphone)?.trackSid
+    setError('')
+    try { await videoApi(`/${code}/mute`, { identity: p.identity, trackSid }) } catch (e) { setError(sorry(e)) }
+  }
+  const remove = async (p) => {
+    if (!window.confirm(`Remove ${p.name || 'this guest'} from the call?`)) return
+    setError('')
+    try { await videoApi(`/${code}/remove`, { identity: p.identity }) } catch (e) { setError(sorry(e)) }
+  }
   const endAll = async () => {
     if (!window.confirm('End the call for everyone?')) return
     try { await videoApi(`/${code}/end`, {}); onLeft('ended') } catch (e) { setError(sorry(e)) }
@@ -177,10 +223,15 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
   const canShare = Boolean(navigator.mediaDevices?.getDisplayMedia)
   return (
     <main id="main" className="fixed inset-0 flex flex-col bg-[#08110c] text-white" data-testid="in-call">
-      <ul className={`flex-1 min-h-0 grid gap-2 p-2 auto-rows-fr overflow-y-auto ${cols}`}>
+      {team && <Door waiting={waiting} busy={answering} onAnswer={answer} />}
+      <div className="relative flex-1 min-h-0 flex">
+      <ul className={`flex-1 min-w-0 min-h-0 grid gap-2 p-2 auto-rows-fr overflow-y-auto ${cols}`}>
         {screens.map((p) => <Tile key={`s-${p.identity}`} participant={p} source={Track.Source.ScreenShare} isMe={p === me} lib={lib} />)}
-        {people.map((p) => <Tile key={p.identity} participant={p} source={Track.Source.Camera} isMe={p === me} lib={lib} />)}
+        {people.map((p) => <Tile key={p.identity} participant={p} source={Track.Source.Camera} isMe={p === me} lib={lib} hand={hands.includes(p.identity)} reactions={reactions.filter((r) => r.identity === p.identity)} />)}
       </ul>
+      {panel === 'chat' && <ChatPanel chat={chat} onSend={say} onClose={closePanel} />}
+      {panel === 'people' && <PeoplePanel people={people} me={me} hands={hands} isTeam={isTeam} onMute={mute} onRemove={remove} onClose={closePanel} />}
+      </div>
       {others.map((p) => <Sound key={p.identity} participant={p} source={Track.Source.Microphone} />)}
       {others.map((p) => <Sound key={`s-${p.identity}`} participant={p} source={Track.Source.ScreenShareAudio} />)}
       <div className="p-3 space-y-2 text-center text-sm">
@@ -189,6 +240,11 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
           : alone && <p role="status">{tr('You’re the only one here so far.')}</p>}
         {error && <p role="alert" className="text-red-300">{error}</p>}
         {!room.canPlaybackAudio && <button type="button" className="btn-primary btn-sm" onClick={() => room.startAudio()}><Volume2 className="w-4 h-4 mr-1" aria-hidden="true" /> {tr('Turn on the sound')}</button>}
+        {reacting && (
+          <div role="group" aria-label={tr('Reactions')} className="flex justify-center gap-1">
+            {REACTIONS.map((e) => <button key={e} type="button" className="text-2xl p-1.5 rounded-lg hover:bg-white/15" onClick={() => say({ t: 'react', emoji: e })}>{e}</button>)}
+          </div>
+        )}
         {picking && <BackgroundPicker value={bg} busy={changing} onPick={pickBg} onError={setError} />}
         {changing && <p role="status">{tr('Getting your background ready…')}</p>}
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -196,6 +252,10 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
           <Control on={me.isCameraEnabled} label={me.isCameraEnabled ? tr('Turn off camera') : tr('Turn on camera')} Icon={me.isCameraEnabled ? Video : VideoOff} onClick={() => act(toggleCam)} />
           {canBlur && <Control label={tr('Background')} aria-expanded={picking} Icon={ImageIcon} onClick={() => setPicking((v) => !v)} />}
           {canShare && <Control label={me.isScreenShareEnabled ? tr('Stop sharing my screen') : tr('Share my screen')} aria-pressed={me.isScreenShareEnabled} Icon={MonitorUp} onClick={() => act(() => me.setScreenShareEnabled(!me.isScreenShareEnabled))} />}
+          <Control label={myHand ? tr('Lower your hand') : tr('Raise your hand')} aria-pressed={myHand} Icon={Hand} onClick={() => say({ t: 'hand', up: !myHand })} />
+          <Control label={tr('Reactions')} aria-expanded={reacting} Icon={SmilePlus} onClick={() => setReacting((v) => !v)} />
+          <Control label={unread ? tr('Chat, {n} new', { n: unread }) : tr('Chat')} badge={unread} aria-expanded={panel === 'chat'} Icon={MessageSquare} onClick={() => openPanel('chat')} />
+          {team && <Control label="People" aria-expanded={panel === 'people'} Icon={Users} onClick={() => openPanel('people')} />}
           <Control danger label={tr('Leave the call')} Icon={PhoneOff} onClick={() => onLeft('left')} />
           {team && <button type="button" className="text-sm underline text-white/80 hover:text-white" onClick={endAll}>End for everyone</button>}
         </div>
@@ -208,7 +268,17 @@ const LEFT = {
   left: 'You left the call.',
   ended: 'The call has ended.',
   alone: 'Nobody else joined, so the call closed.',
+  removed: 'The host took you out of the call.',
+  refused: 'The host didn’t let you in.',
   lost: 'We couldn’t connect to the call. Check your internet and try again.',
+}
+
+// What our server gave this tab when it first asked to come in, so a refresh
+// doesn't put someone who was let in back outside.
+const knockKey = (code) => `voluntrack:call-knock:${code}`
+const keep = {
+  get: (code) => { try { return sessionStorage.getItem(knockKey(code)) || undefined } catch { return undefined } },
+  set: (code, v) => { try { if (v) sessionStorage.setItem(knockKey(code), v); else sessionStorage.removeItem(knockKey(code)) } catch { /* private mode */ } },
 }
 
 export default function VideoCall() {
@@ -222,6 +292,8 @@ export default function VideoCall() {
   const [why, setWhy] = useState('left')
   const [error, setError] = useState('')
   const [call, setCall] = useState(null) // { room, lib }
+  const [hostIn, setHostIn] = useState(false)
+  const mine = useRef(undefined) // the knock, where sessionStorage is blocked
   const [clock, setClock] = useState(Date.now)
   const [bg, setBg] = useState(() => (canBlur ? savedBackground() : NO_BACKGROUND))
   const [picking, setPicking] = useState(false)
@@ -292,13 +364,15 @@ export default function VideoCall() {
 
   // Hung up here, not in InCall, so the call ends however the page is left.
   const live = useRef(null)
-  const hangUp = useCallback(() => { live.current?.disconnect(); live.current = null }, [])
+  const hangUp = useCallback(() => { const room = live.current; live.current = null; room?.disconnect() }, [])
   useEffect(() => hangUp, [hangUp])
   const left = useCallback((reason) => { hangUp(); setWhy(reason); setStage('left'); setCall(null) }, [hangUp])
 
   const join = useCallback(async () => {
-    const d = await videoApi(`/${encodeURIComponent(code)}/join`, { name })
-    if (d.waiting) { setStage('waiting'); return }
+    const d = await videoApi(`/${encodeURIComponent(code)}/join`, { name, knock: mine.current || keep.get(code) })
+    if (d.refused) { mine.current = undefined; keep.set(code, null); setWhy('refused'); setStage('left'); return }
+    if (d.knock) { mine.current = d.knock; keep.set(code, d.knock) }
+    if (d.waiting) { setHostIn(Boolean(d.hostHere)); setStage('waiting'); return }
     setStage('joining')
     const lib = await import('livekit-client')
     const room = new lib.Room({ adaptiveStream: true, dynacast: true })
@@ -378,7 +452,7 @@ export default function VideoCall() {
       {picking && <div className="mt-3"><BackgroundPicker value={bg} busy={changing} onPick={(b) => { setError(''); pickBg(b) }} onError={setError} /></div>}
       {waiting ? (
         <>
-          <p role="status" className="mt-4 flex items-center justify-center gap-2"><Users className="w-4 h-4 shrink-0" aria-hidden="true" /> {tr('Waiting for someone from VolunTrack to start the call. Keep this page open.')}</p>
+          <p role="status" className="mt-4 flex items-center justify-center gap-2"><Users className="w-4 h-4 shrink-0" aria-hidden="true" /> {hostIn ? tr('The host will let you in soon. Keep this page open.') : tr('Waiting for someone from VolunTrack to start the call. Keep this page open.')}</p>
           <button type="button" className="btn-ghost mt-3" onClick={() => setStage('door')}>{tr('Cancel')}</button>
         </>
       ) : (
