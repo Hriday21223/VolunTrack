@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X, Sparkles, Video, Trash2, Pencil, Plane } from 'lucide-react'
 import Card from '@/components/Card.jsx'
+import BookingChat from '@/components/BookingChat.jsx'
 import BookingPageSettings from '@/components/BookingPageSettings.jsx'
 
 // Admin calendar (#1249): every admin's meetings on one week, booking a team,
@@ -144,10 +145,6 @@ export default function AdminCalendarPanel() {
   return (
     <div className="space-y-4" data-testid="admin-calendar">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-ghost btn-sm" aria-label="Last week" onClick={() => setWeek(addDays(week, -7))}><ChevronLeft className="w-4 h-4" /></button>
-        <button type="button" className="btn-ghost btn-sm" onClick={() => setWeek(mondayOf(new Date()))}>This week</button>
-        <button type="button" className="btn-ghost btn-sm" aria-label="Next week" onClick={() => setWeek(addDays(week, 7))}><ChevronRight className="w-4 h-4" /></button>
-        <h2 className="font-semibold ml-1" data-testid="week-label">{weekLabel}</h2>
         <label className="ml-auto text-sm inline-flex items-center gap-1.5"><input type="checkbox" checked={justMine} onChange={(e) => setJustMine(e.target.checked)} /> Just my meetings</label>
         <label className="text-sm inline-flex items-center gap-1.5" title="An email when you’re added to, moved in, or taken off a meeting, and reminders a day and 15 minutes before">
           <input type="checkbox" data-testid="meeting-emails" checked={d.emails !== false} onChange={async (e) => {
@@ -278,9 +275,16 @@ export default function AdminCalendarPanel() {
             {open.canEdit && <button type="button" className="btn-ghost btn-sm text-red-600" onClick={() => cancel(open)}><Trash2 className="w-3.5 h-3.5 mr-1" /> Cancel it</button>}
             <button type="button" aria-label="Close" onClick={() => setOpen(null)}><X className="w-4 h-4" /></button>
           </div>
+          {open.booking && open.canEdit && <BookingChat key={open.id} meetingId={open.id} name={open.booking.name} onLink={(link) => { setOpen((o) => (o ? { ...o, link } : o)); load() }} />}
         </Card>
       )}
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-ghost btn-sm" aria-label="Last week" onClick={() => setWeek(addDays(week, -7))}><ChevronLeft className="w-4 h-4" /></button>
+        <button type="button" className="btn-ghost btn-sm" onClick={() => setWeek(mondayOf(new Date()))}>This week</button>
+        <button type="button" className="btn-ghost btn-sm" aria-label="Next week" onClick={() => setWeek(addDays(week, 7))}><ChevronRight className="w-4 h-4" /></button>
+        <h2 className="font-semibold ml-1" data-testid="week-label">{weekLabel}</h2>
+      </div>
       <Card className="p-0 overflow-x-auto">
         <div className="min-w-[760px]">
           <div className="grid grid-cols-[3rem_repeat(7,1fr)] border-b border-earth-200 dark:border-earth-700 text-xs">

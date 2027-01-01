@@ -1,6 +1,9 @@
 // fr translations (#834): the most-seen screens so far. English text is
 // the key; anything missing shows in English.
 export default {
+  "You can now message the person you booked a call with, from the link in your booking email.": "Vous pouvez maintenant écrire à la personne avec qui vous avez réservé un appel, depuis le lien de votre e-mail de réservation.",
+  "Write a message": "Écrire un message",
+  "Messages with {name}": "Messages avec {name}",
   "Invite guests (optional)": "Inviter d’autres personnes (facultatif)",
   "Their email addresses, up to 5, with a comma between them. We email them the details and reminders too.": "Leurs adresses e-mail, 5 au maximum, séparées par des virgules. Nous leur envoyons aussi les détails et les rappels.",
   "Calls you book with us now come with a reminder an hour before, as well as the day before.": "Les appels que vous réservez avec nous ont maintenant un rappel une heure avant, en plus de la veille.",

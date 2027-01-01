@@ -4,6 +4,7 @@ import { query } from './db.js'
 import { dayIn } from './adminMeetings.js'
 import { pageSlots } from './bookingPages.js'
 import { isRealMainEmail } from './mainAdmin.js'
+import { calendarBusy } from './googleCalendar.js'
 
 export const shapePage = (r) => ({
   adminId: r.admin_id, on: r.is_on, onSite: r.on_site ?? isRealMainEmail(r.email), slug: r.slug, intro: r.intro, timeZone: r.time_zone, hours: r.hours, minutes: r.minutes,
@@ -21,11 +22,18 @@ export async function livePage(column, value) {
   return r ? shapePage(r) : null
 }
 
-/** A page's open times now. `q` is query or a client's; `ignore` is the meeting being moved. */
-export async function openSlots(page, { q = query, ignore = '', now = Date.now() } = {}) {
+const windowOf = (page, now) => ({ from: now - 864e5, to: now + (page.daysAhead + 2) * 864e5 })
+
+/** Busy times in the admin's own Google Calendar. Asks Google, so call it before the lock. */
+export const outsideBusy = (page, { fresh = false, now = Date.now() } = {}) =>
+  (page.away ? Promise.resolve([]) : calendarBusy(page.adminId, { ...windowOf(page, now), fresh }))
+
+/** A page's open times now. `q` is query or a client's; `ignore` is the meeting being moved; `outside` is from outsideBusy(). */
+export async function openSlots(page, { q = query, ignore = '', outside = [], now = Date.now() } = {}) {
   if (page.away) return []
-  const from = new Date(now - 864e5)
-  const to = new Date(now + (page.daysAhead + 2) * 864e5)
+  const w = windowOf(page, now)
+  const from = new Date(w.from)
+  const to = new Date(w.to)
   const { rows: busy } = await q(
     `SELECT m.starts_at, m.ends_at FROM admin_meetings m JOIN admin_meeting_attendees a ON a.meeting_id = m.id
       WHERE a.user_id = $1 AND m.starts_at < $3 AND m.ends_at > $2 AND m.id <> $4`,
@@ -38,7 +46,7 @@ export async function openSlots(page, { q = query, ignore = '', now = Date.now()
     [page.adminId, dayIn(from.getTime()), dayIn(to.getTime())],
   )
   return pageSlots(page, {
-    busy: busy.map((b) => ({ start: new Date(b.starts_at).getTime(), end: new Date(b.ends_at).getTime() })),
+    busy: [...busy.map((b) => ({ start: new Date(b.starts_at).getTime(), end: new Date(b.ends_at).getTime() })), ...outside],
     offDays: new Set(off.map((o) => o.day)), now,
   })
 }

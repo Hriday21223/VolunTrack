@@ -18,6 +18,7 @@ export const WHATS_NEW = [
     date: '2027-01-01',
     items: [
       { text: "Calls you book with us now come with a reminder an hour before, as well as the day before.", for: ['school', 'school_staff', 'org'] },
+      { text: "You can now message the person you booked a call with, from the link in your booking email.", for: ['school', 'school_staff', 'org'] },
     ],
   },
   {

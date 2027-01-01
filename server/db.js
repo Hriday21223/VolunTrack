@@ -4306,6 +4306,31 @@ export async function initSchema() {
     await query("ALTER TABLE admin_bookings ADD COLUMN IF NOT EXISTS guests TEXT[] NOT NULL DEFAULT '{}'")
     // Shown on /for-schools. NULL = not chosen yet: the owner's page is, others aren't.
     await query('ALTER TABLE admin_booking_pages ADD COLUMN IF NOT EXISTS on_site BOOLEAN')
+    // The chat with whoever booked (server/bookingMessages.js), and each
+    // admin's own email draft { subject, body }.
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_booking_messages (
+        id         TEXT PRIMARY KEY,
+        booking_id TEXT NOT NULL REFERENCES admin_bookings(id) ON DELETE CASCADE,
+        sender_id  TEXT REFERENCES users(id) ON DELETE SET NULL,
+        from_admin BOOLEAN NOT NULL,
+        subject    TEXT,
+        body       TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `)
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_booking_messages ON admin_booking_messages(booking_id, created_at)')
+    await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS booking_draft JSONB')
+    // An admin's Google Calendar, read for busy times only (server/googleCalendar.js).
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_calendar_links (
+        admin_id        TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        email           TEXT,
+        token_encrypted TEXT NOT NULL,
+        connected_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+        broken_at       TIMESTAMPTZ
+      )
+    `)
     // Recently viewed (#1237, server/adminRecent.js): each admin's last 10.
     await query(`
       CREATE TABLE IF NOT EXISTS admin_recent_views (

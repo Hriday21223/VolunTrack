@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CalendarClock, ChevronDown, ChevronUp, Copy, ExternalLink } from 'lucide-react'
 import Card from '@/components/Card.jsx'
 import { isNativeApp } from '@/lib/platform.js'
@@ -30,6 +31,51 @@ function LinkRow({ slug, name }) {
       <span className="break-all text-earth-600 dark:text-earth-300" data-testid="booking-link">{link}</span>
       <button type="button" className="btn-ghost btn-sm" onClick={copy} aria-label={name ? `Copy ${name}’s link` : 'Copy my link'}><Copy className="w-3.5 h-3.5 mr-1" /> {copied ? 'Copied' : 'Copy'}</button>
       <a className="btn-ghost btn-sm" href={`/book/${slug}`} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3.5 h-3.5 mr-1" /> Open</a>
+    </div>
+  )
+}
+
+const GOOGLE_SAID = {
+  connected: 'Google Calendar is connected.', declined: 'Google Calendar wasn’t connected. Tick the box that lets VolunTrack see when you’re busy.',
+  expired: 'That took too long. Connect Google Calendar again.', failed: 'Could not connect Google Calendar. Try again.',
+}
+
+// Connect my Google Calendar, so the times I'm busy there are hidden. Shown
+// once it's set up on the server (server/googleCalendar.js).
+function GoogleCalendarRow({ start }) {
+  const [g, setG] = useState(start)
+  const [busy, setBusy] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const [said] = useState(() => GOOGLE_SAID[params.get('google')] ? params.get('google') : '')
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (params.has('google')) setParams((p) => { p.delete('google'); return p }, { replace: true })
+  }, [params, setParams])
+  const call = async (path, method) => {
+    setBusy(true); setError('')
+    try {
+      const r = await fetch(`${apiUrl}/admin/meetings/google${path}`, { method, headers: headers() })
+      const x = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(x.error)
+      if (x.url) window.location.assign(x.url)
+      else setG(x.google)
+    } catch (e) { setError(e.message || 'Something went wrong. Try again.') } finally { setBusy(false) }
+  }
+  if (!g?.available && !g?.connected) return null
+  return (
+    <div className="mt-3 rounded-lg border border-earth-200 dark:border-white/10 p-3 text-sm" data-testid="google-calendar">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">Google Calendar</span>
+        <span className="text-earth-500 break-all">{g.broken ? 'Disconnected by Google' : g.connected ? `Connected${g.email ? `: ${g.email}` : ''}` : 'Not connected'}</span>
+        <span className="ml-auto flex gap-2">
+          {(!g.connected || g.broken) && g.available && (isNativeApp ? <span className="text-xs text-earth-500">Connect it on the website</span>
+            : <button type="button" className="btn-secondary btn-sm" disabled={busy} data-no-success onClick={() => call('/connect-url', 'GET')}>{g.broken ? 'Connect again' : 'Connect'}</button>)}
+          {g.connected && <button type="button" className="btn-ghost btn-sm" disabled={busy} data-no-success onClick={() => call('', 'DELETE')}>Disconnect</button>}
+        </span>
+      </div>
+      <p className="text-xs text-earth-500 mt-1">{g.connected && !g.broken ? 'Times you’re busy in your main Google calendar are hidden from your booking page.' : 'Connect it to hide the times you’re busy there from your booking page.'} VolunTrack sees only when you’re busy, never what your events are.</p>
+      {said && <p role={said === 'connected' ? 'status' : 'alert'} className={said === 'connected' ? 'mt-1 text-brand-700 dark:text-brand-300' : 'mt-1 text-red-600'}>{GOOGLE_SAID[said]}</p>}
+      {error && <p role="alert" className="mt-1 text-red-600">{error}</p>}
     </div>
   )
 }
@@ -77,6 +123,8 @@ export default function BookingPageSettings() {
       </div>
       <p className="text-xs text-earth-500 mt-1">Send your link to a school or an organization. They see only your open times and pick one, and the call goes on this calendar.</p>
       {live && <div className="mt-2"><LinkRow slug={d.page.slug} /></div>}
+
+      {d.google && <GoogleCalendarRow start={d.google} />}
 
       {open && (
         <form onSubmit={save} className="mt-4 space-y-4 text-sm">

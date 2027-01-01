@@ -1,4 +1,5 @@
 import express from 'express'
+import jwt from 'jsonwebtoken'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase, getPool } from '../db.js'
 import { uid } from '../ids.js'
@@ -6,11 +7,13 @@ import { requireAuth } from '../auth.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
 import { readMeeting, freeSlots, validTimeZone, dayIn, KINDS, MAX_ATTENDEES } from '../adminMeetings.js'
-import { notifyMeeting, loadForEmail } from '../meetingEmails.js'
+import { notifyMeeting, loadForEmail, whenText } from '../meetingEmails.js'
 import { DEFAULT_PAGE, readPage, slugFrom } from '../bookingPages.js'
 import { shapePage, syncBookingTimes } from '../bookingStore.js'
 import { isRealMainEmail } from '../mainAdmin.js'
-import { loadBooking, emailGuest } from '../bookingEmails.js'
+import { googleCalendarOn, calendarAuthUrl, calendarStatus, disconnectCalendar } from '../googleCalendar.js'
+import { loadBooking, emailGuest, sendMessageEmail } from '../bookingEmails.js'
+import { DEFAULT_DRAFT, readMessage, fillDraft, addMessage, listMessages } from '../bookingMessages.js'
 
 // Admin calendar (#1249), for every admin whatever their areas (no RULES
 // entry, like Team chat). Everyone sees every admin meeting, so the team can
@@ -19,6 +22,8 @@ import { loadBooking, emailGuest } from '../bookingEmails.js'
 const router = express.Router()
 const limiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 15 * 60 * 1000, max: EVERYDAY_MAX, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const requireDb = (_req, res, next) => (hasDatabase() ? next() : res.status(503).json({ error: 'Server database is not configured.' }))
+// Each one is an email to someone outside the team.
+const messageLimiter = rateLimit({ keyGenerator: perPersonKey, windowMs: 60 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later.' } })
 const admin = [limiter, requireDb, requireAuth('admin')]
 
 const CHI = `'America/Chicago'`
@@ -100,12 +105,31 @@ router.get('/booking', ...admin, async (req, res) => {
     const pages = rows.map(shapePage)
     const mine = pages.find((p) => p.adminId === me)
     const team = pages.filter((p) => p.on && p.adminId !== me).map((p) => ({ name: p.name, slug: p.slug, away: p.away }))
-    if (mine) return res.json({ page: mine, saved: true, team })
+    const google = await calendarStatus(me)
+    if (mine) return res.json({ page: mine, saved: true, team, google })
     const { rows: [u] } = await query('SELECT name, email FROM users WHERE id = $1', [me])
-    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name), onSite: isRealMainEmail(u?.email) }, saved: false, team })
+    return res.json({ page: { ...DEFAULT_PAGE, slug: slugFrom(u?.name), onSite: isRealMainEmail(u?.email) }, saved: false, team, google })
   } catch (error) {
     console.error('booking page read failed:', error)
     return res.status(500).json({ error: 'Could not load your booking page.' })
+  }
+})
+
+// My Google Calendar, for hiding busy times on my booking page
+// (server/googleCalendar.js). GET /google/connect-url → { url } of Google's
+// sign-in page, which returns to /api/booking/google/callback.
+router.get('/google/connect-url', ...admin, (req, res) => {
+  if (!googleCalendarOn()) return res.status(503).json({ error: 'Google Calendar isn’t set up on this server yet.' })
+  const state = jwt.sign({ purpose: 'calendar_connect', admin: req.auth.sub }, process.env.JWT_SECRET, { algorithm: 'HS256', expiresIn: '15m' })
+  return res.json({ url: calendarAuthUrl(state) })
+})
+router.delete('/google', ...admin, async (req, res) => {
+  try {
+    await disconnectCalendar(req.auth.sub)
+    return res.json({ google: await calendarStatus(req.auth.sub) })
+  } catch (error) {
+    console.error('google calendar disconnect failed:', error)
+    return res.status(500).json({ error: 'Could not disconnect Google Calendar.' })
   }
 })
 
@@ -281,6 +305,65 @@ async function mayEdit(id, me) {
   if (m.created_by !== me && !(await adminAccess(me)).isMain) return { error: 'Only the admin who booked it, or the main admin, can change it.', status: 403 }
   return {}
 }
+
+// The chat with whoever booked a call (server/bookingMessages.js), for the
+// admin they booked or the main admin. GET /:id/messages → { messages, draft,
+// fill, link }; POST { subject, body, link, saveDraft } emails them.
+async function bookingFor(req, res) {
+  const id = String(req.params.id)
+  const ok = await mayEdit(id, req.auth.sub)
+  if (ok.error) { res.status(ok.status).json({ error: ok.error }); return null }
+  const b = await loadBooking('meeting', id)
+  if (!b) { res.status(404).json({ error: 'Nobody booked this meeting on a booking page.' }); return null }
+  return b
+}
+async function chatOf(b, me) {
+  const { rows: [u] } = await query('SELECT name, booking_draft FROM users WHERE id = $1', [me])
+  return {
+    messages: await listMessages(b.id), draft: u?.booking_draft || DEFAULT_DRAFT, link: b.link || '',
+    fill: { name: b.guestName.split(' ')[0], when: whenText(b.startsAt, b.endsAt, b.language || 'en', b.timeZone), me: u?.name || 'VolunTrack' },
+  }
+}
+router.get('/:id/messages', ...admin, async (req, res) => {
+  try {
+    const b = await bookingFor(req, res)
+    return b ? res.json(await chatOf(b, req.auth.sub)) : undefined
+  } catch (error) {
+    console.error('booking messages read failed:', error)
+    return res.status(500).json({ error: 'Could not load the messages.' })
+  }
+})
+router.post('/:id/messages', messageLimiter, ...admin, async (req, res) => {
+  const m = readMessage(req.body)
+  if (m.error) return res.status(400).json({ error: m.error })
+  try {
+    const me = req.auth.sub
+    const b = await bookingFor(req, res)
+    if (!b) return undefined
+    if (b.status !== 'booked') return res.status(409).json({ error: 'That call was cancelled.' })
+    const { fill } = await chatOf(b, me)
+    const full = { subject: fillDraft(m.subject, fill).slice(0, 300), body: fillDraft(m.body, fill) }
+    const newLink = m.link !== (b.link || '')
+    if (newLink) await query('UPDATE admin_meetings SET link = $2, updated_at = now() WHERE id = $1', [b.meetingId, m.link || null])
+    const now = { ...b, link: m.link || null, adminName: fill.me }
+    const messageId = await addMessage(b.id, { senderId: me, ...full })
+    if (!messageId) return res.status(409).json({ error: 'This chat is full.' })
+    try {
+      const sent = await sendMessageEmail(now, full)
+      if (sent && sent.sent === false) throw new Error(sent.error || 'not sent')
+    } catch (error) {
+      await query('DELETE FROM admin_booking_messages WHERE id = $1', [messageId])
+      console.error('booking message email failed:', error.message)
+      return res.status(502).json({ error: 'The email didn’t go out. Try again.' })
+    }
+    if (newLink && m.link) emailGuest('link', now, { invitedOnly: true })
+    if (req.body?.saveDraft === true) await query('UPDATE users SET booking_draft = $2 WHERE id = $1', [me, JSON.stringify({ subject: m.subject, body: m.body })])
+    return res.status(201).json(await chatOf(now, me))
+  } catch (error) {
+    console.error('booking message failed:', error)
+    return res.status(500).json({ error: 'Could not send the message.' })
+  }
+})
 
 // PUT /api/admin/meetings/:id — move or change it (who booked it, or the main admin).
 router.put('/:id', ...admin, async (req, res) => {

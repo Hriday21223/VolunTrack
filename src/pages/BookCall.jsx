@@ -208,7 +208,46 @@ function Manage() {
           </div>
         </div>
       )}
+      {b.status === 'booked' && !moving && <Messages id={id} t={t} start={d.messages || []} admin={b.admin} />}
     </Shell>
+  )
+}
+
+// The chat with the admin they booked (server/bookingMessages.js).
+function Messages({ id, t, start, admin }) {
+  const [list, setList] = useState(start)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') bookingApi('/manage/view', { id, t }).then((d) => setList(d.messages || [])).catch(() => {})
+    }, 20000)
+    return () => clearInterval(timer)
+  }, [id, t])
+  const send = async (e) => {
+    e.preventDefault()
+    setBusy(true); setError('')
+    try { setList((await bookingApi('/manage/message', { id, t, body: text })).messages); setText('') } catch (err) { setError(sorry(err)) } finally { setBusy(false) }
+  }
+  return (
+    <section className="mt-6 border-t border-earth-200 dark:border-white/10 pt-4 text-left" aria-labelledby="bk-chat" data-testid="guest-chat">
+      <h2 id="bk-chat" className="font-semibold">{tr('Messages with {name}', { name: admin })}</h2>
+      <ul className="mt-2 space-y-2 max-h-80 overflow-y-auto text-sm">
+        {list.map((m) => (
+          <li key={m.id} className={`rounded-lg px-3 py-2 max-w-[85%] w-fit ${m.fromTeam ? 'bg-earth-500/15' : 'ml-auto bg-brand-500/15'}`}>
+            <p className="text-xs text-earth-500">{m.fromTeam ? m.name : tr('You')} · {new Date(m.at).toLocaleString(language, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+            <p className="whitespace-pre-wrap break-words">{m.body}</p>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={send} className="mt-3 space-y-2">
+        <label htmlFor="bk-message" className="label">{tr('Write a message')}</label>
+        <textarea id="bk-message" className="input w-full" rows={3} required maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        <button type="submit" className="btn-secondary" disabled={busy || !text.trim()}>{busy ? tr('Sending…') : tr('Send')}</button>
+      </form>
+    </section>
   )
 }
 
