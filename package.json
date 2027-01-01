@@ -1,7 +1,7 @@
 {
   "name": "volunteertrack",
   "private": true,
-  "version": "0.16.0",
+  "version": "0.17.0",
   "license": "UNLICENSED",
   "author": "Hriday Karnatam",
   "type": "module",
