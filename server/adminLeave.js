@@ -6,6 +6,7 @@ import { languageForUser, etn } from './adminEmailLang.js'
 import { escapeHtml } from './html.js'
 import { adminAccess, emailMainAdmin } from './adminPermissions.js'
 import { notifyMainAdmin, notifyAdmins } from './adminNotify.js'
+import { sameSideSql } from './mainAdmin.js'
 
 // Admin time off (#1243), like leave requests in Workday: a co-admin asks for
 // days off, the main admin approves or declines, and approved days turn on
@@ -82,7 +83,7 @@ export async function leaveFor(adminId) {
   const { isMain } = await adminAccess(adminId)
   const [mine, team, waiting] = await Promise.all([
     query(`${SELECT} WHERE l.admin_id = $1 AND (l.ends_on >= ${TODAY} - 30) ORDER BY l.starts_on DESC LIMIT 20`, [adminId]),
-    query(`${SELECT} WHERE l.status = 'approved' AND l.ends_on >= ${TODAY} AND l.starts_on <= ${TODAY} + 60 ORDER BY l.starts_on LIMIT 30`),
+    query(`${SELECT} WHERE l.status = 'approved' AND l.ends_on >= ${TODAY} AND l.starts_on <= ${TODAY} + 60 AND ${sameSideSql('u', '$1')} ORDER BY l.starts_on LIMIT 30`, [adminId]),
     isMain ? query(`${SELECT} WHERE l.status = 'pending' AND l.ends_on >= ${TODAY} ORDER BY l.created_at`) : { rows: [] },
   ])
   return { isMain, mine: mine.rows.map(leaveJson), team: team.rows.map(leaveJson).map((l) => (isMain || l.adminId === adminId ? l : { ...l, reason: null, note: null })), waiting: waiting.rows.map(leaveJson) }

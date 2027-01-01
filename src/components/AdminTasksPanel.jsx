@@ -76,6 +76,7 @@ export function TaskForm({ admins, me, task, fixedLink, onDone, onCancel }) {
         <label className="text-xs">For
           <select className="input py-1 text-sm block" value={f.assignedTo} onChange={(e) => setF({ ...f, assignedTo: e.target.value })} data-testid="task-assignee">
             <option value="">Anyone</option>
+            {task?.assignedTo && !admins.some((a) => a.id === task.assignedTo) && <option value={task.assignedTo}>{task.assignedName || 'Someone else'}</option>}
             {admins.map((a) => <option key={a.id} value={a.id} disabled={a.away && a.id !== me && a.id !== task?.assignedTo}>{a.id === me ? `${a.name} (me)` : a.name}{a.away ? ' · away' : ''}</option>)}
           </select>
         </label>

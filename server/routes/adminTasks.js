@@ -2,6 +2,7 @@ import express from 'express'
 import rateLimit from '../limiter.js'
 import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
+import { sameSideSql } from '../mainAdmin.js'
 import { requireAuth } from '../auth.js'
 import { perPersonKey, EVERYDAY_MAX } from '../rateKey.js'
 import { adminAccess } from '../adminPermissions.js'
@@ -29,8 +30,8 @@ async function today() {
   return r.d
 }
 
-async function team() {
-  const { rows } = await query(`SELECT id, COALESCE(name, email) AS name, admin_away_at IS NOT NULL AS away FROM users WHERE role = 'admin' ORDER BY name`)
+async function team(viewer) {
+  const { rows } = await query(`SELECT u.id, COALESCE(u.name, u.email) AS name, u.admin_away_at IS NOT NULL AS away FROM users u WHERE u.role = 'admin' AND ${sameSideSql('u', '$1')} ORDER BY name`, [viewer])
   return rows
 }
 
@@ -53,7 +54,7 @@ router.get('/', ...admin, async (req, res) => {
     else where = 't.done_at IS NULL AND (t.assigned_to = $1 OR (t.assigned_to IS NULL AND t.created_by = $1))'
     const order = view === 'done' && !link ? 't.done_at DESC' : 't.done_at IS NOT NULL, t.due_on ASC NULLS LAST, t.created_at DESC'
     const { rows } = await query(`${TASK_SELECT} WHERE ${where} AND ($1::text IS NOT NULL) ORDER BY ${order} LIMIT 300`, params)
-    return res.json({ today: await today(), me, isMain, tasks: rows.map(taskJson).map((t) => forViewer(t, permissions)), admins: await team() })
+    return res.json({ today: await today(), me, isMain, tasks: rows.map(taskJson).map((t) => forViewer(t, permissions)), admins: await team(me) })
   } catch (error) {
     console.error('tasks list failed:', error.message)
     return res.status(500).json({ error: 'Could not load the tasks.' })

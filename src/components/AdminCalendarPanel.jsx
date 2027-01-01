@@ -126,7 +126,7 @@ export default function AdminCalendarPanel() {
 
   const edit = (m) => {
     const s = new Date(m.startsAt)
-    setForm({ id: m.id, title: m.title, kind: m.kind, withName: m.withName || '', date: ymd(s), time: hm(s), minutes: Math.round((new Date(m.endsAt) - s) / 60000), attendees: m.attendees.map((a) => a.id), link: m.link || '', notes: m.notes || '' })
+    setForm({ id: m.id, title: m.title, kind: m.kind, withName: m.withName || '', date: ymd(s), time: hm(s), minutes: Math.round((new Date(m.endsAt) - s) / 60000), attendees: m.attendees.map((a) => a.id), invited: m.attendees, link: m.link || '', notes: m.notes || '' })
     setOpen(null); setSlots(null); setClashes([]); setError('')
   }
 
@@ -199,7 +199,7 @@ export default function AdminCalendarPanel() {
             <fieldset>
               <legend className="mb-1">Who’s in it</legend>
               <div className="flex flex-wrap gap-2">
-                {d.admins.map((a) => {
+                {[...d.admins, ...(form.invited || []).filter((p) => !d.admins.some((a) => a.id === p.id))].map((a) => {
                   const off = offOn(new Date(`${form.date}T12:00`)).some((l) => l.adminId === a.id)
                   return (
                     <label key={a.id} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${form.attendees.includes(a.id) ? 'border-brand-500 bg-brand-500/10' : 'border-earth-300 dark:border-earth-700'}`}>
