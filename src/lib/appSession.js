@@ -19,6 +19,12 @@ import { isNativeApp } from '@/lib/platform.js'
 
 const STORE_KEY = 'voluntrack.session'
 const AUTH_TOKEN_KEY = 'voluntrack:auth_token'
+// Set while a session is kept, so a kept session whose Keychain/Keystore copy
+// went missing (a reinstall with a different signature) still isn't lost.
+const KEPT_FLAG = 'voluntrack:kept-session'
+// The app build that last opened, so a launch right after an update (which
+// closes the app) keeps the session instead of treating it as "closed".
+const BUILD_KEY = 'voluntrack:app-build'
 
 // What the sign-in page chose for the session now being established.
 // null = no choice made this launch (e.g. a restored session).
@@ -75,11 +81,36 @@ export async function loadKeptSession() {
 
 async function saveKeptSession(session) {
   await (await biometric()).NativeBiometric.setData({ key: STORE_KEY, value: JSON.stringify(session) })
+  try { localStorage.setItem(KEPT_FLAG, '1') } catch { /* private mode */ }
 }
 
 export async function clearKeptSession() {
   if (!isNativeApp) return
+  try { localStorage.removeItem(KEPT_FLAG) } catch { /* private mode */ }
   try { await (await biometric()).NativeBiometric.deleteData({ key: STORE_KEY }) } catch { /* nothing kept */ }
+}
+
+/**
+ * Updates never sign anyone out (owner's wish, Dec 31, 2026). At launch, when
+ * there's no kept copy in secure storage, the session still in localStorage
+ * survives if this launch follows an app update (the update closed the app,
+ * the person didn't) or the session was kept and only its secure copy went
+ * missing. Returns { session, wasKept } or null. Always records this build.
+ */
+export async function sessionThatSurvivesUpdate(sessionKey) {
+  if (!isNativeApp) return null
+  let native = ''
+  try { native = String((await (await import('@capacitor/app')).App.getInfo()).build || '') } catch { /* unknown */ }
+  const build = `${native}/${import.meta.env.VITE_BUILD_ID || ''}`
+  let last = null
+  try { last = localStorage.getItem(BUILD_KEY); if (build) localStorage.setItem(BUILD_KEY, build) } catch { /* private mode */ }
+  const updated = Boolean(last && last !== build)
+  const wasKept = localStorage.getItem(KEPT_FLAG) === '1'
+  if (!updated && !wasKept) return null
+  const token = localStorage.getItem(AUTH_TOKEN_KEY)
+  let user = null
+  try { user = JSON.parse(localStorage.getItem(sessionKey) || 'null') } catch { /* bad JSON */ }
+  return token && user ? { session: { token, user }, wasKept } : null
 }
 
 /**
@@ -110,8 +141,9 @@ export function dropUnkeptSession(sessionKey) {
   localStorage.removeItem(sessionKey)
 }
 
-export function restoreSession(session, sessionKey) {
+export function restoreSession(session, sessionKey, { keep = true } = {}) {
   localStorage.setItem(AUTH_TOKEN_KEY, session.token)
   localStorage.setItem(sessionKey, JSON.stringify(session.user))
-  keepChoice = true
+  // A session carried over an update that wasn't kept stays unkept.
+  keepChoice = keep ? true : null
 }

@@ -63,6 +63,9 @@ export default defineConfig(({ mode }) => {
   // returning config and Vite picks it up as import.meta.env.VITE_APP_VERSION,
   // so no new global needs declaring for eslint or jsconfig.
   process.env.VITE_APP_VERSION = pkg.version
+  // Different for every build, so the apps can tell a launch right after an
+  // update (src/lib/appSession.js) even when the store build number is the same.
+  process.env.VITE_BUILD_ID = Date.now().toString(36)
 
   // The landing page calls the backend as it loads; when that's another origin
   // (production: VITE_API_URL is the Render URL), opening the connection early
