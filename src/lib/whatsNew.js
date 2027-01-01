@@ -11,6 +11,7 @@ export const WHATS_NEW = [
     date: '2027-01-01',
     items: [
       { text: "Book a call with the VolunTrack team: pick someone, choose an open time and get an email with the details. You can move or cancel it from that email.", for: ['school', 'school_staff', 'org'] },
+      { text: "Picture key: you can now use it to unlock VolunTrack after you've been away, as well as to sign in. Set it up in Settings." },
     ],
   },
   {
