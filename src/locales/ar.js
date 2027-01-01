@@ -6190,4 +6190,11 @@ export default {
   "Only your own students are in your reports.": "تقاريرك تضم طلابك فقط.",
   "Send me a sample now": "أرسل لي نسخة تجريبية الآن",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "توضّح سياسة الخصوصية الآن رسائل التقارير المجدولة، وهي إحدى الميزات الاختيارية: إذا فعّلتها مدرستك، يتلقى مرشدوها رسالة في اليوم الذي تختاره المدرسة بأسماء الطلاب الذين لديهم ساعات تنتظر الموافقة أو هم دون متطلب الساعات أو من طلاب السنة الأخيرة المعرّضين للخطر. لا يتلقاها إلا موظفو مدرستك، ورسالة المرشد المساعد تضم طلابه فقط.",
+  "App lock": "قفل التطبيق",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "اطلب Face ID أو بصمتك أو رمز المرور عند فتح VolunTrack أو العودة إليه.",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "لم يتم إعداد Face ID أو بصمة أو رمز مرور على هذا الهاتف، لذا لا يمكن قفل التطبيق.",
+  "App lock is on.": "قفل التطبيق مفعّل.",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "قفل التطبيق معطّل: تبقى مسجّل الدخول ويفتح VolunTrack دون Face ID. يمكن لأي شخص يمسك هاتفك فتحه باسمك.",
+  "Turn off app lock": "إيقاف قفل التطبيق",
+  "Turn on app lock": "تشغيل قفل التطبيق",
 }

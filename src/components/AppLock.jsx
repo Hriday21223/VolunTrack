@@ -5,7 +5,7 @@ import { isNativeApp } from '@/lib/platform.js'
 import { SESSION_KEY } from '@/hooks/useAuth.jsx'
 import {
   loadKeptSession, unlockWithDevice, restoreSession, dropUnkeptSession, clearKeptSession, deviceLockAvailable,
-  sessionThatSurvivesUpdate,
+  sessionThatSurvivesUpdate, appLockOn,
 } from '@/lib/appSession.js'
 import { tr } from '@/lib/i18n.js'
 
@@ -56,6 +56,12 @@ export default function AppLock({ children }) {
       // Always run it, so this build is recorded for the next launch.
       const carried = await sessionThatSurvivesUpdate(SESSION_KEY)
       if (!live) return
+      // App lock turned off on this phone: stay signed in, no Face ID.
+      if (!appLockOn()) {
+        if (session) restoreSession(session, SESSION_KEY)
+        setPhase('open')
+        return
+      }
       if (session) { kept.current = session; setPhase('locked'); return }
       if (carried) {
         // An update (or a lost secure copy) never signs anyone out. Still ask
@@ -100,6 +106,7 @@ export default function AppLock({ children }) {
         // set, the return from the prompt (cancelled or passed) read as
         // another long absence and asked again, forever.
         backgroundedAt.current = 0
+        if (!appLockOn()) return
         // Any signed-in session, not only a kept one, on a phone that has a lock.
         const signedIn = Boolean(localStorage.getItem('voluntrack:auth_token')) || Boolean(await loadKeptSession())
         if (!signedIn || !(await deviceLockAvailable())) return

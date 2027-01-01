@@ -6190,4 +6190,11 @@ export default {
   "Only your own students are in your reports.": "レポートにはあなたの生徒だけが含まれます。",
   "Send me a sample now": "今すぐサンプルを送る",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "プライバシーポリシーに、オプション機能の一つである定期レポートメールの説明を追加しました。学校がオンにすると、学校が選んだ曜日に、承認待ちの時間がある生徒、必要時間に達していない生徒、要件を満たせないおそれのある最上級生の名前を載せたメールがアドバイザーに届きます。受け取るのは学校のスタッフだけで、共同アドバイザーのメールには自分の生徒だけが含まれます。",
+  "App lock": "アプリのロック",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "VolunTrack を開いたときや戻ったときに、Face ID、指紋、またはパスコードを求めます。",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "この電話には Face ID、指紋、パスコードが設定されていないため、アプリをロックできません。",
+  "App lock is on.": "アプリのロックはオンです。",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "アプリのロックはオフです。サインインしたままになり、VolunTrack は Face ID なしで開きます。あなたの電話を手に取った人は誰でも、あなたとして開けます。",
+  "Turn off app lock": "アプリのロックをオフにする",
+  "Turn on app lock": "アプリのロックをオンにする",
 }

@@ -14,6 +14,7 @@ import AppLayout from '@/components/AppLayout.jsx'
 import Card from '@/components/Card.jsx'
 import SchoolAccessCard from '@/components/SchoolAccessCard.jsx'
 import UnlockPinCard from '@/components/UnlockPinCard.jsx'
+import AppLockCard from '@/components/AppLockCard.jsx'
 import AccountDataCard from '@/components/AccountDataCard.jsx'
 import HomeHelpCard from '@/components/HomeHelpCard.jsx'
 import AccountTypeCard from '@/components/AccountTypeCard.jsx'
@@ -1215,6 +1216,9 @@ export default function Settings() {
 
           {/* Away lock (#871): a quick way back in after 5 minutes away. */}
           {localStorage.getItem('voluntrack:auth_token') && <UnlockPinCard />}
+
+          {/* Phone apps: turn the Face ID lock off or back on (this phone only). */}
+          {localStorage.getItem('voluntrack:auth_token') && <AppLockCard />}
 
           {localStorage.getItem('voluntrack:auth_token') && <AccountTypeCard />}
 

@@ -6190,4 +6190,11 @@ export default {
   "Only your own students are in your reports.": "В ваших отчётах только ваши ученики.",
   "Send me a sample now": "Прислать мне пример сейчас",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "Политика конфиденциальности теперь описывает отчёты по расписанию на почту — одну из дополнительных функций: если ваша школа её включит, кураторы получают письмо в выбранный школой день с именами учеников, у которых есть часы на подтверждении, которые не набрали нужных часов или являются выпускниками в зоне риска. Их получают только сотрудники вашей школы, а в письме соадминистратора — только его ученики.",
+  "App lock": "Блокировка приложения",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "Запрашивать Face ID, отпечаток пальца или код-пароль при открытии VolunTrack или возвращении в него.",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "На этом телефоне не настроены Face ID, отпечаток или код-пароль, поэтому приложение нельзя заблокировать.",
+  "App lock is on.": "Блокировка приложения включена.",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "Блокировка приложения выключена: вы остаётесь в аккаунте, и VolunTrack открывается без Face ID. Любой, кто возьмёт ваш телефон, сможет открыть его от вашего имени.",
+  "Turn off app lock": "Выключить блокировку",
+  "Turn on app lock": "Включить блокировку",
 }

@@ -6190,4 +6190,11 @@ export default {
   "Only your own students are in your reports.": "আপনার রিপোর্টে শুধু আপনার নিজের শিক্ষার্থীরা আছে।",
   "Send me a sample now": "আমাকে এখনই একটি নমুনা পাঠান",
   "The Privacy Policy now explains scheduled report emails, one of the optional features: if your school turns them on, its advisers get an email on the day the school picks with the names of students who have hours waiting for approval, are below the hours requirement or are seniors at risk. Only your school's own staff get them, and a co-adviser's email has only their own students.": "গোপনীয়তা নীতিতে এখন নির্ধারিত রিপোর্ট ইমেলের কথা বলা আছে, যা ঐচ্ছিক সুবিধাগুলোর একটি: আপনার স্কুল এটি চালু করলে, স্কুলের বেছে নেওয়া দিনে উপদেষ্টারা একটি ইমেল পান, যাতে সেই শিক্ষার্থীদের নাম থাকে যাদের ঘণ্টা অনুমোদনের অপেক্ষায়, যারা ঘণ্টার শর্তের নিচে বা যারা ঝুঁকিতে থাকা সিনিয়র। শুধু আপনার স্কুলের নিজের কর্মীরা এগুলো পান, আর সহ-উপদেষ্টার ইমেলে শুধু তাঁর নিজের শিক্ষার্থীরা থাকে।",
+  "App lock": "অ্যাপ লক",
+  "Ask for Face ID, your fingerprint or your passcode when you open VolunTrack or come back to it.": "VolunTrack খুললে বা এতে ফিরে এলে Face ID, আপনার আঙুলের ছাপ বা পাসকোড চাওয়া হবে।",
+  "This phone has no Face ID, fingerprint or passcode set up, so the app can’t be locked.": "এই ফোনে Face ID, আঙুলের ছাপ বা পাসকোড সেট করা নেই, তাই অ্যাপ লক করা যাবে না।",
+  "App lock is on.": "অ্যাপ লক চালু আছে।",
+  "App lock is off: you stay signed in and VolunTrack opens without Face ID. Anyone who picks up your phone can open it as you.": "অ্যাপ লক বন্ধ: আপনি সাইন ইন থাকবেন এবং VolunTrack Face ID ছাড়াই খুলবে। আপনার ফোন যে কেউ হাতে নিলে আপনার হয়ে এটি খুলতে পারবে।",
+  "Turn off app lock": "অ্যাপ লক বন্ধ করুন",
+  "Turn on app lock": "অ্যাপ লক চালু করুন",
 }

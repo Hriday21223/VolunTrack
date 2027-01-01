@@ -113,6 +113,18 @@ export async function sessionThatSurvivesUpdate(sessionKey) {
   return token && user ? { session: { token, user }, wasKept } : null
 }
 
+// App lock switch (owner's wish, Dec 31, 2026): a person may turn the lock
+// off on this phone; they then stay signed in and the app opens without Face
+// ID. Turning it back on keeps the current session behind the device lock.
+const APP_LOCK_KEY = 'voluntrack:app-lock'
+export function appLockOn() {
+  try { return localStorage.getItem(APP_LOCK_KEY) !== 'off' } catch { return true }
+}
+export async function setAppLockOn(on, user) {
+  try { if (on) localStorage.removeItem(APP_LOCK_KEY); else localStorage.setItem(APP_LOCK_KEY, 'off') } catch { /* private mode */ }
+  if (on && user) { keepChoice = true; await syncKeptSession(user) }
+}
+
 /**
  * Called whenever the signed-in user changes (see AuthProvider). Keeps the
  * secure copy in step: saved when the user chose to stay signed in,
