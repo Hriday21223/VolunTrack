@@ -7,6 +7,7 @@ import BackgroundPicker from '@/components/BackgroundPicker.jsx'
 import { ChatPanel, PeoplePanel, Door } from '@/components/CallPanels.jsx'
 import { videoApi, setInCall } from '@/lib/videoCall.js'
 import { useCallMessages } from '@/lib/useCallMessages.js'
+import { chime, unlockSound } from '@/lib/helpDeskAlerts.js'
 import { REACTIONS } from '@/lib/callMessages.js'
 import { countdown, SOON_MS } from '@/lib/callCountdown.js'
 import { backgroundsWork, backgroundProcessor, setBackground, savedBackground, saveBackground, NO_BACKGROUND } from '@/lib/callBackground.js'
@@ -22,6 +23,9 @@ const WAIT_MS = 4000
 const HERE_MS = 20000
 const EARLY_MS = 15000
 const DOOR_MS = 4000
+// Up when someone comes in, down when they leave.
+const cameIn = () => chime([587, 880], 0.15)
+const wentOut = () => chime([587, 392], 0.15)
 const ALONE_MS = 15 * 60 * 1000 // an empty call closes itself
 const sorry = (e) => e.message || tr('We couldn’t connect to the call. Check your internet and try again.')
 // How far this device's clock is from the server's.
@@ -129,11 +133,15 @@ function InCall({ room, lib, code, team, bg, onBg, onLeft }) {
       RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished, RoomEvent.ActiveSpeakersChanged, RoomEvent.AudioPlaybackStatusChanged, RoomEvent.Reconnecting, RoomEvent.Reconnected]
     for (const e of events) room.on(e, draw)
     room.on(RoomEvent.Disconnected, gone)
+    room.on(RoomEvent.ParticipantConnected, cameIn)
+    room.on(RoomEvent.ParticipantDisconnected, wentOut)
     setInCall(true)
     draw()
     return () => {
       for (const e of events) room.off(e, draw)
       room.off(RoomEvent.Disconnected, gone)
+      room.off(RoomEvent.ParticipantConnected, cameIn)
+      room.off(RoomEvent.ParticipantDisconnected, wentOut)
       setInCall(false)
     }
   }, [room, RoomEvent, DisconnectReason, onLeft])
@@ -456,7 +464,7 @@ export default function VideoCall() {
           <button type="button" className="btn-ghost mt-3" onClick={() => setStage('door')}>{tr('Cancel')}</button>
         </>
       ) : (
-        <form className="mt-4 space-y-3 text-left" onSubmit={(e) => { e.preventDefault(); setError(''); setStage('joining'); tryJoin() }}>
+        <form className="mt-4 space-y-3 text-left" onSubmit={(e) => { e.preventDefault(); unlockSound(); setError(''); setStage('joining'); tryJoin() }}>
           {!info.me.team && <label className="block">{tr('Your name')}<input className="input w-full" required maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>}
           <button type="submit" className="btn-primary w-full" disabled={stage === 'joining'}>{stage === 'joining' ? tr('Connecting…') : tr('Join the call')}</button>
         </form>
