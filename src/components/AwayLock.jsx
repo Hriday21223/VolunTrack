@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth.jsx'
 import { isNativeApp } from '@/lib/platform.js'
 import { deviceLockAvailable, appLockOn } from '@/lib/appSession.js'
 import PasswordInput from '@/components/PasswordInput.jsx'
+import PictureUnlock from '@/components/PictureUnlock.jsx'
 import { tr } from '@/lib/i18n.js'
 import ResendCodeButton from '@/components/ResendCodeButton.jsx'
 import { inTestSession, backToAdmin } from '@/lib/testSession.js'
@@ -48,7 +49,7 @@ export default function AwayLock() {
   const { user, reauth, verifyTotp, verifyPasskey, sendEmailCode, verifyEmailCode, logout, adoptSession } = useAuth()
   const [enabled, setEnabled] = useState(false)
   const [locked, setLocked] = useState(false)
-  const [step, setStep] = useState('password') // password | pin | second | noPassword | testPin
+  const [step, setStep] = useState('password') // password | pin | picture | second | noPassword | testPin
   const [password, setPassword] = useState('')
   const [pin, setPin] = useState('')
   const [code, setCode] = useState('')
@@ -271,6 +272,9 @@ export default function AwayLock() {
       {quick.includes('passkey') && (
         <button type="button" onClick={() => startQuick('passkey')} className="btn-ghost w-full" disabled={busy}>{tr('Use a passkey')}</button>
       )}
+      {quick.includes('picture') && (
+        <button type="button" onClick={() => { setStep('picture'); setError('') }} className="btn-ghost w-full" disabled={busy}>{tr('Use my picture key instead')}</button>
+      )}
     </>
   )
 
@@ -322,6 +326,13 @@ export default function AwayLock() {
           </form>
         )}
 
+        {step === 'picture' && (
+          <div className="mt-5 space-y-3">
+            <PictureUnlock token={token()} check={(picks) => reauth(null, { picks })} onUnlocked={unlocked} onSignOut={signOut} />
+            <button type="button" onClick={() => { setStep(user?.hasPassword === false ? 'noPassword' : user?.hasUnlockPin ? 'pin' : 'password'); setError('') }} className="btn-ghost w-full">{tr('Back')}</button>
+          </div>
+        )}
+
         {step === 'second' && (
           <div className="mt-5 space-y-3 text-left">
             {(methods.includes('totp') || second?.emailSent) && (
@@ -342,6 +353,9 @@ export default function AwayLock() {
             )}
             {methods.includes('email') && !second?.emailSent && (
               <button type="button" onClick={emailCode} className="btn-ghost w-full" disabled={busy}>{tr('Email me a code')}</button>
+            )}
+            {methods.includes('picture') && (
+              <button type="button" onClick={() => { setStep('picture'); setError('') }} className="btn-ghost w-full" disabled={busy}>{tr('Use my picture key instead')}</button>
             )}
           </div>
         )}
