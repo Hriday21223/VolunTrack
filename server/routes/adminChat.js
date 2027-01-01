@@ -4,7 +4,7 @@ import { query, hasDatabase } from '../db.js'
 import { uid } from '../ids.js'
 import { requireAuth } from '../auth.js'
 import { adminAccess, adminRoleLabel } from '../adminPermissions.js'
-import { isMainAdminEmail } from '../mainAdmin.js'
+import { isMainAdminEmail, sameSideSql } from '../mainAdmin.js'
 
 const isMainEmail = (email) => isMainAdminEmail(email)
 import { notifyChat, clearChatNotices, notifyMentions } from '../adminNotify.js'
@@ -61,8 +61,9 @@ async function presence(viewerId) {
             AND ends_on >= (now() AT TIME ZONE 'America/Chicago')::date
             AND starts_on <= (now() AT TIME ZONE 'America/Chicago')::date + 14
           ORDER BY starts_on LIMIT 1) l ON true
-      WHERE u.role = 'admin'
+      WHERE u.role = 'admin' AND ${sameSideSql('u', '$1')}
       ORDER BY u.name`,
+    [viewerId],
   )
   const now = Date.now()
   return rows.map((r) => ({
@@ -103,8 +104,10 @@ const ROOM_SQL = `CASE WHEN m.group_id IS NOT NULL THEN 'g:' || m.group_id
                        WHEN m.recipient_id IS NULL THEN 'team'
                        WHEN m.sender_id = $1 THEN m.recipient_id
                        ELSE m.sender_id END`
-// Messages the viewer ($1) may see.
-const VISIBLE_SQL = `((m.group_id IS NULL AND (m.recipient_id IS NULL OR m.recipient_id = $1 OR m.sender_id = $1))
+// Messages the viewer ($1) may see. A private chat between a real admin and a
+// test admin is hidden from both, so it can't leave an unread badge behind.
+const VISIBLE_SQL = `((m.group_id IS NULL AND (m.recipient_id IS NULL OR ((m.recipient_id = $1 OR m.sender_id = $1)
+     AND NOT EXISTS (SELECT 1 FROM users o WHERE o.id IN (m.sender_id, m.recipient_id) AND NOT ${sameSideSql('o', '$1')}))))
    OR (m.group_id IS NOT NULL AND EXISTS (SELECT 1 FROM admin_chat_group_members gm WHERE gm.group_id = m.group_id AND gm.user_id = $1)))`
 
 // { kind: 'team' } | { kind: 'dm', peer } | { kind: 'self', peer: me } | { kind: 'group', groupId, createdBy }
@@ -125,7 +128,7 @@ export async function resolveRoom(room, me) {
   }
   // Notes to self (#1306): the room id is my own id; messages go from me to me.
   if (r === me) return { kind: 'self', key: me, peer: me }
-  const { rows } = await query('SELECT id FROM users WHERE id = $1 AND role = $2', [r, 'admin'])
+  const { rows } = await query(`SELECT u.id FROM users u WHERE u.id = $1 AND u.role = 'admin' AND ${sameSideSql('u', '$2')}`, [r, me])
   return rows[0] ? { kind: 'dm', key: r, peer: r } : null
 }
 
@@ -163,7 +166,7 @@ async function roomReads(room, me) {
     ({ rows } = await query(
       `SELECT u.id, u.name, u.email, r.last_read_at FROM users u
          LEFT JOIN admin_chat_reads r ON r.user_id = u.id AND r.room = 'team'
-        WHERE u.role = 'admin' AND u.id <> $1 ORDER BY u.name`, [me]))
+        WHERE u.role = 'admin' AND u.id <> $1 AND ${sameSideSql('u', '$1')} ORDER BY u.name`, [me]))
   }
   return rows.map((r) => ({ userId: r.id, name: r.name || r.email, readAt: r.last_read_at || null }))
 }
@@ -314,7 +317,7 @@ router.get('/rooms', limiter, requireDb, requireAuth('admin'), async (req, res) 
   noteSeen(me)
   try {
     const [{ rows: admins }, { rows: groups }, { rows: unread }, { rows: last }, access, people] = await Promise.all([
-      query('SELECT id, name, email FROM users WHERE role = $1 AND id <> $2 ORDER BY name', ['admin', me]),
+      query(`SELECT u.id, u.name, u.email FROM users u WHERE u.role = 'admin' AND u.id <> $1 AND ${sameSideSql('u', '$1')} ORDER BY u.name`, [me]),
       query(
         `SELECT g.id, g.name, g.created_by,
                 ARRAY(SELECT u.name FROM admin_chat_group_members x JOIN users u ON u.id = x.user_id
@@ -723,7 +726,7 @@ router.post('/groups', sendLimiter, requireDb, requireAuth('admin'), async (req,
     if (!name) return res.status(400).json({ error: `Give the group a name of up to ${MAX_GROUP_NAME} characters.` })
     const wanted = [...new Set((Array.isArray(req.body?.members) ? req.body.members : []).map(String))].filter((id) => id !== me).slice(0, 20)
     const { rows: found } = wanted.length
-      ? await query('SELECT id FROM users WHERE role = $1 AND id = ANY($2::text[])', ['admin', wanted])
+      ? await query(`SELECT u.id FROM users u WHERE u.role = 'admin' AND u.id = ANY($1::text[]) AND ${sameSideSql('u', '$2')}`, [wanted, me])
       : { rows: [] }
     if (!found.length) return res.status(400).json({ error: 'Pick at least one other admin for the group.' })
     const { rows: mine } = await query('SELECT COUNT(*)::int AS n FROM admin_chat_groups WHERE created_by = $1', [me])

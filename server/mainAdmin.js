@@ -18,3 +18,13 @@ export function isRealMainEmail(email) {
 export function isMainAdminEmail(email) {
   return isRealMainEmail(email) || (Boolean(realMainEmail()) && String(email || '').trim().toLowerCase() === TEST_OWNER_EMAIL)
 }
+
+const TEST_ADMINS_SQL = `('${TEST_OWNER_EMAIL}', '${TEST_COADMIN_EMAIL}')`
+/**
+ * SQL: the admin in `alias` (a users row) is on the same side as the viewer.
+ * Team chat keeps the two test admins apart from the real team: real admins
+ * see real admins, a test admin sees the other test admin.
+ * `viewer` is the placeholder holding the viewer's user id, like '$1'.
+ */
+export const sameSideSql = (alias, viewer) => `((lower(COALESCE(${alias}.email, '')) IN ${TEST_ADMINS_SQL})
+  = EXISTS (SELECT 1 FROM users side WHERE side.id = ${viewer} AND lower(side.email) IN ${TEST_ADMINS_SQL}))`
