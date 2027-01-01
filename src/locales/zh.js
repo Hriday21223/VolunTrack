@@ -6265,6 +6265,4 @@ export default {
   "Pick someone on the VolunTrack team and choose a time that works for you.": "选择 VolunTrack 团队的一位成员和适合你的时间。",
   "See open times": "查看可约时间",
   "Book a call with the VolunTrack team: pick someone, choose an open time and get an email with the details. You can move or cancel it from that email.": "预约与 VolunTrack 团队通话：选择一位成员和可约时间，即可收到包含详情的邮件。你可以通过该邮件更改或取消。",
-  "Chat on WhatsApp": "在 WhatsApp 上聊天",
-  "Messages only. We can’t take calls or texts on this number.": "仅限 WhatsApp 消息。此号码不接听电话，也不接收短信。",
 }

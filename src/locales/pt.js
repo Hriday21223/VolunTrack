@@ -6264,6 +6264,4 @@ export default {
   "Pick someone on the VolunTrack team and choose a time that works for you.": "Escolha alguém da equipe do VolunTrack e um horário bom para você.",
   "See open times": "Ver horários livres",
   "Book a call with the VolunTrack team: pick someone, choose an open time and get an email with the details. You can move or cancel it from that email.": "Marque uma chamada com a equipe do VolunTrack: escolha alguém e um horário livre e receba um e-mail com os detalhes. Você pode mudar ou cancelar por esse e-mail.",
-  "Chat on WhatsApp": "Conversar pelo WhatsApp",
-  "Messages only. We can’t take calls or texts on this number.": "Só mensagens do WhatsApp. Não atendemos ligações nem SMS neste número.",
 }

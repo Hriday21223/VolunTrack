@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom'
 import { MessageCircleQuestion, X, Send, ChevronDown, ChevronUp } from 'lucide-react'
 import { tr } from '@/lib/i18n.js'
 import HelpfulVote from '@/components/HelpfulVote.jsx'
-import WhatsAppChat from '@/components/WhatsAppChat.jsx'
 import { useAuth } from '@/hooks/useAuth.jsx'
 import HelpLiveChat from '@/components/HelpLiveChat.jsx'
 import { savedChat, readChat, learnedAnswers } from '@/lib/helpChat.js'
@@ -340,7 +339,6 @@ export default function HelpAssistant() {
           <span>{tr('Nothing you type here is sent anywhere.')}</span>
           <button type="button" onClick={talkToPerson} className="underline shrink-0">{chat ? tr('Back to your chat') : tr('Talk to a person')}</button>
         </div>
-        <WhatsAppChat />
       </div>
       </>)}
     </section>
